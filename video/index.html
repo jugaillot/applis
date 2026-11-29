@@ -395,7 +395,7 @@ function mountRange(root,c,m,st){
     const zl=root.querySelector('.zl');if(zl)zl.textContent=st.z>1?'×'+st.z:'';};
   st.paint=paint;paint();
   const valAt=x=>{const rc=bar.getBoundingClientRect();return Math.round((st.w0+clamp((x-rc.left)/rc.width,0,1)*win())/0.05)*0.05;};
-  const drag=(which,ev)=>{ev.preventDefault();SOLO=c.id;const mv=e=>{const v=valAt(e.clientX);if(which==='a'){c.in=clamp(v,0,c.out-0.2);st.f=c.in;}else{c.out=clamp(v,c.in+0.2,m.dur);st.f=c.out;}
+  const drag=(which,ev)=>{ev.preventDefault();if(playing)stop();SOLO=c.id;const mv=e=>{const v=valAt(e.clientX);if(which==='a'){c.in=clamp(v,0,c.out-0.2);st.f=c.in;}else{c.out=clamp(v,c.in+0.2,m.dur);st.f=c.out;}
       layout();paint();fillTLonly();T=which==='a'?c._s:Math.max(c._s,c._e-0.05);req();};
     const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);SOLO=null;commit();req();};addEventListener('pointermove',mv);addEventListener('pointerup',up);mv(ev);};
   hA.onpointerdown=e=>{e.stopPropagation();drag('a',e);};hB.onpointerdown=e=>{e.stopPropagation();drag('b',e);};
