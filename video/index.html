@@ -205,7 +205,12 @@ let reqd=false;
 function req(){if(reqd)return;reqd=true;requestAnimationFrame(()=>{reqd=false;seekAll();render();});}
 function syncScrub(){const sc=$('scrub');if(sc){sc.max=Math.max(1,Math.round(TOTAL*30));if(document.activeElement!==sc)sc.value=Math.round(T*30);}
   if(BIG&&BCUR){const g=$('bgScrub');if(g){g.min=Math.round(BCUR._s*30);g.max=Math.max(+g.min+1,Math.round(BCUR._e*30));if(document.activeElement!==g)g.value=Math.round(T*30);}}}
-function render(){syncScrub();const[W,H]=cv.width?[cv.width,cv.height]:[540,960];drawFrame(ctx,W,H,T);$('ph').style.left=(T*PPS)+'px';
+let lastFollow=-1;
+function followPlayhead(){   // la ligne de temps suit la ligne rouge
+  if(T===lastFollow)return;lastFollow=T;const w=$('tlW');if(!w||BIG)return;const x=T*PPS,v=w.clientWidth,sl=w.scrollLeft;
+  if(x>sl+v*0.6||x<sl+10){w.scrollLeft=Math.max(0,x-v*0.5);}
+}
+function render(){syncScrub();followPlayhead();const[W,H]=cv.width?[cv.width,cv.height]:[540,960];drawFrame(ctx,W,H,T);$('ph').style.left=(T*PPS)+'px';
   $('tim').textContent=fmtT(T)+' / '+fmtT(TOTAL);$('empty').style.display=S.clips.length?'none':'block';}
 /* en pause : place chaque vidéo sur l'image voulue */
 function seekAll(){
