@@ -40,6 +40,7 @@ main{min-height:0;min-width:0;display:flex;flex-direction:column}
 #insp input[type=range]{flex:1;min-width:0}
 #insp .v{width:46px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
 #insp .mute{color:var(--mute)}
+#gen label span{width:auto;color:inherit}
 .dr{margin:8px 0 10px}.dr .bar{position:relative;height:30px;touch-action:none;cursor:pointer}
 .dr .bar::before{content:"";position:absolute;left:0;right:0;top:12px;height:6px;border-radius:3px;background:#e3e0d9}
 .dr .sel{position:absolute;top:12px;height:6px;background:var(--acc);border-radius:3px}
@@ -110,8 +111,7 @@ body.big #app{grid-template-columns:minmax(0,1fr)}body.big #mbar{display:none}
 <main>
   <div id="top">
     <div id="stageW"><canvas id="cv" width="540" height="960"></canvas><div id="empty">Ajoute des vidéos ou des photos<br>avec « + »</div></div>
-    <details id="gen" open style="margin-bottom:10px;border-bottom:1px solid #e3e0d9;padding-bottom:8px"><summary style="cursor:pointer;font-weight:700">Montage (réglages généraux)</summary><div id="genBox" style="margin-top:6px"></div></details>
-    <div id="insp"><div class="mute">Sélectionne un plan dans la ligne de temps pour régler sa durée, sa vitesse, son volume, son cadrage…</div></div>
+    <div id="insp"><details id="gen" open style="margin-bottom:8px;border-bottom:1px solid #e3e0d9;padding-bottom:6px"><summary style="cursor:pointer;font-weight:700">Montage (réglages généraux)</summary><div id="genBox" style="margin-top:6px"></div></details><div id="selBox"><div class="mute">Sélectionne un plan, un texte, une image ou un son dans la ligne de temps pour régler ses propriétés.</div></div></div>
   </div>
   <div id="bigBar"></div>
   <div id="transport"><button id="bPlay" title="Lecture (espace)">▶</button><span class="t" id="tim">0:00.0 / 0:00.0</span><span class="sp"></span><button id="zOut" title="Réduire la ligne de temps">−</button><button id="zIn" title="Agrandir la ligne de temps">+</button></div>
@@ -499,7 +499,7 @@ function genInspector(){
 }
 function inspector(){
   genInspector();
-  const box=$('insp');const sn=(S.sounds||[]).find(x=>x.id===SEL);if(sn){inspectorSound(box,sn);return;}const tx=(S.texts||[]).find(x=>x.id===SEL);if(tx){inspectorText(box,tx);return;}const ov=(S.imgs||[]).find(x=>x.id===SEL);if(ov){inspectorImg(box,ov);return;}box.dataset.sel='';const c=S.clips.find(x=>x.id===SEL);
+  const box=$('selBox');const sn=(S.sounds||[]).find(x=>x.id===SEL);if(sn){inspectorSound(box,sn);return;}const tx=(S.texts||[]).find(x=>x.id===SEL);if(tx){inspectorText(box,tx);return;}const ov=(S.imgs||[]).find(x=>x.id===SEL);if(ov){inspectorImg(box,ov);return;}box.dataset.sel='';const c=S.clips.find(x=>x.id===SEL);
   if(!c){box.innerHTML='<div class="mute">Sélectionne un plan, un texte, une image ou un son dans la ligne de temps pour régler ses propriétés. Clique dans le vide de la ligne de temps pour désélectionner.</div>';return;}
   const m=media(c),vid=m&&m.kind==='video';
   const row=(lab,key,min,max,step,val,unit)=>`<label><span>${lab}</span><input type=range data-k="${key}" min="${min}" max="${max}" step="${step}" value="${val}"><b class=v>${(+val).toFixed(step<0.1?2:1)}${unit||''}</b></label>`;
