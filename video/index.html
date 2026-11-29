@@ -324,7 +324,7 @@ function startClipDrag(ev,c,d){   // glisser un plan pour changer l'ordre (souri
   addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',cancel);addEventListener('touchmove',tm,{passive:false});
 }
 function fillUI(){
-  const tl=$('tl');[...tl.querySelectorAll('.clip,.imgb')].forEach(n=>n.remove());
+  const tl=$('tl');[...tl.querySelectorAll('.clip,.imgb,.txtb')].forEach(n=>n.remove());
   const w=Math.max(TOTAL*PPS+120,tl.parentNode.clientWidth);tl.style.width=w+'px';
   const r=$('ruler');r.innerHTML='';const step=PPS>=80?1:PPS>=40?2:PPS>=20?5:10;
   for(let s=0;s*PPS<w;s+=step){const i=document.createElement('i');i.style.left=s*PPS+'px';i.textContent=s+'s';r.appendChild(i);}
@@ -493,6 +493,8 @@ $('fmt').onchange=()=>{S.fmt=$('fmt').value;setCanvas();commit();};
 $('name').oninput=()=>{S.name=$('name').value||'Montage';clearTimeout(saveT);saveT=setTimeout(()=>persist(true),1500);};
 function setCanvas(){const[w,h]=FMT[S.fmt];const sc=540/Math.min(w,h)*(S.fmt==='16:9'?1:1);cv.width=Math.round(w*sc/2)*2;cv.height=Math.round(h*sc/2)*2;
   if(S.fmt==='16:9'){cv.width=960;cv.height=540;}req();}
+/* un clic sur la ligne de temps ou l'aperçu rend le clavier au montage (Suppr marche même si on tapait dans un champ juste avant) */
+addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('input,select,textarea,label,dialog'))return;const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))a.blur();},true);
 addEventListener('keydown',e=>{
   if(/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||'')&&e.target.type!=='range')return;
   if(e.target&&(e.target.id==='scrub'||e.target.id==='bgScrub')&&/^arrow/i.test(e.key)){e.preventDefault();seek(T+(e.key==='ArrowLeft'?-1:1)/30*(e.shiftKey?30:1));return;}
