@@ -110,6 +110,7 @@ body.big #app{grid-template-columns:minmax(0,1fr)}body.big #mbar{display:none}
 <main>
   <div id="top">
     <div id="stageW"><canvas id="cv" width="540" height="960"></canvas><div id="empty">Ajoute des vidéos ou des photos<br>avec « + »</div></div>
+    <details id="gen" open style="margin-bottom:10px;border-bottom:1px solid #e3e0d9;padding-bottom:8px"><summary style="cursor:pointer;font-weight:700">Montage (réglages généraux)</summary><div id="genBox" style="margin-top:6px"></div></details>
     <div id="insp"><div class="mute">Sélectionne un plan dans la ligne de temps pour régler sa durée, sa vitesse, son volume, son cadrage…</div></div>
   </div>
   <div id="bigBar"></div>
@@ -489,10 +490,17 @@ function creditsHtml(){
   if(!L.length)return'';
   return'<h3 style="margin-top:14px">Crédits musique</h3><div class="mute">À coller dans la description de ta vidéo :</div><textarea id="crTxt" rows="'+Math.min(6,L.length+1)+'" readonly style="width:100%;font:inherit;border:1px solid #ccc;border-radius:6px;padding:4px">'+esc(L.join('\n'))+'</textarea><button id="crCopy" style="margin-top:4px">Copier</button>';
 }
+function genInspector(){
+  const gb=$('genBox');if(!gb)return;const gd=$('gen');
+  gb.innerHTML='<label style="flex-direction:row;align-items:center;gap:8px"><input type=checkbox id=gMute'+(S.muteVideos?' checked':'')+'> <span>Couper le son de toutes les vidéos</span></label><div class="mute" style="margin-top:4px">'+(S.muteVideos?'On n’entend que les sons ajoutés (♪).':'Utile pour ne garder que la musique ou les sons ajoutés.')+'</div>'+creditsHtml();
+  $('gMute').onchange=()=>{S.muteVideos=$('gMute').checked;commit();};
+  const cb=$('crCopy');if(cb)cb.onclick=async()=>{const t=$('crTxt').value;try{await navigator.clipboard.writeText(t);}catch(e){$('crTxt').select();document.execCommand('copy');}cb.textContent='Copié ✓';setTimeout(()=>cb.textContent='Copier',1500);};
+  if(gd&&!gd._init){gd._init=1;try{if(localStorage.getItem('video-gen-closed')==='1')gd.open=false;}catch(e){}gd.ontoggle=()=>{try{localStorage.setItem('video-gen-closed',gd.open?'0':'1');}catch(e){}};}
+}
 function inspector(){
+  genInspector();
   const box=$('insp');const sn=(S.sounds||[]).find(x=>x.id===SEL);if(sn){inspectorSound(box,sn);return;}const tx=(S.texts||[]).find(x=>x.id===SEL);if(tx){inspectorText(box,tx);return;}const ov=(S.imgs||[]).find(x=>x.id===SEL);if(ov){inspectorImg(box,ov);return;}box.dataset.sel='';const c=S.clips.find(x=>x.id===SEL);
-  if(!c){box.innerHTML='<h3>Montage</h3><label style="flex-direction:row;align-items:center;gap:8px"><input type=checkbox id=gMute'+(S.muteVideos?' checked':'')+'> <span>Couper le son de toutes les vidéos</span></label><div class="mute" style="margin-top:4px">'+(S.muteVideos?'On n’entend que les sons ajoutés (♪).':'Utile pour ne garder que la musique ou les sons ajoutés.')+'</div><div class="mute" style="margin-top:10px">Sélectionne un plan dans la ligne de temps pour régler sa durée, sa vitesse, son volume, son cadrage…</div>'+creditsHtml();
-    $('gMute').onchange=()=>{S.muteVideos=$('gMute').checked;commit();};const cb=$('crCopy');if(cb)cb.onclick=async()=>{const t=$('crTxt').value;try{await navigator.clipboard.writeText(t);}catch(e){$('crTxt').select();document.execCommand('copy');}cb.textContent='Copié ✓';setTimeout(()=>cb.textContent='Copier',1500);};return;}
+  if(!c){box.innerHTML='<div class="mute">Sélectionne un plan, un texte, une image ou un son dans la ligne de temps pour régler ses propriétés. Clique dans le vide de la ligne de temps pour désélectionner.</div>';return;}
   const m=media(c),vid=m&&m.kind==='video';
   const row=(lab,key,min,max,step,val,unit)=>`<label><span>${lab}</span><input type=range data-k="${key}" min="${min}" max="${max}" step="${step}" value="${val}"><b class=v>${(+val).toFixed(step<0.1?2:1)}${unit||''}</b></label>`;
   let h=`<h3>${m?m.name:'Plan'}</h3>`;
@@ -649,6 +657,7 @@ $('bUndo').onclick=undo;$('bRedo').onclick=redo;
 $('bPlay').onclick=()=>playing?stop():play();
 const zoomSave=()=>{if(ID){clearTimeout(saveT);saveT=setTimeout(()=>persist(true),1500);}};
 $('zIn').onclick=()=>{PPS=Math.min(200,PPS*1.4);fillUI();render();zoomSave();};$('zOut').onclick=()=>{PPS=Math.max(8,PPS/1.4);fillUI();render();zoomSave();};
+$('tl').addEventListener('pointerdown',ev=>{if(ev.target===$('tl')&&SEL){SEL=null;fillUI();}});   // clic dans le vide : désélectionne
 $('ruler').addEventListener('pointerdown',ev=>{const mv=e=>{const rc=$('tl').getBoundingClientRect();seek((e.clientX-rc.left)/PPS);};mv(ev);const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);};addEventListener('pointermove',mv);addEventListener('pointerup',up);});
 cv.addEventListener('pointerdown',ev=>{
   const rc=cv.getBoundingClientRect();const fx=(ev.clientX-rc.left)/rc.width,fy=(ev.clientY-rc.top)/rc.height;
