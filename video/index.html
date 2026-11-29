@@ -162,16 +162,20 @@ async function blobOf(mid){
   const b=await AtelierSync.getBlob(m.key);if(b)blobs[mid]=b;return b;
 }
 async function urlOf(mid){if(urls[mid])return urls[mid];const b=await blobOf(mid);if(!b)return null;return urls[mid]=URL.createObjectURL(b);}
-async function prepare(){   // crée les éléments de lecture de chaque plan
-  for(const c of S.clips){
-    if(els[c.id])continue;const m=media(c);if(!m)continue;
-    const u=await urlOf(c.mid);if(!u){m.missing=true;continue;}
+const prep={};
+function prepClip(c){   // prépare un plan (une seule fois, même si plusieurs demandes arrivent en même temps)
+  if(els[c.id])return Promise.resolve();
+  return prep[c.id]||(prep[c.id]=(async()=>{
+    const m=media(c);if(!m)return;
+    const u=await urlOf(c.mid);if(!u){m.missing=true;return;}
+    if(els[c.id])return;
     if(m.kind==='image'){const im=new Image();im.src=u;await im.decode().catch(()=>{});els[c.id]={el:im,kind:'image'};}
-    else{const v=document.createElement('video');v.playsInline=true;v.preload='auto';v.src=u;
+    else{const v=document.createElement('video');v.playsInline=true;v.preload='metadata';v.src=u;
       v.addEventListener('seeked',req);v.addEventListener('loadeddata',req);els[c.id]={el:v,kind:'video'};}
-  }
-  req();
+    req();
+  })().catch(()=>{}).finally(()=>{delete prep[c.id];}));
 }
+async function prepare(list){for(const c of (list||S.clips))await prepClip(c);req();}
 function audioFor(e){
   if(e.g||e.kind!=='video')return;
   try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
@@ -240,7 +244,8 @@ function seekAll(){
 /* ---------- lecture ---------- */
 let t0=0,tS=0;
 function syncPlay(){
-  for(const c of S.clips){const e=els[c.id];if(!e||e.kind!=='video')continue;
+  for(const c of S.clips){if(!els[c.id]&&c._s-T<8&&c._e>T)prepClip(c);const e=els[c.id];if(!e||e.kind!=='video')continue;
+    if(c._s>T&&c._s-T<4&&e.el.preload!=='auto')e.el.preload='auto';
     const act=T>=c._s&&T<c._e;const want=c.in+(T-c._s)*(c.speed||1);
     if(e.g){const fo=c._xo>0?clamp((c._e-T)/c._xo,0,1):1;e.g.gain.value=(c.vol==null?1:c.vol)*envelope(c,T)*fo;}
     if(act){e.el.playbackRate=clamp(c.speed||1,0.25,4);
@@ -264,8 +269,11 @@ async function play(){
     // le son est réveillé tout de suite (le clic compte), sans bloquer si le navigateur traîne
     try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
       if(AC.state==='suspended')await Promise.race([AC.resume(),new Promise(r=>setTimeout(r,400))]);}catch(x){}
-    try{await prepare();}catch(x){}
     if(T>=TOTAL-0.05)T=0;
+    const near=S.clips.filter(c=>c._e>T-0.1&&c._s<T+8);   // seulement ce qui vient tout de suite (max 15 s d'attente)
+    await Promise.race([prepare(near),new Promise(r=>setTimeout(r,15000))]);
+    prepare();                                              // le reste se charge pendant la lecture
+    near.forEach(c=>{const e=els[c.id];if(e&&e.kind==='video')e.el.preload='auto';});
     // attend (3 s max) que les plans à l'écran soient prêts
     const t1=performance.now();
     while(performance.now()-t1<3000){
@@ -590,7 +598,7 @@ $('mTog').onclick=()=>{document.body.classList.toggle('mpo');$('mTog').classList
 setCanvas();layout();fillUI();render();
 addEventListener('resize',()=>{fillUI();render();});
 window.addEventListener('beforeunload',()=>{if(S.clips.length)persist(true);});
-window.__video={drawText,get S(){return S;},importFiles,play,stop,seek,exportVideo,get T(){return T;},get TOTAL(){return TOTAL;},split,undo,redo,setSel:id=>{SEL=id;fillUI();},get ID(){return ID;}};
+window.__video={els,blobs,urls,commit,drawText,get S(){return S;},importFiles,play,stop,seek,exportVideo,get T(){return T;},get TOTAL(){return TOTAL;},split,undo,redo,setSel:id=>{SEL=id;fillUI();},get ID(){return ID;}};
 })();
 </script>
 <script>if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).then(r=>r.update()).catch(()=>{}));
