@@ -340,6 +340,13 @@ function normalizeLead(){   // un objet qui commence avant 0 : on ajoute du temp
   for(const k of ['texts','imgs','sounds'])for(const o of S[k]||[])o.start=Math.max(0,+(o.start+need).toFixed(3));
   T=Math.max(0,T+need);return true;
 }
+function snapPoints(ex){   // débuts et fins des autres objets, début du montage et tête de lecture
+  const P=[0,T];for(const c of S.clips){P.push(c._s,c._e);}
+  for(const k of ['texts','imgs','sounds'])for(const x of S[k]||[])if(x!==ex)P.push(x.start,x.start+x.dur);
+  return P;
+}
+function snapGuide(x){let g=$('snapG');if(!g){g=document.createElement('div');g.id='snapG';g.style.cssText='position:absolute;top:0;bottom:0;width:0;border-left:2px dashed #d6402b;pointer-events:none;z-index:5;display:none';$('tl').appendChild(g);}
+  if(x==null){g.style.display='none';return;}g.style.left=x*PPS+'px';g.style.display='block';}
 function blockDown(ev,d,o,kind){   // glisser un bloc (texte, image, son) ; les bords gauche/droit l'étirent pour changer début et fin
   ev.preventDefault();SEL=o.id;
   const r=d.getBoundingClientRect(),x=ev.clientX-r.left,edge=r.width>30?9:5;
@@ -347,13 +354,20 @@ function blockDown(ev,d,o,kind){   // glisser un bloc (texte, image, son) ; les 
   const m=kind==='s'?(S.media[o.mid]||{}):null,fileDur=m&&m.dur?m.dur:1e3;
   const x0=ev.clientX,s0=o.start,d0=o.dur,i0=o.in||0,e0=o.start+o.dur;let moved=false;
   if(mode==='M'&&!(T>=o.start&&T<o.start+o.dur))seek(o.start);   // la tête de lecture reste en place si elle passe déjà par ce bloc
-  const mv=e=>{moved=true;const dx=(e.clientX-x0)/PPS;
+  const PTS=snapPoints(o),TH=9/PPS;   // accrochage : à moins de 9 pixels d'un début ou d'une fin
+  const near=v=>{let b=null,bd=TH;for(const q of PTS){const dd=Math.abs(q-v);if(dd<bd){bd=dd;b=q;}}return b;};
+  const mv=e=>{moved=true;let dx=(e.clientX-x0)/PPS;let g=null;
+    if(!e.altKey){   // Alt = sans accrochage
+      if(mode==='M'){const a=near(s0+dx),z=near(s0+dx+d0);const da=a==null?9e9:Math.abs(a-(s0+dx)),dz=z==null?9e9:Math.abs(z-(s0+dx+d0));if(da<=dz&&a!=null){dx=a-s0;g=a;}else if(z!=null){dx=z-d0-s0;g=z;}}
+      else if(mode==='R'){const z=near(s0+d0+dx);if(z!=null){dx=z-s0-d0;g=z;}}
+      else{const a=near(s0+dx);if(a!=null){dx=a-s0;g=a;}}}
+    snapGuide(g);
     if(mode==='M')o.start=Math.max(-60,s0+dx);
     else if(mode==='R'){o.dur=clamp(d0+dx,0.2,kind==='s'?Math.max(0.2,fileDur-i0):1e4);}
     else{let ns=clamp(s0+dx,-60,e0-0.2);if(kind==='s'){ns=Math.max(ns,s0-i0);}   // un son ne peut pas commencer avant le début du fichier
       o.dur=e0-ns;if(kind==='s')o.in=i0+(ns-s0);o.start=ns;}
     fillTLonly();if(mode!=='M')inspector();};
-  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(moved){normalizeLead();commit();}else fillUI();};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);snapGuide(null);if(moved){normalizeLead();commit();}else fillUI();};
   addEventListener('pointermove',mv);addEventListener('pointerup',up);fillUI();
 }
 function startClipDrag(ev,c,d){   // glisser un plan pour changer l'ordre (souris : tout de suite ; doigt : appui long)
