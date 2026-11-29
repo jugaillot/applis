@@ -387,7 +387,16 @@ function mountRange(root,c,m,st){
   const drag=(which,ev)=>{ev.preventDefault();const mv=e=>{const v=valAt(e.clientX);if(which==='a'){c.in=clamp(v,0,c.out-0.2);st.f=c.in;}else{c.out=clamp(v,c.in+0.2,m.dur);st.f=c.out;}
       layout();paint();fillTLonly();T=which==='a'?c._s:Math.max(c._s,c._e-0.05);req();};
     const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);commit();};addEventListener('pointermove',mv);addEventListener('pointerup',up);mv(ev);};
-  hA.onpointerdown=e=>{e.stopPropagation();drag('a',e);};hB.onpointerdown=e=>{e.stopPropagation();drag('b',e);};
+  // double-clic sur une poignée : le début (ou la fin) se cale sur la tête de lecture (la ligne rouge)
+  let last=null;
+  const press=(which,e)=>{e.stopPropagation();const now=performance.now();
+    if(last&&last.w===which&&now-last.t<450){const L=last;last=null;e.preventDefault();c.in=L.in;c.out=L.out;layout();
+      if(L.T<c._s-0.001||L.T>c._e+0.001){alert('Place d’abord la ligne rouge (tête de lecture) sur ce plan, à l’endroit où tu veux couper.');paint();fillTLonly();return;}
+      const src=c.in+(L.T-c._s)*(c.speed||1);
+      if(which==='a')c.in=clamp(src,0,c.out-0.2);else c.out=clamp(src,c.in+0.2,m.dur);
+      st.f=which==='a'?c.in:c.out;layout();paint();fillTLonly();T=which==='a'?c._s:Math.max(c._s,c._e-0.05);req();commit();return;}
+    last={w:which,t:now,T:T,in:c.in,out:c.out};drag(which,e);};
+  hA.onpointerdown=e=>press('a',e);hB.onpointerdown=e=>press('b',e);
   bar.onpointerdown=e=>{const v=valAt(e.clientX);drag(Math.abs(v-c.in)<=Math.abs(v-c.out)?'a':'b',e);};
 }
 /* ---------- grand aperçu : toucher l'image l'agrandit, avec seulement la barre début / fin ---------- */
