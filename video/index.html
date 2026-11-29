@@ -776,10 +776,26 @@ async function importVideo(f,lab){
 }
 
 /* ---------- export ---------- */
+const EXPQ=[{k:'norm',nom:'Normal',det:'1080p, meilleure qualité',scale:1,bps:8e6},{k:'moy',nom:'Moyen',det:'720p, bon compromis',scale:2/3,bps:4e6},{k:'leg',nom:'Léger',det:'540p, fichier petit (envoi rapide)',scale:0.5,bps:2e6}];
+const expMo=q=>{const mo=(q.bps+160000)/8*Math.max(1,TOTAL)/1048576;return mo<10?mo.toFixed(1):Math.round(mo);};
+function exportDialog(){
+  return new Promise(res=>{
+    let last='norm';try{last=localStorage.getItem('video-expq')||'norm';}catch(e){}
+    const d=document.createElement('dialog');d.style.cssText='width:min(440px,94vw);border:1px solid #e3e0d9;border-radius:12px;padding:16px;font:14px/1.45 system-ui,"Segoe UI",sans-serif;color:#1d1d1f';
+    d.innerHTML='<div style="font-weight:700;font-size:15px;margin-bottom:4px">Exporter la vidéo</div><div style="color:#77756f;margin-bottom:8px">Durée : '+fmtT(TOTAL)+'. Poids indicatif ci-dessous.</div>'
+      +EXPQ.map(q=>'<label style="display:flex;align-items:center;gap:10px;border:1px solid #e3e0d9;border-radius:10px;padding:9px 11px;margin:6px 0;cursor:pointer"><input type="radio" name="expq" value="'+q.k+'"'+(q.k===last?' checked':'')+'><span style="flex:1"><b>'+q.nom+'</b><br><span style="color:#77756f;font-size:12px">'+q.det+'</span></span><b>≈ '+expMo(q)+' Mo</b></label>').join('')
+      +'<div style="color:#77756f;font-size:12px;margin-top:6px">L’export se fait en temps réel : il dure autant que la vidéo. Garde l’écran ouvert et allumé.</div>'
+      +'<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button id="exNo" style="font:inherit;border:1px solid #cfcbc2;border-radius:8px;padding:7px 16px;background:#fff;cursor:pointer">Annuler</button><button id="exOk" style="font:inherit;border:1px solid #1d1d1f;border-radius:8px;padding:7px 18px;background:#1d1d1f;color:#fff;cursor:pointer">OK</button></div>';
+    document.body.appendChild(d);let out=null;
+    d.querySelector('#exOk').onclick=()=>{const k=d.querySelector('input[name=expq]:checked').value;out=EXPQ.find(q=>q.k===k);try{localStorage.setItem('video-expq',k);}catch(e){}d.close();};
+    d.querySelector('#exNo').onclick=()=>d.close();
+    d.addEventListener('close',()=>{d.remove();res(out);});d.showModal();
+  });
+}
 $('bExp').onclick=async()=>{
   if(!S.clips.length){alert('Ajoute d’abord des plans.');return;}
-  const std=confirm('Exporter en 1080p (qualité standard) ?\n\nOK = Standard (1080p)\nAnnuler = Léger (720p)');
-  await exportVideo(std?1:2/3,std?8e6:4e6);
+  const q=await exportDialog();if(!q)return;   // Annuler : rien ne se lance
+  await exportVideo(q.scale,q.bps);
 };
 async function exportVideo(scale,bps){
   stop();BUSY={cancel:false};await keepAwake(true);await prepare();await prepare(S.imgs);await prepare(S.sounds);
