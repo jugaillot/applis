@@ -564,12 +564,15 @@ $('bTxt').onclick=()=>{const tx={id:uid(),text:'Ton texte',start:+T.toFixed(1),d
 const MOODS=[['Calme','calm'],['Nature','nature'],['Tropical','tropical'],['Afrique','african'],['Madagascar','madagascar'],['Joyeux','happy'],['Acoustique','acoustic'],['Lo-fi','lofi'],['Ambiance','ambient'],['Cinéma','cinematic']];
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function ovSearch(q,page){
-  const u='https://api.openverse.org/v1/audio/?'+new URLSearchParams({q,category:'music',license_type:'commercial',page_size:'20',page:String(page||1)});
+  const u='https://api.openverse.org/v1/audio/?'+new URLSearchParams({q,category:'music',extension:'mp3',license_type:'commercial',page_size:'20',page:String(page||1)});
   let r;try{r=await fetch(u);}catch(e){throw new Error('pas de connexion au service de musiques');}
   if(!r.ok)throw new Error(r.status===429?'trop de recherches, réessaie dans une minute':'service indisponible ('+r.status+')');
   return r.json();
 }
 const licShort=r=>r.license?('CC '+String(r.license).toUpperCase()+(r.license_version?' '+r.license_version:'')):'CC';
+const altList=r=>(r.alt_files||[]).filter(a=>a&&a.url);
+const previewUrl=r=>{const L=altList(r).filter(a=>a.filesize>0).sort((a,b)=>a.filesize-b.filesize);return L.length?L[0].url:r.url;};   // la version la plus légère pour écouter vite
+const fullUrl=r=>{if(/mp3|ogg/i.test(r.filetype||r.url))return r.url;const m=altList(r).find(a=>/mp3/i.test(a.filetype||a.url));return m?m.url:r.url;};
 const needsCredit=r=>!/^(cc0|pdm)$/i.test(r.license||'');
 function soundDialog(){
   let d=$('sndDlg');if(d)d.remove();
@@ -592,10 +595,11 @@ function soundDialog(){
       +'<div style="font-size:12px;color:#77756f;margin-bottom:4px">'+esc(r.creator||'')+(mins?' · '+mins:'')+' · '+esc(licShort(r))+(needsCredit(r)?' · crédit demandé':' · sans crédit')+'</div>'
       +'<audio controls preload="none" style="width:100%"></audio>'
       +'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px"><a target="_blank" rel="noopener" href="'+esc(r.foreign_landing_url||r.url)+'" style="font-size:12px;color:#77756f">page du morceau</a><button class="ovAdd" style="font:inherit;border:1px solid #1d1d1f;border-radius:8px;padding:5px 12px;background:#1d1d1f;color:#fff;cursor:pointer">Ajouter au montage</button></div><div class="ovMsg" style="font-size:12px;color:#b3261e"></div>';
-    const au=row.querySelector('audio');au.src=r.url;au.onplay=()=>d.querySelectorAll('audio').forEach(a=>{if(a!==au)a.pause();});
+    const au=row.querySelector('audio');au.src=previewUrl(r);au.onplay=()=>d.querySelectorAll('audio').forEach(a=>{if(a!==au)a.pause();});
+    const st=row.querySelector('.ovMsg');au.onwaiting=()=>{st.style.color='#77756f';st.textContent='Chargement de l’extrait…';};au.onplaying=()=>{st.textContent='';};au.onerror=()=>{st.style.color='#b3261e';st.textContent='Ce morceau ne se lit pas ici : essaie un autre.';};
     row.querySelector('.ovAdd').onclick=async ev=>{const btn=ev.target,msg=row.querySelector('.ovMsg');msg.textContent='';btn.disabled=true;btn.textContent='Téléchargement…';
       try{
-        const resp=await fetch(r.url);if(!resp.ok)throw new Error('refusé');const blob=await resp.blob();
+        const resp=await fetch(fullUrl(r));if(!resp.ok)throw new Error('refusé');const blob=await resp.blob();
         const ext=String(r.filetype||(r.url.match(/\.(mp3|wav|ogg|m4a|flac|oga|opus)(\?|$)/i)||[0,'mp3'])[1]||'mp3').toLowerCase();
         const f=new File([blob],(r.title||'musique').replace(/[\\/:*?"<>|]+/g,' ').trim().slice(0,60)+'.'+ext,{type:/^audio\//.test(blob.type)?blob.type:'audio/mpeg'});
         d.close();
