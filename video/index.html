@@ -473,10 +473,15 @@ function inspectorSound(box,o){
   mountRange(box,adaptSnd(o,m),{dur:Math.max(10,TOTAL,o.start+o.dur+5)});
   box.querySelectorAll('input[type=range]').forEach(r=>{r.oninput=()=>{o[r.dataset.k]=+r.value;r.nextElementSibling.textContent=(+r.value).toFixed(2)+(r.dataset.k==='vol'?'':'s');};r.onchange=()=>commit();});
 }
+function creditsHtml(){
+  const seen=new Set(),L=[];for(const o of S.sounds||[]){const m=S.media[o.mid];if(m&&m.credit&&m.needsCredit&&!seen.has(m.credit)){seen.add(m.credit);L.push(m.credit);}}
+  if(!L.length)return'';
+  return'<h3 style="margin-top:14px">Crédits musique</h3><div class="mute">À coller dans la description de ta vidéo :</div><textarea id="crTxt" rows="'+Math.min(6,L.length+1)+'" readonly style="width:100%;font:inherit;border:1px solid #ccc;border-radius:6px;padding:4px">'+esc(L.join('\n'))+'</textarea><button id="crCopy" style="margin-top:4px">Copier</button>';
+}
 function inspector(){
   const box=$('insp');const sn=(S.sounds||[]).find(x=>x.id===SEL);if(sn){inspectorSound(box,sn);return;}const tx=(S.texts||[]).find(x=>x.id===SEL);if(tx){inspectorText(box,tx);return;}const ov=(S.imgs||[]).find(x=>x.id===SEL);if(ov){inspectorImg(box,ov);return;}box.dataset.sel='';const c=S.clips.find(x=>x.id===SEL);
-  if(!c){box.innerHTML='<h3>Montage</h3><label style="flex-direction:row;align-items:center;gap:8px"><input type=checkbox id=gMute'+(S.muteVideos?' checked':'')+'> <span>Couper le son de toutes les vidéos</span></label><div class="mute" style="margin-top:4px">'+(S.muteVideos?'On n’entend que les sons ajoutés (♪).':'Utile pour ne garder que la musique ou les sons ajoutés.')+'</div><div class="mute" style="margin-top:10px">Sélectionne un plan dans la ligne de temps pour régler sa durée, sa vitesse, son volume, son cadrage…</div>';
-    $('gMute').onchange=()=>{S.muteVideos=$('gMute').checked;commit();};return;}
+  if(!c){box.innerHTML='<h3>Montage</h3><label style="flex-direction:row;align-items:center;gap:8px"><input type=checkbox id=gMute'+(S.muteVideos?' checked':'')+'> <span>Couper le son de toutes les vidéos</span></label><div class="mute" style="margin-top:4px">'+(S.muteVideos?'On n’entend que les sons ajoutés (♪).':'Utile pour ne garder que la musique ou les sons ajoutés.')+'</div><div class="mute" style="margin-top:10px">Sélectionne un plan dans la ligne de temps pour régler sa durée, sa vitesse, son volume, son cadrage…</div>'+creditsHtml();
+    $('gMute').onchange=()=>{S.muteVideos=$('gMute').checked;commit();};const cb=$('crCopy');if(cb)cb.onclick=async()=>{const t=$('crTxt').value;try{await navigator.clipboard.writeText(t);}catch(e){$('crTxt').select();document.execCommand('copy');}cb.textContent='Copié ✓';setTimeout(()=>cb.textContent='Copier',1500);};return;}
   const m=media(c),vid=m&&m.kind==='video';
   const row=(lab,key,min,max,step,val,unit)=>`<label><span>${lab}</span><input type=range data-k="${key}" min="${min}" max="${max}" step="${step}" value="${val}"><b class=v>${(+val).toFixed(step<0.1?2:1)}${unit||''}</b></label>`;
   let h=`<h3>${m?m.name:'Plan'}</h3>`;
@@ -510,25 +515,64 @@ function split(){
   S.clips.splice(S.clips.indexOf(c)+1,0,n);SEL=n.id;commit();
 }
 $('bTxt').onclick=()=>{const tx={id:uid(),text:'Ton texte',start:+T.toFixed(1),dur:3,size:0.08,color:'#ffffff',bg:'',outline:true,bold:true,font:'sans',anim:'fade',x:0.5,y:0.8};S.texts.push(tx);SEL=tx.id;commit();};
-/* fenêtre « Ajouter un son » : ton fichier, ou des idées de musiques libres de droits */
+/* fenêtre « Ajouter un son » : ton fichier, ou une recherche de musiques libres (Openverse : licences Creative Commons autorisant l'usage commercial) */
 const MOODS=[['Calme','calm'],['Nature','nature'],['Tropical','tropical'],['Afrique','african'],['Madagascar','madagascar'],['Joyeux','happy'],['Acoustique','acoustic'],['Lo-fi','lofi'],['Ambiance','ambient'],['Cinéma','cinematic']];
+const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function ovSearch(q,page){
+  const u='https://api.openverse.org/v1/audio/?'+new URLSearchParams({q,category:'music',license_type:'commercial',page_size:'20',page:String(page||1)});
+  let r;try{r=await fetch(u);}catch(e){throw new Error('pas de connexion au service de musiques');}
+  if(!r.ok)throw new Error(r.status===429?'trop de recherches, réessaie dans une minute':'service indisponible ('+r.status+')');
+  return r.json();
+}
+const licShort=r=>r.license?('CC '+String(r.license).toUpperCase()+(r.license_version?' '+r.license_version:'')):'CC';
+const needsCredit=r=>!/^(cc0|pdm)$/i.test(r.license||'');
 function soundDialog(){
   let d=$('sndDlg');if(d)d.remove();
-  d=document.createElement('dialog');d.id='sndDlg';d.style.cssText='width:min(440px,94vw);border:1px solid #e3e0d9;border-radius:12px;padding:16px;font:14px/1.45 system-ui,"Segoe UI",sans-serif;color:#1d1d1f';
-  const chip='display:inline-block;margin:3px 4px 3px 0;padding:5px 11px;border:1px solid #cfcbc2;border-radius:16px;color:#1d1d1f;text-decoration:none;background:#faf9f6';
+  d=document.createElement('dialog');d.id='sndDlg';d.style.cssText='width:min(520px,94vw);max-height:90vh;overflow:auto;border:1px solid #e3e0d9;border-radius:12px;padding:16px;font:14px/1.45 system-ui,"Segoe UI",sans-serif;color:#1d1d1f';
+  const chip='display:inline-block;margin:3px 4px 3px 0;padding:5px 11px;border:1px solid #cfcbc2;border-radius:16px;color:#1d1d1f;background:#faf9f6;font:inherit;cursor:pointer';
   d.innerHTML='<div style="font-weight:700;font-size:15px;margin-bottom:10px">Ajouter un son</div>'
     +'<button id="sndPick" style="font:inherit;width:100%;border:1px solid #1d1d1f;border-radius:8px;padding:10px;background:#1d1d1f;color:#fff;cursor:pointer">Choisir un fichier de mon appareil…</button>'
-    +'<div style="margin:14px 0 4px;font-weight:600">Besoin d’une musique libre de droits ?</div>'
-    +'<div style="color:#77756f;font-size:12.5px;margin-bottom:4px">Pixabay Music : gratuit, usage commercial permis, crédit non obligatoire. Choisis une ambiance :</div>'
-    +'<div>'+MOODS.map(([l,q])=>'<a style="'+chip+'" target="_blank" rel="noopener" href="https://pixabay.com/fr/music/search/'+q+'/">'+l+'</a>').join('')+'</div>'
-    +'<div style="margin-top:10px;color:#77756f;font-size:12.5px">Autres sources :</div>'
-    +'<div><a style="'+chip+'" target="_blank" rel="noopener" href="https://incompetech.com/music/royalty-free/">Incompetech (crédit demandé)</a><a style="'+chip+'" target="_blank" rel="noopener" href="https://freemusicarchive.org/">Free Music Archive (licence par morceau)</a></div>'
-    +'<div style="margin-top:10px;font-size:12.5px;color:#77756f">Télécharge le morceau, reviens ici et touche « Choisir un fichier ». Vérifie que la licence autorise l’usage commercial.</div>'
+    +'<div style="margin:14px 0 4px;font-weight:600">Musiques libres de droits</div>'
+    +'<div style="display:flex;gap:6px"><input id="sndQ" type="search" placeholder="Une ambiance (ex. calm, african, guitar…)" style="flex:1;min-width:0;font:inherit;border:1px solid #cfcbc2;border-radius:8px;padding:7px 9px"><button id="sndGo" style="font:inherit;border:1px solid #1d1d1f;border-radius:8px;padding:6px 12px;background:#fff;cursor:pointer">Chercher</button></div>'
+    +'<div id="sndMoods">'+MOODS.map(([l,q])=>'<button type="button" data-q="'+q+'" style="'+chip+'">'+l+'</button>').join('')+'</div>'
+    +'<div id="sndRes"></div>'
+    +'<div style="margin-top:8px;font-size:12px;color:#77756f">Source : Openverse (licences Creative Commons autorisant l’usage commercial). Certaines demandent un crédit : il sera proposé dans les réglages du montage.</div>'
     +'<div style="text-align:right;margin-top:12px"><button id="sndNo" style="font:inherit;border:1px solid #1d1d1f;border-radius:8px;padding:6px 14px;background:#fff;cursor:pointer">Fermer</button></div>';
   document.body.appendChild(d);
+  const res=d.querySelector('#sndRes');let cur={q:'',page:1};
+  const addRows=list=>list.forEach(r=>{
+    const row=document.createElement('div');row.style.cssText='border:1px solid #e3e0d9;border-radius:10px;padding:8px 10px;margin:6px 0';
+    const sec=r.duration?Math.round(r.duration/1000):0;const mins=sec?Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'):'';
+    row.innerHTML='<div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">♪ '+esc(r.title||'Sans titre')+'</div>'
+      +'<div style="font-size:12px;color:#77756f;margin-bottom:4px">'+esc(r.creator||'')+(mins?' · '+mins:'')+' · '+esc(licShort(r))+(needsCredit(r)?' · crédit demandé':' · sans crédit')+'</div>'
+      +'<audio controls preload="none" style="width:100%"></audio>'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px"><a target="_blank" rel="noopener" href="'+esc(r.foreign_landing_url||r.url)+'" style="font-size:12px;color:#77756f">page du morceau</a><button class="ovAdd" style="font:inherit;border:1px solid #1d1d1f;border-radius:8px;padding:5px 12px;background:#1d1d1f;color:#fff;cursor:pointer">Ajouter au montage</button></div><div class="ovMsg" style="font-size:12px;color:#b3261e"></div>';
+    const au=row.querySelector('audio');au.src=r.url;au.onplay=()=>d.querySelectorAll('audio').forEach(a=>{if(a!==au)a.pause();});
+    row.querySelector('.ovAdd').onclick=async ev=>{const btn=ev.target,msg=row.querySelector('.ovMsg');msg.textContent='';btn.disabled=true;btn.textContent='Téléchargement…';
+      try{
+        const resp=await fetch(r.url);if(!resp.ok)throw new Error('refusé');const blob=await resp.blob();
+        const ext=String(r.filetype||(r.url.match(/\.(mp3|wav|ogg|m4a|flac|oga|opus)(\?|$)/i)||[0,'mp3'])[1]||'mp3').toLowerCase();
+        const f=new File([blob],(r.title||'musique').replace(/[\\/:*?"<>|]+/g,' ').trim().slice(0,60)+'.'+ext,{type:/^audio\//.test(blob.type)?blob.type:'audio/mpeg'});
+        d.close();
+        await addSounds([f],{credit:r.attribution||((r.title||'')+' — '+(r.creator||'')+' ('+licShort(r)+') '+(r.foreign_landing_url||'')).trim(),needsCredit:needsCredit(r)});
+      }catch(e){btn.disabled=false;btn.textContent='Ajouter au montage';msg.textContent='Impossible de le récupérer depuis l’appli (le site l’interdit). Ouvre « page du morceau », télécharge-le, puis « Choisir un fichier de mon appareil ».';}
+    };
+    res.appendChild(row);});
+  const run=async(q,page)=>{q=(q||'').trim();if(!q)return;cur={q,page:page||1};
+    if(cur.page===1)res.innerHTML='';const more=res.querySelector('.ovMore');if(more)more.remove();
+    const wait=document.createElement('div');wait.style.cssText='margin:10px 0;color:#77756f';wait.textContent='Recherche…';res.appendChild(wait);
+    try{const j=await ovSearch(q,cur.page);wait.remove();const all=j.results||[];const list=all.filter(r=>r.url);
+      if(!list.length&&cur.page===1){res.innerHTML='<div style="margin:10px 0;color:#77756f">Aucun résultat. Essaie un mot en anglais (calm, nature, guitar…).</div>';return;}
+      addRows(list);
+      if(all.length>=20){const b=document.createElement('button');b.className='ovMore';b.textContent='Plus de résultats';b.style.cssText='font:inherit;border:1px solid #1d1d1f;border-radius:8px;padding:6px 14px;background:#fff;cursor:pointer;margin:6px 0';b.onclick=()=>run(cur.q,cur.page+1);res.appendChild(b);}
+    }catch(e){wait.remove();const m=document.createElement('div');m.style.cssText='margin:10px 0;color:#b3261e';m.textContent='Recherche impossible : '+e.message+'.';res.appendChild(m);}
+  };
+  d.querySelectorAll('#sndMoods button').forEach(b=>b.onclick=()=>{d.querySelector('#sndQ').value=b.dataset.q;run(b.dataset.q);});
+  d.querySelector('#sndGo').onclick=()=>run(d.querySelector('#sndQ').value);
+  d.querySelector('#sndQ').onkeydown=e=>{if(e.key==='Enter')run(e.target.value);};
   d.querySelector('#sndPick').onclick=()=>{d.close();$('fileSnd').click();};
   d.querySelector('#sndNo').onclick=()=>d.close();
-  d.addEventListener('close',()=>d.remove());
+  d.addEventListener('close',()=>{d.querySelectorAll('audio').forEach(a=>a.pause());d.remove();});
   d.showModal();
 }
 $('bSnd').onclick=soundDialog;
@@ -548,7 +592,7 @@ function previewSounds(fs){   // on écoute d'abord, on ajoute ensuite
   d.addEventListener('close',()=>{stopAll();urls.forEach(u=>URL.revokeObjectURL(u));d.remove();});
   d.showModal();
 }
-async function addSounds(fs){
+async function addSounds(fs,meta){
   fs=fs.filter(f=>/^audio\//.test(f.type)||/\.(mp3|wav|m4a|aac|ogg|opus|flac|weba)$/i.test(f.name));if(!fs.length){alert('Aucun son reconnu dans cette sélection.');return;}
   for(const f of fs){
     try{
@@ -557,7 +601,7 @@ async function addSounds(fs){
       const dur=await new Promise((res,rej)=>{a.onloadedmetadata=()=>res(a.duration);a.onerror=()=>rej(new Error('format de son non lu par ce navigateur'));setTimeout(()=>rej(new Error('lecture trop longue')),15000);});
       URL.revokeObjectURL(u);if(!isFinite(dur)||dur<=0)throw new Error('durée du son inconnue');
       const mid=uid(),ext=(f.name.match(/\.(\w+)$/)||[,'mp3'])[1].toLowerCase();
-      S.media[mid]={name:f.name.replace(/\.[^.]+$/,''),kind:'audio',key:'vid-'+uid()+'.'+ext,dur};
+      S.media[mid]={name:f.name.replace(/\.[^.]+$/,''),kind:'audio',key:'vid-'+uid()+'.'+ext,dur};if(meta&&meta.credit){S.media[mid].credit=meta.credit;S.media[mid].needsCredit=!!meta.needsCredit;}
       busy('Envoi du son…',60);blobs[mid]=f;await AtelierSync.saveBlob(S.media[mid].key,f);
       const room=TOTAL-T;const o={id:uid(),mid,start:+T.toFixed(1),in:0,dur:+Math.min(dur,room>1?room:dur).toFixed(2),vol:1,fi:0,fo:0};
       S.sounds.push(o);SEL=o.id;await prepClip(o);commit();
