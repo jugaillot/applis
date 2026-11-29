@@ -510,7 +510,28 @@ function split(){
   S.clips.splice(S.clips.indexOf(c)+1,0,n);SEL=n.id;commit();
 }
 $('bTxt').onclick=()=>{const tx={id:uid(),text:'Ton texte',start:+T.toFixed(1),dur:3,size:0.08,color:'#ffffff',bg:'',outline:true,bold:true,font:'sans',anim:'fade',x:0.5,y:0.8};S.texts.push(tx);SEL=tx.id;commit();};
-$('bSnd').onclick=()=>$('fileSnd').click();
+/* fenêtre « Ajouter un son » : ton fichier, ou des idées de musiques libres de droits */
+const MOODS=[['Calme','calm'],['Nature','nature'],['Tropical','tropical'],['Joyeux','happy'],['Acoustique','acoustic'],['Lo-fi','lofi'],['Ambiance','ambient'],['Cinéma','cinematic']];
+function soundDialog(){
+  let d=$('sndDlg');if(d)d.remove();
+  d=document.createElement('dialog');d.id='sndDlg';d.style.cssText='width:min(440px,94vw);border:1px solid #e3e0d9;border-radius:12px;padding:16px;font:14px/1.45 system-ui,"Segoe UI",sans-serif;color:#1d1d1f';
+  const chip='display:inline-block;margin:3px 4px 3px 0;padding:5px 11px;border:1px solid #cfcbc2;border-radius:16px;color:#1d1d1f;text-decoration:none;background:#faf9f6';
+  d.innerHTML='<div style="font-weight:700;font-size:15px;margin-bottom:10px">Ajouter un son</div>'
+    +'<button id="sndPick" style="font:inherit;width:100%;border:1px solid #1d1d1f;border-radius:8px;padding:10px;background:#1d1d1f;color:#fff;cursor:pointer">Choisir un fichier de mon appareil…</button>'
+    +'<div style="margin:14px 0 4px;font-weight:600">Besoin d’une musique libre de droits ?</div>'
+    +'<div style="color:#77756f;font-size:12.5px;margin-bottom:4px">Pixabay Music : gratuit, usage commercial permis, crédit non obligatoire. Choisis une ambiance :</div>'
+    +'<div>'+MOODS.map(([l,q])=>'<a style="'+chip+'" target="_blank" rel="noopener" href="https://pixabay.com/fr/music/search/'+q+'/">'+l+'</a>').join('')+'</div>'
+    +'<div style="margin-top:10px;color:#77756f;font-size:12.5px">Autres sources :</div>'
+    +'<div><a style="'+chip+'" target="_blank" rel="noopener" href="https://incompetech.com/music/royalty-free/">Incompetech (crédit demandé)</a><a style="'+chip+'" target="_blank" rel="noopener" href="https://freemusicarchive.org/">Free Music Archive (licence par morceau)</a></div>'
+    +'<div style="margin-top:10px;font-size:12.5px;color:#77756f">Télécharge le morceau, reviens ici et touche « Choisir un fichier ». Vérifie que la licence autorise l’usage commercial.</div>'
+    +'<div style="text-align:right;margin-top:12px"><button id="sndNo" style="font:inherit;border:1px solid #1d1d1f;border-radius:8px;padding:6px 14px;background:#fff;cursor:pointer">Fermer</button></div>';
+  document.body.appendChild(d);
+  d.querySelector('#sndPick').onclick=()=>{d.close();$('fileSnd').click();};
+  d.querySelector('#sndNo').onclick=()=>d.close();
+  d.addEventListener('close',()=>d.remove());
+  d.showModal();
+}
+$('bSnd').onclick=soundDialog;
 $('fileSnd').onchange=async()=>{const fs=[...$('fileSnd').files];$('fileSnd').value='';await addSounds(fs);};
 async function addSounds(fs){
   fs=fs.filter(f=>/^audio\//.test(f.type)||/\.(mp3|wav|m4a|aac|ogg|opus|flac|weba)$/i.test(f.name));if(!fs.length){alert('Aucun son reconnu dans cette sélection.');return;}
