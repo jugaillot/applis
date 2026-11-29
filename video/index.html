@@ -346,7 +346,8 @@ function fillUI(){
     if(c._xf>0){const x=document.createElement('div');x.className='xf';x.style.width=c._xf*PPS+'px';d.appendChild(x);}
     const sp=document.createElement('span');sp.textContent=(m?m.name:'?')+' · '+(c._e-c._s).toFixed(1)+'s';d.appendChild(sp);
     d.onpointerdown=ev=>{if(ev.button>0)return;startClipDrag(ev,c,d);};
-    d.onclick=ev=>{if(Date.now()-noClick<350)return;SEL=c.id;if(matchMedia('(max-width:720px)').matches&&!document.body.classList.contains('mpo')){document.body.classList.add('mpo');$('mTog').classList.add('on');}const rc=tl.getBoundingClientRect();seek((ev.clientX-rc.left)/PPS);fillUI();};
+    d.onclick=ev=>{if(Date.now()-noClick<350)return;SEL=c.id;if(matchMedia('(max-width:720px)').matches&&!document.body.classList.contains('mpo')){document.body.classList.add('mpo');$('mTog').classList.add('on');}const rc=tl.getBoundingClientRect();if(m&&m.kind==='image'){if(!(T>=c._s&&T<c._e))seek(c._s);}   /* photo : la tête de lecture reste là si elle est déjà sur la photo, sinon elle va à sa 1re image */
+      else seek((ev.clientX-rc.left)/PPS);fillUI();};
     tl.appendChild(d);});
   (S.texts||[]).forEach(tx=>{const d=document.createElement('div');d.className='txtb'+(SEL===tx.id?' sel':'');d.dataset.id=tx.id;d.style.left=tx.start*PPS+'px';d.style.width=Math.max(24,tx.dur*PPS-2)+'px';d.textContent='T '+(tx.text||'').replace(/\n/g,' ');
     d.onpointerdown=ev=>{ev.preventDefault();SEL=tx.id;seek(tx.start);const x0=ev.clientX,s0=tx.start;let moved=false;
