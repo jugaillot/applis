@@ -489,7 +489,8 @@ $('bR').onclick=()=>{const i=selIdx();if(i<0||i>=S.clips.length-1)return;[S.clip
 $('scrub').oninput=()=>seek(+$('scrub').value/30);
 $('bUndo').onclick=undo;$('bRedo').onclick=redo;
 $('bPlay').onclick=()=>playing?stop():play();
-$('zIn').onclick=()=>{PPS=Math.min(200,PPS*1.4);fillUI();render();};$('zOut').onclick=()=>{PPS=Math.max(8,PPS/1.4);fillUI();render();};
+const zoomSave=()=>{if(ID){clearTimeout(saveT);saveT=setTimeout(()=>persist(true),1500);}};
+$('zIn').onclick=()=>{PPS=Math.min(200,PPS*1.4);fillUI();render();zoomSave();};$('zOut').onclick=()=>{PPS=Math.max(8,PPS/1.4);fillUI();render();zoomSave();};
 $('ruler').addEventListener('pointerdown',ev=>{const mv=e=>{const rc=$('tl').getBoundingClientRect();seek((e.clientX-rc.left)/PPS);};mv(ev);const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);};addEventListener('pointermove',mv);addEventListener('pointerup',up);});
 cv.addEventListener('pointerdown',ev=>{
   const rc=cv.getBoundingClientRect();const fx=(ev.clientX-rc.left)/rc.width,fy=(ev.clientY-rc.top)/rc.height;
@@ -642,7 +643,7 @@ function syncAll0(){for(const c of S.clips){const e=els[c.id];if(e&&e.kind==='vi
 /* ---------- enregistrement sur le serveur ---------- */
 async function persist(quiet){
   if(!S.clips.length&&!ID)return;
-  try{ID=await AtelierSync.save('video',ID,S.name,JSON.parse(snap()));if(!quiet)$('bKeep').textContent='Enregistré ✓';setTimeout(()=>$('bKeep').textContent='Enregistrer',1500);}catch(e){if(!quiet)alert('Enregistrement impossible : '+e.message);}
+  try{ID=await AtelierSync.save('video',ID,S.name,Object.assign(JSON.parse(snap()),{pps:PPS}));if(!quiet)$('bKeep').textContent='Enregistré ✓';setTimeout(()=>$('bKeep').textContent='Enregistrer',1500);}catch(e){if(!quiet)alert('Enregistrement impossible : '+e.message);}
 }
 $('bKeep').onclick=()=>persist(false);
 $('bNew').onclick=()=>{if(!confirm('Commencer un nouveau montage ? (celui-ci reste dans « Mes montages »)'))return;newDoc();};
@@ -651,7 +652,7 @@ function persistNow(){clearTimeout(saveT);if(S.clips.length)persist(true);}
 $('bMy').onclick=()=>AtelierSync.openDialog({app:'video',title:'Mes montages (Vidéo)',current:ID,onOpen:(id,data)=>loadDoc(id,data)});
 async function loadDoc(id,data){
   stop();persistNow();ID=id;for(const k in els)delete els[k];
-  S=Object.assign({v:1,name:'Montage',fmt:'9:16',q:'std',media:{},clips:[],texts:[],imgs:[]},data);if(!S.texts)S.texts=[];if(!S.imgs)S.imgs=[];SEL=null;T=0;UNDO.length=REDO.length=0;last=snap();
+  S=Object.assign({v:1,name:'Montage',fmt:'9:16',q:'std',media:{},clips:[],texts:[],imgs:[]},data);if(!S.texts)S.texts=[];if(!S.imgs)S.imgs=[];PPS=clamp(+S.pps||50,8,200);delete S.pps;SEL=null;T=0;UNDO.length=REDO.length=0;last=snap();
   setCanvas();layout();fillUI();await prepare();await prepare(S.imgs);
   const miss=Object.values(S.media).filter(m=>m.missing).length;if(miss)alert(miss+' fichier(s) de ce montage ne sont pas disponibles sur cet appareil ni sur le serveur.');
   seek(0);
@@ -663,7 +664,7 @@ $('mTog').onclick=()=>{document.body.classList.toggle('mpo');$('mTog').classList
 setCanvas();layout();fillUI();render();
 addEventListener('resize',()=>{fillUI();render();});
 window.addEventListener('beforeunload',()=>{if(S.clips.length)persist(true);});
-window.__video={els,blobs,urls,commit,drawText,get S(){return S;},importFiles,play,stop,seek,exportVideo,get T(){return T;},get TOTAL(){return TOTAL;},split,undo,redo,setSel:id=>{SEL=id;fillUI();},get ID(){return ID;}};
+window.__video={els,blobs,urls,commit,loadDoc,get PPS(){return PPS;},drawText,get S(){return S;},importFiles,play,stop,seek,exportVideo,get T(){return T;},get TOTAL(){return TOTAL;},split,undo,redo,setSel:id=>{SEL=id;fillUI();},get ID(){return ID;}};
 })();
 </script>
 <script>if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).then(r=>r.update()).catch(()=>{}));
