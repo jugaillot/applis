@@ -337,7 +337,7 @@ function blockDown(ev,d,o,kind){   // glisser un bloc (texte, image, son) ; les 
   const mode=x<edge?'L':x>r.width-edge?'R':'M';
   const m=kind==='s'?(S.media[o.mid]||{}):null,fileDur=m&&m.dur?m.dur:1e3;
   const x0=ev.clientX,s0=o.start,d0=o.dur,i0=o.in||0,e0=o.start+o.dur;let moved=false;
-  if(mode==='M')seek(o.start);
+  if(mode==='M'&&!(T>=o.start&&T<o.start+o.dur))seek(o.start);   // la tête de lecture reste en place si elle passe déjà par ce bloc
   const mv=e=>{moved=true;const dx=(e.clientX-x0)/PPS;
     if(mode==='M')o.start=Math.max(0,s0+dx);
     else if(mode==='R'){o.dur=clamp(d0+dx,0.2,kind==='s'?Math.max(0.2,fileDur-i0):1e4);}
