@@ -33,6 +33,11 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #insp input[type=range]{flex:1;min-width:0}
 #insp .v{width:46px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
 #insp .mute{color:var(--mute)}
+.dr{margin:8px 0 10px}.dr .bar{position:relative;height:30px;touch-action:none;cursor:pointer}
+.dr .bar::before{content:"";position:absolute;left:0;right:0;top:12px;height:6px;border-radius:3px;background:#e3e0d9}
+.dr .sel{position:absolute;top:12px;height:6px;background:var(--acc);border-radius:3px}
+.dr .h{position:absolute;top:3px;width:22px;height:24px;margin-left:-11px;border-radius:7px;background:#fff;border:2px solid var(--acc);box-shadow:0 1px 3px rgba(0,0,0,.25);touch-action:none;cursor:ew-resize}
+.dr .l{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;font-size:12px;color:var(--mute)}
 #insp select{max-width:135px}
 #transport{display:flex;align-items:center;gap:8px;padding:4px 10px}
 #transport .t{font-variant-numeric:tabular-nums;color:var(--mute)}
@@ -281,13 +286,22 @@ function inspector(){
   const m=media(c),vid=m&&m.kind==='video';
   const row=(lab,key,min,max,step,val,unit)=>`<label><span>${lab}</span><input type=range data-k="${key}" min="${min}" max="${max}" step="${step}" value="${val}"><b class=v>${(+val).toFixed(step<0.1?2:1)}${unit||''}</b></label>`;
   let h=`<h3>${m?m.name:'Plan'}</h3>`;
-  if(vid){h+=row('Début','in',0,m.dur,0.05,c.in,'s')+row('Fin','out',0,m.dur,0.05,c.out,'s')+row('Vitesse','speed',0.25,4,0.05,c.speed||1,'×')+row('Volume','vol',0,1.5,0.05,c.vol==null?1:c.vol,'');}
+  if(vid){h+=`<div class=dr><div class=bar><div class=sel></div><i class='h a'></i><i class='h b'></i></div><div class=l><span id=drA></span><span id=drD></span><span id=drB></span></div></div>`+row('Vitesse','speed',0.25,4,0.05,c.speed||1,'×')+row('Volume','vol',0,1.5,0.05,c.vol==null?1:c.vol,'');}
   else h+=row('Durée','out',0.5,15,0.1,c.out,'s');
   h+=row('Fondu enchaîné','xf',0,2,0.1,c.xf||0,'s');
   h+=`<label><span>Cadrage</span><select data-k="fit"><option value="cover"${(c.fit||'cover')==='cover'?' selected':''}>Remplir</option><option value="fit"${c.fit==='fit'?' selected':''}>Entier + fond flou</option></select></label>`;
   h+=row('Zoom','zoom',1,3,0.05,c.zoom||1,'×')+row('Décalage →','px',-0.5,0.5,0.01,c.px||0,'')+row('Décalage ↓','py',-0.5,0.5,0.01,c.py||0,'');
   h+=`<label><span>Rotation</span><button data-a="rot">⟳ 90°</button><button data-a="flip">⇋ Miroir</button></label>`;
   box.innerHTML=h;
+  if(vid){const bar=box.querySelector('.dr .bar'),hA=bar.querySelector('.a'),hB=bar.querySelector('.b'),sl=bar.querySelector('.sel');
+    const paint=()=>{const pa=c.in/m.dur*100,pb=c.out/m.dur*100;hA.style.left=pa+'%';hB.style.left=pb+'%';sl.style.left=pa+'%';sl.style.width=(pb-pa)+'%';
+      $('drA').textContent='début '+c.in.toFixed(2)+' s';$('drB').textContent='fin '+c.out.toFixed(2)+' s';$('drD').textContent=((c.out-c.in)/(c.speed||1)).toFixed(1)+' s';};paint();
+    const valAt=x=>{const rc=bar.getBoundingClientRect();return Math.round(clamp((x-rc.left)/rc.width,0,1)*m.dur/0.05)*0.05;};
+    const drag=(which,ev)=>{ev.preventDefault();const mv=e=>{const v=valAt(e.clientX);if(which==='a'){c.in=clamp(v,0,c.out-0.2);}else{c.out=clamp(v,c.in+0.2,m.dur);}
+        layout();paint();fillTLonly();T=which==='a'?c._s:Math.max(c._s,c._e-0.05);req();};
+      const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);commit();};addEventListener('pointermove',mv);addEventListener('pointerup',up);mv(ev);};
+    hA.onpointerdown=e=>{e.stopPropagation();drag('a',e);};hB.onpointerdown=e=>{e.stopPropagation();drag('b',e);};
+    bar.onpointerdown=e=>{const v=valAt(e.clientX);drag(Math.abs(v-c.in)<=Math.abs(v-c.out)?'a':'b',e);};}
   box.querySelectorAll('input[type=range]').forEach(r=>{
     r.oninput=()=>{let v=+r.value;const k=r.dataset.k;
       if(k==='in')v=Math.min(v,c.out-0.2);if(k==='out'&&vid)v=Math.max(v,c.in+0.2);
