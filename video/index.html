@@ -331,6 +331,22 @@ function seek(t){SOLO=null;const was=playing;if(was)stop();T=clamp(t,0,TOTAL);re
 
 /* ---------- affichage de la ligne de temps ---------- */
 let noClick=0;
+function blockDown(ev,d,o,kind){   // glisser un bloc (texte, image, son) ; les bords gauche/droit l'étirent pour changer début et fin
+  ev.preventDefault();SEL=o.id;
+  const r=d.getBoundingClientRect(),x=ev.clientX-r.left,edge=r.width>30?9:5;
+  const mode=x<edge?'L':x>r.width-edge?'R':'M';
+  const m=kind==='s'?(S.media[o.mid]||{}):null,fileDur=m&&m.dur?m.dur:1e3;
+  const x0=ev.clientX,s0=o.start,d0=o.dur,i0=o.in||0,e0=o.start+o.dur;let moved=false;
+  if(mode==='M')seek(o.start);
+  const mv=e=>{moved=true;const dx=(e.clientX-x0)/PPS;
+    if(mode==='M')o.start=Math.max(0,s0+dx);
+    else if(mode==='R'){o.dur=clamp(d0+dx,0.2,kind==='s'?Math.max(0.2,fileDur-i0):1e4);}
+    else{let ns=clamp(s0+dx,0,e0-0.2);if(kind==='s'){ns=Math.max(ns,s0-i0);}   // un son ne peut pas commencer avant le début du fichier
+      o.dur=e0-ns;if(kind==='s')o.in=i0+(ns-s0);o.start=ns;}
+    fillTLonly();if(mode!=='M')inspector();};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(moved)commit();else fillUI();};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);fillUI();
+}
 function startClipDrag(ev,c,d){   // glisser un plan pour changer l'ordre (souris : tout de suite ; doigt : appui long)
   const touch=ev.pointerType==='touch',x0=ev.clientX,wrap=$('tlW'),tl=$('tl'),sl0=wrap.scrollLeft;let on=false,hold=null,j=S.clips.indexOf(c);const i0=j;
   const mk=document.createElement('div');mk.id='dropm';
@@ -365,23 +381,17 @@ function fillUI(){
       else seek((ev.clientX-rc.left)/PPS);fillUI();};
     tl.appendChild(d);});
   (S.texts||[]).forEach(tx=>{const d=document.createElement('div');d.className='txtb'+(SEL===tx.id?' sel':'');d.dataset.id=tx.id;d.style.left=tx.start*PPS+'px';d.style.width=Math.max(24,tx.dur*PPS-2)+'px';d.textContent='T '+(tx.text||'').replace(/\n/g,' ');
-    d.onpointerdown=ev=>{ev.preventDefault();SEL=tx.id;seek(tx.start);const x0=ev.clientX,s0=tx.start;let moved=false;
-      const mv=e=>{moved=true;tx.start=Math.max(0,s0+(e.clientX-x0)/PPS);fillTLonly();};
-      const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(moved)commit();else fillUI();};addEventListener('pointermove',mv);addEventListener('pointerup',up);fillUI();};
+    d.onpointerdown=ev=>blockDown(ev,d,tx,'t');d.onpointermove=ev=>{if(ev.buttons)return;const r=d.getBoundingClientRect(),x=ev.clientX-r.left;d.style.cursor=(x<9||x>r.width-9)?'ew-resize':'grab';};
     tl.appendChild(d);});
   (S.imgs||[]).forEach(ov=>{const m=S.media[ov.mid];const d=document.createElement('div');d.className='imgb'+(SEL===ov.id?' sel':'');d.dataset.id=ov.id;d.style.top=((S.texts||[]).length?146:110)+'px';d.style.left=ov.start*PPS+'px';d.style.width=Math.max(24,ov.dur*PPS-2)+'px';d.textContent=m?m.name:'image';
     if(m&&m.thumb){d.style.backgroundImage='url('+m.thumb+')';d.style.backgroundSize='30px 22px';d.style.backgroundPosition='3px center';}
-    d.onpointerdown=ev=>{ev.preventDefault();SEL=ov.id;seek(ov.start);const x0=ev.clientX,s0=ov.start;let moved=false;
-      const mv=e=>{moved=true;ov.start=Math.max(0,s0+(e.clientX-x0)/PPS);fillTLonly();};
-      const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(moved)commit();else fillUI();};addEventListener('pointermove',mv);addEventListener('pointerup',up);fillUI();};
+    d.onpointerdown=ev=>blockDown(ev,d,ov,'i');d.onpointermove=ev=>{if(ev.buttons)return;const r=d.getBoundingClientRect(),x=ev.clientX-r.left;d.style.cursor=(x<9||x>r.width-9)?'ew-resize':'grab';};
     tl.appendChild(d);});
   { // sons : une ligne dédiée (une ligne de plus si deux sons se chevauchent)
     const base=110+((S.texts||[]).length?36:0)+((S.imgs||[]).length?36:0),ends=[];
     [...(S.sounds||[])].sort((a,b)=>a.start-b.start).forEach(o=>{const m=S.media[o.mid];let ln=ends.findIndex(e=>e<=o.start+0.001);if(ln<0)ln=ends.length;ends[ln]=o.start+o.dur;
       const d=document.createElement('div');d.className='sndb'+(SEL===o.id?' sel':'');d.dataset.id=o.id;d.style.top=(base+ln*36)+'px';d.style.left=o.start*PPS+'px';d.style.width=Math.max(24,o.dur*PPS-2)+'px';d.textContent='♪ '+(m?m.name:'son');
-      d.onpointerdown=ev=>{ev.preventDefault();SEL=o.id;seek(o.start);const x0=ev.clientX,s0=o.start;let moved=false;
-        const mv=e=>{moved=true;o.start=Math.max(0,s0+(e.clientX-x0)/PPS);fillTLonly();};
-        const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(moved)commit();else fillUI();};addEventListener('pointermove',mv);addEventListener('pointerup',up);fillUI();};
+      d.onpointerdown=ev=>blockDown(ev,d,o,'s');d.onpointermove=ev=>{if(ev.buttons)return;const r=d.getBoundingClientRect(),x=ev.clientX-r.left;d.style.cursor=(x<9||x>r.width-9)?'ew-resize':'grab';};
       tl.appendChild(d);});
   }
   $('bUndo').disabled=!UNDO.length;$('bRedo').disabled=!REDO.length;
