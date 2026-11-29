@@ -87,7 +87,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
   <div id="tlW"><div id="tl"><div id="ruler"></div><div id="ph"></div></div></div>
 </main>
 <input type="file" id="file" accept="video/*,image/*" multiple hidden>
-<div id="busy"><div><b id="busyT">…</b><progress id="busyP" max="100" value="0"></progress><div><button id="busyX">Annuler</button></div><div class="mute" id="busyS" style="font-size:12px;margin-top:8px;color:#bbb">Garde cet écran ouvert et allumé.</div></div></div>
+<div id="busy"><div><b id="busyT">…</b><progress id="busyP" max="100" value="0"></progress><div id="busyO" style="display:none"><div class="mute" style="font-size:12px;color:#bbb;text-align:left">Ensemble : <span id="busyOT"></span></div><progress id="busyP2" max="100" value="0"></progress></div><div id="busyL" style="text-align:left;font-size:12px;color:#9c9;max-height:90px;overflow:auto"></div><div><button id="busyX">Annuler</button></div><div class="mute" id="busyS" style="font-size:12px;margin-top:8px;color:#bbb">Garde cet écran ouvert et allumé.</div></div></div>
 <script>
 (function(){
 'use strict';
@@ -342,7 +342,13 @@ addEventListener('keydown',e=>{
 
 /* ---------- import des médias (compression à l'arrivée) ---------- */
 let BUSY=null;
-function busy(t,p,s){const b=$('busy');if(t==null){b.style.display='none';BUSY=null;return;}b.style.display='flex';$('busyT').textContent=t;$('busyP').value=p||0;if(s!=null)$('busyS').textContent=s;}
+let IMP=null;
+function busy(t,p,s){const b=$('busy');if(t==null){b.style.display='none';BUSY=null;IMP=null;$('busyO').style.display='none';$('busyL').innerHTML='';return;}
+  b.style.display='flex';$('busyT').textContent=t;$('busyP').value=p||0;if(s!=null)$('busyS').textContent=s;
+  if(IMP&&IMP.n>1){const fr=(IMP.i+(p||0)/100)/IMP.n,el=(Date.now()-IMP.t0)/1000;$('busyO').style.display='block';$('busyP2').value=fr*100;
+    $('busyOT').textContent=(IMP.i+1)+' / '+IMP.n+' · '+Math.round(fr*100)+' %'+(fr>0.03?' · reste ≈ '+fmtDur(el/fr-el):'');}
+  $('busyL').innerHTML=IMP?IMP.log.slice(-6).map(l=>'✓ '+l).join('<br>'):'';}
+const fmtDur=x=>{x=Math.max(0,Math.round(x));return x>=60?Math.floor(x/60)+' min '+String(x%60).padStart(2,'0')+' s':x+' s';};
 $('busyX').onclick=()=>{if(BUSY)BUSY.cancel=true;};
 let wl=null;async function keepAwake(on){try{if(on&&navigator.wakeLock)wl=await navigator.wakeLock.request('screen');else if(wl){wl.release();wl=null;}}catch(e){}}
 $('bAdd').onclick=()=>$('file').click();
@@ -351,9 +357,9 @@ addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e
 async function importFiles(fs){
   fs=fs.filter(f=>/^(video|image)\//.test(f.type)||/\.(mp4|mov|m4v|webm|3gp|mkv|jpe?g|png|webp|heic)$/i.test(f.name));if(!fs.length){alert('Aucune vidéo ou photo reconnue dans cette sélection.');return;}
   BUSY={cancel:false};window.__laSuiteBusy=1;await keepAwake(true);
-  const fails=[];let ok=0;
+  const fails=[];let ok=0;IMP={n:fs.length,i:0,t0:Date.now(),log:[]};busy('Préparation…',0);
   for(let i=0;i<fs.length;i++){
-    const f=fs[i];if(BUSY.cancel)break;
+    const f=fs[i];if(BUSY.cancel)break;IMP.i=i;const tf=Date.now();
     const lab=fs.length>1?' ('+(i+1)+'/'+fs.length+')':'';
     try{
       const isImg=/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic)$/i.test(f.name);
@@ -361,9 +367,9 @@ async function importFiles(fs){
       if(!m)continue;
       const mid=uid();S.media[mid]=m.media;blobs[mid]=m.blob;await AtelierSync.saveBlob(m.media.key,m.blob);
       const c={id:uid(),mid,in:0,out:m.media.kind==='image'?3:m.media.dur,speed:1,vol:1,xf:S.clips.length?0.4:0,fit:m.media.w>=m.media.h&&S.fmt==='9:16'?'fit':'cover'};
-      S.clips.push(c);SEL=c.id;ok++;
+      S.clips.push(c);SEL=c.id;ok++;IMP.log.push(m.media.name+' : '+fmtDur((Date.now()-tf)/1000));busy('Envoi…'+lab,100);
       commit();prepare();            // le plan apparaît tout de suite dans la ligne de temps
-    }catch(e){fails.push(f.name+' : '+(e.message||e));}
+    }catch(e){fails.push(f.name+' : '+(e.message||e));IMP.log.push(f.name+' : échec');}
   }
   window.__laSuiteBusy=0;await keepAwake(false);busy();commit();await prepare();seek(T);
   if(fails.length)alert(ok+' importé(s), '+fails.length+' en échec :\n\n'+fails.slice(0,6).join('\n')+(fails.length>6?'\n…':''));
