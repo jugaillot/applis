@@ -153,10 +153,11 @@ function changed(noHist){layout();fillUI();req();clearTimeout(saveT);saveT=setTi
 /* ---------- disposition de la ligne de temps ---------- */
 function dur(c){return Math.max(0.1,(c.out-c.in)/(c.speed||1));}
 function layout(){
-  let end=0;
+  if(!S.clips.length)S.lead=0;
+  let end=S.lead||0;   // « lead » : zone sans vidéo avant le premier plan (quand un son, une image ou un texte déborde avant le début)
   S.clips.forEach((c,i)=>{const d=dur(c);const prevD=i?dur(S.clips[i-1]):0;
     c._xf=i?clamp(c.xf||0,0,Math.min(d,prevD)):0;
-    c._s=i?Math.max(0,end-c._xf):0;c._e=c._s+d;end=c._e;});
+    c._s=i?Math.max(0,end-c._xf):(S.lead||0);c._e=c._s+d;end=c._e;});
   CLIPEND=end;   // fin des plans vidéo ; la lecture va jusqu'à la fin du dernier objet (texte, image, son)
   TOTAL=end;for(const k of ['texts','imgs','sounds'])for(const o of S[k]||[])TOTAL=Math.max(TOTAL,(o.start||0)+(o.dur||0));
   S.clips.forEach((c,i)=>{const n=S.clips[i+1];c._xo=n?n._xf:0;});
@@ -333,6 +334,12 @@ function seek(t){SOLO=null;const was=playing;if(was)stop();T=clamp(t,0,TOTAL);re
 
 /* ---------- affichage de la ligne de temps ---------- */
 let noClick=0;
+function normalizeLead(){   // un objet qui commence avant 0 : on ajoute du temps sans vidéo avant et on décale tout
+  let mn=0;for(const k of ['texts','imgs','sounds'])for(const o of S[k]||[])mn=Math.min(mn,o.start);
+  if(mn>=-0.001)return false;const need=-mn;S.lead=(S.lead||0)+need;
+  for(const k of ['texts','imgs','sounds'])for(const o of S[k]||[])o.start=Math.max(0,+(o.start+need).toFixed(3));
+  T=Math.max(0,T+need);return true;
+}
 function blockDown(ev,d,o,kind){   // glisser un bloc (texte, image, son) ; les bords gauche/droit l'étirent pour changer début et fin
   ev.preventDefault();SEL=o.id;
   const r=d.getBoundingClientRect(),x=ev.clientX-r.left,edge=r.width>30?9:5;
@@ -341,12 +348,12 @@ function blockDown(ev,d,o,kind){   // glisser un bloc (texte, image, son) ; les 
   const x0=ev.clientX,s0=o.start,d0=o.dur,i0=o.in||0,e0=o.start+o.dur;let moved=false;
   if(mode==='M'&&!(T>=o.start&&T<o.start+o.dur))seek(o.start);   // la tête de lecture reste en place si elle passe déjà par ce bloc
   const mv=e=>{moved=true;const dx=(e.clientX-x0)/PPS;
-    if(mode==='M')o.start=Math.max(0,s0+dx);
+    if(mode==='M')o.start=Math.max(-60,s0+dx);
     else if(mode==='R'){o.dur=clamp(d0+dx,0.2,kind==='s'?Math.max(0.2,fileDur-i0):1e4);}
-    else{let ns=clamp(s0+dx,0,e0-0.2);if(kind==='s'){ns=Math.max(ns,s0-i0);}   // un son ne peut pas commencer avant le début du fichier
+    else{let ns=clamp(s0+dx,-60,e0-0.2);if(kind==='s'){ns=Math.max(ns,s0-i0);}   // un son ne peut pas commencer avant le début du fichier
       o.dur=e0-ns;if(kind==='s')o.in=i0+(ns-s0);o.start=ns;}
     fillTLonly();if(mode!=='M')inspector();};
-  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(moved)commit();else fillUI();};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(moved){normalizeLead();commit();}else fillUI();};
   addEventListener('pointermove',mv);addEventListener('pointerup',up);fillUI();
 }
 function startClipDrag(ev,c,d){   // glisser un plan pour changer l'ordre (souris : tout de suite ; doigt : appui long)
