@@ -51,7 +51,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .txtb.sel{border-color:var(--acc);box-shadow:0 0 0 2px rgba(214,64,43,.25)}
 #cv{touch-action:none}
 #bigBar{display:none;padding:6px 14px 10px}
-#bigBar .bt{display:flex;align-items:center;gap:10px;margin-bottom:4px}#bigBar .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bigBar .bt{display:flex;align-items:center;gap:6px;margin-bottom:4px}#bigBar .zl{min-width:28px;text-align:center;font-size:12px;color:var(--mute)}#bigBar .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #bigBar .dr .h{width:28px;height:28px;margin-left:-14px;top:1px}#bigBar .dr .bar{height:32px}#bigBar .dr .l{font-size:13px}
 body.big #bigBar{display:block}body.big #insp,body.big #transport,body.big #tools,body.big #tlW{display:none}
 body.big #top{flex:none;height:62vh}
@@ -288,26 +288,34 @@ function inspectorText(box,tx){
   box.querySelectorAll('button[data-p]').forEach(b=>b.onclick=()=>{tx.y=+b.dataset.p;tx.x=0.5;commit();});
 }
 const RANGE_HTML="<div class=dr><div class=bar><div class=sel></div><i class='h a'></i><i class='h b'></i></div><div class=l><span class=drA></span><span class=drD></span><span class=drB></span></div></div>";
-function mountRange(root,c,m){
-  const bar=root.querySelector('.dr .bar'),hA=bar.querySelector('.a'),hB=bar.querySelector('.b'),sl=bar.querySelector('.sel');
-  const paint=()=>{const pa=c.in/m.dur*100,pb=c.out/m.dur*100;hA.style.left=pa+'%';hB.style.left=pb+'%';sl.style.left=pa+'%';sl.style.width=(pb-pa)+'%';
-    root.querySelector('.drA').textContent='début '+c.in.toFixed(2)+' s';root.querySelector('.drB').textContent='fin '+c.out.toFixed(2)+' s';root.querySelector('.drD').textContent=((c.out-c.in)/(c.speed||1)).toFixed(1)+' s';};paint();
-  const valAt=x=>{const rc=bar.getBoundingClientRect();return Math.round(clamp((x-rc.left)/rc.width,0,1)*m.dur/0.05)*0.05;};
-  const drag=(which,ev)=>{ev.preventDefault();const mv=e=>{const v=valAt(e.clientX);if(which==='a'){c.in=clamp(v,0,c.out-0.2);}else{c.out=clamp(v,c.in+0.2,m.dur);}
+function mountRange(root,c,m,st){
+  st=st||{z:1,w0:0};const bar=root.querySelector('.dr .bar'),hA=bar.querySelector('.a'),hB=bar.querySelector('.b'),sl=bar.querySelector('.sel');
+  const win=()=>m.dur/st.z;
+  const paint=()=>{const W=win(),w0=st.w0;const pa=(c.in-w0)/W*100,pb=(c.out-w0)/W*100;
+    hA.style.left=pa+'%';hB.style.left=pb+'%';hA.style.visibility=pa<-1||pa>101?'hidden':'visible';hB.style.visibility=pb<-1||pb>101?'hidden':'visible';
+    const l=Math.max(0,pa),r=Math.min(100,pb);sl.style.left=l+'%';sl.style.width=Math.max(0,r-l)+'%';
+    root.querySelector('.drA').textContent='début '+c.in.toFixed(2)+' s';root.querySelector('.drB').textContent='fin '+c.out.toFixed(2)+' s';root.querySelector('.drD').textContent=((c.out-c.in)/(c.speed||1)).toFixed(1)+' s';
+    const zl=root.querySelector('.zl');if(zl)zl.textContent=st.z>1?'×'+st.z:'';};
+  st.paint=paint;paint();
+  const valAt=x=>{const rc=bar.getBoundingClientRect();return Math.round((st.w0+clamp((x-rc.left)/rc.width,0,1)*win())/0.05)*0.05;};
+  const drag=(which,ev)=>{ev.preventDefault();const mv=e=>{const v=valAt(e.clientX);if(which==='a'){c.in=clamp(v,0,c.out-0.2);st.f=c.in;}else{c.out=clamp(v,c.in+0.2,m.dur);st.f=c.out;}
       layout();paint();fillTLonly();T=which==='a'?c._s:Math.max(c._s,c._e-0.05);req();};
     const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);commit();};addEventListener('pointermove',mv);addEventListener('pointerup',up);mv(ev);};
   hA.onpointerdown=e=>{e.stopPropagation();drag('a',e);};hB.onpointerdown=e=>{e.stopPropagation();drag('b',e);};
   bar.onpointerdown=e=>{const v=valAt(e.clientX);drag(Math.abs(v-c.in)<=Math.abs(v-c.out)?'a':'b',e);};
 }
 /* ---------- grand aperçu : toucher l'image l'agrandit, avec seulement la barre début / fin ---------- */
-let BIG=false;
+let BIG=false;let BST=null;
 function toggleBig(){
   if(BIG){BIG=false;document.body.classList.remove('big');$('bigBar').innerHTML='';setCanvasSoon();fillUI();return;}
   let c=S.clips.find(x=>x.id===SEL)||S.clips.find(x=>T>=x._s&&T<x._e)||S.clips[0];if(!c)return;const m=media(c);if(!m)return;
   SEL=c.id;BIG=true;document.body.classList.add('big');
-  const bb=$('bigBar');bb.innerHTML='<div class=bt><button id=bgPlay>▶</button><span class=nm></span><button id=bgX>✕ Fermer</button></div>'+(m.kind==='video'?RANGE_HTML:'<label class=bl>Durée <input type=range min=0.5 max=15 step=0.1 value='+c.out+'> <b></b></label>');
+  const bb=$('bigBar');bb.innerHTML='<div class=bt><button id=bgPlay>▶</button><span class=nm></span>'+(m.kind==='video'?'<button id=bgM title="Voir moins de temps à la fois (plus large)">−</button><span class=zl></span><button id=bgP title="Zoom : voir un petit morceau pour régler plus précisément">+</button><button id=bgL>◀</button><button id=bgR>▶</button>':'')+'<button id=bgX>✕ Fermer</button></div>'+(m.kind==='video'?RANGE_HTML:'<label class=bl>Durée <input type=range min=0.5 max=15 step=0.1 value='+c.out+'> <b></b></label>');
   bb.querySelector('.nm').textContent=m.name;
-  if(m.kind==='video')mountRange(bb,c,m);else{const r=bb.querySelector('input'),b2=bb.querySelector('b');b2.textContent=c.out.toFixed(1)+' s';r.oninput=()=>{c.out=+r.value;c.in=0;layout();b2.textContent=c.out.toFixed(1)+' s';req();};r.onchange=()=>commit();}
+  if(m.kind==='video'){BST={z:1,w0:0,f:c.in};mountRange(bb,c,m,BST);const W=()=>m.dur/BST.z,fix=()=>{BST.w0=clamp(BST.w0,0,Math.max(0,m.dur-W()));BST.paint();};
+    $('bgP').onclick=()=>{BST.z=Math.min(32,BST.z*2);BST.w0=(BST.f==null?c.in:BST.f)-W()/2;fix();};
+    $('bgM').onclick=()=>{const ctr=BST.w0+W()/2;BST.z=Math.max(1,BST.z/2);BST.w0=ctr-W()/2;fix();};
+    $('bgL').onclick=()=>{BST.w0-=W()/2;fix();};$('bgR').onclick=()=>{BST.w0+=W()/2;fix();};}else{const r=bb.querySelector('input'),b2=bb.querySelector('b');b2.textContent=c.out.toFixed(1)+' s';r.oninput=()=>{c.out=+r.value;c.in=0;layout();b2.textContent=c.out.toFixed(1)+' s';req();};r.onchange=()=>commit();}
   $('bgX').onclick=toggleBig;$('bgPlay').onclick=async()=>{if(playing){stop();$('bgPlay').textContent='▶';return;}T=c._s;await play();$('bgPlay').textContent='⏸';};
   seek(c._s);setCanvasSoon();
 }
