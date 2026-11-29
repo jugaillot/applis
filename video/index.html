@@ -273,14 +273,15 @@ function seekAll(){
 
 /* ---------- lecture ---------- */
 let t0=0,tS=0;
+const clipMuted=c=>!!(S.muteVideos||c.mute||c.vol===0);   // son coupé pour ce plan (réglage général, ou propre au plan)
 function syncPlay(){
   for(const c of S.clips){if(!els[c.id]&&c._s-T<8&&c._e>T)prepClip(c);const e=els[c.id];if(!e||e.kind!=='video')continue;
     if(c._s>T&&c._s-T<4&&e.el.preload!=='auto')e.el.preload='auto';
     const act=T>=c._s&&T<c._e;const want=c.in+(T-c._s)*(c.speed||1);
-    if(e.g){const fo=c._xo>0?clamp((c._e-T)/c._xo,0,1):1;e.g.gain.value=(c.vol==null?1:c.vol)*envelope(c,T)*fo;}
+    if(e.g){const fo=c._xo>0?clamp((c._e-T)/c._xo,0,1):1;e.g.gain.value=clipMuted(c)?0:(c.vol==null?1:c.vol)*envelope(c,T)*fo;}
     if(act){e.el.playbackRate=clamp(c.speed||1,0.25,4);
       if(e.el.paused||Math.abs(e.el.currentTime-want)>0.35){if(Math.abs(e.el.currentTime-want)>0.35)e.el.currentTime=want;e.el.play().catch(()=>{e.mf=true;e.el.muted=true;e.el.play().catch(()=>{});});}
-      e.el.muted=!!e.mf||(!!e.g?false:(c.vol===0));}
+      e.el.muted=!!e.mf||(e.g?false:clipMuted(c));}
     else{ if(!e.el.paused)e.el.pause();
       if(c._s>T&&c._s-T<1&&Math.abs(e.el.currentTime-c.in)>0.05&&!e.el.seeking)e.el.currentTime=c.in;}
   }
@@ -358,7 +359,7 @@ function fillUI(){
     d.style.left=c._s*PPS+'px';d.style.width=Math.max(18,(c._e-c._s)*PPS-2)+'px';
     if(m&&m.thumb)d.style.backgroundImage='url('+m.thumb+')';
     if(c._xf>0){const x=document.createElement('div');x.className='xf';x.style.width=c._xf*PPS+'px';d.appendChild(x);}
-    const sp=document.createElement('span');sp.textContent=(m?m.name:'?')+' · '+(c._e-c._s).toFixed(1)+'s';d.appendChild(sp);
+    const sp=document.createElement('span');sp.textContent=(m&&m.kind==='video'&&clipMuted(c)?'🔇 ':'')+(m?m.name:'?')+' · '+(c._e-c._s).toFixed(1)+'s';d.appendChild(sp);
     d.onpointerdown=ev=>{if(ev.button>0)return;startClipDrag(ev,c,d);};
     d.onclick=ev=>{if(Date.now()-noClick<350)return;SEL=c.id;if(matchMedia('(max-width:720px)').matches&&!document.body.classList.contains('mpo')){document.body.classList.add('mpo');$('mTog').classList.add('on');}const rc=tl.getBoundingClientRect();if(m&&m.kind==='image'){if(!(T>=c._s&&T<c._e))seek(c._s);}   /* photo : la tête de lecture reste là si elle est déjà sur la photo, sinon elle va à sa 1re image */
       else seek((ev.clientX-rc.left)/PPS);fillUI();};
@@ -474,11 +475,12 @@ function inspectorSound(box,o){
 }
 function inspector(){
   const box=$('insp');const sn=(S.sounds||[]).find(x=>x.id===SEL);if(sn){inspectorSound(box,sn);return;}const tx=(S.texts||[]).find(x=>x.id===SEL);if(tx){inspectorText(box,tx);return;}const ov=(S.imgs||[]).find(x=>x.id===SEL);if(ov){inspectorImg(box,ov);return;}box.dataset.sel='';const c=S.clips.find(x=>x.id===SEL);
-  if(!c){box.innerHTML='<div class="mute">Sélectionne un plan dans la ligne de temps pour régler sa durée, sa vitesse, son volume, son cadrage…</div>';return;}
+  if(!c){box.innerHTML='<h3>Montage</h3><label style="flex-direction:row;align-items:center;gap:8px"><input type=checkbox id=gMute'+(S.muteVideos?' checked':'')+'> <span>Couper le son de toutes les vidéos</span></label><div class="mute" style="margin-top:4px">'+(S.muteVideos?'On n’entend que les sons ajoutés (♪).':'Utile pour ne garder que la musique ou les sons ajoutés.')+'</div><div class="mute" style="margin-top:10px">Sélectionne un plan dans la ligne de temps pour régler sa durée, sa vitesse, son volume, son cadrage…</div>';
+    $('gMute').onchange=()=>{S.muteVideos=$('gMute').checked;commit();};return;}
   const m=media(c),vid=m&&m.kind==='video';
   const row=(lab,key,min,max,step,val,unit)=>`<label><span>${lab}</span><input type=range data-k="${key}" min="${min}" max="${max}" step="${step}" value="${val}"><b class=v>${(+val).toFixed(step<0.1?2:1)}${unit||''}</b></label>`;
   let h=`<h3>${m?m.name:'Plan'}</h3>`;
-  if(vid){h+=`<div class=dr><div class=bar><div class=sel></div><i class='h a'></i><i class='h b'></i></div><div class=l><span class=drA></span><span class=drD></span><span class=drB></span></div></div>`+row('Vitesse','speed',0.25,4,0.05,c.speed||1,'×')+row('Volume','vol',0,1.5,0.05,c.vol==null?1:c.vol,'');}
+  if(vid){h+=`<div class=dr><div class=bar><div class=sel></div><i class='h a'></i><i class='h b'></i></div><div class=l><span class=drA></span><span class=drD></span><span class=drB></span></div></div>`+row('Vitesse','speed',0.25,4,0.05,c.speed||1,'×')+row('Volume','vol',0,1.5,0.05,c.vol==null?1:c.vol,'')+`<label style="flex-direction:row;align-items:center;gap:8px"><input type=checkbox data-k="mute"${c.mute?' checked':''}> <span>Couper le son de ce plan${S.muteVideos?' <i style="color:#77756f">(déjà coupé pour tout le montage)</i>':''}</span></label>`;}
   else h+=RANGE_HTML;
   h+=row('Fondu enchaîné','xf',0,2,0.1,c.xf||0,'s');
   h+=`<label><span>Cadrage</span><select data-k="fit"><option value="cover"${(c.fit||'cover')==='cover'?' selected':''}>Remplir</option><option value="fit"${c.fit==='fit'?' selected':''}>Entier + fond flou</option></select></label>`;
@@ -492,6 +494,7 @@ function inspector(){
       c[k]=v;if(k==='out'&&!vid)c.in=0;layout();r.nextElementSibling.textContent=v.toFixed(+r.step<0.1?2:1)+(k==='speed'?'×':k==='zoom'?'×':(k==='in'||k==='out')?'s':k==='xf'?'s':'');
       fillTLonly();req();};
     r.onchange=()=>{commit();};});
+  box.querySelectorAll('input[type=checkbox]').forEach(x=>x.onchange=()=>{c[x.dataset.k]=x.checked;commit();});
   box.querySelectorAll('select').forEach(s=>s.onchange=()=>{c[s.dataset.k]=s.value;commit();});
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.a==='rot')c.rot=((c.rot||0)+1)%4;else c.flip=!c.flip;commit();});
 }
