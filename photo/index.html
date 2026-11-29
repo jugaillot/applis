@@ -1480,7 +1480,8 @@ AtelierSaveBar.init({app:'photo',save:'#bSaveOne',exp:'#bExportOne',noKeys:true,
   key:()=>cur(),serverId:()=>window.__photoKeep&&window.__photoKeep.pid,saveServer:async()=>{if(!window.__photoKeep)throw new Error('Le serveur n’est pas disponible.');await window.__photoKeep.keep();},
   file:()=>{const it=cur();return it&&it.handle?{name:it.handle.name,overwrite:()=>saveItem(cur())}:null;},
   copy:()=>saveItem(cur()),
-  formats:[{id:'one',label:'Cette image',hint:'JPG ou PNG, selon les réglages d’export',run:()=>exportItem(cur())},{id:'all',label:'Toutes les images'+(S.sel&&S.sel.size?' sélectionnées':''),hint:'un fichier ZIP',run:()=>$('#bExportAll').onclick()}]});
+  get formats(){const f=[{id:'one',label:S.items.length>1?'Cette image':'L’image',hint:'JPG ou PNG, selon les réglages d’export',run:()=>exportItem(cur())}];   /* le choix « toutes les images » (ZIP) n'apparaît que s'il y a plusieurs images */
+    if(S.items.length>1)f.push({id:'all',label:'Toutes les images'+(S.sel&&S.sel.size?' sélectionnées':''),hint:'un fichier ZIP',run:()=>$('#bExportAll').onclick()});return f;}});
 </script>
 </body>
 </html>
