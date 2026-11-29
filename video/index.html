@@ -130,7 +130,7 @@ body.big #app{grid-template-columns:minmax(0,1fr)}body.big #mbar{display:none}
 const $=id=>document.getElementById(id);
 const FMT={'9:16':[1080,1920],'4:5':[1080,1350],'1:1':[1080,1080],'16:9':[1920,1080]};
 let S={v:1,name:'Montage sans titre',fmt:'9:16',q:'std',media:{},clips:[],texts:[],imgs:[],sounds:[]};
-let ID=null,TOTAL=0,T=0,SEL=null,playing=false,PPS=50;
+let ID=null,TOTAL=0,CLIPEND=0,T=0,SEL=null,playing=false,PPS=50;
 const cv=$('cv'),ctx=cv.getContext('2d');
 const urls={},blobs={},els={};   // urls par média ; éléments vidéo/image par plan
 let AC=null,expDest=null;
@@ -156,7 +156,8 @@ function layout(){
   S.clips.forEach((c,i)=>{const d=dur(c);const prevD=i?dur(S.clips[i-1]):0;
     c._xf=i?clamp(c.xf||0,0,Math.min(d,prevD)):0;
     c._s=i?Math.max(0,end-c._xf):0;c._e=c._s+d;end=c._e;});
-  TOTAL=end;
+  CLIPEND=end;   // fin des plans vidéo ; la lecture va jusqu'à la fin du dernier objet (texte, image, son)
+  TOTAL=end;for(const k of ['texts','imgs','sounds'])for(const o of S[k]||[])TOTAL=Math.max(TOTAL,(o.start||0)+(o.dur||0));
   S.clips.forEach((c,i)=>{const n=S.clips[i+1];c._xo=n?n._xf:0;});
 }
 const media=c=>S.media[c.mid];
@@ -230,7 +231,7 @@ let SOLO=null;   // pendant le réglage début/fin d'un plan : on ne montre que 
 function drawFrame(g,W,H,t){
   g.setTransform(1,0,0,1,0,0);g.fillStyle='#000';g.fillRect(0,0,W,H);
   for(const c of S.clips){
-    if(t<c._s||t>=c._e+(c._e>=TOTAL-0.001?0.001:0))continue;if(SOLO&&c.id!==SOLO)continue;const e=els[c.id];if(!e)continue;   // le plan d'avant ne déborde plus sur le suivant
+    if(t<c._s||t>=c._e+(c._e>=CLIPEND-0.001?0.001:0))continue;if(SOLO&&c.id!==SOLO)continue;const e=els[c.id];if(!e)continue;   // le plan d'avant ne déborde plus sur le suivant
     const m=media(c)||{};let el=e.el;
     if(e.kind==='video'){   // pendant un saut (navigation à la main) : on garde la dernière image au lieu d'un écran noir
       if(el.readyState>=2&&!el.seeking){if(!playing)cacheSnap(e,el);}
