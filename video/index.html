@@ -174,7 +174,7 @@ function prepClip(c){   // prépare un plan (une seule fois, même si plusieurs 
     if(els[c.id])return;
     if(m.kind==='image'){const im=new Image();im.src=u;await im.decode().catch(()=>{});els[c.id]={el:im,kind:'image'};}
     else{const v=document.createElement('video');v.playsInline=true;v.preload='metadata';v.src=u;
-      v.addEventListener('seeked',req);v.addEventListener('loadeddata',req);els[c.id]={el:v,kind:'video'};}
+      const E={el:v,kind:'video'};v.addEventListener('seeked',req);v.addEventListener('loadeddata',()=>{if(!E.snap&&v.readyState>=2)cacheSnap(E,v);req();});if(m.thumb){E.th=new Image();E.th.onload=req;E.th.src=m.thumb;}els[c.id]=E;}
     req();
   })().catch(()=>{}).finally(()=>{delete prep[c.id];}));
 }
@@ -216,19 +216,30 @@ function drawOverlay(g,W,H,t,ov){
   g.save();g.globalAlpha=alpha*(ov.op==null?1:ov.op);g.translate(cx,cy);g.scale(sc,sc);g.drawImage(e.el,-w/2,-h/2,w,h);g.restore();
 }
 /* ---------- dessin d'une image du film ---------- */
+function cacheSnap(e,v){const k=Math.min(1,480/Math.max(v.videoWidth,v.videoHeight));if(!k||!v.videoWidth)return;
+  if(!e.snap){e.snap=document.createElement('canvas');}
+  const w=Math.round(v.videoWidth*k),h=Math.round(v.videoHeight*k);if(e.snap.width!==w||e.snap.height!==h){e.snap.width=w;e.snap.height=h;}
+  try{e.snap.getContext('2d').drawImage(v,0,0,w,h);}catch(x){}}
+function thumbOf2(e,m){if(e.th)return e.th.complete&&e.th.naturalWidth?e.th:null;if(!m.thumb)return null;e.th=new Image();e.th.src=m.thumb;e.th.onload=req;return null;}
 function envelope(c,t){let a=1;if(c._xf>0)a=clamp((t-c._s)/c._xf,0,1);return a;}
+let SOLO=null;   // pendant le réglage début/fin d'un plan : on ne montre que ce plan, sans fondu ni plan voisin
 function drawFrame(g,W,H,t){
   g.setTransform(1,0,0,1,0,0);g.fillStyle='#000';g.fillRect(0,0,W,H);
   for(const c of S.clips){
-    if(t<c._s||t>=c._e+0.001)continue;const e=els[c.id];if(!e)continue;
-    const el=e.el;const sw=e.kind==='image'?el.naturalWidth:el.videoWidth,sh=e.kind==='image'?el.naturalHeight:el.videoHeight;
-    if(!sw||(e.kind==='video'&&el.readyState<2))continue;
+    if(t<c._s||t>=c._e+(c._e>=TOTAL-0.001?0.001:0))continue;if(SOLO&&c.id!==SOLO)continue;const e=els[c.id];if(!e)continue;   // le plan d'avant ne déborde plus sur le suivant
+    const m=media(c)||{};let el=e.el;
+    if(e.kind==='video'){   // pendant un saut (navigation à la main) : on garde la dernière image au lieu d'un écran noir
+      if(el.readyState>=2&&!el.seeking){if(!playing)cacheSnap(e,el);}
+      else el=e.snap||thumbOf2(e,m);
+      if(!el)continue;}
+    const sw=e.kind==='image'?el.naturalWidth:(el===e.el?el.videoWidth:(m.w||el.width)),sh=e.kind==='image'?el.naturalHeight:(el===e.el?el.videoHeight:(m.h||el.height));
+    if(!sw||!sh)continue;
     const rot=((c.rot||0)%4+4)%4;const w0=rot%2?sh:sw,h0=rot%2?sw:sh;
     const cover=(c.fit||'cover')==='cover';
     const k=(cover?Math.max(W/w0,H/h0):Math.min(W/w0,H/h0))*(c.zoom||1);
-    g.save();g.globalAlpha=envelope(c,t);
+    g.save();g.globalAlpha=(SOLO?1:envelope(c,t));
     if(!cover){   // plan entier : fond flou derrière
-      g.save();g.filter='blur('+Math.round(W/40)+'px)';const kb=Math.max(W/w0,H/h0)*1.15;g.translate(W/2,H/2);g.rotate(rot*Math.PI/2);g.drawImage(el,-sw*kb/2,-sh*kb/2,sw*kb,sh*kb);g.restore();g.globalAlpha=envelope(c,t);
+      g.save();g.filter='blur('+Math.round(W/40)+'px)';const kb=Math.max(W/w0,H/h0)*1.15;g.translate(W/2,H/2);g.rotate(rot*Math.PI/2);g.drawImage(el,-sw*kb/2,-sh*kb/2,sw*kb,sh*kb);g.restore();g.globalAlpha=(SOLO?1:envelope(c,t));
     }
     g.translate(W/2+(c.px||0)*W,H/2+(c.py||0)*H);g.rotate(rot*Math.PI/2);if(c.flip)g.scale(-1,1);
     g.drawImage(el,-sw*k/2,-sh*k/2,sw*k,sh*k);g.restore();
@@ -384,19 +395,10 @@ function mountRange(root,c,m,st){
     const zl=root.querySelector('.zl');if(zl)zl.textContent=st.z>1?'×'+st.z:'';};
   st.paint=paint;paint();
   const valAt=x=>{const rc=bar.getBoundingClientRect();return Math.round((st.w0+clamp((x-rc.left)/rc.width,0,1)*win())/0.05)*0.05;};
-  const drag=(which,ev)=>{ev.preventDefault();const mv=e=>{const v=valAt(e.clientX);if(which==='a'){c.in=clamp(v,0,c.out-0.2);st.f=c.in;}else{c.out=clamp(v,c.in+0.2,m.dur);st.f=c.out;}
+  const drag=(which,ev)=>{ev.preventDefault();SOLO=c.id;const mv=e=>{const v=valAt(e.clientX);if(which==='a'){c.in=clamp(v,0,c.out-0.2);st.f=c.in;}else{c.out=clamp(v,c.in+0.2,m.dur);st.f=c.out;}
       layout();paint();fillTLonly();T=which==='a'?c._s:Math.max(c._s,c._e-0.05);req();};
-    const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);commit();};addEventListener('pointermove',mv);addEventListener('pointerup',up);mv(ev);};
-  // double-clic sur une poignée : le début (ou la fin) se cale sur la tête de lecture (la ligne rouge)
-  let last=null;
-  const press=(which,e)=>{e.stopPropagation();const now=performance.now();
-    if(last&&last.w===which&&now-last.t<450){const L=last;last=null;e.preventDefault();c.in=L.in;c.out=L.out;layout();
-      if(L.T<c._s-0.001||L.T>c._e+0.001){alert('Place d’abord la ligne rouge (tête de lecture) sur ce plan, à l’endroit où tu veux couper.');paint();fillTLonly();return;}
-      const src=c.in+(L.T-c._s)*(c.speed||1);
-      if(which==='a')c.in=clamp(src,0,c.out-0.2);else c.out=clamp(src,c.in+0.2,m.dur);
-      st.f=which==='a'?c.in:c.out;layout();paint();fillTLonly();T=which==='a'?c._s:Math.max(c._s,c._e-0.05);req();commit();return;}
-    last={w:which,t:now,T:T,in:c.in,out:c.out};drag(which,e);};
-  hA.onpointerdown=e=>press('a',e);hB.onpointerdown=e=>press('b',e);
+    const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);SOLO=null;commit();req();};addEventListener('pointermove',mv);addEventListener('pointerup',up);mv(ev);};
+  hA.onpointerdown=e=>{e.stopPropagation();drag('a',e);};hB.onpointerdown=e=>{e.stopPropagation();drag('b',e);};
   bar.onpointerdown=e=>{const v=valAt(e.clientX);drag(Math.abs(v-c.in)<=Math.abs(v-c.out)?'a':'b',e);};
 }
 /* ---------- grand aperçu : toucher l'image l'agrandit, avec seulement la barre début / fin ---------- */
