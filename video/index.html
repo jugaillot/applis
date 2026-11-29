@@ -349,20 +349,24 @@ $('bAdd').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const fs=[...$('file').files];$('file').value='';await importFiles(fs);};
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();importFiles([...(e.dataTransfer.files||[])]);});
 async function importFiles(fs){
-  fs=fs.filter(f=>/^(video|image)\//.test(f.type));if(!fs.length)return;
-  BUSY={cancel:false};await keepAwake(true);
-  try{
-    for(let i=0;i<fs.length;i++){
-      const f=fs[i];if(BUSY.cancel)break;
-      const lab=fs.length>1?' ('+(i+1)+'/'+fs.length+')':'';
-      const m=/^image\//.test(f.type)?await importImage(f,lab):await importVideo(f,lab);
+  fs=fs.filter(f=>/^(video|image)\//.test(f.type)||/\.(mp4|mov|m4v|webm|3gp|mkv|jpe?g|png|webp|heic)$/i.test(f.name));if(!fs.length){alert('Aucune vidéo ou photo reconnue dans cette sélection.');return;}
+  BUSY={cancel:false};window.__laSuiteBusy=1;await keepAwake(true);
+  const fails=[];let ok=0;
+  for(let i=0;i<fs.length;i++){
+    const f=fs[i];if(BUSY.cancel)break;
+    const lab=fs.length>1?' ('+(i+1)+'/'+fs.length+')':'';
+    try{
+      const isImg=/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic)$/i.test(f.name);
+      const m=isImg?await importImage(f,lab):await importVideo(f,lab);
       if(!m)continue;
       const mid=uid();S.media[mid]=m.media;blobs[mid]=m.blob;await AtelierSync.saveBlob(m.media.key,m.blob);
       const c={id:uid(),mid,in:0,out:m.media.kind==='image'?3:m.media.dur,speed:1,vol:1,xf:S.clips.length?0.4:0,fit:m.media.w>=m.media.h&&S.fmt==='9:16'?'fit':'cover'};
-      S.clips.push(c);SEL=c.id;layout();
-    }
-  }catch(e){alert('Import impossible : '+(e.message||e));}
-  await keepAwake(false);busy();commit();await prepare();seek(T);
+      S.clips.push(c);SEL=c.id;ok++;
+      commit();prepare();            // le plan apparaît tout de suite dans la ligne de temps
+    }catch(e){fails.push(f.name+' : '+(e.message||e));}
+  }
+  window.__laSuiteBusy=0;await keepAwake(false);busy();commit();await prepare();seek(T);
+  if(fails.length)alert(ok+' importé(s), '+fails.length+' en échec :\n\n'+fails.slice(0,6).join('\n')+(fails.length>6?'\n…':''));
 }
 async function importImage(f,lab){
   busy('Photo…'+lab,30);
@@ -378,13 +382,13 @@ const QUAL={std:{side:1080,bps:7e6},light:{side:720,bps:3.5e6}};
 async function importVideo(f,lab){
   busy('Lecture de la vidéo…'+lab,0);
   const v=document.createElement('video');v.playsInline=true;v.preload='auto';const u=URL.createObjectURL(f);v.src=u;
-  await new Promise((ok,ko)=>{v.onloadedmetadata=ok;v.onerror=()=>ko(new Error('format de vidéo non lu par le navigateur : '+f.name));});
+  await new Promise((ok,ko)=>{v.onloadedmetadata=ok;v.onerror=()=>ko(new Error('format de vidéo non lu par le navigateur'));setTimeout(()=>ko(new Error('la vidéo ne répond pas')),15000);});
   const D=v.duration,W0=v.videoWidth,H0=v.videoHeight;
   const q=QUAL[S.q]||QUAL.std;const ks=Math.min(1,q.side/Math.min(W0,H0));
   const kbps=f.size*8/D;
   const base={name:f.name.replace(/\.[^.]+$/,''),kind:'video',dur:D};
   // déjà léger : on garde tel quel (pas de perte, pas d'attente)
-  if(ks>=1&&kbps<q.bps*1.25){v.currentTime=Math.min(0.5,D/2);await new Promise(r=>v.onseeked=r);const th=thumbOf(v);URL.revokeObjectURL(u);
+  if(ks>=1&&kbps<q.bps*1.25){v.currentTime=Math.min(0.5,D/2);await new Promise(r=>{v.onseeked=r;setTimeout(r,3000);});const th=thumbOf(v);URL.revokeObjectURL(u);
     return{blob:f,media:Object.assign(base,{key:'vid-'+uid()+(/mp4|quicktime/.test(f.type)?'.mp4':'.webm'),w:W0,h:H0,thumb:th})};}
   const W=Math.round(W0*ks/2)*2,H=Math.round(H0*ks/2)*2;
   const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
@@ -395,8 +399,9 @@ async function importVideo(f,lab){
   const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
   const done=new Promise(r=>rec.onstop=r);
   let th='';
-  rec.start(1000);v.currentTime=0;await new Promise(r=>{if(v.currentTime===0)r();else v.onseeked=r;});
-  await v.play();
+  rec.start(1000);if(v.currentTime!==0){v.currentTime=0;await new Promise(r=>{v.onseeked=r;setTimeout(r,3000);});}
+  try{if(A.state==='suspended')await A.resume();}catch(e){}
+  try{await v.play();}catch(e){v.muted=true;await v.play();}   // sans geste récent le navigateur peut refuser le son : on garde l'image
   const t0=Date.now();
   await new Promise(resolve=>{
     const step=()=>{
