@@ -564,7 +564,7 @@ $('bTxt').onclick=()=>{const tx={id:uid(),text:'Ton texte',start:+T.toFixed(1),d
 const MOODS=[['Calme','calm'],['Nature','nature'],['Tropical','tropical'],['Afrique','african'],['Madagascar','madagascar'],['Joyeux','happy'],['Acoustique','acoustic'],['Lo-fi','lofi'],['Ambiance','ambient'],['Cinéma','cinematic']];
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function ovSearch(q,page){
-  const u='https://api.openverse.org/v1/audio/?'+new URLSearchParams({q,category:'music',extension:'mp3',license_type:'commercial',page_size:'20',page:String(page||1)});
+  const u='https://api.openverse.org/v1/audio/?'+new URLSearchParams({q,category:'music',license_type:'commercial',page_size:'20',page:String(page||1)});
   let r;try{r=await fetch(u);}catch(e){throw new Error('pas de connexion au service de musiques');}
   if(!r.ok)throw new Error(r.status===429?'trop de recherches, réessaie dans une minute':'service indisponible ('+r.status+')');
   return r.json();
