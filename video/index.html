@@ -123,6 +123,7 @@ body.big #app{grid-template-columns:minmax(0,1fr)}body.big #mbar{display:none}
 <div id="mbar"><button id="mTog" type="button" title="Ouvrir / replier les réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4.5" width="16" height="15" rx="2"/><path d="M14.5 4.5v15"/></svg><span>Réglages</span></button></div>
 <input type="file" id="file" accept="video/*,image/*" multiple hidden>
 <input type="file" id="fileSnd" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,audio/x-wav,audio/ogg,audio/flac,application/octet-stream" multiple hidden>   <!-- liste de types précis + un type « autre » : sur Android, évite le sélecteur réduit à l'enregistreur et à la galerie -->
+<input type="file" id="fileBg" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden>
 <input type="file" id="fileImg" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" multiple hidden>
 <div id="busy"><div><b id="busyT">…</b><progress id="busyP" max="100" value="0"></progress><div id="busyO" style="display:none"><div class="mute" style="font-size:12px;color:#bbb;text-align:left">Ensemble : <span id="busyOT"></span></div><progress id="busyP2" max="100" value="0"></progress></div><div id="busyL" style="text-align:left;font-size:12px;color:#9c9;max-height:90px;overflow:auto"></div><div><button id="busyX">Annuler</button></div><div class="mute" id="busyS" style="font-size:12px;margin-top:8px;color:#bbb">Garde cet écran ouvert et allumé.</div></div></div>
 <script>
@@ -228,10 +229,11 @@ function cacheSnap(e,v){const k=Math.min(1,480/Math.max(v.videoWidth,v.videoHeig
   const w=Math.round(v.videoWidth*k),h=Math.round(v.videoHeight*k);if(e.snap.width!==w||e.snap.height!==h){e.snap.width=w;e.snap.height=h;}
   try{e.snap.getContext('2d').drawImage(v,0,0,w,h);}catch(x){}}
 function thumbOf2(e,m){if(e.th)return e.th.complete&&e.th.naturalWidth?e.th:null;if(!m.thumb)return null;e.th=new Image();e.th.src=m.thumb;e.th.onload=req;return null;}
-function envelope(c,t){let a=1;if(c._xf>0)a=clamp((t-c._s)/c._xf,0,1);return a;}
+function envelope(c,t){let a=1;if(c._xf>0)a=clamp((t-c._s)/c._xf,0,1);if(c.fe>0&&c===S.clips[S.clips.length-1])a*=clamp((c._e-t)/Math.min(c.fe,c._e-c._s),0,1);return a;}   // fondu de fin : seulement sur le dernier plan
 let SOLO=null;   // pendant le réglage début/fin d'un plan : on ne montre que ce plan, sans fondu ni plan voisin
 function drawFrame(g,W,H,t){
-  g.setTransform(1,0,0,1,0,0);g.fillStyle='#000';g.fillRect(0,0,W,H);
+  g.setTransform(1,0,0,1,0,0);g.fillStyle=(S.bg&&S.bg.color)||'#000000';g.fillRect(0,0,W,H);
+  if(S.bg&&S.bg.mid){const be=els[S.bg.id];if(!be)prepClip(S.bg);else if(be.kind==='image'&&be.el.naturalWidth){const im=be.el,k=Math.max(W/im.naturalWidth,H/im.naturalHeight);g.drawImage(im,(W-im.naturalWidth*k)/2,(H-im.naturalHeight*k)/2,im.naturalWidth*k,im.naturalHeight*k);}}   // fond : couleur, ou image qui remplit
   for(const c of S.clips){
     if(t<c._s||t>=c._e+(c._e>=CLIPEND-0.001?0.001:0))continue;if(SOLO&&c.id!==SOLO)continue;const e=els[c.id];if(!e)continue;   // le plan d'avant ne déborde plus sur le suivant
     const m=media(c)||{};let el=e.el;
@@ -511,6 +513,12 @@ function genInspector(){
   const gb=$('genBox');if(!gb)return;const gd=$('gen');
   gb.innerHTML='<label style="flex-direction:row;align-items:center;gap:8px"><input type=checkbox id=gMute'+(S.muteVideos?' checked':'')+'> <span>Couper le son de toutes les vidéos</span></label><div class="mute" style="margin-top:4px">'+(S.muteVideos?'On n’entend que les sons ajoutés (♪).':'Utile pour ne garder que la musique ou les sons ajoutés.')+'</div>'+creditsHtml();
   $('gMute').onchange=()=>{S.muteVideos=$('gMute').checked;commit();};
+  { const bg=S.bg||{},w=document.createElement('div');
+    w.innerHTML='<h3 style="margin:10px 0 4px">Fond (quand il n’y a pas de vidéo)</h3><label style="flex-direction:row;align-items:center;gap:8px"><span>Couleur</span><input type="color" id="gBg" value="'+(bg.color||'#000000')+'"></label><div style="display:flex;gap:6px;align-items:center;margin-top:4px"><button id="gBgImg">'+(bg.mid?'Changer l’image…':'Image de fond…')+'</button>'+(bg.mid?'<button id="gBgNo">Retirer l’image</button>':'')+'</div>';
+    const h3=gb.querySelector('h3');if(h3)gb.insertBefore(w,h3);else gb.appendChild(w);
+    $('gBg').oninput=()=>{S.bg=Object.assign({id:'bg'},S.bg,{color:$('gBg').value});req();};$('gBg').onchange=()=>commit();
+    $('gBgImg').onclick=()=>$('fileBg').click();
+    const no=$('gBgNo');if(no)no.onclick=()=>{delete els['bg'];S.bg.mid=null;commit();};}
   const cb=$('crCopy');if(cb)cb.onclick=async()=>{const t=$('crTxt').value;try{await navigator.clipboard.writeText(t);}catch(e){$('crTxt').select();document.execCommand('copy');}cb.textContent='Copié ✓';setTimeout(()=>cb.textContent='Copier',1500);};
   if(gd&&!gd._init){gd._init=1;try{if(localStorage.getItem('video-gen-closed')==='1')gd.open=false;}catch(e){}gd.ontoggle=()=>{try{localStorage.setItem('video-gen-closed',gd.open?'0':'1');}catch(e){}};}
 }
@@ -524,6 +532,7 @@ function inspector(){
   if(vid){h+=`<div class=dr><div class=bar><div class=sel></div><i class='h a'></i><i class='h b'></i></div><div class=l><span class=drA></span><span class=drD></span><span class=drB></span></div></div>`+row('Vitesse','speed',0.25,4,0.05,c.speed||1,'×')+row('Volume','vol',0,1.5,0.05,c.vol==null?1:c.vol,'')+`<label style="flex-direction:row;align-items:center;gap:8px"><input type=checkbox data-k="mute"${c.mute?' checked':''}> <span>Couper le son de ce plan${S.muteVideos?' <i style="color:#77756f">(déjà coupé pour tout le montage)</i>':''}</span></label>`;}
   else h+=RANGE_HTML;
   h+=row('Fondu enchaîné','xf',0,2,0.1,c.xf||0,'s');
+  if(c===S.clips[S.clips.length-1])h+=row('Fondu de fin','fe',0,5,0.1,c.fe||0,'s');
   h+=`<label><span>Cadrage</span><select data-k="fit"><option value="cover"${(c.fit||'cover')==='cover'?' selected':''}>Remplir</option><option value="fit"${c.fit==='fit'?' selected':''}>Entier + fond flou</option></select></label>`;
   h+=row('Zoom','zoom',1,3,0.05,c.zoom||1,'×')+row('Décalage →','px',-0.5,0.5,0.01,c.px||0,'')+row('Décalage ↓','py',-0.5,0.5,0.01,c.py||0,'');
   h+=`<label><span>Rotation</span><button data-a="rot">⟳ 90°</button><button data-a="flip">⇋ Miroir</button></label>`;
@@ -532,7 +541,7 @@ function inspector(){
   box.querySelectorAll('input[type=range]').forEach(r=>{
     r.oninput=()=>{let v=+r.value;const k=r.dataset.k;
       if(k==='in')v=Math.min(v,c.out-0.2);if(k==='out'&&vid)v=Math.max(v,c.in+0.2);
-      c[k]=v;if(k==='out'&&!vid)c.in=0;layout();r.nextElementSibling.textContent=v.toFixed(+r.step<0.1?2:1)+(k==='speed'?'×':k==='zoom'?'×':(k==='in'||k==='out')?'s':k==='xf'?'s':'');
+      c[k]=v;if(k==='out'&&!vid)c.in=0;layout();r.nextElementSibling.textContent=v.toFixed(+r.step<0.1?2:1)+(k==='speed'?'×':k==='zoom'?'×':(k==='in'||k==='out')?'s':(k==='xf'||k==='fe')?'s':'');
       fillTLonly();req();};
     r.onchange=()=>{commit();};});
   box.querySelectorAll('input[type=checkbox]').forEach(x=>x.onchange=()=>{c[x.dataset.k]=x.checked;commit();});
@@ -645,6 +654,13 @@ async function addSounds(fs,meta){
     finally{busy();}
   }
 }
+$('fileBg').onchange=async()=>{const f=$('fileBg').files[0];$('fileBg').value='';if(!f)return;
+  try{const im=new Image();const u=URL.createObjectURL(f);im.src=u;await im.decode();const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight));
+    const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.88));const mid=uid();
+    S.media[mid]={name:'Fond',kind:'image',key:'vid-'+uid()+'.jpg',w:c.width,h:c.height,dur:0,overlay:true};blobs[mid]=blob;await AtelierSync.saveBlob(S.media[mid].key,blob);
+    delete els['bg'];S.bg=Object.assign({id:'bg',color:'#000000'},S.bg,{mid});await prepClip(S.bg);commit();
+  }catch(e){alert('Image impossible à utiliser : '+(e.message||e));}};
 $('bImg').onclick=()=>$('fileImg').click();
 $('fileImg').onchange=async()=>{const fs=[...$('fileImg').files];$('fileImg').value='';await addOverlays(fs);};
 async function addOverlays(fs){
@@ -812,7 +828,7 @@ $('bExp').onclick=async()=>{
   await exportVideo(q.scale,q.bps);
 };
 async function exportVideo(scale,bps){
-  stop();BUSY={cancel:false};await keepAwake(true);await prepare();await prepare(S.imgs);await prepare(S.sounds);
+  stop();BUSY={cancel:false};await keepAwake(true);await prepare();await prepare(S.imgs);await prepare(S.sounds);if(S.bg&&S.bg.mid)await prepClip(S.bg);
   const[bw,bh]=FMT[S.fmt];const W=Math.round(bw*scale/2)*2,H=Math.round(bh*scale/2)*2;
   const oc=document.createElement('canvas');oc.width=W;oc.height=H;const og=oc.getContext('2d');
   if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')await AC.resume();
@@ -858,7 +874,7 @@ $('bMy').onclick=()=>AtelierSync.openDialog({app:'video',title:'Mes montages (Vi
 async function loadDoc(id,data){
   stop();persistNow();ID=id;for(const k in els)delete els[k];
   S=Object.assign({v:1,name:'Montage',fmt:'9:16',q:'std',media:{},clips:[],texts:[],imgs:[],sounds:[]},data);if(!S.texts)S.texts=[];if(!S.imgs)S.imgs=[];if(!S.sounds)S.sounds=[];PPS=clamp(+S.pps||50,8,200);delete S.pps;SEL=null;T=0;UNDO.length=REDO.length=0;last=snap();
-  setCanvas();layout();fillUI();await prepare();await prepare(S.imgs);await prepare(S.sounds);
+  setCanvas();layout();fillUI();await prepare();await prepare(S.imgs);await prepare(S.sounds);if(S.bg&&S.bg.mid)await prepClip(S.bg);
   const miss=Object.values(S.media).filter(m=>m.missing).length;if(miss)alert(miss+' fichier(s) de ce montage ne sont pas disponibles sur cet appareil ni sur le serveur.');
   seek(0);
 }
@@ -876,5 +892,6 @@ window.__video={els,blobs,urls,commit,loadDoc,get PPS(){return PPS;},drawText,ge
 ['pointerdown','keydown'].forEach(k=>addEventListener(k,()=>{window.__touched=1;},{capture:true,once:true}));   /* dès qu'on a touché à la page, une mise à jour ne la recharge plus (sinon le document ouvert disparaîtrait) */
 navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!window.__laSuiteBusy&&!window.__touched&&!sessionStorage.getItem('atelier-maj')){try{sessionStorage.setItem('atelier-maj','1');}catch(e){}window.__laSuiteLeaving=1;location.reload();}});}</script>
 <script src="../lib/fs.js"></script>
+<script src="../lib/colorpop.js"></script>
 </body>
 </html>
