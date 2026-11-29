@@ -6,14 +6,15 @@
 <meta name="theme-color" content="#1d1d1f">
 <title>La Suite Vidéo</title>
 <link rel="icon" href="/icons/icon-192.png">
-<script src="../lib/sync.js"></script>
+<script src="../lib/recent.js"></script><script src="../lib/sync.js"></script>
 <style>
-:root{--bg:#f1efea;--panel:#fff;--ink:#1d1d1f;--mute:#77756f;--line:#e3e0d9;--acc:#d6402b;--soft:#f7f6f2}
+:root{--bg:#f1efea;--panel:#fff;--ink:#1d1d1f;--mute:#77756f;--line:#e3e0d9;--acc:#8a4fd0;--soft:#f7f6f2}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;overflow:hidden}
-header{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
-header a.back{color:var(--mute);text-decoration:none;font-size:18px;padding:0 4px}
+header{display:flex;align-items:center;gap:6px;padding:7px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:15px;margin:0 8px 0 0;font-weight:700}header h1 a{color:inherit;text-decoration:none}header h1 span{color:var(--acc)}
+.btn{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:5px 9px;border-radius:7px;font:inherit;cursor:pointer;white-space:nowrap}.btn:hover{border-color:#c9c5bc}.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
 header input#name{font-weight:600;border:1px solid transparent;border-radius:6px;padding:4px 6px;min-width:90px;width:150px;background:transparent}
 header input#name:hover,header input#name:focus{border-color:var(--line);background:#fff}
 button,select,input{font:inherit}
@@ -21,12 +22,18 @@ button,select{border:1px solid var(--line);background:#fff;border-radius:8px;pad
 button:disabled{opacity:.4;cursor:default}
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 .sp{flex:1}
-main{flex:1;min-height:0;display:flex;flex-direction:column}
-#top{flex:1;min-height:120px;display:flex;gap:10px;padding:8px 10px;overflow:hidden}
+#app{flex:1;min-height:0;display:grid;grid-template-columns:86px minmax(0,1fr)}
+#rail{background:var(--panel);border-right:1px solid var(--line);padding:8px 0;overflow-y:auto}
+#rail .tg{display:grid;grid-template-columns:36px 36px;gap:3px;justify-content:center;align-content:start}
+.tool{width:36px;height:36px;border:1px solid transparent;border-radius:8px;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--ink);padding:0}.tool:hover{background:var(--soft)}.tool.acc{background:var(--acc);color:#fff}.tool:disabled{opacity:.35;cursor:default;background:none}.tool svg{width:20px;height:20px}
+.tsep{grid-column:1/-1;height:1px;background:var(--line);margin:4px 6px}
+#mbar{display:none}
+main{min-height:0;min-width:0;display:flex;flex-direction:column}
+#top{flex:1;min-height:120px;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:10px;padding:8px 10px;overflow:hidden}
 #stageW{flex:1;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;background:#2a2a2d;border-radius:10px;position:relative}
 #cv{max-width:100%;max-height:100%;background:#000;display:block}
 #empty{position:absolute;color:#cfcfd4;text-align:center;padding:20px;pointer-events:none}
-#insp{width:250px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}
+#insp{min-height:0;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}
 #insp h3{margin:0 0 6px;font-size:13px}
 #insp label{display:flex;align-items:center;gap:6px;margin:6px 0}
 #insp label span{width:78px;color:var(--mute);flex:none}
@@ -41,7 +48,6 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #insp select{max-width:135px}
 #transport{display:flex;align-items:center;gap:8px;padding:4px 10px}
 #transport .t{font-variant-numeric:tabular-nums;color:var(--mute)}
-#tools{display:flex;gap:6px;padding:4px 10px;flex-wrap:wrap}
 #tlW{height:200px;flex:none;margin:0 10px 8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:auto;position:relative}
 #tl{position:relative;height:100%;min-width:100%}
 #ruler{position:absolute;left:0;right:0;top:0;height:22px;border-bottom:1px solid var(--line);background:var(--soft);cursor:pointer}
@@ -54,8 +60,8 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #bigBar{display:none;padding:6px 14px 10px}
 #bigBar .bt{display:flex;align-items:center;gap:6px;margin-bottom:4px}#bigBar .zl{min-width:28px;text-align:center;font-size:12px;color:var(--mute)}#bigBar .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #bigBar .dr .h{width:28px;height:28px;margin-left:-14px;top:1px}#bigBar .dr .bar{height:32px}#bigBar .dr .l{font-size:13px}
-body.big #bigBar{display:block}body.big #insp,body.big #transport,body.big #tools,body.big #tlW,body.big #scrubW{display:none}
-body.big #top{flex:none;height:62vh}
+body.big #bigBar{display:block}body.big #insp,body.big #rail,body.big #transport,body.big #tlW,body.big #scrubW{display:none}
+body.big #top{flex:none;height:62vh;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 body.big #cv{cursor:zoom-out}#cv{cursor:zoom-in}
 .clip.sel{border-color:var(--acc);box-shadow:0 0 0 2px rgba(214,64,43,.25)}
 .clip.img{background-color:#cfd9d2}
@@ -66,40 +72,47 @@ body.big #cv{cursor:zoom-out}#cv{cursor:zoom-in}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50;color:#fff}
 #busy div{background:#222;border-radius:12px;padding:18px 22px;min-width:260px;text-align:center}
 #busy progress{width:100%;margin:10px 0}
-@media(max-width:720px){#top{flex-direction:column}#insp{width:auto;max-height:150px;flex:none}header input#name{width:110px}}
+@media(max-width:720px){
+#app{grid-template-columns:48px minmax(0,1fr)}#rail{padding:6px 0}#rail .tg{grid-template-columns:36px}
+#top{grid-template-columns:minmax(0,1fr)}
+body{--mw:calc(54px + env(safe-area-inset-bottom));--mh:38vh;--mh:38dvh}
+#mbar{display:flex;position:fixed;left:0;right:0;bottom:0;height:var(--mw);padding:4px 6px env(safe-area-inset-bottom);background:var(--panel);border-top:1px solid var(--line);z-index:41;align-items:center}
+#mbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:64px;height:46px;border:1px solid var(--line);border-radius:10px;background:none;font-size:9px;padding:3px 0}#mbar button svg{width:22px;height:22px}#mbar button.on{background:var(--ink);color:#fff}
+#app{margin-bottom:var(--mw)}body.mpo #app{margin-bottom:calc(var(--mw) + var(--mh))}
+#insp{position:fixed;left:0;right:0;bottom:var(--mw);height:var(--mh);max-height:none;border-radius:0;border:0;border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.12);z-index:40;visibility:hidden;pointer-events:none;overflow-y:auto}
+body.mpo #insp{visibility:visible;pointer-events:auto}
+header input#name{width:100px}
+}
+body.big #app{grid-template-columns:minmax(0,1fr)}body.big #mbar{display:none}
 </style>
 </head>
 <body>
 <header>
-  <a class="back" href="../" title="La Suite">←</a>
+  <h1><a href="../">La Suite</a> <span>Vidéo</span></h1>
   <input id="name" value="Montage sans titre" aria-label="Nom du montage">
-  <button id="bUndo" title="Annuler (Ctrl+Z)">↶</button><button id="bRedo" title="Rétablir (Ctrl+Y)">↷</button>
   <select id="fmt" title="Format de la vidéo"><option value="9:16">9:16 vertical</option><option value="4:5">4:5</option><option value="1:1">1:1 carré</option><option value="16:9">16:9 horizontal</option></select>
   <span class="sp"></span>
   <span id="syncBadge"></span>
-  <button id="bNew">Nouveau</button>
-  <button id="bMy">Mes montages</button>
-  <button id="bKeep">Enregistrer</button>
-  <button id="bExp" class="pri">Exporter…</button>
+  <button class="btn" id="bNew">Nouveau</button>
+  <button class="btn" id="bMy">Mes montages</button>
+  <button class="btn" id="bKeep">Enregistrer</button>
+  <button class="btn primary" id="bExp">Exporter…</button>
 </header>
+<div id="app">
+<nav id="rail"><div class="tg"><button class="tool acc" id="bAdd" type="button" title="Ajouter des vidéos ou des photos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><button class="tool" id="bTxt" type="button" title="Ajouter un texte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></svg></button><div class="tsep"></div><button class="tool" id="bSplit" type="button" title="Couper le plan à la tête de lecture (C)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8 7.5L20 18M8 16.5L20 6"/></svg></button><button class="tool" id="bDup" type="button" title="Dupliquer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button><button class="tool" id="bDel" type="button" title="Supprimer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button><button class="tool" id="bL" type="button" title="Avancer ce plan plus tôt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></svg></button><button class="tool" id="bR" type="button" title="Reculer ce plan plus tard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l6 6-6 6"/></svg></button><div class="tsep"></div><button class="tool" id="bUndo" type="button" title="Annuler (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5M4 9h9a6 6 0 0 1 0 12h-3"/></svg></button><button class="tool" id="bRedo" type="button" title="Rétablir (Ctrl+Y)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5M20 9h-9a6 6 0 0 0 0 12h3"/></svg></button></div></nav>
 <main>
   <div id="top">
-    <div id="stageW"><canvas id="cv" width="540" height="960"></canvas><div id="empty">Ajoute des vidéos ou des photos<br>avec « + Média »</div></div>
+    <div id="stageW"><canvas id="cv" width="540" height="960"></canvas><div id="empty">Ajoute des vidéos ou des photos<br>avec « + »</div></div>
     <div id="insp"><div class="mute">Sélectionne un plan dans la ligne de temps pour régler sa durée, sa vitesse, son volume, son cadrage…</div></div>
   </div>
   <div id="bigBar"></div>
   <div id="transport"><button id="bPlay" title="Lecture (espace)">▶</button><span class="t" id="tim">0:00.0 / 0:00.0</span><span class="sp"></span><button id="zOut" title="Réduire la ligne de temps">−</button><button id="zIn" title="Agrandir la ligne de temps">+</button></div>
-  <div id="tools">
-    <button id="bAdd" class="pri">+ Média</button>
-    <button id="bTxt">T Texte</button>
-    <button id="bSplit" title="Couper le plan à la tête de lecture (C)">✂ Couper ici</button>
-    <button id="bDup">⧉ Dupliquer</button>
-    <button id="bDel">🗑 Supprimer</button>
-    <button id="bL" title="Avancer ce plan plus tôt">◀</button><button id="bR" title="Reculer ce plan plus tard">▶</button>
-  </div>
+
   <div id="tlW"><div id="tl"><div id="ruler"></div><div id="ph"></div></div></div>
   <div id="scrubW"><input type="range" id="scrub" min="0" max="1" step="1" value="0" title="Faire défiler la vidéo à la main"></div>
 </main>
+</div>
+<div id="mbar"><button id="mTog" type="button" title="Ouvrir / replier les réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4.5" width="16" height="15" rx="2"/><path d="M14.5 4.5v15"/></svg><span>Réglages</span></button></div>
 <input type="file" id="file" accept="video/*,image/*" multiple hidden>
 <div id="busy"><div><b id="busyT">…</b><progress id="busyP" max="100" value="0"></progress><div id="busyO" style="display:none"><div class="mute" style="font-size:12px;color:#bbb;text-align:left">Ensemble : <span id="busyOT"></span></div><progress id="busyP2" max="100" value="0"></progress></div><div id="busyL" style="text-align:left;font-size:12px;color:#9c9;max-height:90px;overflow:auto"></div><div><button id="busyX">Annuler</button></div><div class="mute" id="busyS" style="font-size:12px;margin-top:8px;color:#bbb">Garde cet écran ouvert et allumé.</div></div></div>
 <script>
@@ -264,7 +277,7 @@ function fillUI(){
     if(m&&m.thumb)d.style.backgroundImage='url('+m.thumb+')';
     if(c._xf>0){const x=document.createElement('div');x.className='xf';x.style.width=c._xf*PPS+'px';d.appendChild(x);}
     const sp=document.createElement('span');sp.textContent=(m?m.name:'?')+' · '+(c._e-c._s).toFixed(1)+'s';d.appendChild(sp);
-    d.onclick=ev=>{SEL=c.id;const rc=tl.getBoundingClientRect();seek((ev.clientX-rc.left)/PPS);fillUI();};
+    d.onclick=ev=>{SEL=c.id;if(matchMedia('(max-width:720px)').matches&&!document.body.classList.contains('mpo')){document.body.classList.add('mpo');$('mTog').classList.add('on');}const rc=tl.getBoundingClientRect();seek((ev.clientX-rc.left)/PPS);fillUI();};
     tl.appendChild(d);});
   (S.texts||[]).forEach(tx=>{const d=document.createElement('div');d.className='txtb'+(SEL===tx.id?' sel':'');d.dataset.id=tx.id;d.style.left=tx.start*PPS+'px';d.style.width=Math.max(24,tx.dur*PPS-2)+'px';d.textContent='T '+(tx.text||'').replace(/\n/g,' ');
     d.onpointerdown=ev=>{ev.preventDefault();SEL=tx.id;seek(tx.start);const x0=ev.clientX,s0=tx.start;let moved=false;
@@ -537,6 +550,8 @@ async function loadDoc(id,data){
   seek(0);
 }
 $('syncBadge').appendChild(AtelierSync.badge());
+if(window.AtelierRecent)AtelierRecent.init({app:'video',openDocs:()=>$('bMy').click()});
+$('mTog').onclick=()=>{document.body.classList.toggle('mpo');$('mTog').classList.toggle('on',document.body.classList.contains('mpo'));setTimeout(()=>{fillUI();render();},60);};
 
 setCanvas();layout();fillUI();render();
 addEventListener('resize',()=>{fillUI();render();});
