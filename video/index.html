@@ -700,6 +700,7 @@ cv.addEventListener('pointerdown',ev=>{
   const mv=e=>{moved=true;tx.x=clamp(x0+((e.clientX-rc.left)/rc.width-fx),0,1);tx.y=clamp(y0+((e.clientY-rc.top)/rc.height-fy),0,1);req();};
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(moved)commit();};addEventListener('pointermove',mv);addEventListener('pointerup',up);});
 $('fmt').onchange=()=>{S.fmt=$('fmt').value;setCanvas();commit();};
+$('name').onchange=()=>{clearTimeout(saveT);persist(true);};
 $('name').oninput=()=>{S.name=$('name').value||'Montage';clearTimeout(saveT);saveT=setTimeout(()=>persist(true),1500);};
 function setCanvas(){const[w,h]=FMT[S.fmt];const sc=540/Math.min(w,h)*(S.fmt==='16:9'?1:1);cv.width=Math.round(w*sc/2)*2;cv.height=Math.round(h*sc/2)*2;
   if(S.fmt==='16:9'){cv.width=960;cv.height=540;}req();}
@@ -870,10 +871,11 @@ $('bKeep').onclick=()=>persist(false);
 $('bNew').onclick=()=>{if(!confirm('Commencer un nouveau montage ? (celui-ci reste dans « Mes montages »)'))return;newDoc();};
 function newDoc(){stop();persistNow();ID=null;S={v:1,name:'Montage sans titre',fmt:S.fmt,q:S.q,media:{},clips:[],texts:[],imgs:[],sounds:[]};for(const k in els)delete els[k];SEL=null;T=0;UNDO.length=REDO.length=0;last=snap();setCanvas();layout();fillUI();req();}
 function persistNow(){clearTimeout(saveT);if(S.clips.length)persist(true);}
-$('bMy').onclick=()=>AtelierSync.openDialog({app:'video',title:'Mes montages (Vidéo)',current:ID,onOpen:(id,data)=>loadDoc(id,data)});
-async function loadDoc(id,data){
+$('bMy').onclick=()=>AtelierSync.openDialog({app:'video',title:'Mes montages (Vidéo)',current:ID,onOpen:(id,data,inf)=>loadDoc(id,data,inf),onRename:(id,n)=>{if(id===ID){S.name=n;$('name').value=n;persist(true);}}});
+async function loadDoc(id,data,inf){
   stop();persistNow();ID=id;for(const k in els)delete els[k];
-  S=Object.assign({v:1,name:'Montage',fmt:'9:16',q:'std',media:{},clips:[],texts:[],imgs:[],sounds:[]},data);if(!S.texts)S.texts=[];if(!S.imgs)S.imgs=[];if(!S.sounds)S.sounds=[];PPS=clamp(+S.pps||50,8,200);delete S.pps;SEL=null;T=0;UNDO.length=REDO.length=0;last=snap();
+  S=Object.assign({v:1,name:'Montage',fmt:'9:16',q:'std',media:{},clips:[],texts:[],imgs:[],sounds:[]},data);if(!S.texts)S.texts=[];if(!S.imgs)S.imgs=[];if(!S.sounds)S.sounds=[];PPS=clamp(+S.pps||50,8,200);delete S.pps;if(inf&&inf.name)S.name=inf.name;   // le nom donné dans « Mes montages » (✎) fait foi
+  SEL=null;T=0;UNDO.length=REDO.length=0;last=snap();
   setCanvas();layout();fillUI();await prepare();await prepare(S.imgs);await prepare(S.sounds);if(S.bg&&S.bg.mid)await prepClip(S.bg);
   const miss=Object.values(S.media).filter(m=>m.missing).length;if(miss)alert(miss+' fichier(s) de ce montage ne sont pas disponibles sur cet appareil ni sur le serveur.');
   seek(0);
