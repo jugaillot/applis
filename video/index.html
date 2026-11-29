@@ -354,7 +354,7 @@ function fillUI(){
       const mv=e=>{moved=true;tx.start=Math.max(0,s0+(e.clientX-x0)/PPS);fillTLonly();};
       const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(moved)commit();else fillUI();};addEventListener('pointermove',mv);addEventListener('pointerup',up);fillUI();};
     tl.appendChild(d);});
-  (S.imgs||[]).forEach(ov=>{const m=S.media[ov.mid];const d=document.createElement('div');d.className='imgb'+(SEL===ov.id?' sel':'');d.dataset.id=ov.id;d.style.left=ov.start*PPS+'px';d.style.width=Math.max(24,ov.dur*PPS-2)+'px';d.textContent=m?m.name:'image';
+  (S.imgs||[]).forEach(ov=>{const m=S.media[ov.mid];const d=document.createElement('div');d.className='imgb'+(SEL===ov.id?' sel':'');d.dataset.id=ov.id;d.style.top=((S.texts||[]).length?146:110)+'px';d.style.left=ov.start*PPS+'px';d.style.width=Math.max(24,ov.dur*PPS-2)+'px';d.textContent=m?m.name:'image';
     if(m&&m.thumb){d.style.backgroundImage='url('+m.thumb+')';d.style.backgroundSize='30px 22px';d.style.backgroundPosition='3px center';}
     d.onpointerdown=ev=>{ev.preventDefault();SEL=ov.id;seek(ov.start);const x0=ev.clientX,s0=ov.start;let moved=false;
       const mv=e=>{moved=true;ov.start=Math.max(0,s0+(e.clientX-x0)/PPS);fillTLonly();};
