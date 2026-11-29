@@ -808,12 +808,17 @@ async function exportVideo(scale,bps){
   const mime=pickMime();const rec=new MediaRecorder(stream,{mimeType:mime||undefined,videoBitsPerSecond:bps,audioBitsPerSecond:160000});
   const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};const done=new Promise(r=>rec.onstop=r);
   T=0;syncAll0();rec.start(1000);
-  const tStart=performance.now();playing=true;
+  let tPrev=performance.now(),nF=0,tUI=0;T=0;playing=true;
   await new Promise(res=>{const loop=()=>{
     if(BUSY.cancel){res();return;}
-    T=(performance.now()-tStart)/1000;if(T>=TOTAL){res();return;}
-    syncPlay();syncSounds();drawFrame(og,W,H,T);ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(oc,0,0,cv.width,cv.height);$('ph').style.left=T*PPS+'px';
-    busy('Export en cours…',T/TOTAL*100,'Il se fait en temps réel : '+Math.max(1,Math.round(TOTAL-T))+' s restantes. Garde cet écran ouvert et allumé.');
+    const now=performance.now(),dt=Math.min(0.5,(now-tPrev)/1000);tPrev=now;
+    // si la vidéo du plan en cours n'est pas prête (chargement, saut), on arrête l'horloge d'un instant : l'image ne se fige plus pendant que la musique continue
+    const stalled=S.clips.some(c=>{const e=els[c.id];return e&&e.kind==='video'&&T>=c._s&&T<c._e&&(e.el.readyState<2||e.el.seeking);});
+    if(stalled){for(const o of S.sounds||[]){const e=els[o.id];if(e&&!e.el.paused)e.el.pause();}}else T+=dt;
+    if(T>=TOTAL){res();return;}
+    syncPlay();if(!stalled)syncSounds();drawFrame(og,W,H,T);nF++;
+    if(nF%8===0){ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(oc,0,0,cv.width,cv.height);$('ph').style.left=T*PPS+'px';}   // l'aperçu à l'écran n'est pas redessiné à chaque image : ça allège l'export
+    if(now-tUI>500){tUI=now;busy('Export en cours…',T/TOTAL*100,'Il se fait en temps réel : '+Math.max(1,Math.round(TOTAL-T))+' s restantes. Garde cet écran ouvert et allumé, et ne fais rien d’autre sur l’ordinateur.');}
     requestAnimationFrame(loop);};loop();});
   playing=false;for(const c of [...S.clips,...(S.sounds||[])]){const e=els[c.id];if(e&&e.kind!=='image')e.el.pause();}
   rec.stop();await done;expDest=null;await keepAwake(false);
