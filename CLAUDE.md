@@ -36,6 +36,9 @@ Dépôt GitHub `jugaillot/applis`. Hébergement OVH (mutualisé, PHP) : **déplo
 - `inbox.js` — bandeau « 📷 photo reçue du portable » (boîte de réception par document).
 - `help.js` (aide + réglages, `AtelierHelp.init`), `pptx.js` (lecture PowerPoint), `fonts.css`, et les libs tierces (pdf.js 3.11, pdf-lib, Paper.js, jsPDF, svg2pdf, Toast UI, docx).
 
+## Tronc commun : toujours le réutiliser
+Avant de faire un bouton, un réglage ou un comportement dans une appli, regarder s'il existe déjà dans `lib/` (plein écran `lib/fs.js` avec le bouton rond en haut à droite, enregistrer/exporter `savebar.js`, onglets, glisser-déposer, zoom…) et l'utiliser plutôt que de le refaire : même bouton, même place, même comportement dans toutes les applis. Une nouvelle appli s'ajoute dans `HIDE` de `lib/fs.js`.
+
 ## Serveur
 - `api.php` : documents (`list`, `get`, `put` avec contrôle de version `base`, blobs), **versions** (`versions`, `getver` ; 30 par document), **boîte de réception** (`inbox_put` par morceaux de 700 Ko, `inbox_list`, `inbox_get`, `inbox_del`, `inbox_all`, `inbox_diag`). Données hors du web dans `ATELIER_DATA` (`../atelier-data`).
 - `gate.php` + `.htaccess` : tout passe par la connexion (`login.php`), sauf `p/` (pages publiques) et `icons/`.
