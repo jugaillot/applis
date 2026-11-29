@@ -50,6 +50,12 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .txtb{position:absolute;top:110px;height:30px;border-radius:7px;border:2px solid #7a63c9;background:#e3dcf7;font-size:11px;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab;touch-action:none}
 .txtb.sel{border-color:var(--acc);box-shadow:0 0 0 2px rgba(214,64,43,.25)}
 #cv{touch-action:none}
+#bigBar{display:none;padding:6px 14px 10px}
+#bigBar .bt{display:flex;align-items:center;gap:10px;margin-bottom:4px}#bigBar .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bigBar .dr .h{width:28px;height:28px;margin-left:-14px;top:1px}#bigBar .dr .bar{height:32px}#bigBar .dr .l{font-size:13px}
+body.big #bigBar{display:block}body.big #insp,body.big #transport,body.big #tools,body.big #tlW{display:none}
+body.big #top{flex:none;height:62vh}
+body.big #cv{cursor:zoom-out}#cv{cursor:zoom-in}
 .clip.sel{border-color:var(--acc);box-shadow:0 0 0 2px rgba(214,64,43,.25)}
 .clip.img{background-color:#cfd9d2}
 .clip span{position:absolute;left:4px;bottom:2px;right:4px;background:rgba(255,255,255,.8);border-radius:4px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -80,6 +86,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
     <div id="stageW"><canvas id="cv" width="540" height="960"></canvas><div id="empty">Ajoute des vidéos ou des photos<br>avec « + Média »</div></div>
     <div id="insp"><div class="mute">Sélectionne un plan dans la ligne de temps pour régler sa durée, sa vitesse, son volume, son cadrage…</div></div>
   </div>
+  <div id="bigBar"></div>
   <div id="transport"><button id="bPlay" title="Lecture (espace)">▶</button><span class="t" id="tim">0:00.0 / 0:00.0</span><span class="sp"></span><button id="zOut" title="Réduire la ligne de temps">−</button><button id="zIn" title="Agrandir la ligne de temps">+</button></div>
   <div id="tools">
     <button id="bAdd" class="pri">+ Média</button>
@@ -233,7 +240,7 @@ async function play(){
   for(const c of S.clips){const e=els[c.id];if(e)audioFor(e);}
   playing=true;t0=performance.now();tS=T;$('bPlay').textContent='⏸';requestAnimationFrame(tick);
 }
-function stop(){playing=false;$('bPlay').textContent='▶';for(const c of S.clips){const e=els[c.id];if(e&&e.kind==='video'&&!e.el.paused)e.el.pause();}req();}
+function stop(){playing=false;$('bPlay').textContent='▶';{const g=$('bgPlay');if(g)g.textContent='▶';}for(const c of S.clips){const e=els[c.id];if(e&&e.kind==='video'&&!e.el.paused)e.el.pause();}req();}
 function seek(t){const was=playing;if(was)stop();T=clamp(t,0,TOTAL);req();}
 
 /* ---------- affichage de la ligne de temps ---------- */
@@ -280,28 +287,45 @@ function inspectorText(box,tx){
   box.querySelectorAll('input[type=checkbox]').forEach(x=>x.onchange=()=>{const k=x.dataset.k;if(k==='bgOn')tx.bg=x.checked?(box.querySelector('input[data-k=bg]').value):'';else tx[k]=x.checked;commit();});
   box.querySelectorAll('button[data-p]').forEach(b=>b.onclick=()=>{tx.y=+b.dataset.p;tx.x=0.5;commit();});
 }
+const RANGE_HTML="<div class=dr><div class=bar><div class=sel></div><i class='h a'></i><i class='h b'></i></div><div class=l><span class=drA></span><span class=drD></span><span class=drB></span></div></div>";
+function mountRange(root,c,m){
+  const bar=root.querySelector('.dr .bar'),hA=bar.querySelector('.a'),hB=bar.querySelector('.b'),sl=bar.querySelector('.sel');
+  const paint=()=>{const pa=c.in/m.dur*100,pb=c.out/m.dur*100;hA.style.left=pa+'%';hB.style.left=pb+'%';sl.style.left=pa+'%';sl.style.width=(pb-pa)+'%';
+    root.querySelector('.drA').textContent='début '+c.in.toFixed(2)+' s';root.querySelector('.drB').textContent='fin '+c.out.toFixed(2)+' s';root.querySelector('.drD').textContent=((c.out-c.in)/(c.speed||1)).toFixed(1)+' s';};paint();
+  const valAt=x=>{const rc=bar.getBoundingClientRect();return Math.round(clamp((x-rc.left)/rc.width,0,1)*m.dur/0.05)*0.05;};
+  const drag=(which,ev)=>{ev.preventDefault();const mv=e=>{const v=valAt(e.clientX);if(which==='a'){c.in=clamp(v,0,c.out-0.2);}else{c.out=clamp(v,c.in+0.2,m.dur);}
+      layout();paint();fillTLonly();T=which==='a'?c._s:Math.max(c._s,c._e-0.05);req();};
+    const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);commit();};addEventListener('pointermove',mv);addEventListener('pointerup',up);mv(ev);};
+  hA.onpointerdown=e=>{e.stopPropagation();drag('a',e);};hB.onpointerdown=e=>{e.stopPropagation();drag('b',e);};
+  bar.onpointerdown=e=>{const v=valAt(e.clientX);drag(Math.abs(v-c.in)<=Math.abs(v-c.out)?'a':'b',e);};
+}
+/* ---------- grand aperçu : toucher l'image l'agrandit, avec seulement la barre début / fin ---------- */
+let BIG=false;
+function toggleBig(){
+  if(BIG){BIG=false;document.body.classList.remove('big');$('bigBar').innerHTML='';setCanvasSoon();fillUI();return;}
+  let c=S.clips.find(x=>x.id===SEL)||S.clips.find(x=>T>=x._s&&T<x._e)||S.clips[0];if(!c)return;const m=media(c);if(!m)return;
+  SEL=c.id;BIG=true;document.body.classList.add('big');
+  const bb=$('bigBar');bb.innerHTML='<div class=bt><button id=bgPlay>▶</button><span class=nm></span><button id=bgX>✕ Fermer</button></div>'+(m.kind==='video'?RANGE_HTML:'<label class=bl>Durée <input type=range min=0.5 max=15 step=0.1 value='+c.out+'> <b></b></label>');
+  bb.querySelector('.nm').textContent=m.name;
+  if(m.kind==='video')mountRange(bb,c,m);else{const r=bb.querySelector('input'),b2=bb.querySelector('b');b2.textContent=c.out.toFixed(1)+' s';r.oninput=()=>{c.out=+r.value;c.in=0;layout();b2.textContent=c.out.toFixed(1)+' s';req();};r.onchange=()=>commit();}
+  $('bgX').onclick=toggleBig;$('bgPlay').onclick=async()=>{if(playing){stop();$('bgPlay').textContent='▶';return;}T=c._s;await play();$('bgPlay').textContent='⏸';};
+  seek(c._s);setCanvasSoon();
+}
+function setCanvasSoon(){setTimeout(()=>{req();},50);}
 function inspector(){
   const box=$('insp');const tx=(S.texts||[]).find(x=>x.id===SEL);if(tx){inspectorText(box,tx);return;}box.dataset.sel='';const c=S.clips.find(x=>x.id===SEL);
   if(!c){box.innerHTML='<div class="mute">Sélectionne un plan dans la ligne de temps pour régler sa durée, sa vitesse, son volume, son cadrage…</div>';return;}
   const m=media(c),vid=m&&m.kind==='video';
   const row=(lab,key,min,max,step,val,unit)=>`<label><span>${lab}</span><input type=range data-k="${key}" min="${min}" max="${max}" step="${step}" value="${val}"><b class=v>${(+val).toFixed(step<0.1?2:1)}${unit||''}</b></label>`;
   let h=`<h3>${m?m.name:'Plan'}</h3>`;
-  if(vid){h+=`<div class=dr><div class=bar><div class=sel></div><i class='h a'></i><i class='h b'></i></div><div class=l><span id=drA></span><span id=drD></span><span id=drB></span></div></div>`+row('Vitesse','speed',0.25,4,0.05,c.speed||1,'×')+row('Volume','vol',0,1.5,0.05,c.vol==null?1:c.vol,'');}
+  if(vid){h+=`<div class=dr><div class=bar><div class=sel></div><i class='h a'></i><i class='h b'></i></div><div class=l><span class=drA></span><span class=drD></span><span class=drB></span></div></div>`+row('Vitesse','speed',0.25,4,0.05,c.speed||1,'×')+row('Volume','vol',0,1.5,0.05,c.vol==null?1:c.vol,'');}
   else h+=row('Durée','out',0.5,15,0.1,c.out,'s');
   h+=row('Fondu enchaîné','xf',0,2,0.1,c.xf||0,'s');
   h+=`<label><span>Cadrage</span><select data-k="fit"><option value="cover"${(c.fit||'cover')==='cover'?' selected':''}>Remplir</option><option value="fit"${c.fit==='fit'?' selected':''}>Entier + fond flou</option></select></label>`;
   h+=row('Zoom','zoom',1,3,0.05,c.zoom||1,'×')+row('Décalage →','px',-0.5,0.5,0.01,c.px||0,'')+row('Décalage ↓','py',-0.5,0.5,0.01,c.py||0,'');
   h+=`<label><span>Rotation</span><button data-a="rot">⟳ 90°</button><button data-a="flip">⇋ Miroir</button></label>`;
   box.innerHTML=h;
-  if(vid){const bar=box.querySelector('.dr .bar'),hA=bar.querySelector('.a'),hB=bar.querySelector('.b'),sl=bar.querySelector('.sel');
-    const paint=()=>{const pa=c.in/m.dur*100,pb=c.out/m.dur*100;hA.style.left=pa+'%';hB.style.left=pb+'%';sl.style.left=pa+'%';sl.style.width=(pb-pa)+'%';
-      $('drA').textContent='début '+c.in.toFixed(2)+' s';$('drB').textContent='fin '+c.out.toFixed(2)+' s';$('drD').textContent=((c.out-c.in)/(c.speed||1)).toFixed(1)+' s';};paint();
-    const valAt=x=>{const rc=bar.getBoundingClientRect();return Math.round(clamp((x-rc.left)/rc.width,0,1)*m.dur/0.05)*0.05;};
-    const drag=(which,ev)=>{ev.preventDefault();const mv=e=>{const v=valAt(e.clientX);if(which==='a'){c.in=clamp(v,0,c.out-0.2);}else{c.out=clamp(v,c.in+0.2,m.dur);}
-        layout();paint();fillTLonly();T=which==='a'?c._s:Math.max(c._s,c._e-0.05);req();};
-      const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);commit();};addEventListener('pointermove',mv);addEventListener('pointerup',up);mv(ev);};
-    hA.onpointerdown=e=>{e.stopPropagation();drag('a',e);};hB.onpointerdown=e=>{e.stopPropagation();drag('b',e);};
-    bar.onpointerdown=e=>{const v=valAt(e.clientX);drag(Math.abs(v-c.in)<=Math.abs(v-c.out)?'a':'b',e);};}
+  if(vid)mountRange(box,c,m);
   box.querySelectorAll('input[type=range]').forEach(r=>{
     r.oninput=()=>{let v=+r.value;const k=r.dataset.k;
       if(k==='in')v=Math.min(v,c.out-0.2);if(k==='out'&&vid)v=Math.max(v,c.in+0.2);
@@ -334,7 +358,7 @@ $('ruler').addEventListener('pointerdown',ev=>{const mv=e=>{const rc=$('tl').get
 cv.addEventListener('pointerdown',ev=>{
   const rc=cv.getBoundingClientRect();const fx=(ev.clientX-rc.left)/rc.width,fy=(ev.clientY-rc.top)/rc.height;
   const tx=[...(S.texts||[])].reverse().find(x=>T>=x.start&&T<x.start+x.dur&&x._box&&fx>=x._box.x0&&fx<=x._box.x1&&fy>=x._box.y0&&fy<=x._box.y1);
-  if(!tx)return;ev.preventDefault();if(playing)stop();SEL=tx.id;fillUI();const x0=tx.x,y0=tx.y;let moved=false;
+  if(!tx){const x0=ev.clientX,y0=ev.clientY,t0=Date.now();const up=e=>{removeEventListener('pointerup',up);if(Math.hypot(e.clientX-x0,e.clientY-y0)<8&&Date.now()-t0<500)toggleBig();};addEventListener('pointerup',up);return;}ev.preventDefault();if(playing)stop();SEL=tx.id;fillUI();const x0=tx.x,y0=tx.y;let moved=false;
   const mv=e=>{moved=true;tx.x=clamp(x0+((e.clientX-rc.left)/rc.width-fx),0,1);tx.y=clamp(y0+((e.clientY-rc.top)/rc.height-fy),0,1);req();};
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(moved)commit();};addEventListener('pointermove',mv);addEventListener('pointerup',up);});
 $('fmt').onchange=()=>{S.fmt=$('fmt').value;setCanvas();commit();};
@@ -349,6 +373,7 @@ addEventListener('keydown',e=>{
   else if((e.ctrlKey||e.metaKey)&&k==='s'){e.preventDefault();persist(false);}
   else if(k===' '){e.preventDefault();playing?stop():play();}
   else if(k==='c'&&!e.ctrlKey&&!e.metaKey){split();}
+  else if(k==='escape'&&BIG){toggleBig();}
   else if(k==='delete'||k==='backspace'){if(SEL)$('bDel').click();}
   else if(k==='arrowleft'){seek(T-(e.shiftKey?1:1/30));}
   else if(k==='arrowright'){seek(T+(e.shiftKey?1:1/30));}
