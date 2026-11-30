@@ -15,8 +15,16 @@ function okid($s) { return is_string($s) && preg_match('/^[A-Za-z0-9._-]{1,120}$
 function now_ms() { return floor(microtime(true) * 1000); }
 
 $lock = fopen($dir . '/.lock', 'c');
-function idx_read() { global $dir; $f = $dir . '/index.json'; if (!is_file($f)) return array('docs' => array(), 'blobs' => array()); $j = json_decode(file_get_contents($f), true); if (!is_array($j)) $j = array(); if (!isset($j['docs'])) $j['docs'] = array(); if (!isset($j['blobs'])) $j['blobs'] = array(); return $j; }
-function idx_write($j) { global $dir; $tmp = $dir . '/index.json.tmp'; file_put_contents($tmp, json_encode($j, JSON_UNESCAPED_UNICODE)); rename($tmp, $dir . '/index.json'); }
+function idx_parse($f) { if (!is_file($f)) return null; $j = json_decode(@file_get_contents($f), true); return is_array($j) ? $j : null; }
+function idx_read() { global $dir; $f = $dir . '/index.json'; $j = idx_parse($f);
+  if ($j === null && is_file($f)) { $j = idx_parse($dir . '/index.bak.json'); }   // index abîmé (disque plein…) : on reprend la copie précédente
+  if ($j === null) $j = array(); if (!isset($j['docs'])) $j['docs'] = array(); if (!isset($j['blobs'])) $j['blobs'] = array(); return $j; }
+function idx_write($j) { global $dir; $tmp = $dir . '/index.json.tmp'; $str = json_encode($j, JSON_UNESCAPED_UNICODE);
+  $n = @file_put_contents($tmp, $str);
+  /* disque plein : on n'écrase JAMAIS l'index avec un fichier incomplet */
+  if ($n === false || $n !== strlen($str)) { @unlink($tmp); header('Content-Type: application/json; charset=utf-8'); http_response_code(507); echo json_encode(array('error' => 'espace disque insuffisant sur le serveur')); exit; }
+  if (idx_parse($dir . '/index.json') !== null) @copy($dir . '/index.json', $dir . '/index.bak.json');
+  rename($tmp, $dir . '/index.json'); }
 
 // historique : les 10 versions les plus récentes + la dernière de chaque mois pour les plus anciennes
 function prune_versions($vd, $vi) {
