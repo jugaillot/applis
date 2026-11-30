@@ -975,7 +975,6 @@ document.addEventListener('keydown',e=>{
   if(ctrl&&k==='y'){e.preventDefault();redo();return;}
   if(ctrl&&(k==='+'||k==='=')){e.preventDefault();setZoom(S.vz*1.25);return;}
   if(ctrl&&k==='-'){e.preventDefault();setZoom(S.vz/1.25);return;}
-  if(ctrl&&k==='p'){e.preventDefault();printCurrent();return;}
   if(ctrl&&k==='s'){e.preventDefault();(e.shiftKey?$('#bExportOne'):$('#bSaveOne')).click();return;}
   if(ctrl&&k==='a'){e.preventDefault();S.items.forEach(i=>S.sel.add(i.id));renderStrip();return;}
   if(ctrl)return;

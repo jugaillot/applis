@@ -981,7 +981,7 @@ window.addEventListener('beforeunload',e=>{if(S.cur){clearTimeout(editT);saveCur
 /* fermeture de la fenêtre alors que des modifications ne sont pas encore envoyées au dépôt : le navigateur prévient (elles restent gardées sur cet appareil) */
 addEventListener('DOMContentLoaded',()=>{if(window.AtelierUnsaved)AtelierUnsaved.watch(()=>{const d=[...S.docs.values()].some(r=>r&&r.dirty);if(d)schedulePush(0);return d;});});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();clearTimeout(editT);saveCur().then(()=>schedulePush(100));}
-  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='p'&&S.cur){e.preventDefault();$('#bPdf').click();}});
+  });
 
 (async function init(){
   fillStatutSelect();
