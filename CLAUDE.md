@@ -39,6 +39,11 @@ Dépôt GitHub `jugaillot/applis`. Hébergement OVH (mutualisé, PHP) : **déplo
 ## Tronc commun : toujours le réutiliser
 Avant de faire un bouton, un réglage ou un comportement dans une appli, regarder s'il existe déjà dans `lib/` (plein écran `lib/fs.js` avec le bouton rond en haut à droite, enregistrer/exporter `savebar.js`, onglets, glisser-déposer, zoom…) et l'utiliser plutôt que de le refaire : même bouton, même place, même comportement dans toutes les applis. Une nouvelle appli s'ajoute dans `HIDE` de `lib/fs.js`.
 
+### Comportements communs à toutes les applis (dans `lib/`, ne pas refaire par appli)
+- **Ctrl+P = bouton Imprimer / Exporter** de l'appli (`lib/help.js`, gestionnaire global qui cherche `#bPrint`, `#printBtn` ou `#bPdf`, même dans un champ de saisie). Une nouvelle appli avec un bouton d'impression doit utiliser l'un de ces identifiants, sans ajouter son propre gestionnaire Ctrl+P.
+- Ctrl+S = Enregistrer (`savebar.js`), molette / zoom (`zoom.js`), plein écran (`fs.js`), bouton ⧉ Dupliquer dans les listes « Mes … » (`sync.js`).
+- Toute nouvelle règle de ce genre : l'ajouter ici et dans `lib/`, jamais dans une seule appli.
+
 ## Serveur
 - `api.php` : documents (`list`, `get`, `put` avec contrôle de version `base`, blobs), **versions** (`versions`, `getver` ; 30 par document), **boîte de réception** (`inbox_put` par morceaux de 700 Ko, `inbox_list`, `inbox_get`, `inbox_del`, `inbox_all`, `inbox_diag`). Données hors du web dans `ATELIER_DATA` (`../atelier-data`).
 - `gate.php` + `.htaccess` : tout passe par la connexion (`login.php`), sauf `p/` (pages publiques) et `icons/`.
