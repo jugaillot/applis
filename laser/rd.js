@@ -40,8 +40,8 @@
       P(0xe7,0x00,0xca,0x01,0x00,0xca,0x01,0x30);});
     var sum=0;for(var i=0;i<out.length;i++)sum+=out[i];sum+=0xd7;
     P(0xe5,0x05,e32(sum),0xd7);
-    var u=new Uint8Array(out.length);for(var i=0;i<out.length;i++)u[i]=opts.raw?out[i]:swz(out[i],0x88);
+    var u=new Uint8Array(out.length);for(var i=0;i<out.length;i++)u[i]=opts.raw?out[i]:swz(out[i],opts.magic==null?0x88:opts.magic);
     return u;
   }
-  g.RD={build:build};
+  g.RD={build:build,e32:e32,swz:function(a,m){var u=new Uint8Array(a.length);for(var i=0;i<a.length;i++)u[i]=swz(a[i],m);return u;}};
 })(typeof window!=='undefined'?window:globalThis);
