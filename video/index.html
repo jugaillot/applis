@@ -93,6 +93,7 @@ header input#name{width:100px}
 }
 body.big #app{grid-template-columns:minmax(0,1fr)}body.big #mbar{display:none}
 </style>
+<link rel="stylesheet" href="../lib/fonts-titres.css">
 </head>
 <body>
 <header>
@@ -194,7 +195,16 @@ function audioFor(e){
 }
 
 /* ---------- textes ---------- */
-const FONTS={sans:'system-ui,"Segoe UI",Roboto,Arial,sans-serif',serif:'Georgia,"Times New Roman",serif',gros:'Impact,"Arial Black",sans-serif',manuscrit:'"Segoe Script","Comic Sans MS",cursive',mono:'"Courier New",monospace'};
+const FONTS={sans:'system-ui,"Segoe UI",Roboto,Arial,sans-serif',serif:'Georgia,"Times New Roman",serif',gros:'Impact,"Arial Black",sans-serif',manuscrit:'"Segoe Script","Comic Sans MS",cursive',mono:'"Courier New",monospace',
+  bebas:'"Bebas Neue",Impact,sans-serif',anton:'Anton,Impact,sans-serif',oswald:'Oswald,"Arial Narrow",sans-serif',archivo:'"Archivo Black","Arial Black",sans-serif',righteous:'Righteous,sans-serif',space:'"Space Grotesk",sans-serif',syne:'Syne,sans-serif',
+  playfair:'"Playfair Display",Georgia,serif',abril:'"Abril Fatface",Georgia,serif',dmserif:'"DM Serif Display",Georgia,serif',fraunces:'Fraunces,Georgia,serif',cinzel:'Cinzel,Georgia,serif',
+  lobster:'Lobster,cursive',pacifico:'Pacifico,cursive',shrikhand:'Shrikhand,cursive',dancing:'"Dancing Script",cursive',caveat:'Caveat,cursive',marker:'"Permanent Marker",cursive',amatic:'"Amatic SC",cursive',bangers:'Bangers,cursive',special:'"Special Elite","Courier New",monospace',pixel:'"Press Start 2P",monospace'};
+const FONTLIST=[['Simples',[['sans','Simple'],['space','Space Grotesk'],['syne','Syne'],['oswald','Oswald (étroite)'],['righteous','Righteous (arrondie)']]],
+  ['Gros titres',[['gros','Impact'],['bebas','Bebas Neue'],['anton','Anton'],['archivo','Archivo Black'],['bangers','Bangers (BD)'],['shrikhand','Shrikhand']]],
+  ['Élégantes',[['serif','Georgia'],['playfair','Playfair Display'],['abril','Abril Fatface'],['dmserif','DM Serif'],['fraunces','Fraunces'],['cinzel','Cinzel (romaine)']]],
+  ['Manuscrites',[['manuscrit','Script'],['dancing','Dancing Script'],['caveat','Caveat (stylo)'],['marker','Marqueur'],['amatic','Amatic (fine)'],['lobster','Lobster'],['pacifico','Pacifico']]],
+  ['Machine',[['mono','Courier'],['special','Machine à écrire'],['pixel','Pixel']]]];
+function ensureFont(tx){const f=(tx.bold?'700 ':'')+'40px '+(FONTS[tx.font]||FONTS.sans);try{if(!document.fonts.check(f,tx.text||'a'))document.fonts.load(f,tx.text||'a').then(()=>req());}catch(e){}}
 function wrapLines(g,text,maxW){const out=[];String(text).split('\n').forEach(par=>{const words=par.split(' ');let cur='';words.forEach(w=>{const t=cur?cur+' '+w:w;if(cur&&g.measureText(t).width>maxW){out.push(cur);cur=w;}else cur=t;});out.push(cur);});return out;}
 function drawText(g,W,H,t,tx){
   const a0=tx.start,a1=tx.start+tx.dur;if(t<a0||t>=a1)return;
@@ -202,7 +212,7 @@ function drawText(g,W,H,t,tx){
   const p=clamp((t-a0)/fi,0,1),ease=1-Math.pow(1-p,3);let alpha=1,dy=0,sc=1;
   if(tx.anim==='fade'||!tx.anim)alpha=p;else if(tx.anim==='slide'){alpha=p;dy=(1-ease)*0.08*H;}else if(tx.anim==='zoom'){alpha=p;sc=0.6+0.4*ease;}
   if(tx.anim!=='none'&&a1-t<fo)alpha=Math.min(alpha,(a1-t)/fo);
-  const size=tx.size*W;g.save();g.font=(tx.bold?'700 ':'')+size+'px '+(FONTS[tx.font]||FONTS.sans);
+  ensureFont(tx);const size=tx.size*W;g.save();g.font=(tx.bold?'700 ':'')+size+'px '+(FONTS[tx.font]||FONTS.sans);
   const lines=wrapLines(g,tx.text||'',W*0.9-size*0.6);const lh=size*1.2;let w=0;lines.forEach(l=>w=Math.max(w,g.measureText(l).width));const h=lines.length*lh;const pad=size*0.3;
   const cx=tx.x*W,cy=tx.y*H+dy;tx._box={x0:(cx-(w/2+pad)*sc)/W,x1:(cx+(w/2+pad)*sc)/W,y0:(cy-(h/2+pad)*sc)/H,y1:(cy+(h/2+pad)*sc)/H};
   g.globalAlpha=alpha;g.translate(cx,cy);g.scale(sc,sc);g.textAlign='center';g.textBaseline='middle';
@@ -431,7 +441,7 @@ function inspectorText(box,tx){
   const opt=(k,list,cur)=>list.map(([v,l])=>`<option value="${v}"${v===cur?' selected':''}>${l}</option>`).join('');
   box.innerHTML=`<h3>Texte</h3><textarea id="txIn" rows="3" style="width:100%;font:inherit;border:1px solid var(--line);border-radius:6px;padding:4px">${(tx.text||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')}</textarea>`
    +RANGE_HTML+row('Taille','size',0.03,0.2,0.005,tx.size,'')
-   +`<label><span>Police</span><select data-k="font">${opt('font',[['sans','Simple'],['serif','Avec empattements'],['gros','Gros titre'],['manuscrit','Manuscrite'],['mono','Machine']],tx.font||'sans')}</select></label>`
+   +`<label><span>Police</span><select data-k="font">${FONTLIST.map(([g,L])=>'<optgroup label="'+g+'">'+L.map(([k,n])=>'<option value="'+k+'" style="font-family:'+(FONTS[k]||'').replace(/"/g,"'")+'"'+((tx.font||'sans')===k?' selected':'')+'>'+n+'</option>').join('')+'</optgroup>').join('')}</select></label>`
    +`<label><span>Animation</span><select data-k="anim">${opt('anim',[['fade','Fondu'],['slide','Glissé'],['zoom','Zoom'],['none','Aucune']],tx.anim||'fade')}</select></label>`
    +`<label><span>Couleur</span><input type=color data-k="color" value="${tx.color||'#ffffff'}"><label style="margin:0"><input type=checkbox data-k="bold"${tx.bold?' checked':''}> gras</label></label>`
    +`<label><span>Fond</span><input type=checkbox data-k="bgOn"${tx.bg?' checked':''}><input type=color data-k="bg" value="${tx.bg||'#000000'}"></label>`
@@ -853,7 +863,7 @@ $('bExp').onclick=async()=>{
   await exportVideo(q.scale,q.bps);
 };
 async function exportVideo(scale,bps){
-  stop();BUSY={cancel:false};await keepAwake(true);await prepare();await prepare(S.imgs);await prepare(S.sounds);if(S.bg&&S.bg.mid)await prepClip(S.bg);
+  stop();BUSY={cancel:false};await keepAwake(true);await prepare();await prepare(S.imgs);await prepare(S.sounds);if(S.bg&&S.bg.mid)await prepClip(S.bg);try{await Promise.all((S.texts||[]).map(t=>document.fonts.load((t.bold?'700 ':'')+'40px '+(FONTS[t.font]||FONTS.sans),t.text||'a')));}catch(e){}
   const[bw,bh]=FMT[S.fmt];const W=Math.round(bw*scale/2)*2,H=Math.round(bh*scale/2)*2;
   const oc=document.createElement('canvas');oc.width=W;oc.height=H;const og=oc.getContext('2d');
   if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')await AC.resume();
@@ -900,7 +910,7 @@ async function loadDoc(id,data,inf){
   stop();persistNow();ID=id;for(const k in els)delete els[k];
   S=Object.assign({v:1,name:'Montage',fmt:'9:16',q:'std',media:{},clips:[],texts:[],imgs:[],sounds:[]},data);if(!S.texts)S.texts=[];if(!S.imgs)S.imgs=[];if(!S.sounds)S.sounds=[];PPS=clamp(+S.pps||50,8,200);delete S.pps;if(inf&&inf.name)S.name=inf.name;   // le nom donné dans « Mes montages » (✎) fait foi
   SEL=null;T=0;UNDO.length=REDO.length=0;last=snap();
-  setCanvas();layout();fillUI();await prepare();await prepare(S.imgs);await prepare(S.sounds);if(S.bg&&S.bg.mid)await prepClip(S.bg);
+  setCanvas();layout();fillUI();await prepare();await prepare(S.imgs);await prepare(S.sounds);if(S.bg&&S.bg.mid)await prepClip(S.bg);try{await Promise.all((S.texts||[]).map(t=>document.fonts.load((t.bold?'700 ':'')+'40px '+(FONTS[t.font]||FONTS.sans),t.text||'a')));}catch(e){}
   const miss=Object.values(S.media).filter(m=>m.missing).length;if(miss)alert(miss+' fichier(s) de ce montage ne sont pas disponibles sur cet appareil ni sur le serveur.');
   seek(0);
 }
