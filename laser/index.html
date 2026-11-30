@@ -68,7 +68,7 @@ h2:first-child{margin-top:0}
     <div class="f">Vitesse <select id="baud"><option>19200</option><option>115200</option><option>57600</option><option>38400</option><option>9600</option></select> <label><input type="checkbox" id="hw" checked> contrôle matériel</label></div>
     <div class="f">Codage <select id="swz"><option value="auto">Automatique</option><option value="136">0x88 (courant)</option><option value="17">0x11</option><option value="131">0x83</option><option value="51">0x33</option><option value="52">0x34</option><option value="56">0x38</option><option value="raw">Aucun (en clair)</option></select></div>
     <div class="f"><button id="bConn">1. Connecter la machine</button> <button id="bDisc" disabled>Déconnecter</button></div>
-    <div class="f"><button id="bProbe" disabled>2. Chercher le bon réglage (détection)</button></div>
+    <div class="f"><button id="bProbe" disabled>2. Chercher le bon réglage (détection)</button> <button id="bStop" disabled>Arrêter</button></div>
     <div class="f"><button id="bVer" disabled>3. Lire l’identité de la machine</button></div>
     <div class="f">Aller à X <input id="jx" type="number" value="10" min="0" style="width:60px"> Y <input id="jy" type="number" value="10" min="0" style="width:60px"> mm <button id="bJog" disabled>4. Déplacer la tête</button></div>
     <div class="f"><button id="bSq" disabled>5. Carré en déplacements directs</button> <button id="bHome" disabled>Retour origine</button></div>
@@ -216,7 +216,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const hex=a=>Array.from(a).map(b=>b.toString(16).padStart(2,'0')).join(' ');
 const unswz=(b,m)=>{b=(b-1)&255;b^=m;b^=(b>>7)&255;b^=(b<<7)&255;b^=(b>>7)&255;return b&255;};
 function log(dir,a,note){ const L=$('log'); L.value+=new Date().toLocaleTimeString('fr-FR')+' '+dir+' '+(a?hex(a):'')+(note?'  '+note:'')+'\n'; L.scrollTop=L.scrollHeight; }
-let RX=0, FOUND=null, RDR=null, RXHOOK=null;
+let STOP=false, RX=0, FOUND=null, RDR=null, RXHOOK=null;
 function magic(){ const v=$('swz').value; if(v==='raw')return null; if(v==='auto')return FOUND==null?0x88:FOUND; return +v; }
 const enc=a=>{ const m=magic(); return m==null?Uint8Array.from(a):RD.swz(a,m); };
 function setBtns(on){ ['bDisc','bProbe','bVer','bJog','bSq','bHome'].forEach(i=>$(i).disabled=!on); $('bSend').disabled=!(on&&TEST); }
@@ -258,9 +258,10 @@ $('bProbe').onclick=async()=>{
   const flows=[true,false];
   const sigs=[{dataTerminalReady:true,requestToSend:true},{dataTerminalReady:false,requestToSend:false},{dataTerminalReady:true,requestToSend:false}];
   const mags=$('swz').value==='auto'?[0x88,0x11,0x83,0x33,0x34,0x38,null]:[magic()];
-  $('bProbe').disabled=true; let ok=false;
+  $('bProbe').disabled=true; $('bStop').disabled=false; STOP=false; let ok=false;
   try{
     outer: for(const hw of flows) for(const sg of sigs) for(const bd of bauds){
+      if(STOP){usb('Détection arrêtée.');break outer;}
       usb('Essai : '+bd+' bauds, contrôle matériel '+(hw?'oui':'non')+', signaux DTR='+(sg.dataTerminalReady?1:0)+' RTS='+(sg.requestToSend?1:0)+'…');
       await closePort(); $('hw').checked=hw; $('baud').value=bd; await openPort(bd);
       try{await PORT.setSignals(sg);}catch(e){}
@@ -274,10 +275,11 @@ $('bProbe').onclick=async()=>{
         if(got>0){ FOUND=m; $('swz').value=m==null?'raw':String(m); ok=true; usb('La machine répond (voir le journal). Tu peux essayer les étapes 3, 4 et 5.'); break outer; }
       }
     }
-    if(!ok)usb('Aucune réponse avec aucun réglage. Voir les conseils sous le journal.');
+    if(!ok&&!STOP)usb('Aucune réponse, quel que soit le réglage : la machine ne répond pas sur ce port USB.');
   }catch(e){ usb('Détection interrompue : '+(e.message||e)); }
-  RXHOOK=null; $('bProbe').disabled=false;
+  RXHOOK=null; $('bProbe').disabled=false; $('bStop').disabled=true;
 };
+$('bStop').onclick=()=>{STOP=true;};
 $('bVer').onclick=async()=>{ try{ await send(enc([0xda,0x00,0x05,0x7e]),'identité de la carte'); await sleep(400); await send(enc([0xda,0x00,0x05,0x7f]),'version de la carte'); await sleep(500); usb('Regarde le journal : une réponse (←) montre que la liaison fonctionne.'); }catch(e){ usb('Envoi impossible : '+(e.message||e)); } };
 const mv=(axis,mm)=>enc([0xd9,axis,0x02].concat(RD.e32(Math.round(mm*1000))));
 async function goTo(x,y){ await send(mv(0,x),'X='+x+' mm'); await sleep(150); await send(mv(1,y),'Y='+y+' mm'); }
