@@ -213,10 +213,10 @@ function drawText(g,W,H,t,tx){
   if(tx.anim==='fade'||!tx.anim)alpha=p;else if(tx.anim==='slide'){alpha=p;dy=(1-ease)*0.08*H;}else if(tx.anim==='zoom'){alpha=p;sc=0.6+0.4*ease;}
   if(tx.anim!=='none'&&a1-t<fo)alpha=Math.min(alpha,(a1-t)/fo);
   ensureFont(tx);const size=tx.size*W;g.save();g.font=(tx.bold?'700 ':'')+size+'px '+(FONTS[tx.font]||FONTS.sans);
-  const lines=wrapLines(g,tx.text||'',W*0.9-size*0.6);const lh=size*1.2;let w=0;lines.forEach(l=>w=Math.max(w,g.measureText(l).width));const h=lines.length*lh;const pad=size*0.3;
+  const lines=wrapLines(g,tx.text||'',W*0.9-size*0.6);const lh=size*1.2;let w=0;lines.forEach(l=>w=Math.max(w,g.measureText(l).width));const h=lines.length*lh;const pad=size*(tx.bg&&tx.bgPad!=null?tx.bgPad:0.3);
   const cx=tx.x*W,cy=tx.y*H+dy;tx._box={x0:(cx-(w/2+pad)*sc)/W,x1:(cx+(w/2+pad)*sc)/W,y0:(cy-(h/2+pad)*sc)/H,y1:(cy+(h/2+pad)*sc)/H};
   g.globalAlpha=alpha;g.translate(cx,cy);g.scale(sc,sc);g.textAlign='center';g.textBaseline='middle';
-  if(tx.bg){g.fillStyle=tx.bg;const r=size*0.3,x=-w/2-pad,y=-h/2-pad,ww=w+2*pad,hh=h+2*pad;g.beginPath();g.moveTo(x+r,y);g.arcTo(x+ww,y,x+ww,y+hh,r);g.arcTo(x+ww,y+hh,x,y+hh,r);g.arcTo(x,y+hh,x,y,r);g.arcTo(x,y,x+ww,y,r);g.closePath();g.fill();}
+  if(tx.bg){g.fillStyle=tx.bg;g.globalAlpha=alpha*(tx.bgA==null?1:tx.bgA);const r=Math.min(size*0.3,pad*1.2+1),x=-w/2-pad,y=-h/2-pad,ww=w+2*pad,hh=h+2*pad;g.beginPath();g.moveTo(x+r,y);g.arcTo(x+ww,y,x+ww,y+hh,r);g.arcTo(x+ww,y+hh,x,y+hh,r);g.arcTo(x,y+hh,x,y,r);g.arcTo(x,y,x+ww,y,r);g.closePath();g.fill();g.globalAlpha=alpha;}
   lines.forEach((l,i)=>{const yy=-h/2+lh*(i+0.5);
     if(tx.outline){g.lineJoin='round';g.lineWidth=size*0.14;g.strokeStyle='#000';g.strokeText(l,0,yy);}
     g.fillStyle=tx.color||'#fff';g.fillText(l,0,yy);});
@@ -445,11 +445,14 @@ function inspectorText(box,tx){
    +`<label><span>Animation</span><select data-k="anim">${opt('anim',[['fade','Fondu'],['slide','Glissé'],['zoom','Zoom'],['none','Aucune']],tx.anim||'fade')}</select></label>`
    +`<label><span>Couleur</span><input type=color data-k="color" value="${tx.color||'#ffffff'}"><label style="margin:0"><input type=checkbox data-k="bold"${tx.bold?' checked':''}> gras</label></label>`
    +`<label><span>Fond</span><input type=checkbox data-k="bgOn"${tx.bg?' checked':''}><input type=color data-k="bg" value="${tx.bg||'#000000'}"></label>`
+   +(tx.bg?row('Transparence','bgT',0,0.95,0.05,1-(tx.bgA==null?1:tx.bgA),'')+row('Marge du fond','bgPad',0,1,0.02,tx.bgPad==null?0.3:tx.bgPad,''):'')
    +`<label><span>Contour noir</span><input type=checkbox data-k="outline"${tx.outline?' checked':''}></label>`
    +`<label><span>Position</span><button data-p="0.15">Haut</button><button data-p="0.5">Milieu</button><button data-p="0.85">Bas</button></label><div class="mute">Tu peux aussi déplacer le texte directement sur l’image.</div>`;
   mountRange(box,adapt(tx),{dur:Math.max(10,TOTAL,tx.start+tx.dur+5)});
+  {const t=box.querySelector('input[data-k=bgT]');if(t)t.nextElementSibling.textContent=Math.round(+t.value*100)+' %';}
   const ta=$('txIn');let tm=null;ta.oninput=()=>{tx.text=ta.value;req();fillTLonly();const d=$('tl').querySelector('.txtb[data-id="'+tx.id+'"]');if(d)d.textContent='T '+tx.text.replace(/\n/g,' ');clearTimeout(tm);tm=setTimeout(commit,700);};ta.onchange=()=>commit();
-  box.querySelectorAll('input[type=range]').forEach(r=>{r.oninput=()=>{tx[r.dataset.k]=+r.value;r.nextElementSibling.textContent=(+r.value).toFixed(+r.step<0.1?2:1)+(r.dataset.k==='size'?'':'s');fillTLonly();req();};r.onchange=()=>commit();});
+  box.querySelectorAll('input[type=range]').forEach(r=>{r.oninput=()=>{const k=r.dataset.k;if(k==='bgT')tx.bgA=1-(+r.value);else tx[k]=+r.value;
+    r.nextElementSibling.textContent=k==='bgT'?Math.round(+r.value*100)+' %':k==='bgPad'?(+r.value).toFixed(2):(+r.value).toFixed(+r.step<0.1?2:1)+(k==='size'?'':'s');fillTLonly();req();};r.onchange=()=>commit();});
   box.querySelectorAll('select').forEach(x=>x.onchange=()=>{tx[x.dataset.k]=x.value;commit();});
   box.querySelectorAll('input[type=color]').forEach(x=>{x.oninput=()=>{if(x.dataset.k==='bg'){tx.bg=x.value;}else tx[x.dataset.k]=x.value;req();};x.onchange=()=>commit();});
   box.querySelectorAll('input[type=checkbox]').forEach(x=>x.onchange=()=>{const k=x.dataset.k;if(k==='bgOn')tx.bg=x.checked?(box.querySelector('input[data-k=bg]').value):'';else tx[k]=x.checked;commit();});
