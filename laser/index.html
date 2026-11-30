@@ -251,26 +251,30 @@ $('bConn').onclick=async()=>{
   }catch(e){ PORT=null; setBtns(false); usb(e&&e.name==='NotFoundError'?'Aucun port choisi. Si la liste était vide, la machine n’apparaît pas comme port USB.':'Connexion impossible : '+(e.message||e)); }
 };
 $('bDisc').onclick=async()=>{ await closePort(); PORT=null; setBtns(false); usb('Déconnecté.'); };
-/* détection : on demande l'identité de la carte (DA 00 05 7E) avec chaque vitesse et chaque codage, jusqu'à obtenir une réponse */
+/* détection : on demande l'identité de la carte (DA 00 05 7E) avec chaque vitesse, contrôle de flux, signaux et codage, jusqu'à obtenir une réponse */
 $('bProbe').onclick=async()=>{
-  if(!PORT)return; const b0=+$('baud').value;
-  const bauds=[b0].concat([19200,115200,57600,38400,9600].filter(b=>b!==b0));
+  if(!PORT)return;
+  const bauds=[19200,115200,57600,38400,9600];
+  const flows=[true,false];
+  const sigs=[{dataTerminalReady:true,requestToSend:true},{dataTerminalReady:false,requestToSend:false},{dataTerminalReady:true,requestToSend:false}];
   const mags=$('swz').value==='auto'?[0x88,0x11,0x83,0x33,0x34,0x38,null]:[magic()];
   $('bProbe').disabled=true; let ok=false;
   try{
-    for(const bd of bauds){
-      usb('Essai à '+bd+' bauds…');
-      if(bd!==+$('baud').value||!PORT.readable){ await closePort(); $('baud').value=bd; await openPort(bd); }
+    outer: for(const hw of flows) for(const sg of sigs) for(const bd of bauds){
+      usb('Essai : '+bd+' bauds, contrôle matériel '+(hw?'oui':'non')+', signaux DTR='+(sg.dataTerminalReady?1:0)+' RTS='+(sg.requestToSend?1:0)+'…');
+      await closePort(); $('hw').checked=hw; $('baud').value=bd; await openPort(bd);
+      try{await PORT.setSignals(sg);}catch(e){}
+      log('•','','réglage '+bd+' bauds, flux '+(hw?'matériel':'aucun')+', DTR='+(sg.dataTerminalReady?1:0)+' RTS='+(sg.requestToSend?1:0));
+      let got=0; RXHOOK=v=>{got+=v.length;};
+      await send(Uint8Array.of(0xcc),'poignée de main en clair'); await sleep(250);
+      if(got>0){ok=true;usb('La machine répond à la poignée de main (réglage ci-dessus).');break outer;}
       for(const m of mags){
-        let got=0; RXHOOK=v=>{got+=v.length;};
         const msg=[0xda,0x00,0x05,0x7e]; const d=m==null?Uint8Array.from(msg):RD.swz(msg,m);
-        await send(d,'identité, codage '+(m==null?'aucun':'0x'+m.toString(16))+', '+bd+' bauds');
-        await sleep(700); RXHOOK=null;
-        if(got>0){ FOUND=m; if(m!=null)$('swz').value=String(m); else $('swz').value='raw'; ok=true; usb('La machine répond à '+bd+' bauds avec le codage '+(m==null?'« aucun »':'0x'+m.toString(16))+'. Tu peux essayer les étapes 3, 4 et 5.'); break; }
+        await send(d,'identité, codage '+(m==null?'aucun':'0x'+m.toString(16))); await sleep(350);
+        if(got>0){ FOUND=m; $('swz').value=m==null?'raw':String(m); ok=true; usb('La machine répond (voir le journal). Tu peux essayer les étapes 3, 4 et 5.'); break outer; }
       }
-      if(ok)break;
     }
-    if(!ok)usb('Aucune réponse. Essaie : décocher « contrôle matériel », débrancher/rebrancher le câble USB, ou envoie-moi le journal.');
+    if(!ok)usb('Aucune réponse avec aucun réglage. Voir les conseils sous le journal.');
   }catch(e){ usb('Détection interrompue : '+(e.message||e)); }
   RXHOOK=null; $('bProbe').disabled=false;
 };
