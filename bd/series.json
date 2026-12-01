@@ -247,9 +247,10 @@
   }
  },
  "Lanfeust de Troy ": {
-  "total": 9,
+  "total": 10,
   "finis": false,
-  "source": "https://www.bedetheque.com/serie-6-BD-Lanfeust-de-Troy.html"
+  "source": "https://www.bedetheque.com/serie-6-BD-Lanfeust-de-Troy.html",
+  "maj": "2026-12-01"
  },
  "Lanfeust des Étoiles": {
   "total": 8,
@@ -630,10 +631,10 @@
   "eans": {}
  },
  "La Horde du Contrevent": {
-  "total": 4,
+  "total": 5,
   "finis": false,
   "source": "https://livraddict.com/biblio/auteur/eric-henninot.html",
-  "maj": "2026-11-07"
+  "maj": "2026-12-01"
  },
  "Les Technopères": {
   "total": 8,
