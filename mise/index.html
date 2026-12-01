@@ -175,7 +175,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
 </head>
 <body>
 <header>
-  <h1><a href="../" target="_blank" rel="noopener">La Suite</a> <span>Mise en page</span></h1>
+  <h1><a href="../">La Suite</a> <span>Mise en page</span></h1>
   <span class="muted" id="docName" style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
   <label class="btn" title="Ajouter des images ou des dessins SVG (aussi par glisser-déposer ou Ctrl+V)">Ajouter des images…<input type="file" id="fImg" accept="image/*,.svg" multiple hidden></label>
   <label class="btn" title="Ouvrir un PDF : ses textes deviennent des cadres modifiables, le reste une image de fond (une page sans texte devient une image)">Ouvrir un PDF…<input type="file" id="fPdf" accept=".pdf,application/pdf" hidden></label>
@@ -1004,7 +1004,9 @@ function busy(msg){const b=$('#busy');if(msg){b.textContent=msg;b.hidden=false;}
    Enregistrer, ouvrir
    ===================================================================== */
 let asT=0;
-function autosave(){clearTimeout(asT);asT=setTimeout(()=>{IDB.set('autosave',{doc:S.doc,id:S.id,name:S.name});if(window.AtelierTabs)AtelierTabs.update({id:S.id,name:S.name,data:S.doc});if(S.id&&window.AtelierSync)AtelierSync.save('mise',S.id,S.name,S.doc,{lazy:true});},600);}
+function autosave(){clearTimeout(asT);asT=setTimeout(autosaveNow,600);}
+function autosaveNow(){clearTimeout(asT);asT=0;IDB.set('autosave',{doc:S.doc,id:S.id,name:S.name});if(window.AtelierTabs)AtelierTabs.update({id:S.id,name:S.name,data:S.doc});if(S.id&&window.AtelierSync)AtelierSync.save('mise',S.id,S.name,S.doc,{lazy:true});}
+addEventListener('DOMContentLoaded',()=>{if(window.AtelierNav)AtelierNav.keep(async()=>{if(S.edit)endEdit();if(asT)autosaveNow();});});
 async function saveDoc(asNew){if(S.edit)endEdit();
   if(!window.AtelierSync){const b=new Blob([JSON.stringify(S.doc)],{type:'application/json'});AtelierSave.save(b,(S.name||'mise-en-page')+'.json');return;}
   if(!S.id||asNew||!S.name){const n=prompt('Nom de la mise en page :',S.name||'Affiche '+new Date().toLocaleDateString('fr-FR'));if(!n||!n.trim())return;S.name=n.trim();if(asNew)S.id=null;}
@@ -1075,6 +1077,7 @@ $('#bPrint').onclick=exportDoc;$('#xPrint').onclick=exportDoc;
   try{if(localStorage.getItem('atelierMise.guides')==='0')document.body.classList.add('noguides');}catch(e){}
   $('#tGuides').classList.toggle('on',!document.body.classList.contains('noguides'));
   const a=await IDB.get('autosave');
+  if(document.readyState==='loading')await new Promise(r=>addEventListener('DOMContentLoaded',r,{once:true}));// les outils définis plus bas sont prêts
   try{if(a&&a.doc)await loadDoc(a.doc,a.id,a.name);else{render();renderStyles();resetHistory();fitPage(0);}}catch(e){console.error(e);render();renderStyles();resetHistory();fitPage(0);}
   setTool('select');
   document.fonts.ready.then(()=>{if(!S.edit)render();});

@@ -7,11 +7,5 @@
 <script>
 /* point d'entrée des fichiers ouverts depuis le bureau : envoie directement vers la bonne appli, sans passer par l'accueil */
 AtelierDrop.init({accept:()=>false});
-var got=false;
-if('launchQueue' in window)launchQueue.setConsumer(async function(p){
-  if(!p.files||!p.files.length)return;got=true;window.__laSuiteBusy=1;
-  try{const fs=await Promise.all(p.files.map(h=>h.getFile()));AtelierDrop.route(fs,null,true);}
-  catch(e){document.getElementById('m').textContent='Ouverture impossible : '+(e.message||e);}
-});
-setTimeout(function(){if(!got)location.replace('../');},2500);
+setTimeout(function(){if(!window.__laSuiteGot)location.replace('../');},2500);
 </script></body></html>

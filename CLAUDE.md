@@ -32,7 +32,7 @@ Dépôt GitHub `jugaillot/applis`. Hébergement OVH (mutualisé, PHP) : **déplo
 - `tabs.js` — onglets de documents (Vecto, Paysage, CAD, Riso, Mise en page ; PDF a ses propres onglets en mémoire dans `compil/index.html`, un par fichier ouvert via « Ouvrir… ») ; à la fermeture d'un document jamais enregistré, propose Enregistrer / Ne pas enregistrer / Annuler.
 - `unsaved.js` — fenêtre « Enregistrer ? » + alerte du navigateur à la fermeture.
 - `zoom.js` — outil Loupe (Z) et règle commune de la molette : **molette = défilement vertical, Alt + molette = zoom, Ctrl (ou Maj) + molette = horizontal**, pincement = zoom.
-- `drop.js` — glisser-déposer de fichiers et fenêtre « Ouvrir avec quelle appli ? », transmission d'une appli à l'autre (`?ouvrir=1`).
+- `drop.js` — glisser-déposer de fichiers et fenêtre « Ouvrir avec quelle appli ? », transmission d'une appli à l'autre (`?ouvrir=1`), réception des fichiers ouverts depuis l'ordinateur, `AtelierNav` (une seule fenêtre).
 - `inbox.js` — bandeau « 📷 photo reçue du portable » (boîte de réception par document).
 - `help.js` (aide + réglages, `AtelierHelp.init`), `pptx.js` (lecture PowerPoint), `fonts.css`, et les libs tierces (pdf.js 3.11, pdf-lib, Paper.js, jsPDF, svg2pdf, Toast UI, docx).
 
@@ -42,6 +42,7 @@ Avant de faire un bouton, un réglage ou un comportement dans une appli, regarde
 ### Comportements communs à toutes les applis (dans `lib/`, ne pas refaire par appli)
 - **Ctrl+P = bouton Imprimer / Exporter** de l'appli (`lib/help.js`, gestionnaire global qui cherche `#bPrint`, `#printBtn` ou `#bPdf`, même dans un champ de saisie). Une nouvelle appli avec un bouton d'impression doit utiliser l'un de ces identifiants, sans ajouter son propre gestionnaire Ctrl+P.
 - Ctrl+S = Enregistrer (`savebar.js`), molette / zoom (`zoom.js`), plein écran (`fs.js`), bouton ⧉ Dupliquer dans les listes « Mes … » (`sync.js`).
+- **Une seule fenêtre** (`lib/drop.js`, à charger dans toute nouvelle appli) : un fichier ouvert (double-clic sur l'ordinateur via `launch_handler: focus-existing`, glisser-déposer, « Transférer vers… ») ou un lien « La Suite » s'ouvre **dans la fenêtre en cours**, jamais dans une nouvelle ; dans les applis à onglets il arrive dans un nouvel onglet. Donc chaque appli **garde son travail en cours sur l'appareil** et le reprend au retour (`AtelierTabs`, ou `AtelierNav.keep` / `AtelierNav.store`) ; on change d'appli avec `AtelierNav.go(url)` (jamais `location.href` seul), `AtelierNav.block` empêche de partir pendant un export. Pas de `launchQueue.setConsumer` dans une appli : la réception passe par `AtelierDrop.init({app, open, ready})`.
 - Toute nouvelle règle de ce genre : l'ajouter ici et dans `lib/`, jamais dans une seule appli.
 
 ## Serveur

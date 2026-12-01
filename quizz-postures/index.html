@@ -83,4 +83,5 @@ drawThemes();
 ['pointerdown','keydown'].forEach(k=>addEventListener(k,()=>{window.__touched=1;},{capture:true,once:true}));   /* dès qu'on a touché à la page, une mise à jour ne la recharge plus (sinon le document ouvert disparaîtrait) */
 navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!window.__laSuiteBusy&&!window.__touched&&!sessionStorage.getItem('atelier-maj')){try{sessionStorage.setItem('atelier-maj','1');}catch(e){}window.__laSuiteLeaving=1;location.reload();}});}</script>
 <script>addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&String(e.key).toLowerCase()==='s'){e.preventDefault();}});</script>
+<script src="../lib/drop.js"></script>
 </body></html>

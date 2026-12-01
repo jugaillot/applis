@@ -167,7 +167,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
 <script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/sync.js"></script></head>
 <body>
 <header>
-  <h1><a href="../" target="_blank" rel="noopener">La Suite</a> <span>Photo</span></h1>
+  <h1><a href="../">La Suite</a> <span>Photo</span></h1>
   <button class="btn" id="bNewDoc" title="Créer une image vierge, ou à partir d’une image copiée">Nouveau…</button>
   <label class="btn primary" title="Ouvrir une ou plusieurs images : chacune apparaît dans la bande en bas, on passe de l’une à l’autre d’un clic">Ouvrir des images…<input type="file" id="fIn" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,application/pdf,.pdf,.pptx" hidden></label>
   <span class="sp"></span>
@@ -1304,8 +1304,6 @@ $('#zoneBan').addEventListener('click',e=>{if(e.target.closest('[data-za=all]'))
 })();
 </script>
 <script>
-/* fichiers ouverts depuis l'ordinateur (« Ouvrir avec » Atelier) */
-if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.files.length)return;window.__laSuiteBusy=1;if(window.AtelierRecent)AtelierRecent.addHandles('photo',p.files);addFiles(await Promise.all(p.files.map(async h=>{const f=await h.getFile();HND.set(f,h);return f;})));});
 /* « Ajouter des images… » : ouverture par le sélecteur du navigateur quand il existe, pour garder l'emplacement d'origine */
 if(window.showOpenFilePicker)$('#fIn').addEventListener('click',async e=>{e.preventDefault();
   try{const hs=await showOpenFilePicker({multiple:true,types:[{description:'Images, PDF, PowerPoint',accept:{'image/*':['.jpg','.jpeg','.png','.webp','.gif','.bmp'],'application/pdf':['.pdf'],'application/vnd.openxmlformats-officedocument.presentationml.presentation':['.pptx']}}]});
@@ -1337,7 +1335,7 @@ async function pptxToImages(file){
 /* glisser un fichier depuis l’ordinateur : il s’ouvre ici, ou dans l’appli qui le lit */
 (function(){const feed=(sel,fs)=>{const i=document.querySelector(sel);if(!i)return;const dt=new DataTransfer();fs.forEach(f=>dt.items.add(f));i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));};
 const ext=f=>((f.name||'').split('.').pop()||'').toLowerCase();const isImg=f=>/^image\//.test(f.type)&&f.type!=='image/svg+xml'||['jpg','jpeg','png','webp','gif','bmp'].includes(ext(f));
-AtelierDrop.init({app:'photo',own:true,accept:f=>isImg(f)||ext(f)==='pdf'||f.type==='application/pdf'||ext(f)==='pptx',take:f=>ext(f)==='pptx',open:fs=>addFiles(fs)});})();
+AtelierDrop.init({app:'photo',own:true,accept:f=>isImg(f)||ext(f)==='pdf'||f.type==='application/pdf'||ext(f)==='pptx',take:f=>ext(f)==='pptx',ready:()=>window.__photoReady,open:(fs,hs)=>{fs.forEach((f,i)=>{if(hs&&hs[i])HND.set(f,hs[i]);});return addFiles(fs);}});})();
 </script>
 <script src="../lib/help.js"></script>
 <script src="../lib/fs.js"></script>
@@ -1468,6 +1466,39 @@ $('#bMy').onclick=mine;
 setInterval(()=>{if(!PID||!S.items.length)return;const g=sig();if(g!==last){clearTimeout(T);T=setTimeout(()=>persist().catch(()=>{}),800);}},3000);
 addEventListener('atelier-conflict',e=>{if(e.detail.id!==PID)return;PID=e.detail.copyId;PNAME=e.detail.name;S.items.forEach(i=>i.bsaved=null);persist().catch(()=>{});alert('Ce travail a aussi été modifié sur un autre appareil.\nLes deux versions sont gardées : la tienne s’appelle maintenant « '+e.detail.name+' ».');});
 window.__photoKeep={keep,open,get pid(){return PID;}};
+/* ---------- la bande d'images est gardée sur l'appareil : on la retrouve après être passé dans une autre appli ---------- */
+const ST=AtelierNav.store,SK=new WeakMap();let known=new Set(),lastKept='',chain=Promise.resolve();
+async function writeHere(){
+  const items=[];
+  for(const it of S.items){let k=SK.get(it.file);if(!k){k='photo.f.'+bid()+bid();await ST.set(k,it.file);SK.set(it.file,k);}
+    known.add(k);items.push({k,name:it.name,fname:it.file.name,type:it.file.type,W:it.W,H:it.H,st:it.st,saved:it.saved==null?null:it.saved,handle:it.handle||null,bid:it.bid||null,bsaved:it.bsaved||null});}
+  const cu=S.items.findIndex(i=>i.id===S.cur);const rec={pid:PID,pname:PNAME,cur:cu,items};
+  const g=JSON.stringify(rec);if(g===lastKept)return;
+  try{await ST.set('photo',rec);}catch(e){rec.items.forEach(i=>i.handle=null);await ST.set('photo',rec);}
+  lastKept=g;const used=new Set(items.map(i=>i.k));for(const k of [...known])if(!used.has(k)){await ST.del(k);known.delete(k);}
+}
+const keepHere=()=>{const p=chain.then(writeHere);chain=p.catch(()=>{});return p;};
+async function restoreHere(){
+  const r=await ST.get('photo');if(!r||!r.items||!r.items.length)return;
+  try{for(let n=0;n<r.items.length;n++){const d=r.items[n];await busy('Reprise de tes images '+(n+1)+' / '+r.items.length+'…');
+    const b=await ST.get(d.k);if(!b)continue;known.add(d.k);
+    const f=new File([b],d.fname||(d.name+'.png'),{type:d.type||b.type});SK.set(f,d.k);if(d.handle)HND.set(f,d.handle);
+    const prev=await decode(f,2000);
+    const thumb=document.createElement('canvas');const kk=Math.min(1,160/Math.max(prev.width,prev.height));thumb.width=Math.round(prev.width*kk);thumb.height=Math.round(prev.height*kk);thumb.getContext('2d').drawImage(prev,0,0,thumb.width,thumb.height);
+    const it={id:'i'+(uid++),file:f,handle:d.handle||null,name:d.name,W:d.W,H:d.H,prev,thumb,st:Object.assign(DEF(),d.st),hist:[],fut:[],bid:d.bid||undefined,bsaved:d.bsaved||undefined};
+    if(d.saved!=null)it.saved=d.saved;S.items.push(it);if(n===r.cur)S.cur=it.id;}
+    PID=r.pid;PNAME=r.pname||'';if(!S.cur&&S.items.length)S.cur=S.items[0].id;
+  }finally{await busy();}
+  renderStrip();if(S.cur)await select(S.cur,true);S.items.forEach(i=>{try{refreshThumb(i);}catch(e){}});last=sig();
+}
+/* une seule fenêtre Photo garde ses images : une 2e fenêtre ouverte à côté ne les écrase pas */
+const claim=()=>new Promise(res=>{if(!navigator.locks)return res(true);navigator.locks.request('la-suite-photo',{ifAvailable:true},l=>{res(!!l);return l?new Promise(()=>{}):undefined;});});
+window.__photoReady=claim().then(async ok=>{
+  if(!ok){AtelierNav.keep(async()=>{if(S.items.length)throw new Error('une autre fenêtre Photo est ouverte');});return;}
+  await restoreHere();
+  AtelierNav.keep(keepHere);setInterval(()=>keepHere().catch(()=>{}),3000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')keepHere().catch(()=>{});});
+}).catch(e=>{console.error(e);AtelierNav.keep(async()=>{if(S.items.length)throw e;});});
 })();
 </script>
 

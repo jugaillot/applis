@@ -160,7 +160,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
 </head>
 <body>
 <header>
-  <h1><a href="../" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">La Suite</a> <span>Riso</span></h1>
+  <h1><a href="../" style="color:inherit;text-decoration:none">La Suite</a> <span>Riso</span></h1>
   <label class="btn primary">Importer…<input type="file" id="fileIn" multiple accept="image/*,.svg,.pdf,.ai" hidden></label>
   <span class="sp"></span>
   <span class="muted" id="docName" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
@@ -1111,7 +1111,7 @@ async function fromVecto(){
 /* glisser un fichier depuis l’ordinateur : il s’ouvre ici, ou dans l’appli qui le lit */
 (function(){const feed=(sel,fs)=>{const i=document.querySelector(sel);if(!i)return;const dt=new DataTransfer();fs.forEach(f=>dt.items.add(f));i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));};
 const ext=f=>((f.name||'').split('.').pop()||'').toLowerCase();const isImg=f=>/^image\//.test(f.type)&&f.type!=='image/svg+xml'||['jpg','jpeg','png','webp','gif','bmp'].includes(ext(f));
-AtelierDrop.init({app:'riso',accept:f=>['svg','pdf','ai','json'].includes(ext(f))||isImg(f),
+AtelierDrop.init({app:'riso',together:true,accept:f=>['svg','pdf','ai','json'].includes(ext(f))||isImg(f),
   open:async fs=>{const pj=fs.filter(f=>ext(f)==='json');if(pj.length)feed('#projIn',[pj[0]]);const rest=fs.filter(f=>ext(f)!=='json');if(rest.length)feed('#fileIn',rest);}});})();
 </script>
 <script src="../lib/help.js"></script>

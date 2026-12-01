@@ -97,7 +97,7 @@ body.big #app{grid-template-columns:minmax(0,1fr)}body.big #mbar{display:none}
 </head>
 <body>
 <header>
-  <h1><a href="../" target="_blank" rel="noopener">La Suite</a> <span>Vidéo</span></h1>
+  <h1><a href="../">La Suite</a> <span>Vidéo</span></h1>
   <input id="name" value="Montage sans titre" aria-label="Nom du montage">
   <select id="fmt" title="Format de la vidéo"><option value="9:16">9:16 vertical</option><option value="4:5">4:5</option><option value="1:1">1:1 carré</option><option value="16:9">16:9 horizontal</option></select>
   <span class="sp"></span>
@@ -905,6 +905,7 @@ async function persist(quiet){
   try{ID=await AtelierSync.save('video',ID,S.name,Object.assign(JSON.parse(snap()),{pps:PPS}));if(!quiet)$('bKeep').textContent='Enregistré ✓';setTimeout(()=>$('bKeep').textContent='Enregistrer',1500);}catch(e){if(!quiet)alert('Enregistrement impossible : '+e.message);}
 }
 $('bKeep').onclick=()=>persist(false);
+window.__videoBusy=()=>!!BUSY;window.__videoKeep=async()=>{if(S.clips.length)await persist(true);};
 $('bNew').onclick=()=>{if(!confirm('Commencer un nouveau montage ? (celui-ci reste dans « Mes montages »)'))return;newDoc();};
 function newDoc(){stop();persistNow();ID=null;S={v:1,name:'Montage sans titre',fmt:S.fmt,q:S.q,media:{},clips:[],texts:[],imgs:[],sounds:[]};for(const k in els)delete els[k];SEL=null;T=0;UNDO.length=REDO.length=0;last=snap();setCanvas();layout();fillUI();req();}
 function persistNow(){clearTimeout(saveT);if(S.clips.length)persist(true);}
@@ -932,5 +933,8 @@ window.__video={els,blobs,urls,commit,loadDoc,get PPS(){return PPS;},drawText,ge
 navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!window.__laSuiteBusy&&!window.__touched&&!sessionStorage.getItem('atelier-maj')){try{sessionStorage.setItem('atelier-maj','1');}catch(e){}window.__laSuiteLeaving=1;location.reload();}});}</script>
 <script src="../lib/fs.js"></script>
 <script src="../lib/colorpop.js"></script>
+<script src="../lib/drop.js"></script>
+<script>AtelierNav.block(()=>window.__videoBusy&&window.__videoBusy()?'Un import ou un export est en cours : attends la fin (ou annule-le) avant de changer d’appli.':null);
+AtelierNav.keep(async()=>{if(window.__videoKeep)await window.__videoKeep();});</script>
 </body>
 </html>

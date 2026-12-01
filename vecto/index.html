@@ -203,7 +203,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
 </head>
 <body>
 <header>
-  <h1><a href="../" target="_blank" rel="noopener">La Suite</a> <span>Vecto</span></h1>
+  <h1><a href="../">La Suite</a> <span>Vecto</span></h1>
   <span class="muted" id="docName" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
   <button class="btn primary" id="bVecto">Vectoriser une image…</button>
   <label class="btn" title="Photographier un dessin avec l’appareil photo (sur mobile), puis recadrer la zone à vectoriser">📷 Prendre une photo<input type="file" id="phFile" accept="image/*" capture="environment" hidden></label>
@@ -624,7 +624,9 @@ function resetHistory(){S.undo=[];S.redo=[];lastSnap=snapshot();syncPanel();}
 
 /* ---------- autosauvegarde ---------- */
 let asT=0;
-function scheduleAutosave(){clearTimeout(asT);asT=setTimeout(()=>{const d=projectData();IDB.set('vecto.autosave',Object.assign({},d,{doc:S.doc}));if(window.AtelierTabs)AtelierTabs.update({id:S.doc.id,name:S.doc.name,data:d});if(S.doc.id&&window.AtelierSync)AtelierSync.save('vecto',S.doc.id,S.doc.name,d,{lazy:true});},1500);}
+function scheduleAutosave(){clearTimeout(asT);asT=setTimeout(autosaveNow,1500);}
+function autosaveNow(){clearTimeout(asT);asT=0;const d=projectData();IDB.set('vecto.autosave',Object.assign({},d,{doc:S.doc}));if(window.AtelierTabs)AtelierTabs.update({id:S.doc.id,name:S.doc.name,data:d});if(S.doc.id&&window.AtelierSync)AtelierSync.save('vecto',S.doc.id,S.doc.name,d,{lazy:true});}
+addEventListener('DOMContentLoaded',()=>{if(window.AtelierNav)AtelierNav.keep(async()=>{if(asT)autosaveNow();});});
 function showDoc(){$('#docName').textContent=S.doc.name?'— '+S.doc.name:'— sans titre';if(window.AtelierTabs)AtelierTabs.refresh();}
 async function saveDoc(asNew){
   if(!window.AtelierSync)return download(new Blob([JSON.stringify(projectData())],{type:'application/json'}),`vecto-${stamp()}.json`);
@@ -2526,7 +2528,7 @@ async function sendToRiso(){
   await IDB.set('vecto.autosave',projectData());
   await busy();
   if(!ok)return alert('Transfert impossible (stockage du navigateur indisponible). Exporte en SVG puis importe-le dans Riso.');
-  window.__laSuiteLeaving=1;location.href='../riso/?depuis=vecto';
+  AtelierNav.go('../riso/?depuis=vecto');
 }
 
 /* ---------- document ---------- */
@@ -2814,7 +2816,7 @@ async function pasteClip(){
 }
 function copyTargets(){return sel.length?sel:allTop();}
 $('#bCopy').onclick=()=>{if(sel.length)clipWrite(sel);};
-$('#bToPaysage').onclick=async()=>{const t=copyTargets();if(!t.length)return alert('Le dessin est vide.');await clipWrite(t);await IDB.set('vecto.autosave',Object.assign({},projectData(),{doc:S.doc}));window.__laSuiteLeaving=1;location.href='../paysage/?coller=1';};
+$('#bToPaysage').onclick=async()=>{const t=copyTargets();if(!t.length)return alert('Le dessin est vide.');await clipWrite(t);await IDB.set('vecto.autosave',Object.assign({},projectData(),{doc:S.doc}));AtelierNav.go('../paysage/?coller=1');};
 
 
 /* ---------- photo : prise de vue, recadrage et redressement ---------- */
@@ -3200,11 +3202,6 @@ window.addEventListener('storage',e=>{if(e.key==='atelierRiso.inks')renderSwatch
 })();
 window.zoomAt=zoomAt;
 </script>
-<script>
-/* fichiers SVG ouverts depuis l'ordinateur (« Ouvrir avec » Atelier) : chacun dans un nouvel onglet */
-if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.files.length)return;window.__laSuiteBusy=1;if(window.AtelierRecent)AtelierRecent.addHandles('vecto',p.files);await new Promise(r=>setTimeout(r,600));
-  for(const h of p.files){try{const f=await h.getFile();if(/\.svg$/i.test(f.name)&&window.AtelierTabs)await AtelierTabs.newTab();await openVectorFile(f);}catch(err){alert('Ouverture impossible : '+err.message);}}});
-</script>
 <script src="../lib/drop.js"></script>
 <script src="../lib/zoom.js"></script>
 <script src="../lib/inbox.js"></script>
@@ -3214,7 +3211,7 @@ if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.fil
 const ext=f=>((f.name||'').split('.').pop()||'').toLowerCase();const isImg=f=>/^image\//.test(f.type)&&f.type!=='image/svg+xml'||['jpg','jpeg','png','webp','gif','bmp'].includes(ext(f));
 AtelierDrop.init({app:'vecto',accept:f=>['svg','pdf','ai','eps','json'].includes(ext(f))||isImg(f),
   open:async fs=>{for(const f of fs){const e=ext(f);if(e==='json'){feed('#fProj',[f]);continue;}if(isImg(f)){feed('#phFile',[f]);continue;}
-    if(e==='svg'&&window.AtelierTabs)await AtelierTabs.newTab();await openVectorFile(f);}}});})();
+    if(e==='svg'&&window.AtelierTabs)await AtelierTabs.freshTab();await openVectorFile(f);}}});})();
 </script>
 <script src="../lib/help.js"></script>
 <script src="../lib/fs.js"></script>

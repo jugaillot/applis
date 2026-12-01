@@ -217,7 +217,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
 </head>
 <body>
 <header>
-  <h1><a href="../" target="_blank" rel="noopener">La Suite</a> <span>Paysage insulaire</span></h1>
+  <h1><a href="../">La Suite</a> <span>Paysage insulaire</span></h1>
   <span class="muted" id="docName" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
   <button class="btn primary" id="bPaste" title="Coller ce qui a été copié dans Vecto ou ici (Ctrl+V), dans le calque actif">Coller</button>
   <button class="btn" id="bImport" title="Ouvrir une composition faite dans Illustrator (PDF ou AI)">Importer PDF / AI…</button>
@@ -767,6 +767,7 @@ function flushAutosave(){
 }
 setInterval(()=>{if(!window.__ptrDown)flushAutosave();},5*60*1000);
 addEventListener('pagehide',flushAutosave);
+addEventListener('DOMContentLoaded',()=>{if(window.AtelierNav)AtelierNav.keep(async()=>flushAutosave());});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushAutosave();});
 function showDoc(){$('#docName').textContent=S.doc.name?'— '+S.doc.name:'— sans titre';if(window.AtelierTabs)AtelierTabs.refresh();}
 async function saveDoc(asNew){
@@ -2824,7 +2825,7 @@ async function sendToRiso(){
   await IDB.set('paysage.autosave',projectData());
   await busy();
   if(!ok)return alert('Transfert impossible (stockage du navigateur indisponible). Exporte en SVG puis importe-le dans Riso.');
-  window.__laSuiteLeaving=1;location.href='../riso/?depuis=vecto';
+  AtelierNav.go('../riso/?depuis=vecto');
 }
 
 /* ---------- document ---------- */
@@ -3834,7 +3835,7 @@ window.zoomAt=zoomAt;
 const ext=f=>((f.name||'').split('.').pop()||'').toLowerCase();const isImg=f=>/^image\//.test(f.type)&&f.type!=='image/svg+xml'||['jpg','jpeg','png','webp','gif','bmp'].includes(ext(f));
 AtelierDrop.init({app:'paysage',accept:f=>['svg','pdf','ai','json'].includes(ext(f))||isImg(f),
   open:async fs=>{for(const f of fs){const e=ext(f);if(e==='json'){feed('#fProj',[f]);continue;}if(isImg(f)){feed('#phFile',[f]);continue;}
-    if(e==='svg'){if(window.AtelierTabs)await AtelierTabs.newTab();feed('#fSvg',[f]);continue;}$('#impDlg').showModal();impOpen(f);}}});})();
+    if(e==='svg'){if(window.AtelierTabs)await AtelierTabs.freshTab();feed('#fSvg',[f]);continue;}$('#impDlg').showModal();impOpen(f);}}});})();
 </script>
 <script src="../lib/help.js"></script>
 <script src="../lib/fs.js"></script>

@@ -182,7 +182,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
 </head>
 <body>
 <header>
-  <h1><a href="../" target="_blank" rel="noopener">La Suite</a> <span>Dossiers</span></h1>
+  <h1><a href="../">La Suite</a> <span>Dossiers</span></h1>
   <a class="btn" href="#" id="bRepo">☰ Répertoire</a>
   <button class="btn primary" id="bNew">+ Nouveau dossier</button>
   <button class="btn" id="bNewFiche">+ Fiche action</button>
@@ -1000,6 +1000,7 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLower
 /* glisser un fichier depuis l’ordinateur : il s’ouvre ici, ou dans l’appli qui le lit */
 (function(){const feed=(sel,fs)=>{const i=document.querySelector(sel);if(!i)return;const dt=new DataTransfer();fs.forEach(f=>dt.items.add(f));i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));};
 const ext=f=>((f.name||'').split('.').pop()||'').toLowerCase();const isImg=f=>/^image\//.test(f.type)&&f.type!=='image/svg+xml'||['jpg','jpeg','png','webp','gif','bmp'].includes(ext(f));
+AtelierNav.keep(async()=>{if(S.cur){clearTimeout(editT);await saveCur();}});
 AtelierDrop.init({app:'dossiers',accept:f=>['md','markdown','txt','pptx'].includes(ext(f)),
   open:async fs=>{for(const f of fs){if(ext(f)==='pptx'){const d=await AtelierPPTX.read(f);await createDoc('dossier',{titre:d.name,body:AtelierPPTX.toMarkdown(d)});continue;}const t=(await f.text()).replace(/\r/g,'');const m=t.match(/^#\s+(.+)\n/);const titre=(m?m[1]:f.name.replace(/\.[^.]+$/,'')).trim();await createDoc('dossier',{titre,body:m?t.slice(m[0].length).replace(/^\n+/,''):t});}}});})();
 </script>

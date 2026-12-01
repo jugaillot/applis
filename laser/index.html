@@ -43,7 +43,7 @@ h2:first-child{margin-top:0}
 </head>
 <body>
 <header>
-  <a href="../" target="_blank" rel="noopener" title="Accueil">‹ La Suite</a><h1>Laser</h1>
+  <a href="../" title="Accueil">‹ La Suite</a><h1>Laser</h1>
   <button id="bOpen">Ouvrir…</button>
   <button id="bKeep" title="Enregistrer ce dessin et ses réglages sur le serveur">Enregistrer sur le serveur</button>
   <button id="bMy">Mes dessins</button><span id="syncBadge"></span>
@@ -329,8 +329,14 @@ $('bDl').onclick=download;
 [['ox','ox'],['oy','oy'],['sc','sc']].forEach(([id,k])=>$(id).addEventListener('change',()=>{S[k]=+$(id).value||0;save();draw();autosave();}));
 ['bw','bh'].forEach((id,i)=>$(id).addEventListener('change',()=>{S.bed[i]=Math.max(10,+$(id).value||10);save();draw();}));
 addEventListener('resize',draw);
-AtelierDrop.init({app:'laser',accept:f=>/\.svg$/i.test(f.name)||f.type==='image/svg+xml',open:fs=>openFile(fs[0])});
+let ready=null;
+AtelierDrop.init({app:'laser',accept:f=>/\.svg$/i.test(f.name)||f.type==='image/svg+xml',ready:()=>ready,open:fs=>openFile(fs[0])});
 fill(); draw();
+/* le dessin en cours est gardé sur l’appareil : on le retrouve après être passé dans une autre appli */
+const keepHere=()=>AtelierNav.store.set('laser',DOC?{id:ID,data:docData()}:null);
+ready=AtelierNav.store.get('laser').then(r=>{ if(r&&r.data&&!DOC)loadDoc(r.id,r.data); }).catch(()=>{}).then(()=>{
+  AtelierNav.keep(keepHere); setInterval(()=>keepHere().catch(()=>{}),3000);
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden')keepHere().catch(()=>{}); }); });
 window.__laser={parseSVG,layers,get doc(){return DOC;},openFile};
 })();
 </script>

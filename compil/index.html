@@ -153,7 +153,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
 <script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/sync.js"></script></head>
 <body>
 <header>
-  <h1><a href="../" target="_blank" rel="noopener">La Suite</a> <span>PDF</span></h1>
+  <h1><a href="../">La Suite</a> <span>PDF</span></h1>
   <button class="btn primary" id="bOpen" title="Ouvrir un ou plusieurs fichiers : chacun dans son propre onglet (Ctrl+O)">Ouvrir…</button>
   <label class="btn" title="Ajoute les pages de ces fichiers au document de l’onglet actif (assemblage)">Ajouter des fichiers…<input type="file" id="fIn" multiple accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,.pptx" hidden></label>
   <label class="btn" id="bPhoto" title="Prendre une page en photo avec l’appareil du portable" hidden>📷 Photo<input type="file" id="fCam" accept="image/*" capture="environment" hidden></label>
@@ -1069,25 +1069,25 @@ body.fs-view #atabs{display:none}`;document.head.appendChild(c);
     if(e.target.closest('.atab-add')){newTab();return;}const t=e.target.closest('.atab');if(t)switchTab(+t.dataset.i);});
   b.addEventListener('auxclick',e=>{const t=e.target.closest('.atab');if(t&&e.button===1)closeTab(+t.dataset.i);});})();
 function renderTabs(){const b=$('#atabs');if(!b)return;
-  if(!S.pages.length&&!LOADING)TABS[ACT].name='';
+  if(!S.pages.length&&!LOADING&&!TABS[ACT].lazy)TABS[ACT].name='';
   b.innerHTML=TABS.map((t,i)=>{const d=i===ACT?unsaved():!!(t.st&&t.st.dirty);const n=t.name||'Sans titre';
     return `<div class="atab${i===ACT?' on':''}" data-i="${i}" title="${esc(n)}${d?' (modifié, pas encore exporté)':''}"><span class="atab-t">${esc(n)}${d?' •':''}</span><button class="atab-x" data-x="${i}" title="Fermer">×</button></div>`;}).join('')+'<button class="atab-add" title="Nouvel onglet vide">+</button>';
   const on=b.querySelector('.atab.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'nearest'});}
-function snapTab(){TABS[ACT].st={files:S.files,pages:S.pages,sel:S.sel,anchor:S.anchor,SRC,CLEAN,dirty:unsaved()};}
-function loadTab(){const s=TABS[ACT].st||{files:new Map(),pages:[],sel:new Set(),anchor:null,SRC:null,CLEAN:'',dirty:false};
+function snapTab(){if(TABS[ACT].lazy)return;TABS[ACT].st={files:S.files,pages:S.pages,sel:S.sel,anchor:S.anchor,SRC,CLEAN,dirty:unsaved()};}
+function loadTab(){if(TABS[ACT].lazy&&window.__compilWake)return window.__compilWake(TABS[ACT]);const s=TABS[ACT].st||{files:new Map(),pages:[],sel:new Set(),anchor:null,SRC:null,CLEAN:'',dirty:false};
   S.files=s.files;S.pages=s.pages;S.sel=s.sel;S.anchor=s.anchor;SRC=s.SRC;CLEAN=s.CLEAN;if(!s.dirty)markClean();
   renderPages();renderSheets();const w=$('#work');if(w)w.scrollTop=0;}
-function switchTab(i){if(LOADING||i===ACT||!TABS[i])return;snapTab();ACT=i;loadTab();}
+function switchTab(i){if(LOADING||i===ACT||!TABS[i])return;snapTab();ACT=i;return loadTab();}
 function newTab(){if(LOADING)return;snapTab();TABS.push({name:'',st:null});ACT=TABS.length-1;loadTab();}
-async function closeTab(i){if(LOADING||!TABS[i])return;if(i!==ACT)switchTab(i);
+async function closeTab(i){if(LOADING||!TABS[i])return;if(i!==ACT)await switchTab(i);
   if(unsaved()){const r=window.AtelierUnsaved?await AtelierUnsaved.ask(TABS[ACT].name,{title:'Exporter le PDF avant de fermer l’onglet ?',text:'Les pages ont été modifiées depuis le dernier export. Si tu fermes sans exporter, ces modifications seront perdues.',verb:'Exporter le PDF…'}):(confirm('Fermer cet onglet sans exporter ?')?'discard':null);
     if(!r)return;if(r==='save'){await exportPDF();if(unsaved())return;}}
   S.pages=[];S.sel.clear();cleanupFiles();SRC=null;
-  if(TABS.length>1){TABS.splice(i,1);ACT=Math.min(i,TABS.length-1);loadTab();}else{TABS[0].name='';TABS[0].st=null;renderPages();renderSheets();}}
+  TABS[i].lazy=null;if(TABS.length>1){TABS.splice(i,1);ACT=Math.min(i,TABS.length-1);await loadTab();}else{TABS[0].name='';TABS[0].st=null;TABS[0].pid=TABS[0].pname=TABS[0].key=undefined;renderPages();renderSheets();}}
 /* ouvrir des fichiers : un onglet par fichier (l'onglet actif est réutilisé s'il est vide) */
 async function openFiles(list,hs){const fs=[...list];if(!fs.length)return;LOADING++;
   try{for(let k=0;k<fs.length;k++){const f=fs[k];
-    if(S.pages.length){snapTab();TABS.push({name:'',st:null});ACT=TABS.length-1;loadTab();}
+    if(S.pages.length||TABS[ACT].lazy){snapTab();TABS.push({name:'',st:null});ACT=TABS.length-1;loadTab();}
     TABS[ACT].name=f.name;SRC=hs&&hs[k]&&/\.pdf$/i.test(f.name)?hs[k]:null;
     await addFiles([f]);if(!S.pages.length)SRC=null;}}
   finally{LOADING--;renderTabs();}}
@@ -1385,11 +1385,6 @@ setTool('select');
 })();
 renderPages();renderSheets();
 </script>
-<script>
-/* fichiers ouverts depuis l'ordinateur (« Ouvrir avec » Atelier) : nouveau document avec ces fichiers */
-if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.files.length)return;window.__laSuiteBusy=1;if(window.AtelierRecent)AtelierRecent.addHandles('compil',p.files);const fs=await Promise.all(p.files.map(h=>h.getFile()));
-  openFiles(fs,p.files);});
-</script>
 <script src="../lib/pptx.js"></script>
 <script>
 async function pptxToPdf(file){
@@ -1409,7 +1404,7 @@ async function pptxToPdf(file){
 (function(){const feed=(sel,fs)=>{const i=document.querySelector(sel);if(!i)return;const dt=new DataTransfer();fs.forEach(f=>dt.items.add(f));i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));};
 const ext=f=>((f.name||'').split('.').pop()||'').toLowerCase();const isImg=f=>/^image\//.test(f.type)&&f.type!=='image/svg+xml'||['jpg','jpeg','png','webp','gif','bmp'].includes(ext(f));
 addEventListener('DOMContentLoaded',()=>{if(window.AtelierInbox)AtelierInbox.init({app:'compil',fixedId:'inbox-compil',docId:()=>null,open:async f=>{await openFiles([f]);}});});
-AtelierDrop.init({app:'compil',own:true,accept:f=>ext(f)==='pdf'||f.type==='application/pdf'||isImg(f)||ext(f)==='pptx',take:f=>ext(f)==='pptx',open:fs=>openFiles(fs)});})();
+AtelierDrop.init({app:'compil',own:true,accept:f=>ext(f)==='pdf'||f.type==='application/pdf'||isImg(f)||ext(f)==='pptx',take:f=>ext(f)==='pptx',ready:()=>window.__compilReady,open:(fs,hs)=>openFiles(fs,hs)});})();
 </script>
 <script src="../lib/help.js"></script>
 <script src="../lib/fs.js"></script>
@@ -1522,7 +1517,7 @@ async function keep(){
 async function open(id,st,inf){
   try{
     LOADING++;
-    if(S.pages.length){snapTab();TABS.push({name:'',st:null});ACT=TABS.length-1;loadTab();}
+    if(S.pages.length||TABS[ACT].lazy){snapTab();TABS.push({name:'',st:null});ACT=TABS.length-1;loadTab();}
     const t=tab();t.name=(inf&&inf.name)||'PDF';t.pname=t.name;t.pid=id;SRC=null;
     const att={'atelier-compil.json':{content:new TextEncoder().encode(JSON.stringify(st))}};
     for(const fd of st.files){await busy('Téléchargement — '+fd.name);const b=await AtelierSync.getBlob('compil.'+id+'.'+fd.id);if(!b)continue;att[fd.att]={content:new Uint8Array(await b.arrayBuffer())};}
@@ -1538,6 +1533,64 @@ $('#bMy').onclick=mine;
 setInterval(()=>{const t=tab();if(!t||!t.pid||LOADING||!S.pages.length)return;if(stateSig()!==t.psig){clearTimeout(T);T=setTimeout(()=>persist().catch(()=>{}),800);}},3000);
 addEventListener('atelier-conflict',e=>{const t=TABS.find(x=>x.pid===e.detail.id);if(!t)return;t.pid=e.detail.copyId;t.pname=e.detail.name;S.files.forEach(f=>f.bsaved=null);persist().catch(()=>{});alert('Ce document a aussi été modifié sur un autre appareil.\nLes deux versions sont gardées : la tienne s’appelle maintenant « '+e.detail.name+' ».');});
 window.__compilKeep={keep,open,get pid(){return tab().pid;},get tab(){return tab();}};
+/* ---------- les onglets sont gardés sur l'appareil : on les retrouve après être passé dans une autre appli ---------- */
+const ST=AtelierNav.store,rnd=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+let known=new Set(),lastKept='',chain=Promise.resolve();
+async function record(t,i){
+  if(!t.key)t.key=rnd();
+  const base={key:t.key,name:t.name,pid:t.pid||null,pname:t.pname||null};
+  if(t.lazy)return Object.assign({},t.lazy,base);
+  const st=i===ACT?{files:S.files,pages:S.pages,SRC,dirty:unsaved()}:t.st;
+  if(!st||!st.pages||!st.pages.length)return Object.assign(base,{empty:true});
+  const used=[...new Set(st.pages.map(p=>p.fileId).filter(Boolean))],files=[];
+  for(const id of used){const f=st.files.get(id);if(!f)continue;
+    if(!f._sk){const k='compil.f.'+rnd();await ST.set(k,new Blob([f.bytes]));f._sk=k;}
+    files.push({id,att:'atelier-src-'+files.length+'.'+extOf(f),name:f.name,type:f.type,mime:f.mime||null,sk:f._sk,bsaved:f.bsaved||null});}
+  const pages=st.pages.map(p=>({file:p.fileId,index:p.index,rot:p.rot,crop:p.crop||null,levels:p.levels||null,ann:p.ann||null,blank:!!p.blank,w:p.w,h:p.h}));
+  return Object.assign(base,{files,pages,dirty:!!st.dirty,src:st.SRC||null});
+}
+async function writeHere(){
+  const tabs=[];for(let i=0;i<TABS.length;i++)tabs.push(await record(TABS[i],i));
+  const rec={act:ACT,tabs};const g=JSON.stringify(rec);if(g===lastKept)return;
+  try{await ST.set('compil',rec);}catch(e){tabs.forEach(t=>t.src=null);await ST.set('compil',rec);}
+  lastKept=g;const used=new Set();tabs.forEach(t=>(t.files||[]).forEach(f=>used.add(f.sk)));
+  used.forEach(k=>known.add(k));for(const k of [...known])if(!used.has(k)){await ST.del(k);known.delete(k);}
+}
+function keepHere(){const p=chain.then(async()=>{for(let n=0;LOADING&&n<600;n++)await new Promise(r=>setTimeout(r,100));if(LOADING)throw new Error('ouverture en cours');await writeHere();});chain=p.catch(()=>{});return p;}
+/* un onglet repris n'est rechargé que lorsqu'on l'affiche */
+window.__compilWake=async function(t){
+  const r=t.lazy;LOADING++;
+  try{
+    S.files=new Map();S.pages=[];S.sel=new Set();S.anchor=null;SRC=null;renderPages();renderSheets();
+    const att={'atelier-compil.json':{content:new TextEncoder().encode(JSON.stringify({files:r.files,pages:r.pages}))}},there=[];
+    for(const fd of r.files){const b=await ST.get(fd.sk);if(!b)throw new Error('« '+fd.name+' » est introuvable sur cet appareil');att[fd.att]={content:new Uint8Array(await b.arrayBuffer())};there.push(fd);}
+    await restoreAtelier(att,t.name);
+    [...S.files.values()].forEach((f,k)=>{f._sk=there[k].sk;f.bsaved=there[k].bsaved;});
+    SRC=r.src||null;t.lazy=null;
+    renderPages();renderSheets();if(r.dirty)CLEAN='';else markClean();t.psig=stateSig();if(window.__hist)__hist.reset();
+  }catch(e){S.files=new Map();S.pages=[];alert('Reprise de « '+(t.name||'document')+' » impossible : '+(e.message||e));}
+  finally{await busy();LOADING--;renderPages();renderSheets();renderTabs();}
+  if(!t.lazy)actualOnOpen();
+};
+async function restoreHere(){
+  const r=await ST.get('compil');if(!r||!r.tabs||!r.tabs.length)return;
+  r.tabs.forEach(t=>(t.files||[]).forEach(f=>known.add(f.sk)));
+  if(S.pages.length)return;
+  TABS.length=0;
+  r.tabs.forEach(t=>TABS.push({name:t.name||'',key:t.key,pid:t.pid||undefined,pname:t.pname||undefined,st:t.empty?null:{dirty:t.dirty},lazy:t.empty?null:t}));
+  ACT=Math.max(0,Math.min(r.act||0,TABS.length-1));
+  if(TABS[ACT].lazy)await window.__compilWake(TABS[ACT]);else renderTabs();
+}
+/* une seule fenêtre PDF garde ses onglets : une 2e fenêtre ouverte à côté ne les écrase pas */
+const claim=()=>new Promise(res=>{if(!navigator.locks)return res(true);navigator.locks.request('la-suite-compil',{ifAvailable:true},l=>{res(!!l);return l?new Promise(()=>{}):undefined;});});
+const hasWork=()=>S.pages.length>0||TABS.some((t,i)=>i!==ACT&&t.st);
+window.__compilReady=claim().then(async ok=>{
+  if(!ok){AtelierNav.keep(async()=>{if(hasWork())throw new Error('une autre fenêtre PDF est ouverte');});return;}
+  await restoreHere();
+  AtelierNav.keep(async()=>{if(tab().pid&&S.pages.length&&stateSig()!==tab().psig)await persist().catch(()=>{});await keepHere();});
+  setInterval(()=>{if(!LOADING)keepHere().catch(()=>{});},3000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&!LOADING)keepHere().catch(()=>{});});
+}).catch(e=>{console.error(e);AtelierNav.keep(async()=>{if(hasWork())throw e;});});
 })();
 </script>
 
