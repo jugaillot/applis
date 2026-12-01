@@ -120,8 +120,9 @@ input[type=color]{width:100%;height:28px;border:1px solid var(--line);border-rad
 .pr canvas{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#ddd}
 .pr span{padding:3px 2px}
 .pr.on{border-color:var(--acc)}
-#curve{width:100%;aspect-ratio:1;background:#f7f6f2;border-radius:8px;cursor:crosshair;touch-action:none}
-#hist{width:100%;height:56px;background:#f7f6f2;border-radius:8px;display:block}
+#curve{width:100%;aspect-ratio:1;display:block;cursor:crosshair;touch-action:none;outline:none}
+@media (max-width:900px){#curve{max-width:max(200px,30vh);margin:0 auto}}
+.cvVals{display:flex;align-items:flex-end;gap:8px;margin:2px 0}.cvVals label{flex:1;display:flex;flex-direction:column;gap:2px;margin:0;font-size:11px;color:var(--mute)}.cvVals input{width:100%;box-sizing:border-box}
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 #busy{position:fixed;inset:0;background:rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;font-weight:600;z-index:60}
 #dropAll{position:fixed;inset:0;background:rgba(240,138,75,.14);border:4px dashed var(--acc);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:600;color:var(--acc);z-index:50;pointer-events:none}
@@ -222,11 +223,11 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
       <div class="row"><button class="btn sm" id="bPresetAll" title="Copie le filtre, la lumière, les niveaux, la courbe, les couleurs, les effets et les détails de la photo affichée sur les autres photos de l’onglet (ou sur les photos sélectionnées). Le cadrage, les zones et les retouches de chacune sont gardés.">Appliquer les réglages actuels à toutes les photos</button></div></div></details>
     <details data-sec="lumiere"><summary draggable="true" title="Cliquer pour ouvrir / fermer — glisser pour changer l’ordre"><span><i class="grip">⋮⋮</i>Lumière</span></summary><div class="sec" id="secLight"></div></details>
     <details data-sec="niveaux"><summary draggable="true" title="Cliquer pour ouvrir / fermer — glisser pour changer l’ordre"><span><i class="grip">⋮⋮</i>Niveaux et courbe</span></summary><div class="sec">
-      <canvas id="hist" width="300" height="56"></canvas>
-      <div id="secLevels"></div>
-      <div class="muted">Courbe : clique pour ajouter un point, glisse pour le déplacer, double-clic pour le retirer.</div>
-      <canvas id="curve" width="300" height="300"></canvas>
-      <div class="row"><button class="btn sm" id="bCurveReset">Courbe droite</button><button class="btn sm" id="bAutoLv">Niveaux auto</button></div>
+      <canvas id="curve" width="300" height="300" tabindex="0" aria-label="Courbe"></canvas>
+      <div class="cvVals"><label>Entrée<input type="number" id="cvX" min="0" max="255"></label><label>Sortie<input type="number" id="cvY" min="0" max="255"></label><button class="btn sm" id="cvDel" title="Retirer le point choisi (Suppr)">Retirer</button></div>
+      <div class="muted" id="cvLv"></div>
+      <div class="muted">Clique sur la courbe pour poser un point et fais-le glisser (hors du graphique : il est retiré). Triangles du bas : noir, gris, blanc ; sur le côté : sortie. Double-clic sur un triangle : valeur de départ.</div>
+      <div class="row"><button class="btn sm" id="bCurveReset" title="Courbe droite, noir, gris et blanc de départ">Réinitialiser</button><button class="btn sm" id="bAutoLv">Niveaux auto</button></div>
     </div></details>
     <details data-sec="couleur"><summary draggable="true" title="Cliquer pour ouvrir / fermer — glisser pour changer l’ordre"><span><i class="grip">⋮⋮</i>Couleur</span></summary><div class="sec" id="secColor"></div></details>
     <details data-sec="effets"><summary draggable="true" title="Cliquer pour ouvrir / fermer — glisser pour changer l’ordre"><span><i class="grip">⋮⋮</i>Effets</span></summary><div class="sec" id="secFx">
@@ -578,7 +579,7 @@ async function renderPreview(){
   view.width=c.width;view.height=c.height;view.style.width=Math.round(cssW)+'px';view.style.height=Math.round(cssH)+'px';clampPan();
   view.getContext('2d').drawImage(c,0,0);lastPreview=c;
   S.viewM=geomMatrix(src.width,src.height,S.cropMode?Object.assign(clone(it.st),{crop:{x:0,y:0,w:1,h:1}}):it.st,c.width,c.height);S.viewSrc=[src.width,src.height];
-  placeCropBox();drawHist(c);if(typeof placeCloneMk==='function'&&!stroke)placeCloneMk();hiSync();zoomInfo();
+  placeCropBox();drawCurve();if(typeof placeCloneMk==='function'&&!stroke)placeCloneMk();hiSync();zoomInfo();
   const [ow,oh]=outDims(it);$('#info').textContent=`${it.name} · original ${it.W} × ${it.H} px → export ${ow} × ${oh} px`+(S.before?' · AVANT':'');
   updateExportInfo();
 }
@@ -642,13 +643,6 @@ async function hiRender(){
   const out=HI.cv;out.width=x1-x0;out.height=y1-y0;out.getContext('2d').drawImage(c,ex-x0,ey-y0);
   out.hidden=false;HI.shown={sig,fx:x0/VW,fy:y0/VH,fw:(x1-x0)/VW,fh:(y1-y0)/VH};hiPlace();
 }
-function drawHist(c){
-  const h=$('#hist'),x=h.getContext('2d');const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;const R=new Uint32Array(256),G=new Uint32Array(256),B=new Uint32Array(256);
-  for(let i=0;i<d.length;i+=8){R[d[i]]++;G[d[i+1]]++;B[d[i+2]]++;}let m=1;for(let i=2;i<254;i++)m=Math.max(m,R[i],G[i],B[i]);
-  x.clearRect(0,0,h.width,h.height);x.globalCompositeOperation='multiply';
-  [[R,'#ff7b7b'],[G,'#7bd88f'],[B,'#7ba8ff']].forEach(([A,col])=>{x.fillStyle=col;x.beginPath();x.moveTo(0,h.height);for(let i=0;i<256;i++)x.lineTo(i*h.width/255,h.height-Math.min(1,A[i]/m)*h.height);x.lineTo(h.width,h.height);x.fill();});
-  x.globalCompositeOperation='source-over';
-}
 /* ---------- rognage interactif ---------- */
 function placeCropBox(){
   const box=$('#cropBox');const it=cur();if(!S.cropMode||!it){box.hidden=true;return;}
@@ -710,7 +704,6 @@ function fitRatio(it){
    ===================================================================== */
 function sliderHTML(def){const [k,lab,min,max,step]=def;return `<div class="sl"><span>${lab}</span><b data-reset="${k}" title="Double-clic : remettre à zéro"></b><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}"></div>`;}
 $('#secLight').innerHTML=SLIDERS.light.map(sliderHTML).join('');
-$('#secLevels').innerHTML=SLIDERS.levels.map(sliderHTML).join('');
 $('#secColor').innerHTML=SLIDERS.color.map(sliderHTML).join('');
 $('#secFx2').innerHTML=SLIDERS.fx2.map(sliderHTML).join('');
 $('#secDetail').innerHTML=SLIDERS.detail.map(sliderHTML).join('');
@@ -740,23 +733,114 @@ $('aside').addEventListener('dblclick',e=>{const b=e.target.closest('[data-reset
 $('#fBw').onchange=e=>change(st=>{st.bw=e.target.checked;});
 $('#fDuo').onchange=e=>{change(st=>{st.duo=e.target.checked;});$('#duoBox').hidden=!e.target.checked;};
 [['fDuoA','duoA'],['fDuoB','duoB'],['fSplitA','splitA'],['fSplitB','splitB']].forEach(([id,k])=>$('#'+id).addEventListener('input',e=>change(st=>{st[k]=e.target.value;if(k.startsWith('split')&&!st.split)st.split=30;})));
-/* courbe */
-const curveCv=$('#curve');let cDrag=-1;
-function drawCurve(){
-  const it=cur(),pts=it?effSt(it).curve:[[0,0],[255,255]],x=curveCv.getContext('2d'),W=curveCv.width,H=curveCv.height;
-  x.clearRect(0,0,W,H);x.strokeStyle='#e3e0d9';x.lineWidth=1;for(let i=1;i<4;i++){x.beginPath();x.moveTo(i*W/4,0);x.lineTo(i*W/4,H);x.moveTo(0,i*H/4);x.lineTo(W,i*H/4);x.stroke();}
-  x.strokeStyle='#d0cdc5';x.beginPath();x.moveTo(0,H);x.lineTo(W,0);x.stroke();
-  const t=curveLUT(pts);x.strokeStyle='#1d1d1f';x.lineWidth=2;x.beginPath();for(let i=0;i<256;i++){const px=i/255*W,py=H-t[i]/255*H;i?x.lineTo(px,py):x.moveTo(px,py);}x.stroke();
-  x.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--acc')||'#f08a4b';for(const p of pts){x.beginPath();x.arc(p[0]/255*W,H-p[1]/255*H,6,0,Math.PI*2);x.fill();}
+/* courbe, comme dans Photoshop : histogramme de l'image derrière, triangles d'entrée (noir, gris, blanc) dessous,
+   de sortie sur le côté. L'axe horizontal est celui de l'image d'origine : la ligne montre niveaux + courbe. */
+const curveCv=$('#curve');let cDrag=null,cSel=-1,cFor=null,HG={key:'',h:null};
+const lim=(v,a,b)=>Math.max(a,Math.min(b,v));
+const cvSt=()=>{const it=cur();return it?effSt(it):DEF();};
+const lvOf=st=>({b:st.black,w:Math.max(st.black+1,st.white),g:st.gamma});
+const toIn=(l,X)=>255*Math.pow(lim((X-l.b)/(l.w-l.b),0,1),1/l.g);   // axe du graphique → entrée de la courbe
+const toX=(l,p)=>l.b+(l.w-l.b)*Math.pow(p/255,l.g);                  // et l'inverse
+const grayX=l=>l.b+(l.w-l.b)*Math.pow(.5,l.g);
+function curveHist(it){
+  if(!it||!it.prev)return null;const st=it.st;
+  const key=JSON.stringify([it.id,st.crop,st.rot,st.flipH,st.flipV,st.straight,st.persp,(st.paint||[]).length]);if(HG.key===key)return HG.h;
+  const [cw,ch]=outCrop(it),k=256/Math.max(cw,ch);const c=geom(gsrc(paintedPrev(it),st),st,Math.max(1,Math.round(cw*k)),Math.max(1,Math.round(ch*k)));
+  const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,h=new Uint32Array(256);for(let i=0;i<d.length;i+=4)if(d[i+3]>127)h[Math.round(0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2])]++;
+  HG={key,h};return h;
 }
-function cPos(e){const r=curveCv.getBoundingClientRect();return [Math.max(0,Math.min(255,(e.clientX-r.left)/r.width*255)),Math.max(0,Math.min(255,(1-(e.clientY-r.top)/r.height)*255))];}
-curveCv.addEventListener('pointerdown',e=>{const it=cur();if(!it)return;const [x,y]=cPos(e);const pts=effSt(it).curve;let best=-1,bd=14;pts.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;best=i;}});
-  if(best<0){change(st=>{st.curve.push([x,y]);st.curve.sort((a,b)=>a[0]-b[0]);});best=effSt(it).curve.findIndex(p=>p[0]===x&&p[1]===y);}
-  cDrag=best;curveCv.setPointerCapture(e.pointerId);drawCurve();});
-curveCv.addEventListener('pointermove',e=>{if(cDrag<0)return;const it=cur();const [x,y]=cPos(e);change(st=>{const pts=st.curve;const isEnd=cDrag===0||cDrag===pts.length-1;const lo=cDrag>0?pts[cDrag-1][0]+1:0,hi=cDrag<pts.length-1?pts[cDrag+1][0]-1:255;pts[cDrag]=[isEnd?(cDrag===0?Math.min(x,hi):Math.max(x,lo)):Math.max(lo,Math.min(hi,x)),y];});drawCurve();});
-curveCv.addEventListener('pointerup',()=>{cDrag=-1;});
-curveCv.addEventListener('dblclick',e=>{const it=cur();if(!it)return;const [x,y]=cPos(e);const pts=effSt(it).curve;const i=pts.findIndex(p=>Math.hypot(p[0]-x,p[1]-y)<14);if(i>0&&i<pts.length-1){change(st=>{st.curve.splice(i,1);});drawCurve();}});
-$('#bCurveReset').onclick=()=>{change(st=>{st.curve=[[0,0],[255,255]];});drawCurve();};
+/* place du graphique dans le dessin */
+function cvBox(){const S0=curveCv.clientWidth||290;return {S:S0,x:22,y:8,w:S0-30,h:S0-32};}
+function drawCurve(){
+  const it=cur(),st=cvSt(),pts=st.curve,l=lvOf(st),B=cvBox(),dpr=window.devicePixelRatio||1,x=curveCv.getContext('2d');
+  if(cFor!==(it?it.id:null)){cFor=it?it.id:null;cSel=-1;}if(cSel>=pts.length)cSel=-1;
+  const px=Math.round(B.S*dpr);if(curveCv.width!==px||curveCv.height!==px)curveCv.width=curveCv.height=px;
+  x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,B.S,B.S);
+  const X=v=>B.x+v/255*B.w,Y=v=>B.y+B.h-v/255*B.h,acc=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#f08a4b';
+  x.fillStyle='#f7f6f2';x.fillRect(B.x,B.y,B.w,B.h);
+  const h=cur()&&!curveCv.closest('details:not([open])')?curveHist(it):null;
+  if(h){let m=1;for(let i=2;i<254;i++)m=Math.max(m,h[i]);x.fillStyle='#cbc7bd';x.beginPath();x.moveTo(X(0),Y(0));for(let i=0;i<256;i++)x.lineTo(X(i),Y(Math.min(1,h[i]/m)*255));x.lineTo(X(255),Y(0));x.fill();}
+  x.strokeStyle='rgba(0,0,0,.09)';x.lineWidth=1;x.beginPath();for(let i=1;i<4;i++){x.moveTo(B.x+i*B.w/4,B.y);x.lineTo(B.x+i*B.w/4,B.y+B.h);x.moveTo(B.x,B.y+i*B.h/4);x.lineTo(B.x+B.w,B.y+i*B.h/4);}x.moveTo(X(0),Y(0));x.lineTo(X(255),Y(255));x.stroke();
+  const t=curveLUT(pts),at=p=>{const i=Math.floor(p),j=Math.min(255,i+1);return t[i]+(t[j]-t[i])*(p-i);};
+  x.strokeStyle='#1d1d1f';x.lineWidth=2;x.beginPath();for(let i=0;i<=510;i++){const v=i/2,o=lim(at(toIn(l,v)),0,255);i?x.lineTo(X(v),Y(o)):x.moveTo(X(v),Y(o));}x.stroke();
+  pts.forEach((p,i)=>{x.beginPath();x.arc(X(toX(l,p[0])),Y(p[1]),i===cSel?6.5:5,0,Math.PI*2);x.fillStyle=i===cSel?acc:'#fff';x.fill();x.strokeStyle=acc;x.lineWidth=2;x.stroke();});
+  /* barres de gris et triangles */
+  const gr=(x0,y0,x1,y1)=>{const g=x.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,'#000');g.addColorStop(1,'#fff');return g;};
+  x.fillStyle=gr(X(0),0,X(255),0);x.fillRect(B.x,B.y+B.h+3,B.w,5);x.fillStyle=gr(0,Y(0),0,Y(255));x.fillRect(B.x-8,B.y,5,B.h);
+  const tri=(a,b,c,fill)=>{x.beginPath();x.moveTo(...a);x.lineTo(...b);x.lineTo(...c);x.closePath();x.fillStyle=fill;x.fill();x.strokeStyle=fill==='#000'?'#fff':'#333';x.lineWidth=1.2;x.stroke();};
+  const yb=B.y+B.h+9;[[l.b,'#000'],[grayX(l),'#8a8a8a'],[l.w,'#fff']].forEach(([v,c])=>tri([X(v),yb],[X(v)+7,yb+12],[X(v)-7,yb+12],c));
+  const xl=B.x-8;[[pts[0][1],'#000'],[pts[pts.length-1][1],'#fff']].forEach(([v,c])=>tri([xl,Y(v)],[xl-12,Y(v)-7],[xl-12,Y(v)+7],c));
+  /* valeurs */
+  const p=pts[cSel];[['#cvX',p?toX(l,p[0]):null],['#cvY',p?p[1]:null]].forEach(([q,v])=>{const i=$(q);i.disabled=!p;if(document.activeElement!==i)i.value=p?Math.round(v):'';});
+  $('#cvDel').disabled=!(cSel>0&&cSel<pts.length-1);
+  $('#cvLv').textContent=`Noir ${l.b} · Gris ${(+l.g).toFixed(2)} · Blanc ${l.w} · Sortie ${Math.round(pts[0][1])} à ${Math.round(pts[pts.length-1][1])}`;
+}
+/* déplacer un point : les deux bouts, glissés à l'horizontale, règlent le noir et le blanc */
+function movePoint(st,i,X,Y){
+  const pts=st.curve.map(p=>p.slice()),n=pts.length,l=lvOf(st);
+  if(i===0&&pts[0][0]===0)st.black=Math.round(lim(X,0,Math.min(254,l.w-1)));
+  else if(i===n-1&&pts[i][0]===255)st.white=Math.round(lim(X,Math.max(1,l.b+1),255));
+  else{const lo=i>0?pts[i-1][0]+1:0,hi=i<n-1?pts[i+1][0]-1:255;pts[i][0]=lim(toIn(l,X),lo,hi);}
+  pts[i][1]=lim(Y,0,255);st.curve=pts;
+}
+function cPos(e){const r=curveCv.getBoundingClientRect(),B=cvBox(),px=e.clientX-r.left,py=e.clientY-r.top;return {px,py,B,X:(px-B.x)/B.w*255,Y:(B.y+B.h-py)/B.h*255};}
+/* ce qu'il y a sous le pointeur */
+function cvHit(e){
+  const m=cPos(e),st=cvSt(),pts=st.curve,l=lvOf(st),B=m.B,PX=v=>B.x+v/255*B.w,PY=v=>B.y+B.h-v/255*B.h;
+  if(m.py>B.y+B.h+2){const k=[['black',l.b],['white',l.w],['gamma',grayX(l)]].sort((a,b)=>Math.abs(PX(a[1])-m.px)-Math.abs(PX(b[1])-m.px))[0][0];return {t:'in',k,m};}
+  if(m.px<B.x-4){const n=pts.length-1;return {t:'out',i:Math.abs(PY(pts[0][1])-m.py)<Math.abs(PY(pts[n][1])-m.py)?0:n,m};}
+  let best=-1,bd=15;pts.forEach((p,i)=>{const d=Math.hypot(PX(toX(l,p[0]))-m.px,PY(p[1])-m.py);if(d<bd){bd=d;best=i;}});
+  return {t:'pt',i:best,m};
+}
+function cvDragTo(e){
+  const d=cDrag,m=cPos(e),B=m.B;
+  change(st=>{
+    if(d.t==='in'){const l=lvOf(st);
+      if(d.k==='black')st.black=Math.round(lim(m.X,0,Math.min(254,l.w-1)));
+      else if(d.k==='white')st.white=Math.round(lim(m.X,Math.max(1,l.b+1),255));
+      else st.gamma=Math.round(lim(Math.log(lim((m.X-l.b)/(l.w-l.b),.001,.999))/Math.log(.5),.2,3)*100)/100;
+      return;}
+    st.curve=d.base.curve.map(p=>p.slice());st.black=d.base.black;st.white=d.base.white;
+    if(d.t==='out'){st.curve[d.i][1]=lim(m.Y,0,255);return;}
+    /* point intérieur emmené hors du graphique : retiré (revient si on le ramène) */
+    const out=m.px<B.x-30||m.px>B.x+B.w+30||m.py<B.y-30||m.py>B.y+B.h+30;
+    if(out&&d.i>0&&d.i<st.curve.length-1){st.curve.splice(d.i,1);cSel=-1;return;}
+    cSel=d.i;movePoint(st,d.i,m.X+d.dX,m.Y+d.dY);
+  });drawCurve();
+}
+curveCv.addEventListener('pointerdown',e=>{
+  if(!cur()||e.button!==0)return;e.preventDefault();curveCv.focus({preventScroll:true});const h=cvHit(e),st=cvSt(),l=lvOf(st);
+  const base=()=>{const s=cvSt();return {curve:s.curve.map(p=>p.slice()),black:s.black,white:s.white};};
+  if(h.t==='in')cDrag={t:'in',k:h.k};
+  else if(h.t==='out'){cSel=h.i;cDrag={t:'out',i:h.i,base:base()};}
+  else{let i=h.i,dX=0,dY=0;
+    if(i<0){const X=h.m.X,Y=lim(h.m.Y,0,255);if(X<=l.b||X>=l.w)return;const p=toIn(l,X);
+      i=st.curve.findIndex(q=>Math.abs(q[0]-p)<1);
+      if(i<0){change(s=>{s.curve=s.curve.concat([[p,Y]]).sort((a,b)=>a[0]-b[0]);});i=cvSt().curve.findIndex(q=>q[0]===p);}}
+    else{const q=st.curve[i];dX=toX(l,q[0])-h.m.X;dY=q[1]-h.m.Y;}
+    cSel=i;cDrag={t:'pt',i,dX,dY,base:base()};}
+  curveCv.setPointerCapture(e.pointerId);if(cDrag.t!=='pt')cvDragTo(e);else drawCurve();
+});
+curveCv.addEventListener('pointermove',e=>{if(cDrag){cvDragTo(e);return;}if(!cur())return;const h=cvHit(e);curveCv.style.cursor=h.t==='in'?'ew-resize':h.t==='out'?'ns-resize':h.i>=0?'move':'crosshair';});
+curveCv.addEventListener('pointerup',()=>{cDrag=null;});curveCv.addEventListener('pointercancel',()=>{cDrag=null;});
+function cvRemove(){const n=cvSt().curve.length;if(!(cSel>0&&cSel<n-1))return;const i=cSel;cSel=-1;change(st=>{st.curve=st.curve.filter((p,k)=>k!==i);});drawCurve();}
+curveCv.addEventListener('dblclick',e=>{
+  if(!cur())return;const h=cvHit(e);
+  if(h.t==='in')change(st=>{st[h.k]=ALLDEF[h.k][5];});
+  else if(h.t==='out')change(st=>{st.curve=st.curve.map((p,i)=>i===h.i?[p[0],h.i?255:0]:p);});
+  else if(h.i>=0){cSel=h.i;cvRemove();return;}
+  drawCurve();
+});
+/* flèches : ajuster le point choisi (Maj : par 10) */
+curveCv.addEventListener('keydown',e=>{
+  if(!cur()||cSel<0)return;const k=e.key,s=e.shiftKey?10:1,dx=k==='ArrowLeft'?-s:k==='ArrowRight'?s:0,dy=k==='ArrowDown'?-s:k==='ArrowUp'?s:0;
+  if(k==='Delete'||k==='Backspace'){e.preventDefault();e.stopPropagation();cvRemove();return;}
+  if(!dx&&!dy)return;e.preventDefault();e.stopPropagation();change(st=>{const l=lvOf(st),p=st.curve[cSel];movePoint(st,cSel,Math.round(toX(l,p[0]))+dx,p[1]+dy);});drawCurve();
+});
+['#cvX','#cvY'].forEach(q=>$(q).onchange=()=>{if(!cur()||cSel<0)return;const X=+$('#cvX').value,Y=+$('#cvY').value;change(st=>{movePoint(st,cSel,X,Y);});$(q).blur();drawCurve();});
+$('#cvDel').onclick=cvRemove;
+document.querySelector('details[data-sec="niveaux"]').addEventListener('toggle',()=>drawCurve());
+$('#bCurveReset').onclick=()=>{cSel=-1;change(st=>{st.curve=[[0,0],[255,255]];st.black=0;st.gamma=1;st.white=255;});drawCurve();};
 $('#bAutoLv').onclick=async()=>{const it=cur();if(!it)return;await ensurePrev(it);const src=gsrc(paintedPrev(it),it.st);const c=geom(src,Object.assign(clone(it.st)),200,Math.max(1,Math.round(200*outCrop(it)[1]/outCrop(it)[0])));const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;const h=new Uint32Array(256);let n=0;for(let i=0;i<d.length;i+=4){h[Math.round(0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2])]++;n++;}let a=0,lo=0,hi=255;for(let i=0;i<256;i++){a+=h[i];if(a>n*0.004){lo=i;break;}}a=0;for(let i=255;i>=0;i--){a+=h[i];if(a>n*0.004){hi=i;break;}}change(st=>{st.black=Math.min(lo,hi-1);st.white=Math.max(hi,lo+1);st.gamma=1;});syncPanel();};
 /* géométrie */
 $('#gRatio').onchange=e=>{e.target.blur();change(st=>{st.ratio=e.target.value;});fitRatio(cur());if(!S.cropMode)toggleCrop(true);schedule();};
