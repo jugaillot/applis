@@ -1077,14 +1077,16 @@ function makeZip(files){
 /* tout le lot (ou la sélection) : how = 'zip' ou 'files' (un fichier par photo) ; sans précision, on demande */
 async function exportAll(how){
   const list=S.sel.size?S.items.filter(i=>S.sel.has(i.id)):S.items;if(!list.length)return;
-  if(list.length>1&&!how){how=await AtelierSaveBar.ask('Exporter '+list.length+' images','Comment les recevoir ?',[{label:'Un fichier JPG par photo',value:'files',main:true},{label:'Un seul fichier ZIP',value:'zip'}]);if(!how)return;}
+  if(list.length>1&&!how){how=await AtelierSaveBar.ask('Exporter '+list.length+' images','Comment les recevoir ?',[{label:'Un fichier JPG par photo',hint:window.showDirectoryPicker?'dans le dossier de ton choix':'',value:'files',main:true},{label:'Un seul fichier ZIP',value:'zip'}]);if(!how)return;}
+  /* un fichier par photo : le dossier se choisit tout de suite, juste après le clic */
+  let dir=null;if(list.length>1&&how==='files'){dir=await AtelierSaveBar.pickDir();if(dir===false)return;}
   const files=[];const used=new Set();let total=0;
   try{
     for(let k=0;k<list.length;k++){const it=list[k];await busy(`Image ${k+1} / ${list.length} — ${it.name}`);const c=await renderFull(it);const b=await encode(it,c);let n=fname(it);let j=2;while(used.has(n)){n=fname(it).replace(/\.(jpg|png)$/,`-${j++}.$1`);}used.add(n);files.push({name:n,data:new Uint8Array(await b.arrayBuffer())});total+=b.size;}
     const blob=f=>new Blob([f.data],{type:/\.png$/.test(f.name)?'image/png':'image/jpeg'});
     let ok=true;await busy();
     if(files.length===1)ok=await download(blob(files[0]),files[0].name);
-    else if(how==='files')ok=await AtelierSaveBar.downloadEach(files.map(f=>({name:f.name,blob:blob(f)})));
+    else if(how==='files')ok=await AtelierSaveBar.downloadEach(files.map(f=>({name:f.name,blob:blob(f)})),dir);
     else ok=await download(makeZip(files),'photos-'+new Date().toISOString().slice(0,10)+'.zip');
     if(ok===false){await busy();return;}
     list.forEach(it=>it.saved=stSig(it));
@@ -1723,7 +1725,7 @@ AtelierSaveBar.init({app:'photo',save:'#bSaveOne',exp:'#bExportOne',noKeys:true,
   file:()=>{const it=cur();return it&&it.handle?{name:it.handle.name,overwrite:()=>saveItem(cur())}:null;},
   copy:()=>saveItem(cur()),
   get formats(){const f=[{id:'one',label:S.items.length>1?'Cette image':'L’image',hint:'JPG ou PNG, selon les réglages d’export',run:()=>exportItem(cur())}];   /* le choix « toutes les images » (ZIP) n'apparaît que s'il y a plusieurs images */
-    if(S.items.length>1){const all='Toutes les images'+(S.sel&&S.sel.size?' sélectionnées':'');f.push({id:'each',label:all+', une par une',hint:'un fichier JPG par photo',run:()=>exportAll('files')},{id:'all',label:all+', en ZIP',hint:'un seul fichier',run:()=>exportAll('zip')});}return f;}});
+    if(S.items.length>1){const all='Toutes les images'+(S.sel&&S.sel.size?' sélectionnées':'');f.push({id:'each',label:all+', une par une',hint:window.showDirectoryPicker?'un fichier JPG par photo, dans le dossier de ton choix':'un fichier JPG par photo',run:()=>exportAll('files')},{id:'all',label:all+', en ZIP',hint:'un seul fichier',run:()=>exportAll('zip')});}return f;}});
 </script>
 </body>
 </html>

@@ -73,8 +73,8 @@ Avant de faire un bouton, un réglage ou un comportement dans une appli, regarde
 ## Enregistrer / Exporter (communs : `lib/savebar.js`, `AtelierSaveBar.init`)
 Vecto, Paysage, CAD, Riso, Mise en page, Photo, PDF (et Laser pour l'enregistrement) ont les mêmes deux boutons :
 - **Enregistrer** (Ctrl+S) : si le document vient du serveur (ou y est déjà), il y est enregistré. Sinon, la 1re fois : choix « écraser le fichier d'origine » (PDF et Photo, quand le navigateur a gardé le fichier) / « enregistrer sur le serveur » / « télécharger un fichier » ; le choix est gardé jusqu'à la fermeture du document (clé = objet du document, `key()`).
-- **Exporter…** : choix du format (PDF, SVG, DXF, IDML… propres à l'appli, + **Images JPG** automatiquement quand l'appli fournit `pdf()`), définition + estimation du poids, et **dossier** (showDirectoryPicker ; sinon « Enregistrer sous »). JPG : 1 page = 1 fichier, plusieurs = ZIP ou un fichier par page.
-- `AtelierSave.setDir(handle)` fait écrire `AtelierSave.save` dans le dossier choisi.
+- **Exporter…** : choix du format (PDF, SVG, DXF, IDML… propres à l'appli, + **Images JPG** automatiquement quand l'appli fournit `pdf()`), définition + estimation du poids ; la destination se choisit dans la fenêtre « Enregistrer sous ». JPG : 1 page = 1 fichier, plusieurs = ZIP ou un fichier par page.
+- **Plusieurs fichiers séparés** : toujours proposer le dossier (`AtelierSaveBar.pickDir()` juste après le clic, puis `downloadEach(fichiers, dossier)`, qui n'écrase aucun fichier ; sans `showDirectoryPicker` : téléchargements).
 Une nouvelle appli : charger `lib/savebar.js` et appeler `AtelierSaveBar.init({...})` en fin de page.
 Enregistrement automatique des changements une fois sur le serveur : Paysage, Mise en page, Cahier (et BD, Civco, Dossiers) tout de suite ; Vecto, CAD, Riso, Laser, Photo, PDF après le premier enregistrement.
 L'aide de chaque appli affiche l'espace utilisé (`api.php?a=usage`) et propose « Nettoyer l'historique ».
