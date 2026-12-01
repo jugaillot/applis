@@ -168,6 +168,10 @@ body.nosel #toolBar [data-h],body.nosel #toolBar [data-c],body.nosel #toolBar [d
 #tblPlus{position:fixed;z-index:50;width:20px;height:20px;border-radius:50%;border:0;padding:0;background:#2563eb;color:#fff;font:600 16px/20px system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 5px rgba(0,0,0,.25)}
 #tblLine{position:fixed;z-index:49;background:#2563eb;pointer-events:none}
 #tblPlus[hidden],#tblLine[hidden]{display:none}
+#lkBub{position:fixed;z-index:60;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 12px);background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:6px 8px}
+#lkBub[hidden]{display:none}
+#lkBub span{max-width:260px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--mute,#77756f)}
+#edBox .toastui-editor-ww-container a{cursor:pointer}
 .rowSt{font:inherit;font-size:12px;border:1px solid transparent;border-radius:6px;background:transparent;padding:1px 2px;cursor:pointer;max-width:100px}
 .rowSt:hover{border-color:var(--line);background:#fff}
 .rowSt option{color:var(--ink)}
@@ -771,8 +775,41 @@ function initTableTools(){
   plus.onclick=()=>{if(!aim||!aim.cell.isConnected)return hide();const {cell,cmd}=aim;hide();
     try{const v=editor.wwEditor.view,pos=v.posAtDOM(cell,0),S0=v.state.selection.constructor;v.dispatch(v.state.tr.setSelection(S0.near(v.state.doc.resolve(pos),1)));v.focus();editor.exec(cmd);}catch(e){console.warn(e);}};
 }
+/* liens : un clic (ou un appui) sur un lien affiche une petite bulle Ouvrir / Modifier / Retirer */
+function initLinkBubble(){
+  const box=$('#edBox'),bub=document.createElement('div');bub.id='lkBub';bub.hidden=true;
+  bub.innerHTML='<span></span><button type="button" class="btn sm primary" data-k="open">Ouvrir</button><button type="button" class="btn sm" data-k="edit">Modifier</button><button type="button" class="btn sm" data-k="del">Retirer</button>';
+  document.body.appendChild(bub);let a=null;
+  const hide=()=>{bub.hidden=true;a=null;};
+  function show(el){
+    a=el;const href=el.getAttribute('href')||'';bub.firstChild.textContent=href;bub.firstChild.title=href;bub.hidden=false;
+    const r=el.getClientRects()[0]||el.getBoundingClientRect(),w=bub.offsetWidth,h=bub.offsetHeight;
+    bub.style.left=Math.max(6,Math.min(r.left,innerWidth-w-6))+'px';bub.style.top=(r.bottom+h+10<innerHeight?r.bottom+6:r.top-h-6)+'px';
+  }
+  box.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('.toastui-editor-ww-container a[href]');if(!el)return hide();e.preventDefault();if(!getSelection().isCollapsed)return hide();show(el);});
+  document.addEventListener('mousedown',e=>{if(!bub.contains(e.target)&&!(e.target.closest&&e.target.closest('a[href]')))hide();},true);
+  document.addEventListener('keydown',e=>{if(!bub.hidden&&!bub.contains(e.target))hide();},true);
+  document.addEventListener('scroll',hide,true);addEventListener('resize',hide);addEventListener('hashchange',hide);editor.on('changeMode',hide);
+  bub.addEventListener('mousedown',e=>e.preventDefault());
+  /* l'étendue du lien dans le texte */
+  function range(el){const v=editor.wwEditor.view,type=v.state.schema.marks.link,from=v.posAtDOM(el,0),to=v.posAtDOM(el,el.childNodes.length);
+    const n=v.state.doc.nodeAt(from),mark=n&&n.marks.find(m=>m.type===type);return{v,type,from,to,mark};}
+  bub.addEventListener('click',e=>{
+    const k=e.target.dataset&&e.target.dataset.k;if(!k||!a||!a.isConnected)return;const el=a,href=el.getAttribute('href')||'';hide();
+    if(k==='open'){let u;try{u=new URL(href,location.href);}catch(err){return toast('Adresse illisible');}
+      if(!/^(https?|mailto|tel):$/.test(u.protocol))return toast('Ce type d’adresse ne s’ouvre pas');
+      if(u.origin===location.origin&&u.pathname===location.pathname&&u.hash)location.hash=u.hash;
+      else if(u.origin===location.origin&&!u.pathname.startsWith('/p/'))AtelierNav.go(u.href);
+      else window.open(u.href,'_blank','noopener');return;}
+    try{const {v,type,from,to,mark}=range(el);if(!mark)return;
+      if(k==='del'){v.dispatch(v.state.tr.removeMark(from,to,type));return;}
+      const n=prompt('Adresse du lien :',href);if(!n||n===href)return;
+      v.dispatch(v.state.tr.removeMark(from,to,type).addMark(from,to,type.create(Object.assign({},mark.attrs,{linkUrl:n.trim()}))));
+    }catch(err){console.warn(err);}
+  });
+}
 function initEdTools(){
-  initTableTools();
+  initTableTools();initLinkBubble();
   editor.on('change',()=>{if(window.renderPlan)renderPlan();});
   /* le surlignage ne « déborde » pas sur le texte tapé juste après */
   const unstick=()=>{try{if(!editor.isWysiwygMode())return;const v=editor.wwEditor.view,st=v.state,mt=st.schema.marks.mark;const {empty,$from}=st.selection;if(!empty||!mt)return;
