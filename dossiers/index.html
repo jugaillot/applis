@@ -177,6 +177,15 @@ body.nosel #toolBar [data-c],body.nosel #toolBar [data-l]{opacity:.45}
 #lkBub[hidden]{display:none}
 #lkBub span{max-width:260px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--mute,#77756f)}
 #edBox .toastui-editor-ww-container a{cursor:pointer}
+#edBox .ProseMirror div.l-mark{display:none}
+#edBox .toastui-editor-contents ul.l-tiret>li:not(.task-list-item)::before,#edBox .toastui-editor-contents ul.l-fleche>li:not(.task-list-item)::before{content:"–";background:none;width:auto;height:auto;border-radius:0;margin-top:0;margin-left:-18px;color:#8a8880}
+#edBox .toastui-editor-contents ul.l-fleche>li:not(.task-list-item)::before{content:"→";margin-left:-21px}
+#edBox .toastui-editor-contents ul.l-cercle>li:not(.task-list-item)::before{background:none;border:1px solid #8a8880;width:6px;height:6px}
+#edBox .toastui-editor-contents ul.l-carre>li:not(.task-list-item)::before{background:#8a8880;border-radius:0;width:6px;height:6px}
+#edBox .toastui-editor-contents ol.l-paren>li:not(.task-list-item)::before{content:counter(li) ")";direction:ltr}
+#edBox .toastui-editor-contents ol.l-alpha>li:not(.task-list-item)::before{content:counter(li,lower-alpha) ")";direction:ltr}
+#edBox .toastui-editor-contents ol.l-maj>li:not(.task-list-item)::before{content:counter(li,upper-alpha) ".";direction:ltr}
+#edBox .toastui-editor-contents ol.l-romain>li:not(.task-list-item)::before{content:counter(li,upper-roman) ".";direction:ltr}
 .rowSt{font:inherit;font-size:12px;border:1px solid transparent;border-radius:6px;background:transparent;padding:1px 2px;cursor:pointer;max-width:100px}
 .rowSt:hover{border-color:var(--line);background:#fff}
 .rowSt option{color:var(--ink)}
@@ -544,6 +553,65 @@ let editor=null,suppress=false;
 /* surlignage (coup de stabilo) : balise <mark> gardée dans le Markdown */
 const HL_RENDER={htmlInline:{mark(node,{entering}){return entering?{type:'openTag',tagName:'mark',attributes:node.attrs}:{type:'closeTag',tagName:'mark'};}}};
 let imgHook=null;
+/* styles de listes : recliquer sur l'icône fait défiler les versions. Le choix est noté dans le texte, juste avant la liste,
+   par un commentaire invisible <!--liste:tiret,,fleche--> (une version par niveau d'imbrication). */
+const LIST_ST={ul:['','tiret','fleche','cercle','carre'],ol:['','paren','alpha','maj','romain']};
+const LIST_RE=/^<!--\s*liste:([a-z,]*)\s*-->$/;
+const listTag=n=>n&&n.type.name==='bulletList'?'ul':n&&n.type.name==='orderedList'?'ol':null;
+/* tous les commentaires « liste » du document, avec la liste qui les suit (ou null) */
+function listMarks(doc){const out=[];const scan=(node,start)=>{let pos=start;for(let i=0;i<node.childCount;i++){const ch=node.child(i);
+  if(ch.type.name==='htmlComment'){const m=ch.textContent.trim().match(LIST_RE),nx=node.maybeChild(i+1);if(m)out.push({pos,node:ch,st:m[1].split(','),list:listTag(nx)?nx:null,listPos:pos+ch.nodeSize,parent:node,index:i,start});}
+  else if(!ch.isTextblock)scan(ch,pos+1);pos+=ch.nodeSize;}};scan(doc,0);return out;}
+function listPlugin(ctx){
+  const {Plugin}=ctx.pmState,{Decoration,DecorationSet}=ctx.pmView;
+  return {wysiwygPlugins:[()=>new Plugin({
+    props:{decorations(state){const d=[];for(const m of listMarks(state.doc)){d.push(Decoration.node(m.pos,m.pos+m.node.nodeSize,{class:'l-mark'}));if(!m.list)continue;
+      const walk=(list,pos,k)=>{const t=listTag(list),s=m.st[k];if(s&&LIST_ST[t].includes(s))d.push(Decoration.node(pos,pos+list.nodeSize,{class:'l-'+s}));
+        list.forEach((li,o)=>li.forEach((c,o2)=>{if(listTag(c))walk(c,pos+1+o+1+o2,k+1);}));};
+      walk(m.list,m.listPos,0);}return DecorationSet.create(state.doc,d);},
+      /* « Suppr » en fin de ligne, juste avant une liste stylée : retire le style au lieu d'aspirer le commentaire caché dans le texte */
+      handleKeyDown(view,e){if(e.key!=='Delete')return false;const {selection:s,doc}=view.state;if(!s.empty||!s.$from.parent.isTextblock||s.$from.parentOffset<s.$from.parent.content.size)return false;
+        let p=s.$from.after();while(p<doc.content.size&&!doc.nodeAt(p))p++;const m=listMarks(doc).find(m=>m.pos===p);if(!m)return false;view.dispatch(view.state.tr.delete(m.pos,m.pos+m.node.nodeSize));return true;}},
+    appendTransaction(trs,old,state){
+      let tr=null;
+      if(trs.some(t=>t.docChanged)){
+        /* commentaire qui n'est plus suivi d'une liste : il suit sa liste (premières lignes sorties de la liste) ou disparaît */
+        const lost=listMarks(state.doc).filter(m=>!m.list).reverse();
+        for(const m of lost){let pos=m.pos+m.node.nodeSize,target=null;
+          const before=listMarks(old.doc).find(o=>o.list&&o.node.textContent===m.node.textContent),last=before&&before.list.lastChild.textContent;
+          for(let i=m.index+1;i<m.parent.childCount;i++){const c=m.parent.child(i);if(listTag(c)){if(c.lastChild.textContent===last)target=pos;break;}if(c.type.name!=='paragraph')break;pos+=c.nodeSize;}
+          tr=tr||state.tr;if(target!==null)tr.insert(target,m.node);tr.delete(m.pos,m.pos+m.node.nodeSize);}
+      }
+      /* le curseur n'entre jamais dans le commentaire caché */
+      const doc=tr?tr.doc:state.doc,sel=tr?tr.selection:state.selection;
+      if(sel.empty){const m=listMarks(doc).find(m=>sel.from>m.pos&&sel.from<m.pos+m.node.nodeSize);
+        if(m){const up=old.selection.from>sel.from&&m.pos>0,S2=state.selection.constructor;tr=tr||state.tr;
+          tr.setSelection(S2.near(doc.resolve(up?m.pos:m.pos+m.node.nodeSize),up?-1:1));}}
+      return tr;}
+  })]};
+}
+/* clic sur une icône de liste : crée la liste, ou passe à la version suivante si on est déjà dans ce type */
+function listClick(type){
+  if(type!=='taskList'&&editor.isWysiwygMode()){
+    const v=editor.wwEditor.view,$f=v.state.doc.resolve(Math.min(v.state.selection.from+(v.state.selection.empty?0:1),v.state.doc.content.size));
+    const lists=[];let task=false;for(let d=1;d<=$f.depth;d++){const n=$f.node(d);if(listTag(n))lists.push(d);if(n.type.name==='listItem')task=!!n.attrs.task;}
+    const d=lists[lists.length-1];
+    if(d&&$f.node(d).type.name===type&&!task){
+      const t=listTag($f.node(d)),k=lists.length-1,outer=lists[0],at=$f.before(outer),parent=$f.node(outer-1),prev=parent.maybeChild($f.index(outer-1)-1);
+      const m=prev&&prev.type.name==='htmlComment'&&prev.textContent.trim().match(LIST_RE),st=m?m[1].split(','):[];
+      const all=LIST_ST[t],i=Math.max(0,all.indexOf(st[k]||''));while(st.length<=k)st.push('');st[k]=all[(i+1)%all.length];
+      while(st.length&&!st[st.length-1])st.pop();
+      const s=v.state.schema,node=st.length?s.nodes.htmlComment.create(null,s.text('<!--liste:'+st.join(',')+'-->')):null,from=m?at-prev.nodeSize:at;
+      v.dispatch(node?v.state.tr.replaceWith(from,at,node):v.state.tr.delete(from,at));return;
+    }
+  }
+  editor.exec(type);
+}
+/* même chose dans les exports : le commentaire devient une classe sur la liste */
+function styleLists(root){root.querySelectorAll('div[data-html-comment]').forEach(d=>{const m=d.textContent.trim().match(LIST_RE),l=d.nextElementSibling;
+  if(m&&l&&/^(UL|OL)$/.test(l.tagName)){const st=m[1].split(',');const walk=(el,k)=>{const s=st[k];if(s&&LIST_ST[el.tagName.toLowerCase()].includes(s))el.classList.add('l-'+s);el.querySelectorAll(':scope > li > ul, :scope > li > ol').forEach(c=>walk(c,k+1));};walk(l,0);}d.remove();});}
+const LIST_CSS=`ul.l-tiret>li::marker{content:"–  "}ul.l-fleche>li::marker{content:"→  "}ul.l-cercle{list-style-type:circle}ul.l-carre{list-style-type:square}
+ol.l-paren>li::marker{content:counter(list-item) ") "}ol.l-alpha>li::marker{content:counter(list-item,lower-alpha) ") "}ol.l-maj{list-style-type:upper-alpha}ol.l-romain{list-style-type:upper-roman}`;
 /* coller du Markdown dans l'éditeur visuel : titres, listes, gras… sont mis en forme */
 function looksMarkdown(t){
   if(!t||t.length<2)return false;
@@ -562,11 +630,11 @@ function initMdPaste(){
     const lostLinks=/\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)/.test(text)&&!/<a\s[^>]*href/i.test(html);
     if(html&&!lostLinks&&/<(h[1-6]|ul|ol|li|table|strong|b|em|i|a|img|blockquote)[\s>]/i.test(html))return;
     e.preventDefault();e.stopPropagation();
-    editor.wwEditor.view.pasteHTML(mdToHtml(text));// fonctionne aussi dans Firefox
+    editor.wwEditor.view.pasteHTML(mdToHtml(text,true));// fonctionne aussi dans Firefox
   },true);
 }
 function makeEditor(){
-  editor=new toastui.Editor({el:$('#edBox'),customHTMLRenderer:HL_RENDER,height:'100%',initialEditType:'wysiwyg',previewStyle:'tab',language:'fr-FR',usageStatistics:false,autofocus:false,
+  editor=new toastui.Editor({el:$('#edBox'),customHTMLRenderer:HL_RENDER,plugins:[listPlugin],height:'100%',initialEditType:'wysiwyg',previewStyle:'tab',language:'fr-FR',usageStatistics:false,autofocus:false,
     placeholder:'Écris ici… (titres, listes, tableaux, images par glisser-déposer ou copier-coller)',
     hooks:{addImageBlobHook:imgHook=async(blob,cb)=>{if(!S.cur)return;await busy('Ajout de l’image…');try{const b=await prepImage(blob);const ext=b.type==='image/png'?'png':'jpg';const path=`images/${S.cur}/${Date.now().toString(36)}.${ext}`;await idb.set('imgpend:'+path,{blob:b});const u=URL.createObjectURL(b);S.imgUrl.set(path,u);S.urlPath.set(u,path);cb(u,(blob.name||'image').replace(/\.[^.]+$/,''));schedulePush(800);}finally{await busy();}}}});
   editor.on('change',()=>{if(!suppress)onEdit();});
@@ -734,7 +802,7 @@ function setEdTool(t){
   const tb=$('#toolBar');let h='';
   if(t==='heading')h='<b>Titres</b>'+[1,2,3].map(n=>`<button class="btn sm" data-h="${n}">Titre ${n}</button>`).join('')+'<button class="btn sm" data-h="0">Texte normal</button><span class="muted">S’applique à la ligne du curseur ou au texte sélectionné.</span>';
   if(t==='hl')h='<b>Surligneur</b>'+HL.map(([k,c,n])=>`<button class="hlc${S.hl===k?' on':''}" data-c="${k}" title="${n}" style="background:${c}"></button>`).join('')+`<button class="hlc none${S.hl==='aucun'?' on':''}" data-c="aucun" title="Enlever le surlignage"></button><span class="muted">Choisis une autre couleur pour changer celle du texte sélectionné.</span>`;
-  if(t==='list')h='<b>Liste</b>'+[['none','Sans liste','<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01M3 3l18 18"/>'],['bulletList','Liste à puces','<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/>'],['orderedList','Liste numérotée','<path d="M10 6h10M10 12h10M10 18h10M4 4.5 5.2 4v4.5M3.6 15.4c.3-1 2.6-1.200 2.600.2 0 .8-1.400 1.600-2.700 3.4h2.9"/>'],['taskList','Cases à cocher','<rect x="3" y="3.5" width="6.500" height="6.500" rx="1.200"/><rect x="3" y="14" width="6.500" height="6.500" rx="1.200"/><path d="m4.600 6.700 1.400 1.400 2.200-2.500M13 7h8M13 17h8"/>']].map(([k,n,p])=>`<button class="btn sm lico" data-l="${k}" title="${n}" aria-label="${n}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${p}</svg></button>`).join('')+'<span class="muted">S’applique aux paragraphes sélectionnés.</span>';
+  if(t==='list')h='<b>Liste</b>'+[['none','Sans liste','<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01M3 3l18 18"/>'],['bulletList','Liste à puces','<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/>'],['orderedList','Liste numérotée','<path d="M10 6h10M10 12h10M10 18h10M4 4.5 5.2 4v4.5M3.6 15.4c.3-1 2.6-1.200 2.600.2 0 .8-1.400 1.600-2.700 3.4h2.9"/>'],['taskList','Cases à cocher','<rect x="3" y="3.5" width="6.500" height="6.500" rx="1.200"/><rect x="3" y="14" width="6.500" height="6.500" rx="1.200"/><path d="m4.600 6.700 1.400 1.400 2.200-2.500M13 7h8M13 17h8"/>']].map(([k,n,p])=>`<button class="btn sm lico" data-l="${k}" title="${n}" aria-label="${n}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${p}</svg></button>`).join('')+'<span class="muted">S’applique aux paragraphes sélectionnés. Reclique sur puces ou numéros pour changer de style.</span>';
   if(t==='table')h='<b>Tableau</b><label>Colonnes <input type="number" id="tCols" min="1" max="12" value="3"></label><label>Lignes <input type="number" id="tRows" min="1" max="50" value="3"></label><button class="btn sm primary" id="tIns">Insérer</button><span class="muted">Le tableau s’insère à l’endroit du curseur.</span>';
   if(t==='char')h='<b>Caractères</b><div class="chars">'+[...'→←↑↓↔⇒➜↳•·–—…«»“”’§°×÷±≈≠≤≥²³½¼¾€©®™№✓✗★☐☑ÉÈÊÀÂÇÙÎÔœŒæ'].map(c=>`<button type="button" data-ch="${c}" title="Insérer ${c}">${c}</button>`).join('')+'</div>';
   tb.innerHTML=h;tb.hidden=!h;
@@ -860,7 +928,7 @@ function initEdTools(){
     if(e.target.closest('[data-c],[data-l]')&&!editor.getSelectedText()){toast('Sélectionne d’abord le texte');return;}
     const ch=e.target.closest('[data-ch]');if(ch){const f=document.activeElement;
       if(f&&f.matches('#fTitre,#fSous,#fTags,#fClasseur')){f.setRangeText(ch.dataset.ch,f.selectionStart,f.selectionEnd,'end');f.dispatchEvent(new Event('input'));}else editor.insertText(ch.dataset.ch);return;}
-    const l=e.target.closest('[data-l]');if(l){l.dataset.l==='none'?removeList():editor.exec(l.dataset.l);return;}
+    const l=e.target.closest('[data-l]');if(l){l.dataset.l==='none'?removeList():listClick(l.dataset.l);return;}
     const h=e.target.closest('[data-h]');if(h){editor.focus();editor.exec('heading',{level:+h.dataset.h});return;}
     const c=e.target.closest('[data-c]');if(c){S.hl=c.dataset.c;tb.querySelectorAll('.hlc').forEach(x=>x.classList.toggle('on',x===c));highlight(false);return;}
     if(e.target.id==='tIns'){editor.focus();editor.exec('addTable',{columnCount:Math.max(1,+$('#tCols').value||3),rowCount:Math.max(1,+$('#tRows').value||3)});setEdTool(null);}
@@ -891,10 +959,11 @@ ${HL_CSS.replace(/mark/g,'#edBox .toastui-editor-contents mark')}
 
 /* ===================== rendu pour PDF / page publique ===================== */
 let conv=null;
-function mdToHtml(md){
+function mdToHtml(md,keep){
   if(editor&&S.cur&&!conv){/* on garde un convertisseur séparé pour ne pas toucher à l'éditeur */}
   if(!conv){const d=document.createElement('div');d.style.cssText='position:fixed;left:-9999px;top:0;width:600px;height:200px';document.body.appendChild(d);conv=new toastui.Editor({el:d,customHTMLRenderer:HL_RENDER,initialEditType:'markdown',previewStyle:'tab',height:'200px',usageStatistics:false});}
-  conv.setMarkdown(md,false);return conv.getHTML().replace(/<p>\s*<br\s*\/?>\s*<\/p>/g,'');
+  conv.setMarkdown(md,false);const out=conv.getHTML().replace(/<p>\s*<br\s*\/?>\s*<\/p>/g,'');
+  if(keep||!out.includes('data-html-comment'))return out;const t=document.createElement('template');t.innerHTML=out;styleLists(t.content);return t.innerHTML;
 }
 async function fontFaceCSS(embed){
   const c=S.charte,fams=[...new Set([c.police_titres,c.police_texte])];let css='';
@@ -925,6 +994,7 @@ h1,h2,h3,h4{font-family:'${c.police_titres}',Georgia,serif;color:${c.couleur_pri
 h2{font-size:1.55em;margin:1.4em 0 .5em}h3{font-size:1.2em;margin:1.2em 0 .4em}
 .contents h1{font-size:1.9em}
 p,li{orphans:3;widows:3}
+${LIST_CSS}
 a{color:${c.couleur_principale}}
 ${HL_CSS}
 img{max-width:100%;height:auto;break-inside:avoid;border-radius:2px}
@@ -999,8 +1069,8 @@ async function buildDocx(slug){
     if(/^H[1-6]$/.test(t)){const lv=+t[1];kids.push(new D.Paragraph({heading:[D.HeadingLevel.HEADING_1,D.HeadingLevel.HEADING_2,D.HeadingLevel.HEADING_3,D.HeadingLevel.HEADING_4,D.HeadingLevel.HEADING_5,D.HeadingLevel.HEADING_6][lv-1],children:runs(el,{})}));return;}
     if(t==='P'){const imgs=[...el.querySelectorAll('img')];if(imgs.length&&!el.textContent.trim()){for(const im of imgs){const d=await imgData(im.getAttribute('src'));if(d)kids.push(new D.Paragraph({children:[new D.ImageRun({type:d.type,data:d.data,transformation:{width:d.w,height:d.h}})]}));}return;}
       kids.push(new D.Paragraph({children:runs(el,{}),indent:ctx.quote?{left:500}:undefined,border:ctx.quote?{left:{color:col(c.couleur_secondaire),size:18,style:D.BorderStyle.SINGLE,space:10}}:undefined}));return;}
-    if(t==='UL'||t==='OL'){for(const li of el.children){if(li.tagName!=='LI')continue;const own=document.createElement('span');for(const n of li.childNodes){if(n.nodeType===1&&(n.tagName==='UL'||n.tagName==='OL'))continue;own.appendChild(n.cloneNode(true));}
-        kids.push(new D.Paragraph(Object.assign({children:runs(own,{})},t==='OL'?{numbering:{reference:'num',level:ctx.level||0,instance:ctx.inst}}:{bullet:{level:ctx.level||0}})));
+    if(t==='UL'||t==='OL'){const st=([...el.classList].find(k=>k.startsWith('l-'))||'').slice(2),lv=Math.min(3,ctx.level||0);for(const li of el.children){if(li.tagName!=='LI')continue;const own=document.createElement('span');for(const n of li.childNodes){if(n.nodeType===1&&(n.tagName==='UL'||n.tagName==='OL'))continue;own.appendChild(n.cloneNode(true));}
+        kids.push(new D.Paragraph(Object.assign({children:runs(own,{})},t==='OL'?{numbering:{reference:st?'num-'+st:'num',level:lv,instance:ctx.inst}}:st?{numbering:{reference:'b-'+st,level:lv,instance:ctx.inst}}:{bullet:{level:lv}})));
         for(const sub of li.children)if(sub.tagName==='UL'||sub.tagName==='OL')await block(sub,{...ctx,level:(ctx.level||0)+1,inst:ctx.inst});}return;}
     if(t==='BLOCKQUOTE'){for(const ch of el.children)await block(ch,{...ctx,quote:true});return;}
     if(t==='HR'){kids.push(new D.Paragraph({border:{bottom:{color:col(c.couleur_secondaire),size:12,style:D.BorderStyle.SINGLE,space:4}},children:[]}));return;}
@@ -1025,7 +1095,7 @@ async function buildDocx(slug){
       heading1:{run:{font:c.police_titres,size:Math.round(sz*1.9),bold:true,color:col(c.couleur_principale)},paragraph:{spacing:{before:360,after:160}}},
       heading2:{run:{font:c.police_titres,size:Math.round(sz*1.55),bold:true,color:col(c.couleur_principale)},paragraph:{spacing:{before:320,after:120}}},
       heading3:{run:{font:c.police_titres,size:Math.round(sz*1.2),bold:true,color:col(c.couleur_principale)},paragraph:{spacing:{before:240,after:100}}}}},
-    numbering:{config:[{reference:'num',levels:[0,1,2,3].map(l=>({level:l,format:D.LevelFormat.DECIMAL,text:`%${l+1}.`,alignment:D.AlignmentType.START,style:{paragraph:{indent:{left:720*(l+1),hanging:360}}}}))}]},
+    numbering:{config:[['num','DECIMAL','%.'],['num-paren','DECIMAL','%)'],['num-alpha','LOWER_LETTER','%)'],['num-maj','UPPER_LETTER','%.'],['num-romain','UPPER_ROMAN','%.'],['b-tiret','BULLET','–'],['b-fleche','BULLET','→'],['b-cercle','BULLET','○'],['b-carre','BULLET','■']].map(([ref,fm,tx])=>({reference:ref,levels:[0,1,2,3].map(l=>({level:l,format:D.LevelFormat[fm],text:tx.replace('%','%'+(l+1)),alignment:D.AlignmentType.START,style:{paragraph:{indent:{left:720*(l+1),hanging:360}}}}))}))},
     sections:[{properties:{page:{margin:{top:1134,bottom:1134,left:1077,right:1077}}},
       footers:{default:new D.Footer({children:[new D.Paragraph({alignment:D.AlignmentType.RIGHT,children:[new D.TextRun({text:meta.titre+' — '+c.nom+'   ',size:16,color:'888888'}),new D.TextRun({children:[D.PageNumber.CURRENT],size:16,color:'888888'})]})]})},
       children:top.concat(kids)}]});
