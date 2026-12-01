@@ -536,7 +536,6 @@ let editor=null,suppress=false;
 const HL_RENDER={htmlInline:{mark(node,{entering}){return entering?{type:'openTag',tagName:'mark',attributes:node.attrs}:{type:'closeTag',tagName:'mark'};}}};
 let imgHook=null;
 /* coller du Markdown dans l'éditeur visuel : titres, listes, gras… sont mis en forme */
-let mdPasting=false;
 function looksMarkdown(t){
   if(!t||t.length<2)return false;
   const blocks=(t.match(/^(#{1,6}\s+\S|\s*[-*+]\s+\S|\s*\d+[.)]\s+\S|>\s*\S|```|\|.+\|\s*$|-{3,}\s*$)/gm)||[]).length;
@@ -545,17 +544,16 @@ function looksMarkdown(t){
 }
 function initMdPaste(){
   $('#edBox').addEventListener('paste',e=>{
-    if(mdPasting||!editor||!editor.isWysiwygMode())return;
+    if(!editor||!editor.isWysiwygMode())return;
     const cd=e.clipboardData;if(!cd)return;
     if([...(cd.files||[])].length||[...(cd.items||[])].some(i=>i.kind==='file'))return;
     const text=cd.getData('text/plain'),html=cd.getData('text/html');
     if(!looksMarkdown(text))return;
-    if(html&&/<(h[1-6]|ul|ol|li|table|strong|b|em|i|a|img|blockquote)[\s>]/i.test(html))return;
+    // copie déjà mise en forme : gardée telle quelle, sauf si elle a perdu les liens présents dans le texte
+    const lostLinks=/\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)/.test(text)&&!/<a\s[^>]*href/i.test(html);
+    if(html&&!lostLinks&&/<(h[1-6]|ul|ol|li|table|strong|b|em|i|a|img|blockquote)[\s>]/i.test(html))return;
     e.preventDefault();e.stopPropagation();
-    const h=mdToHtml(text);
-    try{const dt=new DataTransfer();dt.setData('text/html',h);dt.setData('text/plain',text);
-      mdPasting=true;e.target.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}));}
-    finally{mdPasting=false;}
+    editor.wwEditor.view.pasteHTML(mdToHtml(text));// fonctionne aussi dans Firefox
   },true);
 }
 function makeEditor(){
