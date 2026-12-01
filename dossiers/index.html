@@ -902,7 +902,18 @@ function removeList(){
     v.dispatch(v.state.tr.setSelection(Sel.near(v.state.doc.resolve(x.pos+1))));editor.exec('outdent');if(v.state.doc.eq(before))break;}
   const all=blocks(),a=all[picked[0]],b=all[picked[picked.length-1]];if(a&&b)editor.setSelection(a.pos+1,b.pos+b.n.nodeSize-1);
 }
+/* menu du clic droit (tableaux) : toujours entièrement dans la fenêtre, au-dessus du clic s'il n'y a pas la place dessous */
+function initMenuFit(){
+  new MutationObserver(()=>{const m=$('#edBox .toastui-editor-context-menu');if(!m||!m.offsetParent)return;
+    const W=innerWidth,H=window.visualViewport?visualViewport.height:innerHeight;
+    if(m.getBoundingClientRect().height>H-8){m.style.maxHeight=(H-8)+'px';m.style.overflowY='auto';}
+    const r=m.getBoundingClientRect();
+    if(r.bottom>H-3){const y=r.top-r.height>=4?r.top-r.height:Math.max(4,H-4-r.height);m.style.top=(parseFloat(m.style.top||0)+y-r.top)+'px';}
+    if(r.right>W-3){m.style.left=(parseFloat(m.style.left||0)+W-4-r.right)+'px';}
+  }).observe($('#edBox'),{subtree:true,childList:true,attributes:true,attributeFilter:['style']});
+}
 function initEdTools(){
+  initMenuFit();
   initTableTools();initLinkBubble();
   editor.on('change',()=>{if(window.renderPlan)renderPlan();});
   /* le surlignage ne « déborde » pas sur le texte tapé juste après */
