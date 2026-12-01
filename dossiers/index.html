@@ -951,8 +951,24 @@ function initMenuFit(){
     if(r.right>W-3){m.style.left=(parseFloat(m.style.left||0)+W-4-r.right)+'px';}
   }).observe($('#edBox'),{subtree:true,childList:true,attributes:true,attributeFilter:['style']});
 }
+/* clic droit dans un tableau : sur un mot, le menu du navigateur (corrections d'orthographe, copier-coller) ;
+   dans le vide de la case, les options du tableau. Le navigateur ne dit pas quels mots sont soulignés en rouge. */
+function onWord(x,y){
+  let node,off;
+  if(document.caretPositionFromPoint){const p=document.caretPositionFromPoint(x,y);if(p){node=p.offsetNode;off=p.offset;}}
+  else{const r=document.caretRangeFromPoint(x,y);if(r){node=r.startContainer;off=r.startOffset;}}
+  if(!node||node.nodeType!==3)return false;const r=document.createRange(),t=node.textContent;
+  return [off-1,off].some(i=>{if(i<0||i>=t.length||/\s/.test(t[i]))return false;r.setStart(node,i);r.setEnd(node,i+1);
+    return [...r.getClientRects()].some(q=>x>=q.left-1&&x<=q.right+1&&y>=q.top-3&&y<=q.bottom+3);});
+}
+function initSpellMenu(){
+  $('#edBox').addEventListener('contextmenu',e=>{
+    if(!e.target.closest||!e.target.closest('.toastui-editor-ww-container td,.toastui-editor-ww-container th')||!onWord(e.clientX,e.clientY))return;
+    e.stopPropagation();const m=$('#edBox .toastui-editor-context-menu');if(m&&m.offsetParent)document.body.click();
+  },true);
+}
 function initEdTools(){
-  initMenuFit();
+  initMenuFit();initSpellMenu();
   initTableTools();initLinkBubble();
   editor.on('change',()=>{if(window.renderPlan)renderPlan();});
   /* le surlignage ne « déborde » pas sur le texte tapé juste après */
