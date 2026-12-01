@@ -394,7 +394,7 @@ async function addFiles0(list){
   renderPages();renderSheets();if(wasEmpty)markClean();// ouvrir un PDF n'est pas une modification
 }
 /* gros documents : vignettes plus légères (la netteté est refaite à l'affichage), pour ne pas saturer la mémoire */
-const thumbMax=n=>n>300?300:n>120?450:700;
+const thumbMax=n=>n>300?450:n>120?550:700;
 async function renderPdfPage(page,vp,max){
   const k=Math.min(2.5,(max||700)/Math.max(vp.width,vp.height));
   const v=page.getViewport({scale:k,rotation:0});
@@ -562,26 +562,42 @@ function drawSheet(c,src){const {pages,L,sl,scale}=c._sh;const x=c.getContext('2
 /* version nette d'une page à la définition affichée (rendue à la demande, gardée en cache) */
 async function hiVis(p,px){
   if(p.blank)return null;const f=S.files.get(p.fileId);if(!f)return null;
-  const need=Math.min(4000,Math.ceil(px*1.1));if(need<=Math.max(p.thumb.width,p.thumb.height)*1.05)return null;
+  const need=Math.min(5000,Math.ceil(px*1.1));if(need<=Math.max(p.thumb.width,p.thumb.height)*1.05)return null;
   const b=Math.pow(1.4,Math.ceil(Math.log(need)/Math.log(1.4)));const key=sigNA(p)+'@'+Math.round(b);
-  if(p._hi&&p._hi.key===key)return p._hi.c;
+  if(p._hi&&p._hi.key===key){HIC.delete(p);HIC.add(p);return p._hi.c;}
   let src;
   if(f.type==='pdf'){const page=await f.doc.getPage(p.index+1);const v1=page.getViewport({scale:1,rotation:0});const v=page.getViewport({scale:b/Math.max(v1.width,v1.height),rotation:0});
-    src=document.createElement('canvas');src.width=Math.ceil(v.width);src.height=Math.ceil(v.height);const x=src.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,src.width,src.height);await page.render({canvasContext:x,viewport:v}).promise;}
+    src=document.createElement('canvas');src.width=Math.ceil(v.width);src.height=Math.ceil(v.height);const x=src.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,src.width,src.height);
+    const task=HIQ.task=page.render({canvasContext:x,viewport:v});try{await task.promise;}finally{if(HIQ.task===task)HIQ.task=null;}page.cleanup();}
   else{const k=Math.min(1,b/Math.max(f.img.naturalWidth,f.img.naturalHeight));src=document.createElement('canvas');src.width=Math.round(f.img.naturalWidth*k);src.height=Math.round(f.img.naturalHeight*k);const x=src.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(f.img,0,0,src.width,src.height);}
   const c=(p.crop||hasLevels(p))?editedCanvas(src,p):src;
-  p._hi={key,c};return c;
+  p._hi={key,sig:sigNA(p),c};HIC.delete(p);HIC.add(p);hiTrim();return c;
 }
+/* images nettes gardées en réserve (les plus récentes, mémoire limitée) : elles resservent aussitôt après un zoom */
+const HIC=new Set();
+function hiTrim(){const on=new Set();document.querySelectorAll('#sheets canvas').forEach(c=>{if(c._on&&c._sh)c._sh.pages.forEach(p=>on.add(p));});
+  let total=0;for(const p of [...HIC].reverse()){if(!p._hi){HIC.delete(p);continue;}const n=p._hi.c.width*p._hi.c.height;if(total+n>70e6&&!on.has(p)){delete p._hi;HIC.delete(p);}else total+=n;}}
+const bestImg=p=>p._hi&&p._hi.sig===sigNA(p)?p._hi.c:visNA(p);
+/* netteté : une feuille à la fois, celle qu'on regarde d'abord ; un calcul devenu inutile est interrompu */
+const HIQ={wait:new Set(),cur:null,task:null,run:false};
+function hiAway(c){const w=$('#work').getBoundingClientRect(),r=c.getBoundingClientRect();const x=(w.left+w.right)/2,y=(w.top+w.bottom)/2;
+  const seen=r.bottom>w.top&&r.top<w.bottom&&r.right>w.left&&r.left<w.right;return (seen?0:1e7)+Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom));}
+function hiCancel(){const t=HIQ.task;HIQ.task=null;if(t)t.cancel();}
+function hiWant(c){HIQ.wait.add(c);const k=HIQ.cur;if(k&&k!==c&&HIQ.task&&hiAway(k)>=1e7&&hiAway(c)<1e7){HIQ.wait.add(k);k._cut=true;hiCancel();}hiPump();}
+async function hiPump(){if(HIQ.run)return;HIQ.run=true;
+  try{for(;;){let best=null,bd=Infinity;for(const c of HIQ.wait){if(!c._on||!c.isConnected){HIQ.wait.delete(c);continue;}const d=hiAway(c);if(d<bd){bd=d;best=c;}}
+    if(!best)break;HIQ.wait.delete(best);best._cut=false;HIQ.cur=best;await sheetHi(best);HIQ.cur=null;}}
+  finally{HIQ.run=false;HIQ.cur=null;}}
 async function sheetHi(c){const sh=c._sh;if(!sh||sh.gen!==SHGEN)return;const {pages,sl,scale}=sh;const m=new Map();
   for(let i=0;i<pages.length;i++){const p=pages[i],cell=sl[i];if(!cell||m.has(p))continue;const q=placeIn(p,cell);const px=Math.max(q.w,q.h)*scale;
-    try{const h=await hiVis(p,px);if(h)m.set(p,h);}catch(e){console.error(e);}if(sh.gen!==SHGEN||!c.isConnected||!c._on)return;}
+    try{const h=await hiVis(p,px);if(h)m.set(p,h);}catch(e){if(!e||e.name!=='RenderingCancelledException')console.error(e);}if(sh.gen!==SHGEN||!c.isConnected||!c._on||c._cut)return;}
   if(!c._on)return;
-  if(m.size)drawSheet(c,p=>m.get(p));
+  if(m.size)drawSheet(c,p=>m.get(p)||bestImg(p));
   sheetText(c);}
 /* une feuille loin de l'écran ne garde pas son image (des centaines de pages tiennent ainsi en mémoire) */
-function sheetShow(c){const sh=c._sh;if(!sh||c._on)return;c._on=true;c.width=sh.cw;c.height=sh.ch;drawSheet(c,visNA);clearTimeout(c._t);c._t=setTimeout(()=>{if(c._on)sheetHi(c);},120);}
+function sheetShow(c){const sh=c._sh;if(!sh||c._on)return;c._on=true;c.width=sh.cw;c.height=sh.ch;drawSheet(c,bestImg);clearTimeout(c._t);c._t=setTimeout(()=>{if(c._on)hiWant(c);},120);}
 function sheetHide(c){if(!c._on)return;const sel=getSelection();if(sel&&!sel.isCollapsed&&c._ov&&sel.containsNode(c._ov,true))return;
-  c._on=false;clearTimeout(c._t);c.width=c.height=1;if(c._ov)c._ov.querySelectorAll('.tw').forEach(x=>x.remove());c._sh.pages.forEach(p=>{delete p._hi;});}
+  c._on=false;clearTimeout(c._t);c.width=c.height=1;if(c._ov)c._ov.querySelectorAll('.tw').forEach(x=>x.remove());HIQ.wait.delete(c);if(HIQ.cur===c)hiCancel();}
 /* texte sélectionnable directement sur les feuilles (pages PDF) */
 async function sheetText(c){const sh=c._sh,ov=c._ov;if(!sh||!ov)return;ov.querySelectorAll('.tw').forEach(x=>x.remove());
   const disp=parseFloat(c.style.width)/sh.L.W;
@@ -601,7 +617,7 @@ $('#sheets').addEventListener('dblclick',e=>{if(e.target.closest('.an')||e.targe
   for(let i=0;i<sh.pages.length;i++){const cell=sh.sl[i];if(!cell)continue;if(mx>=cell.x&&mx<=cell.x+cell.w&&my>=cell.y&&my<=cell.y+cell.h){openEditor(sh.pages[i],'crop');return;}}});
 function _renderSheets(){
   SHGEN++;
-  const box=$('#sheets');box.innerHTML='';
+  const box=$('#sheets');box.querySelectorAll('canvas').forEach(c=>{c._on=false;clearTimeout(c._t);});HIQ.wait.clear();hiCancel();box.innerHTML='';
   const {L,sheets}=buildSheets();
   const sl=slots(L);const ORT=sheets.some(sh=>sh.L)?'portrait et paysage selon les pages':L.or;
   const fmtName=S.opt.fmt==='custom'?`${L.W} × ${L.H} mm`:(S.opt.fmt==='30x40'?'30 × 40':S.opt.fmt);
