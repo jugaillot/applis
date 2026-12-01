@@ -34,6 +34,7 @@ Dépôt GitHub `jugaillot/applis`. Hébergement OVH (mutualisé, PHP) : **déplo
 - `zoom.js` — outil Loupe (Z) et règle commune de la molette : **molette = défilement vertical, Alt + molette = zoom, Ctrl (ou Maj) + molette = horizontal**, pincement = zoom.
 - `drop.js` — glisser-déposer de fichiers et fenêtre « Ouvrir avec quelle appli ? », transmission d'une appli à l'autre (`?ouvrir=1`), réception des fichiers ouverts depuis l'ordinateur, `AtelierNav` (une seule fenêtre).
 - `inbox.js` — bandeau « 📷 photo reçue du portable » (boîte de réception par document).
+- `rulers.js` — `AtelierRules` (Paysage, Vecto) : bouton Règles à côté de l'aperçu de la page, règles en haut et à droite, lignes repères tirées depuis les règles (enregistrées dans le document, `guides`), aimant et alignement au clic droit.
 - `help.js` (aide + réglages, `AtelierHelp.init`), `pptx.js` (lecture PowerPoint), `fonts.css`, et les libs tierces (pdf.js 3.11, pdf-lib, Paper.js, jsPDF, svg2pdf, Toast UI, docx).
 
 ## Tronc commun : toujours le réutiliser

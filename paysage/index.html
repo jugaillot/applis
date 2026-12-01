@@ -11,6 +11,7 @@
 <script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/sync.js"></script>
 <script src="../lib/unsaved.js"></script>
 <script src="../lib/tabs.js"></script>
+<script src="../lib/rulers.js"></script>
 <script src="../lib/pdf.min.js"></script>
 <style>
 :root{--bg:#f1efea;--panel:#fff;--ink:#1d1d1f;--mute:#77756f;--line:#e3e0d9;--acc:#ff48b0;--soft:#f7f6f2;--board:#d9d6cf}
@@ -619,7 +620,7 @@ function _drawPts(){
   });});
   if(penFlash){if(Date.now()-penFlash.t<1800&&S.tool==='pen'){const v=view.projectToView(penFlash.pt);x.beginPath();x.arc(v.x,v.y,6,0,7);x.fillStyle='#ff2d9b';x.fill();x.lineWidth=2;x.strokeStyle='#fff';x.stroke();setTimeout(drawPts,1900);}else penFlash=null;}
 }
-function afterView(){aquaWinSync();drawPts();$('#zLab').textContent=Math.round(view.zoom/(96/25.4)*100)+' %';drawUI();}
+function afterView(){if(window.RULES)RULES.draw();aquaWinSync();drawPts();$('#zLab').textContent=Math.round(view.zoom/(96/25.4)*100)+' %';drawUI();}
 function zoomAt(f,pt){const z0=view.zoom,z=Math.min(200,Math.max(0.05,z0*f));const p=pt||view.center;const c=view.center;view.zoom=z;view.center=p.add(c.subtract(p).multiply(z0/z));afterView();}
 const px=n=>n/view.zoom;
 
@@ -783,9 +784,11 @@ function openDocs(){
     onDelete:id=>{if(id===S.doc.id){S.doc={id:null,name:''};showDoc();}},
     extra:[{label:'Enregistrer sous un autre nom…',action:()=>saveDoc(true)},{label:'Importer un fichier .json…',action:()=>$('#fProj').click()},{label:'Télécharger une copie .json',action:()=>download(new Blob([JSON.stringify(projectData())],{type:'application/json'}),`paysage-${stamp()}.json`)}]});
 }
-function projectData(){return{app:'atelier-paysage',v:1,page:S.page,color:S.color,paper:S.paper,aqua:S.aqua,layers:snapshot()};}
+function projectData(){return Object.assign({app:'atelier-paysage',v:1,page:S.page,color:S.color,paper:S.paper,aqua:S.aqua,layers:snapshot()},guidesData());}
+function guidesData(){return S.guides&&S.guides.length?{guides:S.guides.map(g=>({a:g.a,p:g.p}))}:{};}
 function loadProject(d){
   if(!d||(d.app!=='atelier-paysage'&&d.app!=='atelier-vecto'))throw new Error('ce fichier n’est pas une composition Paysage insulaire');
+  S.guides=Array.isArray(d.guides)?d.guides.map(g=>({a:g.a,p:g.p})):[];
   S.page=Object.assign({w:400,h:600,fmt:'40x60'},d.page||{});
   S.color=d.color||S.color;S.paper=d.paper||'#ffffff';S.aqua=Object.assign({key:null,m:null,name:''},d.aqua||{});
   if(aquaRaster){aquaRaster.remove();aquaRaster=null;}
@@ -997,7 +1000,7 @@ tool.onMouseDrag=function(e){
   if(S.tool==='bucket'&&BK.limDraw){if(BK.limDraw.lastSegment.point.getDistance(e.point)>px(2))BK.limDraw.add(e.point);return;}
   if(drag&&drag.mode==='shape'){
     if(shapePath)shapePath.remove();
-    let a=drag.from,b=e.point;let d=b.subtract(a);
+    let a=drag.from,b=e.point;if(window.RULES){a=RULES.snapPoint(a);b=RULES.snapPoint(b);}let d=b.subtract(a);
     if(e.modifiers.shift){const m=Math.max(Math.abs(d.x),Math.abs(d.y));d=new P.Point(Math.sign(d.x||1)*m,Math.sign(d.y||1)*m);b=a.add(d);}
     if(e.modifiers.alt)a=a.subtract(d);
     const r=new P.Rectangle(a,b);
@@ -1082,7 +1085,7 @@ function selDown(e,dbl){
 }
 function selDrag(e){
   if(!drag)return;
-  if(drag.mode==='move'){const d=e.point.subtract(drag.last);sel.forEach(s=>moveIt(s,d));drag.last=e.point;drag.moved=true;drawUI();syncPanel();return;}
+  if(drag.mode==='move'){if(!drag.b0){drag.b0=selBounds();drag.off=new P.Point(0,0);}let o=e.point.subtract(drag.start);if(window.RULES)o=o.add(RULES.snapMove(drag.b0,o));const d=o.subtract(drag.off);sel.forEach(s=>moveIt(s,d));drag.off=o;drag.moved=true;drawUI();syncPanel();return;}
   if(drag.mode==='marquee'){drawMarquee(drag.start,e.point);return;}
   if(drag.mode==='scale'){
     const b=drag.b,h=drag.h;
@@ -1091,8 +1094,9 @@ function selDrag(e){
     const start={tl:b.topLeft,tc:b.topCenter,tr:b.topRight,rc:b.rightCenter,br:b.bottomRight,bc:b.bottomCenter,bl:b.bottomLeft,lc:b.leftCenter}[h];
     let sx=1,sy=1;
     const dx0=start.x-from.x,dy0=start.y-from.y;
-    if(h!=='tc'&&h!=='bc'&&Math.abs(dx0)>1e-6)sx=(e.point.x-from.x)/dx0;
-    if(h!=='lc'&&h!=='rc'&&Math.abs(dy0)>1e-6)sy=(e.point.y-from.y)/dy0;
+    const to=window.RULES?RULES.snapPoint(e.point,h!=='tc'&&h!=='bc',h!=='lc'&&h!=='rc'):e.point;
+    if(h!=='tc'&&h!=='bc'&&Math.abs(dx0)>1e-6)sx=(to.x-from.x)/dx0;
+    if(h!=='lc'&&h!=='rc'&&Math.abs(dy0)>1e-6)sy=(to.y-from.y)/dy0;
     const corner=['tl','tr','bl','br'].includes(h);
     if(!e.modifiers.shift){
       if(corner){const s=Math.abs(sx)>Math.abs(sy)?sx:sy;sx=Math.sign(sx||1)*Math.abs(s);sy=Math.sign(sy||1)*Math.abs(s);}
@@ -2841,7 +2845,7 @@ $('#dOk').onclick=()=>{
   const dx=(w-S.page.w)/2,dy=(h-S.page.h)/2;
   const fv=$('#dFmt').value;const f=FORMATS[fv];
   S.page={w,h,fmt:f&&((f[0]===w&&f[1]===h)||(f[1]===w&&f[0]===h))?fv:'custom'};
-  if($('#dCenter').checked)userLayers().forEach(l=>l.children.forEach(c=>moveIt(c,new P.Point(dx,dy))));
+  if($('#dCenter').checked){userLayers().forEach(l=>l.children.forEach(c=>moveIt(c,new P.Point(dx,dy))));if(window.RULES)RULES.shift(dx,dy);}
   $('#docDlg').close();drawPage();fitView();commit();
 };
 
@@ -2884,7 +2888,7 @@ function doOffset(){
 $('#bOfs').onclick=doOffset;$('#ofsV').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doOffset();}});
 $('#vxOk').onclick=()=>{$('#vxDlg').close();vxPlace();};
 $('#fSvg').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{importSVGText(await f.text(),f.name.replace(/\.[^.]+$/,''));}catch(err){alert('Import impossible : '+err.message);}};
-function blankDoc(){exitAquaEdit();userLayers().forEach(l=>l.remove());if(aquaRaster){aquaRaster.remove();aquaRaster=null;}S.aqua={key:null,m:null,name:''};activeLayer=null;ensureRoleLayers();S.page={w:400,h:500,fmt:'40x50'};drawPage();fitView();setSel([]);renderLayers();resetHistory();S.doc={id:null,name:''};showDoc();scheduleAutosave();}
+function blankDoc(){exitAquaEdit();userLayers().forEach(l=>l.remove());if(aquaRaster){aquaRaster.remove();aquaRaster=null;}S.aqua={key:null,m:null,name:''};activeLayer=null;ensureRoleLayers();S.page={w:400,h:500,fmt:'40x50'};S.guides=[];drawPage();fitView();setSel([]);renderLayers();resetHistory();S.doc={id:null,name:''};showDoc();scheduleAutosave();}
 $('#bNew').onclick=()=>{if(window.AtelierTabs)AtelierTabs.newTab();else if(confirm('Commencer un nouveau document ? Le document actuel sera effacé (pense à l’enregistrer).'))blankDoc();};
 $('#bSave').onclick=()=>saveDoc(false);
 $('#bOpen').onclick=()=>window.AtelierSync?openDocs():$('#fProj').click();
@@ -3806,6 +3810,12 @@ $('#impFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)impO
 $('#impCancel').onclick=()=>$('#impDlg').close();
 $('#impOk').onclick=impRun;
 
+window.RULES=AtelierRules.init({key:'paysage',button:'#bPreview',stage:'#stage',canvas:'#cv',view,
+  guides:()=>S.guides||[],setGuides:g=>{S.guides=g;},changed:scheduleAutosave,page:()=>S.page,
+  canGrab:pt=>S.tool==='select'&&!S.rotMode&&!spaceDown&&!handleAt(pt)&&!hitTop(pt),
+  targets:()=>cmdTargets(),
+  align:fn=>onTargets(()=>{sel.forEach(s=>{const d=fn(s.bounds);moveIt(s,new P.Point(d.x,d.y));});commit();})});
+
 /* ---------- démarrage ---------- */
 (async function init(){
   resizeView();
@@ -3839,7 +3849,7 @@ AtelierDrop.init({app:'paysage',accept:f=>['svg','pdf','ai','json'].includes(ext
 </script>
 <script src="../lib/help.js"></script>
 <script src="../lib/fs.js"></script>
-<script>AtelierHelp.init(Object.assign({app:"paysage"},{"title": "La Suite Paysage insulaire", "sections": [{"title": "Composer", "keys": [["C", "Courber : clic sur un point = angle ↔ courbe · glisser depuis un point = tirer ses poignées (Alt : un seul côté) · glisser au milieu d’un segment = le courber"], ["Formes", "Sélectionne 2 objets ou plus : Réunion, Soustraire (les formes du dessus découpent celle du fond), Intersection, Exclusion, Diviser — dans le panneau Transformation ; un dessin vectorisé est découpé avec son blanc et ses traits"], ["Envoyer un dessin", "Sur le portable, ouvre « Envoyer un dessin » (accueil de La Suite), choisis ce document, photographie et redresse. « Envoyer la photo » : un bandeau propose ici de la vectoriser. « Vectoriser avant » : aperçu et réglages sur le portable, puis « Placer » ici pose directement le dessin (recalculé en pleine définition). Le document doit être enregistré."], ["Z", "Loupe : tracer un cadre pour zoomer dessus, clic : zoom avant, Alt + clic : zoom arrière ; ses options (−, +, Ajuster à la fenêtre, 100 %) s’affichent au-dessus"], ["Molette / Alt / Ctrl", "Molette : défilement vertical · Alt + molette : zoom · Ctrl + molette : horizontal · Ctrl + 0 : ajuster"], ["Ctrl + V", "Coller ce qui a été copié dans Vecto (ou ici), dans le calque actif"], ["Ctrl + C / X", "Copier / couper (se colle aussi en vectoriel dans Illustrator, Inkscape)"], ["Clic droit", "Copier en vectoriel ou en image, coller (aussi un dessin copié dans Illustrator), détacher, dupliquer, supprimer"], ["Clic sur un calque", "Choisir où l’on dessine et où l’on colle"], ["Sélection ici", "Faire passer la sélection dans le calque actif (elle prend sa couleur)"], ["Objets blancs et en couleur", "Un dessin collé ou vectorisé garde ses zones blanches (calque Blanc) et ses traits (calque Couleur) dans un seul objet. « Dégrouper › par calque » les sépare en deux objets."], ["Ajuster l’image", "Déplacer, agrandir ou tourner l’aquarelle sous les formes (Échap pour finir)"]]}, {"title": "Outils", "keys": [["Q", "Lasso (entourer des formes, même dans un dessin)"], ["V", "Sélection"], ["A", "Sélection directe (points)"], ["P", "Plume"], ["N", "Crayon"], ["M", "Formes (rectangle, ellipse, rectangle arrondi)"], ["E", "Gomme"], ["F", "Forme libre (zone pleine sans contour)"], ["K", "Pot de peinture"], ["H  ou  Espace", "Déplacer la vue"], ["Alt + molette", "Zoom (molette seule : défilement)"], ["Clic molette + glisser", "Déplacer la vue"], ["Ctrl / Maj + molette", "Défiler à l’horizontale / à la verticale"]]}, {"title": "Édition", "keys": [["Ctrl + Z / Ctrl + Y", "Annuler / rétablir"], ["Ctrl + D", "Dupliquer"], ["Ctrl + G / Ctrl + Maj + G", "Grouper / dissocier"], ["Ctrl + A", "Tout sélectionner"], ["Suppr", "Supprimer"], ["← ↑ → ↓", "Déplacer de 1 mm (Maj : 10 mm)"], ["Ctrl + S", "Enregistrer"], ["Ctrl + 0", "Voir toute la page"]]}, {"title": "Calques", "params": [["Blanc", "Toujours en blanc. Ce qui est devant dépend de l’ordre des objets (Devant / Derrière), pas du calque."], ["Couleur", "Prend la couleur du dessin (une par composition)."], ["Aquarelle", "Les formes laissent voir l’image choisie (aperçu de l’aquarelle sous la feuille découpée). À l’export : formes pleines noires pour la découpe laser."], ["PDF par calque", "Une page d’aperçu, puis une page par calque, au format 40 × 60 cm."], ["Importer PDF / AI", "Reprend une composition Illustrator : seuls les calques choisis sont importés, triés par couleur."]]}]}));</script>
+<script>AtelierHelp.init(Object.assign({app:"paysage"},{"title": "La Suite Paysage insulaire", "sections": [{"title": "Composer", "keys": [["C", "Courber : clic sur un point = angle ↔ courbe · glisser depuis un point = tirer ses poignées (Alt : un seul côté) · glisser au milieu d’un segment = le courber"], ["Formes", "Sélectionne 2 objets ou plus : Réunion, Soustraire (les formes du dessus découpent celle du fond), Intersection, Exclusion, Diviser — dans le panneau Transformation ; un dessin vectorisé est découpé avec son blanc et ses traits"], ["Envoyer un dessin", "Sur le portable, ouvre « Envoyer un dessin » (accueil de La Suite), choisis ce document, photographie et redresse. « Envoyer la photo » : un bandeau propose ici de la vectoriser. « Vectoriser avant » : aperçu et réglages sur le portable, puis « Placer » ici pose directement le dessin (recalculé en pleine définition). Le document doit être enregistré."], ["Z", "Loupe : tracer un cadre pour zoomer dessus, clic : zoom avant, Alt + clic : zoom arrière ; ses options (−, +, Ajuster à la fenêtre, 100 %) s’affichent au-dessus"], ["Molette / Alt / Ctrl", "Molette : défilement vertical · Alt + molette : zoom · Ctrl + molette : horizontal · Ctrl + 0 : ajuster"], ["Ctrl + V", "Coller ce qui a été copié dans Vecto (ou ici), dans le calque actif"], ["Ctrl + C / X", "Copier / couper (se colle aussi en vectoriel dans Illustrator, Inkscape)"], ["Clic droit", "Copier en vectoriel ou en image, coller (aussi un dessin copié dans Illustrator), détacher, dupliquer, supprimer"], ["Clic sur un calque", "Choisir où l’on dessine et où l’on colle"], ["Sélection ici", "Faire passer la sélection dans le calque actif (elle prend sa couleur)"], ["Objets blancs et en couleur", "Un dessin collé ou vectorisé garde ses zones blanches (calque Blanc) et ses traits (calque Couleur) dans un seul objet. « Dégrouper › par calque » les sépare en deux objets."], ["Ajuster l’image", "Déplacer, agrandir ou tourner l’aquarelle sous les formes (Échap pour finir)"]]}, {"title": "Outils", "keys": [["Q", "Lasso (entourer des formes, même dans un dessin)"], ["V", "Sélection"], ["A", "Sélection directe (points)"], ["P", "Plume"], ["N", "Crayon"], ["M", "Formes (rectangle, ellipse, rectangle arrondi)"], ["E", "Gomme"], ["F", "Forme libre (zone pleine sans contour)"], ["K", "Pot de peinture"], ["H  ou  Espace", "Déplacer la vue"], ["Alt + molette", "Zoom (molette seule : défilement)"], ["Clic molette + glisser", "Déplacer la vue"], ["Ctrl / Maj + molette", "Défiler à l’horizontale / à la verticale"]]}, {"title": "Édition", "keys": [["Ctrl + Z / Ctrl + Y", "Annuler / rétablir"], ["Ctrl + D", "Dupliquer"], ["Ctrl + G / Ctrl + Maj + G", "Grouper / dissocier"], ["Ctrl + A", "Tout sélectionner"], ["Suppr", "Supprimer"], ["← ↑ → ↓", "Déplacer de 1 mm (Maj : 10 mm)"], ["Ctrl + S", "Enregistrer"], ["Ctrl + 0", "Voir toute la page"], ["Bouton Règles", "Règles en haut et à droite : glisser depuis une règle pose une ligne repère (la glisser hors du dessin la supprime). Les objets déplacés ou redimensionnés s’y aimantent ; clic droit sur la ligne : aligner la sélection (haut, milieu, bas ou gauche, centre, droite)"]]}, {"title": "Calques", "params": [["Blanc", "Toujours en blanc. Ce qui est devant dépend de l’ordre des objets (Devant / Derrière), pas du calque."], ["Couleur", "Prend la couleur du dessin (une par composition)."], ["Aquarelle", "Les formes laissent voir l’image choisie (aperçu de l’aquarelle sous la feuille découpée). À l’export : formes pleines noires pour la découpe laser."], ["PDF par calque", "Une page d’aperçu, puis une page par calque, au format 40 × 60 cm."], ["Importer PDF / AI", "Reprend une composition Illustrator : seuls les calques choisis sont importés, triés par couleur."]]}]}));</script>
 <script>if(window.AtelierRecent)AtelierRecent.init({app:'paysage',openDocs:()=>openDocs()});</script>
 <script>/* Ctrl+P = bouton Imprimer / Export PDF de l'appli */
 </script>
