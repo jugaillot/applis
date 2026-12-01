@@ -590,11 +590,12 @@ function fillStatutSelect(){$('#fStatut').innerHTML=STATUTS.map(([v,l])=>`<optio
 async function openDoc(slug,keepScroll){
   const r=docRec(slug);if(!r||r.deleted){toast('Document introuvable');location.hash='';return;}
   if(window.AtelierRecent)AtelierRecent.addDoc('dossiers',slug,(parseDoc(r.raw).meta.titre)||slug);
-  S.cur=slug;$('#repo').hidden=true;$('#ed').hidden=false;document.body.classList.add('editing');if(!editor)makeEditor();setTimeout(()=>window.renderPlan&&renderPlan(),50);
+  base=null;S.cur=slug;$('#repo').hidden=true;$('#ed').hidden=false;document.body.classList.add('editing');if(!editor)makeEditor();setTimeout(()=>window.renderPlan&&renderPlan(),50);
   const {meta,body}=parseDoc(r.raw);
   $('#fTitre').value=meta.titre||'';$('#fSous').value=meta.sous_titre||'';$('#fTypeD').value=meta.type;$('#fClasseur').value=meta.classeur||'';$('#fStatut').value=meta.statut;$('#fTags').value=(meta.etiquettes||[]).join(', ');
   suppress=true;editor.setMarkdown(await toEditorMd(body),false);suppress=false;
   if(!keepScroll)editor.moveCursorToStart&&editor.moveCursorToStart();
+  base=snap();
   document.title=(meta.titre||'Document')+' — Dossiers';
   renderLie(meta);renderPub(meta);showSaved();
 }
@@ -611,9 +612,14 @@ function curParts(){
   const body=fromEditorMd(editor.getMarkdown());return {meta,body};
 }
 let editT=0;
+/* état du document à l'ouverture / au dernier enregistrement : tant que rien n'a bougé à l'écran, on ne réécrit rien */
+let base=null;
+const snap=()=>JSON.stringify([S.cur,...['#fTitre','#fSous','#fTypeD','#fClasseur','#fStatut','#fTags'].map(id=>$(id).value),editor.getMarkdown().replace(/\s+$/,'')]);
 function onEdit(){$('#saveInfo').textContent='Modifié…';clearTimeout(editT);editT=setTimeout(saveCur,700);}
 async function saveCur(){
-  if(!S.cur)return;const r=docRec(S.cur);if(!r)return;const {meta,body}=curParts();
+  if(!S.cur||base===null)return;const r=docRec(S.cur);if(!r)return;
+  const now=snap();if(now===base)return showSaved();base=now;
+  const {meta,body}=curParts();
   const prev=parseDoc(r.raw);if(JSON.stringify(prev.meta)===JSON.stringify({...meta,modifie:prev.meta.modifie})&&prev.body.replace(/\s+$/,'')===body.replace(/\s+$/,''))return showSaved();
   meta.modifie=nowIso();await storeRec(Object.assign({},r,{raw:buildDoc(meta,body),dirty:true}));
   $('#saveInfo').textContent=navigator.onLine?'Enregistré ici · envoi…':'Enregistré sur cet appareil (hors connexion)';document.title=meta.titre+' — Dossiers';renderLie(meta);schedulePush();renderSide();
