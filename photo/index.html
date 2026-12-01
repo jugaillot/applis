@@ -61,10 +61,12 @@ body.amini #mini{display:flex;flex-direction:column;align-items:center;gap:4px}
 #mini .mb:hover{background:var(--soft)}
 #mini .mb svg{width:19px;height:19px}
 #strip{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:8px;display:flex;flex-direction:column;gap:8px}
+#strip>*{flex:none}
 .th{position:relative;border:2px solid transparent;border-radius:8px;overflow:hidden;cursor:pointer;background:var(--soft);aspect-ratio:1;display:flex;align-items:center;justify-content:center}
 .th.on{border-color:var(--acc)}
 .th.sel::after{content:"✓";position:absolute;top:3px;left:3px;background:var(--acc);color:#fff;border-radius:50%;width:18px;height:18px;font-size:11px;display:flex;align-items:center;justify-content:center}
 .th canvas{max-width:100%;max-height:100%;display:block}
+.thadd{border:2px dashed var(--line);background:none;border-radius:8px;min-height:34px;font-size:20px;line-height:1;color:var(--mute,#777);cursor:pointer;flex-shrink:0}.thadd:hover{border-color:var(--acc);color:var(--acc)}
 .th .x{position:absolute;top:3px;right:3px;border:0;background:rgba(0,0,0,.55);color:#fff;border-radius:50%;width:18px;height:18px;font-size:11px;cursor:pointer;line-height:1;display:none}
 .th:hover .x{display:block}
 #center{display:flex;flex-direction:column;min-width:0;min-height:0}
@@ -73,6 +75,7 @@ body.amini #mini{display:flex;flex-direction:column;align-items:center;gap:4px}
 #zoomPct{position:absolute;right:10px;bottom:10px;z-index:6;font:600 11px system-ui,sans-serif;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:6px;padding:3px 7px;cursor:pointer}
 #stage.light{background:#e9e7e1}
 #view{flex:none;position:relative;box-shadow:0 4px 24px rgba(0,0,0,.35);background:repeating-conic-gradient(#e6e6e6 0 25%,#fff 0 50%) 0 0/16px 16px}
+#hiView{position:absolute;pointer-events:none;background:repeating-conic-gradient(#e6e6e6 0 25%,#fff 0 50%) 0 0/16px 16px}
 #cropBox{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.55);cursor:move}
 #cropBox::before,#cropBox::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent calc(33.33% - .5px),rgba(255,255,255,.45) calc(33.33% - .5px),rgba(255,255,255,.45) calc(33.33% + .5px),transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),rgba(255,255,255,.45) calc(66.66% - .5px),rgba(255,255,255,.45) calc(66.66% + .5px),transparent calc(66.66% + .5px))}
 #cropBox::after{background:linear-gradient(180deg,transparent calc(33.33% - .5px),rgba(255,255,255,.45) calc(33.33% - .5px),rgba(255,255,255,.45) calc(33.33% + .5px),transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),rgba(255,255,255,.45) calc(66.66% - .5px),rgba(255,255,255,.45) calc(66.66% + .5px),transparent calc(66.66% + .5px))}
@@ -128,7 +131,7 @@ input[type=color]{width:100%;height:28px;border:1px solid var(--line);border-rad
   #tools{grid-column:1;grid-row:1/4;border-right:1px solid var(--line);border-bottom:0;overflow-x:hidden;overflow-y:auto;padding:6px 0}
   #tools .tgrid{display:grid;grid-template-columns:36px;gap:3px;justify-content:center;width:auto;padding:0}#tools .tgrid>*{flex:none}
   #tools .tsep{grid-column:auto;width:26px;height:1px;margin:3px auto}
-  #strip{grid-column:2;grid-row:1;flex-direction:row;align-items:center;overflow-x:auto;overflow-y:hidden;max-height:64px;padding:4px 8px;border-right:0;border-bottom:1px solid var(--line)}#strip>*{flex:none}#strip .th{width:52px;height:52px}#strip .muted{font-size:11px}
+  #strip{grid-column:2;grid-row:1;flex-direction:row;align-items:center;overflow-x:auto;overflow-y:hidden;max-height:64px;padding:4px 8px;border-right:0;border-bottom:1px solid var(--line)}#strip .th{width:52px;height:52px}#strip .thadd{width:44px;height:52px}#strip .muted{font-size:11px}
   #center{grid-column:2;grid-row:2}
   aside{grid-column:2;grid-row:3;max-height:33vh;border-left:0;border-top:1px solid var(--line)}
   body.amini #mini{flex-direction:row;flex-wrap:wrap;justify-content:center}
@@ -164,12 +167,12 @@ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!window
 /* une erreur au démarrage ne laisse plus une page vide : on l'affiche, avec un moyen de repartir */
 setTimeout(()=>{window.__bootOk=true;},10000);
 window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.message)||'erreur';if(/ResizeObserver loop/.test(m))return;const d=document.getElementById('bootErr')||document.body&&document.body.appendChild(Object.assign(document.createElement('div'),{id:'bootErr'}));if(!d)return;d.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#fff3f0;border:1px solid #e3a59a;border-radius:10px;padding:10px 14px;font:13px system-ui;color:#5a1d12;box-shadow:0 6px 24px rgba(0,0,0,.15)';d.innerHTML='<b>Le démarrage a rencontré un problème</b> : '+String(m).replace(/</g,'&lt;')+'<br><button onclick="location.reload()" style="margin-top:6px">Recharger</button>';});</script>
-<script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/sync.js"></script></head>
+<script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/tabs.js"></script><script src="../lib/sync.js"></script></head>
 <body>
 <header>
   <h1><a href="../">La Suite</a> <span>Photo</span></h1>
   <button class="btn" id="bNewDoc" title="Créer une image vierge, ou à partir d’une image copiée">Nouveau…</button>
-  <label class="btn primary" title="Ouvrir une ou plusieurs images : chacune apparaît dans la bande en bas, on passe de l’une à l’autre d’un clic">Ouvrir des images…<input type="file" id="fIn" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,application/pdf,.pdf,.pptx" hidden></label>
+  <label class="btn primary" title="Ouvrir une ou plusieurs images dans un onglet. Plusieurs choisies ensemble restent dans le même onglet (bande d’images)">Ouvrir des images…<input type="file" id="fIn" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,application/pdf,.pdf,.pptx" hidden></label>
   <span class="sp"></span>
   <button class="btn" id="bApplyAll" title="Copier les réglages de cette image sur les autres">Appliquer à toutes…</button>
   <button class="btn" id="bCopy" title="Copier l’image retouchée pour la coller ailleurs (Ctrl+C)">Copier</button>
@@ -215,7 +218,8 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
     <div id="zoneBan" hidden></div>
     <details data-sec="zones" open><summary draggable="true" title="Cliquer pour ouvrir / fermer — glisser pour changer l’ordre"><span><i class="grip">⋮⋮</i>Zones</span></summary><div class="sec"><div id="zoneList"></div><div class="muted">Dessine une zone avec les outils de sélection (rectangle, lasso, baguette). Les réglages et retouches faits quand une zone est choisie ne changent qu’elle.</div></div></details>
     <details data-sec="filtres"><summary draggable="true" title="Cliquer pour ouvrir / fermer — glisser pour changer l’ordre"><span><i class="grip">⋮⋮</i>Filtres</span></summary><div class="sec"><div id="presets"></div>
-      <div class="row"><button class="btn sm" id="bSavePreset">+ Enregistrer mes réglages comme filtre</button></div></div></details>
+      <div class="row"><button class="btn sm" id="bSavePreset">+ Enregistrer mes réglages comme filtre</button></div>
+      <div class="row"><button class="btn sm" id="bPresetAll" title="Copie le filtre, la lumière, les niveaux, la courbe, les couleurs, les effets et les détails de la photo affichée sur les autres photos de l’onglet (ou sur les photos sélectionnées). Le cadrage, les zones et les retouches de chacune sont gardés.">Appliquer les réglages actuels à toutes les photos</button></div></div></details>
     <details data-sec="lumiere"><summary draggable="true" title="Cliquer pour ouvrir / fermer — glisser pour changer l’ordre"><span><i class="grip">⋮⋮</i>Lumière</span></summary><div class="sec" id="secLight"></div></details>
     <details data-sec="niveaux"><summary draggable="true" title="Cliquer pour ouvrir / fermer — glisser pour changer l’ordre"><span><i class="grip">⋮⋮</i>Niveaux et courbe</span></summary><div class="sec">
       <canvas id="hist" width="300" height="56"></canvas>
@@ -280,6 +284,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
 </main>
 <div id="busy" hidden>…</div>
 <div id="dropAll" hidden>Dépose tes images</div>
+<input type="file" id="fAdd" hidden multiple accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,application/pdf,.pdf,.pptx">
 
 <script>
 'use strict';
@@ -331,13 +336,17 @@ async function decode(file,maxPx){
 }
 function hasAlpha(c){try{const d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=16)if(d[i]<250)return true;}catch(e){}return false;}
 const HND=new WeakMap();// fichier -> emplacement d'origine (pour « Enregistrer »)
-async function addFiles(list){
+/* here : ajouter à l'onglet affiché (+ de la bande) ; sinon, si des images sont déjà ouvertes, nouvel onglet */
+async function addFiles(list,here){
+  if(window.__photoReady)await window.__photoReady;
   // les PDF sont d'abord convertis en images (une par page)
   if([...list].some(f=>/\.pptx$/i.test(f.name))){const o2=[];for(const f of list){if(!/\.pptx$/i.test(f.name)){o2.push(f);continue;}const im=await pptxToImages(f);if(im)o2.push(...im);}list=o2;}
   const pdfs=[...list].filter(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name));
   if(pdfs.length){const out=[...list].filter(f=>!pdfs.includes(f));for(const f of pdfs){const imgs=await pdfToImages(f);if(imgs)out.push(...imgs);}list=out;}
   const files=[...list].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name));
   if(!files.length)return;
+  if(!here&&S.items.length&&window.__photoKeep)await AtelierTabs.newTab();
+  if(!S.items.length&&window.__photoKeep)window.__photoKeep.fresh();
   for(let k=0;k<files.length;k++){
     const f=files[k];await busy(`Lecture ${k+1} / ${files.length} — ${f.name}`);
     try{
@@ -363,15 +372,17 @@ async function ensurePrev(it){if(!it.prev){await busy('Chargement…');it.prev=a
 function frameSize(W,H,st){return st.rot%180?[H,W]:[W,H];}
 function coverScale(W1,H1,a){const c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));return Math.max((W1*c+H1*s)/W1,(W1*s+H1*c)/H1);}
 /* géométrie : rotation, miroir, redressement, rognage, mise à la taille */
-function geom(src,st,outW,outH){
+/* rect (facultatif) : ne rend que ce morceau {x,y,w,h} de l'image de sortie outW × outH */
+const HALF=new WeakMap();
+function geom(src,st,outW,outH,rect){
   const W0=src.width,H0=src.height;const [W1,H1]=frameSize(W0,H0,st);const a=st.straight*Math.PI/180,k=coverScale(W1,H1,a);
   const cr=st.crop;const cw=cr.w*W1,ch=cr.h*H1;
-  const c=document.createElement('canvas');c.width=outW;c.height=outH;const x=c.getContext('2d');
+  const c=document.createElement('canvas');c.width=rect?rect.w:outW;c.height=rect?rect.h:outH;const x=c.getContext('2d');
   x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
-  x.setTransform(geomMatrix(W0,H0,st,outW,outH));
+  const M=geomMatrix(W0,H0,st,outW,outH);x.setTransform(rect?new DOMMatrix().translate(-rect.x,-rect.y).multiply(M):M);
   // réduction progressive pour un rendu propre quand on réduit beaucoup
   let s=src;const ratio=Math.min(outW/cw,outH/ch)*k;
-  if(ratio<0.5){let w=W0,h=H0;while(w*ratio<w/2&&w>2){w=Math.round(w/2);h=Math.round(h/2);const t=document.createElement('canvas');t.width=w;t.height=h;const tx=t.getContext('2d');tx.imageSmoothingQuality='high';tx.drawImage(s,0,0,w,h);s=t;if(w*1<W0*ratio*2)break;}}
+  if(ratio<0.5){let w=W0,h=H0;if(rect&&HALF.has(src)){s=HALF.get(src);}else{while(w*ratio<w/2&&w>2){w=Math.round(w/2);h=Math.round(h/2);const t=document.createElement('canvas');t.width=w;t.height=h;const tx=t.getContext('2d');tx.imageSmoothingQuality='high';tx.drawImage(s,0,0,w,h);s=t;if(w*1<W0*ratio*2)break;}if(rect)HALF.set(src,s);}}
   x.drawImage(s,0,0,W0,H0);
   return c;
 }
@@ -442,7 +453,6 @@ function applyPaint(src,ops,st){
 /* retouches non exportées : l'état de l'image comparé à celui du dernier export (les réglages d'export ne comptent pas) */
 function stSig(it){try{return JSON.stringify(Object.assign({},it.st,{out:0}));}catch(e){return '';}}
 const dirtyIt=it=>it.saved!=null&&stSig(it)!==it.saved;
-addEventListener('DOMContentLoaded',()=>{if(window.AtelierUnsaved)AtelierUnsaved.watch(()=>S.items.some(dirtyIt));});
 function paintedPrev(it){
   const ops=it.st.paint||[];if(!ops.length)return it.prev;
   if(it.pcache&&it.pcache.live&&it.pcache.base===it.prev)return it.pcache.c;
@@ -471,9 +481,11 @@ function boxBlur(src,w,h,r){
   for(let it=0;it<3;it++){pass(a,b,true);pass(b,a,false);}
   return new Uint8ClampedArray(a);
 }
-function pixels(c,st,scaleRef){
+/* geo (facultatif) : c n'est qu'un morceau (à partir de ox,oy) d'une image de fw × fh */
+function pixels(c,st,geo){
   const x=c.getContext('2d',{willReadFrequently:true});const W=c.width,H=c.height;const im=x.getImageData(0,0,W,H);let d=im.data;
-  const rel=Math.max(W,H)/2000; // rayons proportionnels à la taille de l'image
+  const FW=geo?geo.fw:W,FH=geo?geo.fh:H,OX=geo?geo.ox:0,OY=geo?geo.oy:0;
+  const rel=Math.max(FW,FH)/2000; // rayons proportionnels à la taille de l'image
   // détails (avant les couleurs)
   if(st.denoise>0){const bl=boxBlur(d,W,H,Math.max(1,1.2*rel*(1+st.denoise/50)));const m=st.denoise/100*0.85;for(let i=0;i<d.length;i+=4){for(let k=0;k<3;k++){const diff=d[i+k]-bl[i+k];const wgt=Math.exp(-(diff*diff)/(2*30*30));d[i+k]=d[i+k]+(bl[i+k]-d[i+k])*m*wgt;}}}
   if(st.blur>0){d.set(boxBlur(d,W,H,st.blur/100*25*rel+0.5));}
@@ -491,7 +503,7 @@ function pixels(c,st,scaleRef){
   const dA=hex2rgb(st.duoA),dB=hex2rgb(st.duoB);
   const sep=st.sepia/100,post=st.posterize>=2?st.posterize:0,thr=st.threshold;
   const vig=st.vignette/100,grain=st.grain/100*40;
-  const cx=W/2,cy=H/2,rmax=Math.hypot(cx,cy);
+  const cx=FW/2,cy=FH/2,rmax=Math.hypot(cx,cy);
   let seed=12345;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296-0.5;};
   for(let i=0,p=0;i<d.length;i+=4,p++){
     let r=T[d[i]],g=T[d[i+1]],b=T[d[i+2]];
@@ -505,8 +517,8 @@ function pixels(c,st,scaleRef){
     if(sep){const R=r,G=g,B=b;const sr=0.393*R+0.769*G+0.189*B,sg=0.349*R+0.686*G+0.168*B,sb=0.272*R+0.534*G+0.131*B;r+= (sr-R)*sep;g+=(sg-G)*sep;b+=(sb-B)*sep;}
     if(thr){const v=(r>=thr?255:0);r=g=b=v;}
     if(post){const q=255/(post-1);r=Math.round(r/q)*q;g=Math.round(g/q)*q;b=Math.round(b/q)*q;}
-    if(vig){const px=p%W,py=(p-px)/W;const dd=Math.hypot(px-cx,py-cy)/rmax;const f=Math.pow(Math.max(0,(dd-0.35)/0.65),2)*vig;if(f>0){r*=1-f*0.8;g*=1-f*0.8;b*=1-f*0.8;}else if(f<0){r+=(255-r)*-f*0.8;g+=(255-g)*-f*0.8;b+=(255-b)*-f*0.8;}}
-    if(grain){const n=rnd()*grain;r+=n;g+=n;b+=n;}
+    if(vig){const qx=p%W,px=qx+OX,py=(p-qx)/W+OY;const dd=Math.hypot(px-cx,py-cy)/rmax;const f=Math.pow(Math.max(0,(dd-0.35)/0.65),2)*vig;if(f>0){r*=1-f*0.8;g*=1-f*0.8;b*=1-f*0.8;}else if(f<0){r+=(255-r)*-f*0.8;g+=(255-g)*-f*0.8;b+=(255-b)*-f*0.8;}}
+    if(grain){let n;if(geo){const qx=p%W;let h=Math.imul(qx+OX+1,374761393)^Math.imul((p-qx)/W+OY+1,668265263);h=Math.imul(h^(h>>>13),1274126177);n=((h^(h>>>16))>>>0)/4294967296-0.5;}else n=rnd();n*=grain;r+=n;g+=n;b+=n;}
     d[i]=r;d[i+1]=g;d[i+2]=b;
   }
   x.putImageData(im,0,0);return c;
@@ -525,11 +537,11 @@ function outDims(it){
 const view=$('#view');
 /* zoom et déplacement de la vue : molette = zoom, Maj + molette = horizontal, Ctrl + molette = vertical */
 S.vz=1;S.vx=0;S.vy=0;
-const vRes=(kf,dpr)=>Math.min(kf*S.vz*dpr,Math.max(kf*dpr,2));// pas plus fin que nécessaire
+const vRes=(kf,dpr)=>Math.min(kf*S.vz*dpr,Math.max(kf*dpr,hiAvail(cur())?1:2));// pas plus fin que nécessaire
 function clampPan(){const st=$('#stage');const w=parseFloat(view.style.width)||0,h=parseFloat(view.style.height)||0;
   const mx=Math.max(0,(w-st.clientWidth)/2+40),my=Math.max(0,(h-st.clientHeight)/2+40);
   S.vx=Math.max(-mx,Math.min(mx,S.vx));S.vy=Math.max(-my,Math.min(my,S.vy));view.style.left=S.vx+'px';view.style.top=S.vy+'px';}
-function placeOverlays(){clampPan();placeCropBox();if(S.perspMode)placePersp();if(typeof placeCloneMk==='function')placeCloneMk();
+function placeOverlays(){clampPan();hiPlace();hiLater();placeCropBox();if(S.perspMode)placePersp();if(typeof placeCloneMk==='function')placeCloneMk();
   const ov=$('#zoneOv');if(ov&&!ov.hidden){ov.style.left=view.offsetLeft+'px';ov.style.top=view.offsetTop+'px';}}
 function setZoom(z,cx,cy){const st=$('#stage').getBoundingClientRect();z=Math.max(.1,Math.min(32,z));const f=z/S.vz;if(f===1)return;
   if(cx==null){cx=st.left+st.width/2;cy=st.top+st.height/2;}const ox=cx-(st.left+st.width/2),oy=cy-(st.top+st.height/2);
@@ -546,9 +558,9 @@ function schedule(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;renderPrevie
 async function renderPreview(){
   const it=cur();
   $('#empty').hidden=!!it;view.hidden=!it;
-  if(!it){$('#cropBox').hidden=true;$('#info').textContent='';return;}
+  if(!it){$('#cropBox').hidden=true;$('#info').textContent='';hiFree();return;}
   await ensurePrev(it);const src0=S.before?it.prev:paintedPrev(it);
-  if(S.perspMode){renderPerspView(it,src0);return;}$('#perspSvg').style.display='none';
+  if(S.perspMode){renderPerspView(it,src0);hiSync();return;}$('#perspSvg').style.display='none';
   const src=gsrc(src0,it.st);
   const st=$('#stage').getBoundingClientRect();const dpr=Math.min(2,window.devicePixelRatio||1);
   let c,cssW,cssH;
@@ -566,9 +578,69 @@ async function renderPreview(){
   view.width=c.width;view.height=c.height;view.style.width=Math.round(cssW)+'px';view.style.height=Math.round(cssH)+'px';clampPan();
   view.getContext('2d').drawImage(c,0,0);lastPreview=c;
   S.viewM=geomMatrix(src.width,src.height,S.cropMode?Object.assign(clone(it.st),{crop:{x:0,y:0,w:1,h:1}}):it.st,c.width,c.height);S.viewSrc=[src.width,src.height];
-  placeCropBox();drawHist(c);if(typeof placeCloneMk==='function'&&!stroke)placeCloneMk();
+  placeCropBox();drawHist(c);if(typeof placeCloneMk==='function'&&!stroke)placeCloneMk();hiSync();zoomInfo();
   const [ow,oh]=outDims(it);$('#info').textContent=`${it.name} · original ${it.W} × ${it.H} px → export ${ow} × ${oh} px`+(S.before?' · AVANT':'');
   updateExportInfo();
+}
+/* ---------- netteté selon le zoom ----------
+   L'aperçu est calculé sur une réduction de 2000 px. Dès qu'on zoome au-delà, la partie visible est recalculée
+   depuis l'image d'origine (jusqu'à 100 %) et posée par-dessus, un instant après le dernier mouvement. */
+const HI={it:null,full:null,paint:null,cv:null,shown:null,t:0,gen:0};
+const hiAvail=it=>!!(it&&it.prev&&Math.max(it.W,it.H)>Math.max(it.prev.width,it.prev.height)+1);
+function hiHide(){HI.gen++;HI.shown=null;if(HI.cv)HI.cv.hidden=true;}
+function hiFree(){clearTimeout(HI.t);hiHide();HI.it=HI.full=HI.paint=null;}
+const hiSig=it=>JSON.stringify([it.id,it.st,!!S.before,!!S.cropMode,!!S.perspMode]);
+function hiPlace(){const h=HI.shown;if(!h)return;const w=view.offsetWidth,ht=view.offsetHeight,s=HI.cv.style;
+  s.left=(view.offsetLeft+h.fx*w)+'px';s.top=(view.offsetTop+h.fy*ht)+'px';s.width=(h.fw*w)+'px';s.height=(h.fh*ht)+'px';s.backgroundPosition=(-h.fx*w)+'px '+(-h.fy*ht)+'px';}
+function hiLater(){clearTimeout(HI.t);HI.t=setTimeout(()=>hiRender().catch(e=>console.error(e)),200);}
+function hiSync(){const it=cur();if(HI.it&&HI.it!==it)hiFree();
+  if(HI.shown){if(!it||HI.shown.sig!==hiSig(it))hiHide();else hiPlace();}
+  hiLater();}
+/* retouches peintes sur l'original (gardées : un nouveau trait s'ajoute au résultat précédent) */
+function hiPainted(it,full){const ops=it.st.paint||[];if(!ops.length)return full;
+  const list=ops.map(o=>JSON.stringify(o)),zs=JSON.stringify((it.st.zones||[]).map(z=>[z.id,z.parts,z.inv,z.feather])),p=HI.paint;
+  const pre=p&&p.full===full&&p.zs===zs&&p.list.length<=list.length&&p.list.every((v,i)=>v===list[i]);
+  if(pre&&p.list.length===list.length)return p.c;
+  const rest=pre?ops.slice(p.list.length):null;
+  const c=rest&&rest.every(o=>!o.zone)?applyPaint(p.c,rest,it.st):applyPaint(full,ops,it.st);
+  HI.paint={full,zs,list,c};return c;}
+async function hiRender(){
+  const it=cur(),gen=++HI.gen;
+  if(!it||!hiAvail(it)||stroke||view.hidden){hiHide();return;}
+  const dpr=Math.min(2,window.devicePixelRatio||1),cssW=view.offsetWidth;
+  const whole={x:0,y:0,w:1,h:1};
+  const stOf=()=>S.cropMode?Object.assign(clone(it.st),{crop:whole}):it.st;
+  /* définition de l'aperçu sur la largeur affichée : tant qu'elle suffit, rien à faire */
+  const pw=S.perspMode?it.prev.width:(()=>{const st=stOf();const g=st.persp?perspSize(st.persp,it.prev.width,it.prev.height):[it.prev.width,it.prev.height];return st.crop.w*frameSize(g[0],g[1],st)[0];})();
+  if(cssW*dpr<=pw*1.08){hiHide();return;}
+  const cap=it.st.persp?5000:10000;// redresser la perspective d'une très grande image serait trop lent
+  if(HI.it!==it||!HI.full||HI.cap!==cap){const f=await decode(it.file,cap);if(gen!==HI.gen||cur()!==it)return;HI.it=it;HI.full=f;HI.cap=cap;HI.paint=null;}
+  await new Promise(r=>requestAnimationFrame(r));if(gen!==HI.gen||cur()!==it||stroke)return;
+  const sig=hiSig(it),raw=S.before?HI.full:hiPainted(it,HI.full);
+  const persp=!!S.perspMode,st=persp?null:stOf(),src=persp?raw:gsrc(raw,st);
+  const [W1,H1]=persp?[src.width,src.height]:frameSize(src.width,src.height,st);
+  const cw=persp?W1:st.crop.w*W1,ch=persp?H1:st.crop.h*H1;
+  const k=Math.min(view.offsetWidth*dpr/cw,1);const VW=Math.max(1,Math.round(cw*k)),VH=Math.max(1,Math.round(ch*k));
+  /* la partie visible, avec un peu de marge pour les petits déplacements */
+  const v=view.getBoundingClientRect(),s=$('#stage').getBoundingClientRect(),mx=s.width*.08,my=s.height*.08;
+  const x0=Math.max(0,Math.floor((s.left-mx-v.left)/v.width*VW)),x1=Math.min(VW,Math.ceil((s.right+mx-v.left)/v.width*VW));
+  const y0=Math.max(0,Math.floor((s.top-my-v.top)/v.height*VH)),y1=Math.min(VH,Math.ceil((s.bottom+my-v.top)/v.height*VH));
+  if(x1<=x0||y1<=y0){hiHide();return;}
+  /* marge autour du morceau pour que flou et netteté soient justes jusqu'au bord */
+  let m=0;if(!persp&&!S.before){const rel=Math.max(VW,VH)/2000;const all=[it.st].concat((it.st.zones||[]).map(z=>Object.assign({},it.st,z.adj||{})));
+    for(const q of all){if(q.blur>0)m=Math.max(m,3*(q.blur/100*25*rel+1));if(q.sharpen>0)m=Math.max(m,3*(1.5*rel+1));if(q.denoise>0)m=Math.max(m,3*(1.2*rel*(1+q.denoise/50)+1));}m=Math.ceil(m);}
+  const ex=Math.max(0,x0-m),ey=Math.max(0,y0-m),ew=Math.min(VW,x1+m)-ex,eh=Math.min(VH,y1+m)-ey;
+  const rect={x:ex,y:ey,w:ew,h:eh};
+  let c;
+  if(persp){c=document.createElement('canvas');c.width=ew;c.height=eh;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,-ex,-ey,VW,VH);}
+  else{c=geom(src,st,VW,VH,rect);if(!S.before){
+    /* contour adouci ou baguette : le masque de l'aperçu suffit (le calculer sur l'original prendrait plusieurs secondes) */
+    const soft=(it.st.zones||[]).some(z=>z.feather>0||(z.parts||[]).some(q=>q.t==='wand'));
+    pixelsZ(c,it.st,soft?paintedPrev(it):raw,st,{fw:VW,fh:VH,ox:ex,oy:ey});}}
+  if(gen!==HI.gen)return;
+  if(!HI.cv){HI.cv=document.createElement('canvas');HI.cv.id='hiView';view.after(HI.cv);}
+  const out=HI.cv;out.width=x1-x0;out.height=y1-y0;out.getContext('2d').drawImage(c,ex-x0,ey-y0);
+  out.hidden=false;HI.shown={sig,fx:x0/VW,fy:y0/VH,fw:(x1-x0)/VW,fh:(y1-y0)/VH};hiPlace();
 }
 function drawHist(c){
   const h=$('#hist'),x=h.getContext('2d');const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;const R=new Uint32Array(256),G=new Uint32Array(256),B=new Uint32Array(256);
@@ -750,7 +822,7 @@ const R5=v=>Math.round(v*1e5)/1e5;
 let stroke=null;
 /* pendant le trait : on peint directement sur l'image affichée (fluide) ; le calcul complet se fait au lâcher */
 function liveStroke(i0){
-  if(!stroke)return;if(!stroke.live||!S.viewM){schedule();return;}
+  if(!stroke)return;hiHide();if(!stroke.live||!S.viewM){schedule();return;}
   const op=stroke.op,M=S.viewM,W=S.viewSrc[0],H=S.viewSrc[1],x=view.getContext('2d');x.setTransform(1,0,0,1,0,0);
   const sc=Math.sqrt(Math.abs(M.a*M.d-M.b*M.c)),R=Math.max(0.5,op.r*Math.max(W,H)*sc),step=Math.max(1,R*0.25);
   const tp=(u,v)=>{const q=M.transformPoint(new DOMPoint(u*W,v*H));return [q.x,q.y];};
@@ -824,13 +896,28 @@ $('#bSavePreset').onclick=()=>{const it=cur();if(!it)return;const n=prompt('Nom 
    ===================================================================== */
 function refreshThumb(it){if(!it||!it.prev)return;const [cw,ch]=outCrop(it);const k=Math.min(1,160/Math.max(cw,ch));const c=geom(gsrc(paintedPrev(it),it.st),it.st,Math.max(1,Math.round(cw*k*(it.prev.width/it.W))),Math.max(1,Math.round(ch*k*(it.prev.width/it.W))));pixelsZ(c,it.st,paintedPrev(it),it.st);it.thumb=c;const el=document.querySelector(`.th[data-id="${it.id}"] canvas`);if(el){el.width=c.width;el.height=c.height;el.getContext('2d').drawImage(c,0,0);}}
 function renderStrip(){
-  const s=$('#strip');
-  s.innerHTML=S.items.map(it=>`<div class="th${it.id===S.cur?' on':''}${S.sel.has(it.id)?' sel':''}" data-id="${it.id}" title="${it.name.replace(/"/g,'&quot;')} — Ctrl+clic : sélection multiple"><canvas></canvas><button class="x" data-x="${it.id}" title="Retirer">✕</button></div>`).join('')+`<div class="muted" style="text-align:center">${S.items.length} image${S.items.length>1?'s':''}</div>`;
+  const s=$('#strip'),sy=s.scrollTop,sx=s.scrollLeft;
+  s.innerHTML=S.items.map(it=>`<div class="th${it.id===S.cur?' on':''}${S.sel.has(it.id)?' sel':''}" data-id="${it.id}" title="${it.name.replace(/"/g,'&quot;')} — Ctrl+clic : sélection multiple"><canvas></canvas><button class="x" data-x="${it.id}" title="Retirer">✕</button></div>`).join('')+(S.items.length?`<button type="button" class="thadd" title="Ajouter des images à cet onglet">+</button>`:'')+`<div class="muted" style="text-align:center">${S.items.length} image${S.items.length>1?'s':''}</div>`;
   S.items.forEach(it=>{const el=s.querySelector(`.th[data-id="${it.id}"] canvas`);el.width=it.thumb.width;el.height=it.thumb.height;el.getContext('2d').drawImage(it.thumb,0,0);});
+  /* la bande reste où elle était, et la photo affichée reste visible */
+  s.scrollTop=sy;s.scrollLeft=sx;const on=s.querySelector('.th.on');
+  if(on){const a=on.getBoundingClientRect(),b=s.getBoundingClientRect();
+    if(a.top<b.top)s.scrollTop-=b.top-a.top+8;else if(a.bottom>b.bottom)s.scrollTop+=a.bottom-b.bottom+8;
+    if(a.left<b.left)s.scrollLeft-=b.left-a.left+8;else if(a.right>b.right)s.scrollLeft+=a.right-b.right+8;}
+  $('#bPresetAll').disabled=S.items.length<2;
   const has=S.items.length>0;['#bCopy','#bPrint','#bSaveOne','#bExportOne','#bExportAll','#bApplyAll','#bReset','#bUndo','#bRedo','#bCrop','#bPersp','#bBefore'].forEach(id=>$(id).disabled=!has);
 }
+/* « + » de la bande : ajouter des images à l'onglet affiché */
+async function pickHere(){
+  if(!window.showOpenFilePicker){$('#fAdd').click();return;}
+  try{const hs=await showOpenFilePicker({multiple:true,types:PICK});window.__laSuiteBusy=1;const fs=await Promise.all(hs.map(async h=>{const f=await h.getFile();HND.set(f,h);return f;}));if(window.AtelierRecent)AtelierRecent.addHandles('photo',hs);await addFiles(fs,true);}
+  catch(err){if(err&&err.name!=='AbortError')$('#fAdd').click();}
+}
+const PICK=[{description:'Images, PDF, PowerPoint',accept:{'image/*':['.jpg','.jpeg','.png','.webp','.gif','.bmp'],'application/pdf':['.pdf'],'application/vnd.openxmlformats-officedocument.presentationml.presentation':['.pptx']}}];
+$('#fAdd').onchange=e=>{const f=[...e.target.files];e.target.value='';addFiles(f,true);};
 $('#strip').addEventListener('click',e=>{
-  const x=e.target.closest('[data-x]');if(x){const id=x.dataset.x;{const it0=S.items.find(i=>i.id===id);if(it0&&dirtyIt(it0)){(async()=>{const r=window.AtelierUnsaved?await AtelierUnsaved.ask(it0.name,{title:'Exporter « '+it0.name+' » avant de la retirer ?',text:'Cette image a été retouchée depuis le dernier export. Si tu la retires sans l’exporter, les retouches seront perdues.',verb:'Exporter l’image…'}):'discard';if(!r)return;if(r==='save'){await exportItem(it0);if(dirtyIt(it0))return;}it0.saved=null;x.click();})();return;}}S.items=S.items.filter(i=>i.id!==id);S.sel.delete(id);if(S.cur===id)S.cur=S.items[0]?S.items[0].id:null;renderStrip();select(S.cur,true);return;}
+  if(e.target.closest('.thadd')){pickHere();return;}
+  const x=e.target.closest('[data-x]');if(x){const id=x.dataset.x;{const it0=S.items.find(i=>i.id===id);if(it0&&dirtyIt(it0)){(async()=>{const r=window.AtelierUnsaved?await AtelierUnsaved.ask(it0.name,{title:'Exporter « '+it0.name+' » avant de la retirer ?',text:'Cette image a été retouchée depuis le dernier export. Si tu la retires sans l’exporter, les retouches seront perdues.',verb:'Exporter l’image…'}):'discard';if(!r)return;if(r==='save'){await exportItem(it0);if(dirtyIt(it0))return;}it0.saved=null;x.click();})();return;}}S.items=S.items.filter(i=>i.id!==id);S.sel.delete(id);if(S.cur===id)S.cur=S.items[0]?S.items[0].id:null;renderStrip();select(S.cur,true);if(!S.items.length&&window.__photoKeep&&AtelierTabs.all().length>1)AtelierTabs.close(AtelierTabs.active());return;}
   const t=e.target.closest('.th');if(!t)return;
   if(e.ctrlKey||e.metaKey||e.shiftKey){S.sel.has(t.dataset.id)?S.sel.delete(t.dataset.id):S.sel.add(t.dataset.id);renderStrip();return;}
   select(t.dataset.id);
@@ -844,13 +931,27 @@ async function select(id,force){
 
 /* ---------- appliquer à toutes ---------- */
 $('#bApplyAll').onclick=()=>{
-  const it=cur();if(!it||S.items.length<2)return alert('Ajoute d’autres images pour appliquer ces réglages en lot.');
+  const it=cur();if(!it||S.items.length<2)return alert('Ajoute d’autres images à cet onglet (bouton + sous la bande) pour appliquer ces réglages en lot.');
   const targets=S.sel.size?S.items.filter(i=>S.sel.has(i.id)&&i!==it):S.items.filter(i=>i!==it);
   const withCrop=confirm(`Appliquer les réglages de cette image à ${targets.length} autre(s) image(s)${S.sel.size?' sélectionnée(s)':''} ?\n\nOK = réglages + rognage + taille d’export\nAnnuler = ne rien faire`);
   if(!withCrop)return;
   const geoOnly=!confirm('Reprendre aussi le rognage et la rotation ?\n\nOK = oui (même cadrage partout)\nAnnuler = non, garder le cadrage de chaque image');
   for(const t of targets){pushHist(t);const keep=geoOnly?{persp:t.st.persp,crop:t.st.crop,ratio:t.st.ratio,rot:t.st.rot,flipH:t.st.flipH,flipV:t.st.flipV,straight:t.st.straight}:{};t.st=Object.assign(clone(it.st),keep);if(!geoOnly&&t.st.ratio!=='free'){t.st.crop={x:0,y:0,w:1,h:1};fitRatio(t);}if(t.prev)refreshThumb(t);}
   renderStrip();
+};
+
+/* « Filtres » : les réglages d'image (pas le cadrage, les zones, les retouches ni la taille d'export) sur toutes les photos */
+const OWN=['rot','flipH','flipV','straight','persp','crop','ratio','paint','zones','out'];
+$('#bPresetAll').onclick=async()=>{
+  const it=cur();if(!it)return;
+  const sel=S.items.filter(i=>S.sel.has(i.id)&&i!==it),targets=sel.length?sel:S.items.filter(i=>i!==it);if(!targets.length)return;
+  const n=targets.length;
+  if(!confirm('Appliquer les réglages de cette photo '+(n>1?'aux '+n+' autres photos'+(sel.length?' sélectionnées':''):'à l’autre photo')+' ?\n\nLe cadrage, les zones et les retouches de chaque photo sont gardés.'))return;
+  const look=clone(it.st);OWN.forEach(k=>delete look[k]);
+  try{for(let k=0;k<n;k++){const t=targets[k];pushHist(t);Object.assign(t.st,clone(look));
+    await busy('Réglages appliqués '+(k+1)+' / '+n);const had=!!t.prev;if(!had)t.prev=await decode(t.file,2000);refreshThumb(t);if(!had){t.prev=null;t.pcache=null;}}}
+  finally{await busy();renderStrip();}
+  $('#info').textContent='Réglages appliqués à '+n+' photo'+(n>1?'s':'')+'.';
 };
 
 /* =====================================================================
@@ -998,7 +1099,8 @@ let dragDepth=0;const isFiles=e=>e.dataTransfer&&[...e.dataTransfer.types].inclu
 window.addEventListener('dragenter',e=>{if(!isFiles(e))return;dragDepth++;$('#dropAll').hidden=false;});
 window.addEventListener('dragleave',e=>{if(!isFiles(e))return;dragDepth=Math.max(0,dragDepth-1);if(!dragDepth)$('#dropAll').hidden=true;});
 window.addEventListener('dragover',e=>{if(isFiles(e))e.preventDefault();});
-window.addEventListener('drop',e=>{if(!isFiles(e))return;e.preventDefault();dragDepth=0;$('#dropAll').hidden=true;addFiles(e.dataTransfer.files);});
+/* déposé sur la bande : ajouté à l'onglet ; ailleurs : nouvel onglet */
+window.addEventListener('drop',e=>{if(!isFiles(e))return;e.preventDefault();dragDepth=0;$('#dropAll').hidden=true;addFiles(e.dataTransfer.files,!!(e.target.closest&&e.target.closest('#strip')));});
 /* copier l'image retouchée (Ctrl+C) */
 async function copyCurrent(){
   const it=cur();if(!it)return;
@@ -1201,12 +1303,12 @@ function wandMask(src,p){
   ox.putImageData(im,0,0);m.set(sig,out);return out;
 }
 /* masque ramené dans l'image affichée / exportée (rotation, perspective, rognage…) */
-function zoneMaskOut(z,src0,stG,w,h){const ms=zoneMaskSrc(z,src0);return geom(gsrc(ms,stG),stG,w,h);}
-function pixelsZ(c,st,src0,stG){
+function zoneMaskOut(z,src0,stG,w,h,rect){const ms=zoneMaskSrc(z,src0);return geom(gsrc(ms,stG),stG,w,h,rect);}
+function pixelsZ(c,st,src0,stG,geo){
   const zs=(st.zones||[]).filter(z=>z.adj&&Object.keys(z.adj).length&&(z.parts||[]).length);
-  if(!zs.length||!src0){pixels(c,st);return c;}
-  const base=snapshot(c);pixels(c,st);const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';
-  for(const z of zs){const zc=snapshot(base);pixels(zc,Object.assign({},st,z.adj));const m=zoneMaskOut(z,src0,stG,c.width,c.height);
+  if(!zs.length||!src0){pixels(c,st,geo);return c;}
+  const base=snapshot(c);pixels(c,st,geo);const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';
+  for(const z of zs){const zc=snapshot(base);pixels(zc,Object.assign({},st,z.adj),geo);const m=geo?zoneMaskOut(z,src0,stG,geo.fw,geo.fh,{x:geo.ox,y:geo.oy,w:c.width,h:c.height}):zoneMaskOut(z,src0,stG,c.width,c.height);
     const zx=zc.getContext('2d');zx.globalCompositeOperation='destination-in';zx.drawImage(m,0,0,zc.width,zc.height);x.drawImage(zc,0,0);}
   return c;
 }
@@ -1335,11 +1437,13 @@ async function pptxToImages(file){
 /* glisser un fichier depuis l’ordinateur : il s’ouvre ici, ou dans l’appli qui le lit */
 (function(){const feed=(sel,fs)=>{const i=document.querySelector(sel);if(!i)return;const dt=new DataTransfer();fs.forEach(f=>dt.items.add(f));i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));};
 const ext=f=>((f.name||'').split('.').pop()||'').toLowerCase();const isImg=f=>/^image\//.test(f.type)&&f.type!=='image/svg+xml'||['jpg','jpeg','png','webp','gif','bmp'].includes(ext(f));
-AtelierDrop.init({app:'photo',own:true,accept:f=>isImg(f)||ext(f)==='pdf'||f.type==='application/pdf'||ext(f)==='pptx',take:f=>ext(f)==='pptx',ready:()=>window.__photoReady,open:(fs,hs)=>{fs.forEach((f,i)=>{if(hs&&hs[i])HND.set(f,hs[i]);});return addFiles(fs);}});})();
+AtelierDrop.init({app:'photo',own:true,together:true,accept:f=>isImg(f)||ext(f)==='pdf'||f.type==='application/pdf'||ext(f)==='pptx',take:f=>ext(f)==='pptx',ready:()=>window.__photoReady,open:async(fs,hs)=>{fs.forEach((f,i)=>{if(hs&&hs[i])HND.set(f,hs[i]);});await addFiles(fs);
+  /* ouverture abandonnée : pas d'onglet vide en trop */
+  if(window.__photoKeep&&!S.items.length&&AtelierTabs.all().length>1)await AtelierTabs.close(AtelierTabs.active());}});})();
 </script>
 <script src="../lib/help.js"></script>
 <script src="../lib/fs.js"></script>
-<script>AtelierHelp.init(Object.assign({app:"photo"},{"title": "La Suite Photo", "sections": [{"title": "Images", "keys": [["Ctrl + V", "Coller une image dans la photo ouverte : glisser pour la placer, coins pour la redimensionner (Maj : libre), Entrée pour la fixer, Échap pour annuler. Sans photo ouverte, elle devient un nouveau document"], ["Z", "Loupe : tracer un cadre pour zoomer dessus, clic : zoom avant, Alt + clic : zoom arrière ; ses options (−, +, Ajuster à la fenêtre, 100 %) s’affichent au-dessus"], ["Molette / Alt / Ctrl", "Molette : défilement vertical · Alt + molette : zoom · Ctrl + molette : horizontal · Ctrl + 0 : ajuster"], ["Glisser-déposer", "Ajouter une ou plusieurs photos"], ["M / A / W", "Sélection rectangle, lasso libre, baguette magique : crée une zone (Maj : ajouter, Alt : retirer). Les réglages et retouches ne changent alors que la zone ; Échap : revenir à toute l’image"], ["K", "Perspective : placer les 4 coins d’un document photographié de biais pour le remettre à plat (Entrée : appliquer, Échap : annuler)"], ["Ctrl + C", "Copier l’image retouchée (à coller dans un mail, un document…)"], ["Ctrl + V", "Coller une image copiée (capture d’écran, image d’une page web…)"], ["↑ ↓ / ← →", "Image précédente / suivante"], ["Ctrl + clic", "Sélectionner plusieurs images (pour « Appliquer à toutes » et l’export)"], ["Ctrl + A", "Tout sélectionner"]]}, {"title": "Retouche", "keys": [["S / G / E", "Tampon / pot de peinture (remplir) / gomme ; Échap pour quitter l’outil"], ["Alt + clic", "Tampon : choisir la zone à recopier"], ["[  et  ]", "Taille du pinceau"], ["B (maintenir)", "Voir l’original (avant / après)"], ["C", "Rogner : tracer une fenêtre sur l’image ou étirer le cadre (Entrée ou Échap pour terminer)"], ["Glisser un titre de menu", "Changer l’ordre des menus (mémorisé)"], ["Double-clic sur une valeur", "Remettre le curseur à zéro"], ["Ctrl + Z / Ctrl + Y", "Annuler / rétablir"], ["Ctrl + S", "Exporter l’image en JPG"], ["Ctrl + P", "Imprimer l’image retouchée"], ["Double-clic sur la fenêtre", "Valider le rognage"], ["Clic droit sur un filtre perso", "Le supprimer"]]}, {"title": "Réglages", "params": [["Exposition / Luminosité", "L’exposition agit comme un diaphragme ; la luminosité éclaircit plus doucement."], ["Hautes lumières / Ombres", "Récupère ou assombrit seulement les zones claires ou sombres."], ["Délavé", "Relève les noirs pour un rendu mat, façon film."], ["Niveaux", "Point noir, gris moyens et point blanc ; « Niveaux auto » étale l’histogramme."], ["Vibrance", "Sature surtout les couleurs ternes, sans brûler les couleurs vives."], ["Bichromie", "Remplace l’image par un dégradé entre deux couleurs (idéal pour la riso)."], ["Virage partiel", "Teinte les ombres et les lumières de deux couleurs différentes."], ["Seuil", "Noir et blanc pur, sans gris."]]}, {"title": "Export", "params": [["Pixels", "Largeur et hauteur exactes, proportions verrouillées ou non."], ["%", "Échelle par rapport à l’image rognée."], ["Poids", "Taille de fichier maximum : la qualité baisse d’abord, puis la taille si nécessaire."], ["Lot", "« Exporter tout » produit un ZIP de JPG (ou seulement les images sélectionnées)."]]}]}));</script>
+<script>AtelierHelp.init(Object.assign({app:"photo"},{"title": "La Suite Photo", "sections": [{"title": "Images", "keys": [["Onglets", "Chaque ouverture d’images crée un onglet. Plusieurs images choisies ensemble restent dans le même onglet ; le bouton + sous la bande (ou un fichier déposé sur la bande) en ajoute à l’onglet affiché"], ["Ctrl + V", "Coller une image dans la photo ouverte : glisser pour la placer, coins pour la redimensionner (Maj : libre), Entrée pour la fixer, Échap pour annuler. Sans photo ouverte, elle devient un nouveau document"], ["Z", "Loupe : tracer un cadre pour zoomer dessus, clic : zoom avant, Alt + clic : zoom arrière ; ses options (−, +, Ajuster à la fenêtre, 100 %) s’affichent au-dessus"], ["Molette / Alt / Ctrl", "Molette : défilement vertical · Alt + molette : zoom · Ctrl + molette : horizontal · Ctrl + 0 : ajuster"], ["Glisser-déposer", "Ajouter une ou plusieurs photos"], ["M / A / W", "Sélection rectangle, lasso libre, baguette magique : crée une zone (Maj : ajouter, Alt : retirer). Les réglages et retouches ne changent alors que la zone ; Échap : revenir à toute l’image"], ["K", "Perspective : placer les 4 coins d’un document photographié de biais pour le remettre à plat (Entrée : appliquer, Échap : annuler)"], ["Ctrl + C", "Copier l’image retouchée (à coller dans un mail, un document…)"], ["Ctrl + V", "Coller une image copiée (capture d’écran, image d’une page web…)"], ["↑ ↓ / ← →", "Image précédente / suivante"], ["Ctrl + clic", "Sélectionner plusieurs images (pour « Appliquer à toutes » et l’export)"], ["Ctrl + A", "Tout sélectionner"]]}, {"title": "Retouche", "keys": [["S / G / E", "Tampon / pot de peinture (remplir) / gomme ; Échap pour quitter l’outil"], ["Alt + clic", "Tampon : choisir la zone à recopier"], ["[  et  ]", "Taille du pinceau"], ["B (maintenir)", "Voir l’original (avant / après)"], ["C", "Rogner : tracer une fenêtre sur l’image ou étirer le cadre (Entrée ou Échap pour terminer)"], ["Glisser un titre de menu", "Changer l’ordre des menus (mémorisé)"], ["Double-clic sur une valeur", "Remettre le curseur à zéro"], ["Ctrl + Z / Ctrl + Y", "Annuler / rétablir"], ["Ctrl + S", "Exporter l’image en JPG"], ["Ctrl + P", "Imprimer l’image retouchée"], ["Double-clic sur la fenêtre", "Valider le rognage"], ["Clic droit sur un filtre perso", "Le supprimer"]]}, {"title": "Réglages", "params": [["Exposition / Luminosité", "L’exposition agit comme un diaphragme ; la luminosité éclaircit plus doucement."], ["Hautes lumières / Ombres", "Récupère ou assombrit seulement les zones claires ou sombres."], ["Délavé", "Relève les noirs pour un rendu mat, façon film."], ["Niveaux", "Point noir, gris moyens et point blanc ; « Niveaux auto » étale l’histogramme."], ["Vibrance", "Sature surtout les couleurs ternes, sans brûler les couleurs vives."], ["Bichromie", "Remplace l’image par un dégradé entre deux couleurs (idéal pour la riso)."], ["Virage partiel", "Teinte les ombres et les lumières de deux couleurs différentes."], ["Seuil", "Noir et blanc pur, sans gris."]]}, {"title": "Export", "params": [["Pixels", "Largeur et hauteur exactes, proportions verrouillées ou non."], ["%", "Échelle par rapport à l’image rognée."], ["Poids", "Taille de fichier maximum : la qualité baisse d’abord, puis la taille si nécessaire."], ["Lot", "« Exporter tout » produit un ZIP de JPG (ou seulement les images sélectionnées)."]]}]}));</script>
 <dialog id="ndDlg" style="border:1px solid #e3e0d9;border-radius:12px;padding:0;width:min(440px,94vw)">
   <div style="padding:12px 16px;border-bottom:1px solid #e3e0d9;font-weight:700">Nouvelle image</div>
   <div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;font-size:13px">
@@ -1417,86 +1521,139 @@ async function pdfToImages(file){
 /* ---------- garder le travail sur le serveur (OVH) : originaux + réglages de toutes les images de la bande ---------- */
 (function(){
 if(!window.AtelierSync){['#bKeep','#bMy'].forEach(q=>$(q).hidden=true);return;}
-let PID=null,PNAME='',T=0,last='';
+/* chaque onglet est un « travail » : ses images, et son nom sur le serveur s'il y est gardé */
+const blankWork=()=>({pid:null,pname:'',items:[],cur:null,sel:new Set(),last:'',lazy:null});
+let D=blankWork(),T=0,switching=false;
+/* ce qui est affiché est reporté dans le travail de l'onglet */
+const sync=()=>{if(!switching&&!D.lazy){D.items=S.items;D.cur=S.cur;D.sel=S.sel;}return D;};
+const itemsOf=w=>w.lazy?w.lazy.items:w.items;
+const workName=w=>{const l=itemsOf(w);if(!l.length)return '';return (w.pid&&w.pname)||l[0].name+(l.length>1?' +'+(l.length-1):'');};
+const works=()=>AtelierTabs.all().filter(Boolean);
 $('#syncBadge').appendChild(AtelierSync.badge());
 const bid=()=>Math.random().toString(36).slice(2,9);
-const sig=()=>S.items.map(i=>i.bid+'|'+i.name+'|'+stSig(i)).join('#');
-async function persist(){
-  if(!PID||!S.items.length)return;
-  const items=[];
-  for(const it of S.items){
+const sig=w=>w.items.map(i=>i.bid+'|'+i.name+'|'+stSig(i)).join('#');
+async function persist(w){
+  if(w===D)sync();
+  if(!w.pid||w.lazy||!w.items.length)return;
+  const items=[],pid=w.pid;
+  for(const it of w.items){
     if(!it.bid)it.bid=bid();
-    if(it.bsaved!==PID){await AtelierSync.saveBlob('photo.'+PID+'.'+it.bid,it.file);it.bsaved=PID;}
+    if(it.bsaved!==pid){await AtelierSync.saveBlob('photo.'+pid+'.'+it.bid,it.file);it.bsaved=pid;}
     items.push({bid:it.bid,name:it.name,fname:it.file.name||(it.name+'.png'),type:it.file.type||'image/png',W:it.W,H:it.H,st:it.st});
   }
-  const cu=S.items.find(i=>i.id===S.cur);
-  PID=await AtelierSync.save('photo',PID,PNAME,{items,cur:cu?cu.bid:null});
-  last=sig();
+  const cu=w.items.find(i=>i.id===(w===D?S.cur:w.cur));const g=sig(w);
+  w.pid=await AtelierSync.save('photo',pid,w.pname,{items,cur:cu?cu.bid:null});
+  w.last=g;
 }
 async function keep(){
-  if(!S.items.length){alert('Ouvre d’abord au moins une image.');return;}
-  if(!PID){const n=prompt('Nom de ce travail sur le serveur :',S.items.length>1?'Photos '+new Date().toLocaleDateString('fr-FR'):S.items[0].name);if(!n)return;PNAME=n;PID='';}
-  S.items.forEach(i=>{if(!i.bid)i.bid=bid();});
-  if(!PID)PID=await AtelierSync.save('photo',null,PNAME,{items:[],cur:null});
-  await busy('Envoi sur le serveur…');try{await persist();}finally{await busy();}
+  const w=sync();
+  if(!w.items.length){alert('Ouvre d’abord au moins une image.');return;}
+  if(!w.pid){const n=prompt('Nom de ce travail sur le serveur :',w.items.length>1?'Photos '+new Date().toLocaleDateString('fr-FR'):w.items[0].name);if(!n)return;w.pname=n;}
+  w.items.forEach(i=>{if(!i.bid)i.bid=bid();});
+  if(!w.pid)w.pid=await AtelierSync.save('photo',null,w.pname,{items:[],cur:null});
+  await busy('Envoi sur le serveur…');try{await persist(w);}finally{await busy();}
+  AtelierTabs.refresh();
 }
+async function makeItem(f,d){
+  const prev=await decode(f,2000);
+  const thumb=document.createElement('canvas');const kk=Math.min(1,160/Math.max(prev.width,prev.height));thumb.width=Math.round(prev.width*kk);thumb.height=Math.round(prev.height*kk);thumb.getContext('2d').drawImage(prev,0,0,thumb.width,thumb.height);
+  return {id:'i'+(uid++),file:f,handle:null,name:d.name,W:d.W||prev.origW||prev.width,H:d.H||prev.origH||prev.height,prev,thumb,st:Object.assign(DEF(),d.st),hist:[],fut:[]};
+}
+/* « Mes images » : dans son onglet s'il est déjà ouvert, sinon dans un nouvel onglet (ou l'onglet vide) */
 async function open(id,data,inf){
   try{
+    await window.__photoReady;
+    const i=works().findIndex(w=>w.pid===id&&itemsOf(w).length);
+    if(i>=0)await AtelierTabs.activate(i);else await AtelierTabs.freshTab();
     await busy('Ouverture…');
-    S.items=[];S.cur=null;S.sel.clear();PID=id;PNAME=(inf&&inf.name)||'';
+    S.items=[];S.cur=null;S.sel=new Set();D.lazy=null;D.pid=id;D.pname=(inf&&inf.name)||'';
     for(let k=0;k<data.items.length;k++){
       const d=data.items[k];await busy('Lecture '+(k+1)+' / '+data.items.length+'…');
       const b=await AtelierSync.getBlob('photo.'+id+'.'+d.bid);if(!b)continue;
-      const f=new File([b],d.fname||'image.png',{type:d.type||b.type});
-      const prev=await decode(f,2000);
-      const thumb=document.createElement('canvas');const kk=Math.min(1,160/Math.max(prev.width,prev.height));thumb.width=Math.round(prev.width*kk);thumb.height=Math.round(prev.height*kk);thumb.getContext('2d').drawImage(prev,0,0,thumb.width,thumb.height);
-      const it={id:'i'+(uid++),file:f,handle:null,name:d.name,W:d.W||prev.origW||prev.width,H:d.H||prev.origH||prev.height,prev,thumb,st:Object.assign(DEF(),d.st),hist:[],fut:[],bid:d.bid,bsaved:id};
+      const it=await makeItem(new File([b],d.fname||'image.png',{type:d.type||b.type}),d);Object.assign(it,{bid:d.bid,bsaved:id});
       it.saved=stSig(it);S.items.push(it);
       if(d.bid===data.cur)S.cur=it.id;
     }
     if(!S.cur&&S.items.length)S.cur=S.items[0].id;
-    await busy();renderStrip();if(S.cur)await select(S.cur,true);
-    last=sig();
+    await busy();renderStrip();await select(S.cur,true);
+    D.last=sig(sync());AtelierTabs.refresh();
   }catch(e){await busy();alert('Ouverture impossible : '+(e.message||e));}
 }
-function mine(){AtelierSync.openDialog({app:'photo',title:'Mes images gardées sur le serveur',current:PID,onOpen:open});}
+function mine(){AtelierSync.openDialog({app:'photo',title:'Mes images gardées sur le serveur',current:D.pid,onOpen:open});}
 $('#bKeep').onclick=()=>keep().catch(e=>alert('Envoi impossible : '+(e.message||e)));
 $('#bMy').onclick=mine;
 /* une fois le travail gardé, les changements suivants sont envoyés tout seuls */
-setInterval(()=>{if(!PID||!S.items.length)return;const g=sig();if(g!==last){clearTimeout(T);T=setTimeout(()=>persist().catch(()=>{}),800);}},3000);
-addEventListener('atelier-conflict',e=>{if(e.detail.id!==PID)return;PID=e.detail.copyId;PNAME=e.detail.name;S.items.forEach(i=>i.bsaved=null);persist().catch(()=>{});alert('Ce travail a aussi été modifié sur un autre appareil.\nLes deux versions sont gardées : la tienne s’appelle maintenant « '+e.detail.name+' ».');});
-window.__photoKeep={keep,open,get pid(){return PID;}};
-/* ---------- la bande d'images est gardée sur l'appareil : on la retrouve après être passé dans une autre appli ---------- */
+setInterval(()=>{const w=sync();if(!w.pid||switching||w.lazy||!w.items.length)return;if(sig(w)!==w.last){clearTimeout(T);T=setTimeout(()=>persist(w).catch(()=>{}),800);}},3000);
+addEventListener('atelier-conflict',e=>{const w=works().find(x=>x.pid===e.detail.id);if(!w)return;w.pid=e.detail.copyId;w.pname=e.detail.name;if(w.lazy){w.lazy.pid=w.pid;w.lazy.pname=w.pname;}w.items.forEach(i=>i.bsaved=null);persist(w).catch(()=>{});AtelierTabs.refresh();alert('Ce travail a aussi été modifié sur un autre appareil.\nLes deux versions sont gardées : la tienne s’appelle maintenant « '+e.detail.name+' ».');});
+window.__photoKeep={keep,open,fresh(){D.pid=null;D.pname='';D.lazy=null;},get pid(){return S.items.length?D.pid:null;}};
+/* ---------- les onglets ouverts sont gardés sur l'appareil : on les retrouve après être passé dans une autre appli ---------- */
 const ST=AtelierNav.store,SK=new WeakMap();let known=new Set(),lastKept='',chain=Promise.resolve();
 async function writeHere(){
-  const items=[];
-  for(const it of S.items){let k=SK.get(it.file);if(!k){k='photo.f.'+bid()+bid();await ST.set(k,it.file);SK.set(it.file,k);}
-    known.add(k);items.push({k,name:it.name,fname:it.file.name,type:it.file.type,W:it.W,H:it.H,st:it.st,saved:it.saved==null?null:it.saved,handle:it.handle||null,bid:it.bid||null,bsaved:it.bsaved||null});}
-  const cu=S.items.findIndex(i=>i.id===S.cur);const rec={pid:PID,pname:PNAME,cur:cu,items};
+  sync();const used=new Set(),tabs=[];
+  for(const w of works()){
+    if(w.lazy){w.lazy.items.forEach(d=>used.add(d.k));tabs.push(w.lazy);continue;}
+    const items=[];
+    for(const it of w.items){let k=SK.get(it.file);if(!k){k='photo.f.'+bid()+bid();await ST.set(k,it.file);SK.set(it.file,k);}
+      known.add(k);used.add(k);items.push({k,name:it.name,fname:it.file.name,type:it.file.type,W:it.W,H:it.H,st:it.st,saved:it.saved==null?null:it.saved,handle:it.handle||null,bid:it.bid||null,bsaved:it.bsaved||null});}
+    tabs.push({pid:w.pid,pname:w.pname,cur:w.items.findIndex(i=>i.id===w.cur),items});
+  }
+  const rec={active:AtelierTabs.active(),tabs};
   const g=JSON.stringify(rec);if(g===lastKept)return;
-  try{await ST.set('photo',rec);}catch(e){rec.items.forEach(i=>i.handle=null);await ST.set('photo',rec);}
-  lastKept=g;const used=new Set(items.map(i=>i.k));for(const k of [...known])if(!used.has(k)){await ST.del(k);known.delete(k);}
+  try{await ST.set('photo',rec);}catch(e){rec.tabs.forEach(t=>t.items.forEach(i=>i.handle=null));await ST.set('photo',rec);}
+  lastKept=g;for(const k of [...known])if(!used.has(k)){await ST.del(k);known.delete(k);}
 }
 const keepHere=()=>{const p=chain.then(writeHere);chain=p.catch(()=>{});return p;};
-async function restoreHere(){
-  const r=await ST.get('photo');if(!r||!r.items||!r.items.length)return;
+/* les images d'un onglet retrouvé ne sont relues que quand on l'affiche */
+async function wake(w){
+  const r=w.lazy;if(!r)return;const items=[];let cu=null;
   try{for(let n=0;n<r.items.length;n++){const d=r.items[n];await busy('Reprise de tes images '+(n+1)+' / '+r.items.length+'…');
-    const b=await ST.get(d.k);if(!b)continue;known.add(d.k);
+    const b=await ST.get(d.k);if(!b)continue;
     const f=new File([b],d.fname||(d.name+'.png'),{type:d.type||b.type});SK.set(f,d.k);if(d.handle)HND.set(f,d.handle);
-    const prev=await decode(f,2000);
-    const thumb=document.createElement('canvas');const kk=Math.min(1,160/Math.max(prev.width,prev.height));thumb.width=Math.round(prev.width*kk);thumb.height=Math.round(prev.height*kk);thumb.getContext('2d').drawImage(prev,0,0,thumb.width,thumb.height);
-    const it={id:'i'+(uid++),file:f,handle:d.handle||null,name:d.name,W:d.W,H:d.H,prev,thumb,st:Object.assign(DEF(),d.st),hist:[],fut:[],bid:d.bid||undefined,bsaved:d.bsaved||undefined};
-    if(d.saved!=null)it.saved=d.saved;S.items.push(it);if(n===r.cur)S.cur=it.id;}
-    PID=r.pid;PNAME=r.pname||'';if(!S.cur&&S.items.length)S.cur=S.items[0].id;
+    const it=await makeItem(f,d);Object.assign(it,{handle:d.handle||null,bid:d.bid||undefined,bsaved:d.bsaved||undefined});
+    if(d.saved!=null)it.saved=d.saved;items.push(it);if(n===r.cur)cu=it.id;}
   }finally{await busy();}
-  renderStrip();if(S.cur)await select(S.cur,true);S.items.forEach(i=>{try{refreshThumb(i);}catch(e){}});last=sig();
+  w.items=items;w.cur=cu||(items[0]?items[0].id:null);w.lazy=null;items.forEach(i=>{try{refreshThumb(i);}catch(e){}});w.last=sig(w);
 }
+/* afficher le travail d'un onglet */
+async function show(w){
+  if(S.perspMode)togglePersp(false,true);if(S.cropMode)toggleCrop(false);
+  const old=sync();
+  if(old!==w){if(old.pid&&!old.lazy&&old.items.length&&sig(old)!==old.last){clearTimeout(T);persist(old).catch(()=>{});}
+    /* beaucoup d'images ouvertes : les aperçus de l'onglet quitté sont libérés (relus au retour) */
+    if(works().reduce((n,x)=>n+x.items.length,0)>12)old.items.forEach(i=>{i.prev=null;i.pcache=null;});}
+  switching=true;
+  try{D=w;await wake(w);S.items=w.items;S.cur=w.cur;S.sel=w.sel;}
+  catch(e){S.items=[];S.cur=null;S.sel=new Set();throw e;}
+  finally{switching=false;}
+  S.vz=1;S.vx=0;S.vy=0;view.style.left=view.style.top='0px';zoomInfo();hiFree();
+  renderStrip();await select(S.cur,true);renderPreview();
+}
+async function canClose(w){
+  const left=()=>w.items.filter(dirtyIt);
+  if(w.pid&&w.items.length){await persist(w);return true;}
+  const l=left();if(!l.length)return true;
+  const r=window.AtelierUnsaved?await AtelierUnsaved.ask(workName(w),{title:'Exporter avant de fermer l’onglet ?',text:(l.length>1?l.length+' images ont été retouchées':'Cette image a été retouchée')+' depuis le dernier export. Si tu fermes sans exporter, les retouches seront perdues.',verb:l.length>1?'Exporter les images (ZIP)…':'Exporter l’image…'}):(confirm('Fermer cet onglet sans exporter ?')?'discard':null);
+  if(!r)return false;
+  if(r==='save'){if(l.length>1){const sel=S.sel;S.sel=new Set(l.map(i=>i.id));await $('#bExportAll').onclick();S.sel=sel;renderStrip();}else await exportItem(l[0]);return !left().length;}
+  return true;
+}
+const startTabs=(list,act)=>AtelierTabs.init({app:'photo',memory:true,active:act,
+  tabs:list.map(w=>({id:w.pid,name:workName(w),data:w})),
+  get:()=>{const w=sync();return {id:itemsOf(w).length?w.pid:null,name:workName(w),data:w};},
+  set:t=>show(t.data),blank:()=>show(blankWork()),isEmpty:()=>!S.items.length&&!D.lazy,
+  dot:w=>itemsOf(w).some(dirtyIt),dotTitle:'retouché, pas encore exporté',canClose});
 /* une seule fenêtre Photo garde ses images : une 2e fenêtre ouverte à côté ne les écrase pas */
 const claim=()=>new Promise(res=>{if(!navigator.locks)return res(true);navigator.locks.request('la-suite-photo',{ifAvailable:true},l=>{res(!!l);return l?new Promise(()=>{}):undefined;});});
-window.__photoReady=claim().then(async ok=>{
-  if(!ok){AtelierNav.keep(async()=>{if(S.items.length)throw new Error('une autre fenêtre Photo est ouverte');});return;}
-  await restoreHere();
-  AtelierNav.keep(keepHere);setInterval(()=>keepHere().catch(()=>{}),3000);
+addEventListener('DOMContentLoaded',()=>{if(window.AtelierUnsaved)AtelierUnsaved.watch(()=>works().some(w=>itemsOf(w).some(dirtyIt)));});
+const started=new Promise(res=>{if(document.readyState==='complete')setTimeout(res,0);else addEventListener('load',()=>res());});
+window.__photoReady=started.then(claim).then(async ok=>{
+  const tick=()=>setInterval(()=>AtelierTabs.refresh(),1200);
+  if(!ok){await startTabs([],0);tick();AtelierNav.keep(async()=>{if(works().some(w=>itemsOf(w).length))throw new Error('une autre fenêtre Photo est ouverte');});return;}
+  const r=await ST.get('photo');const recs=(r&&(r.tabs||(r.items?[r]:[])))||[];
+  const list=[];let act=0;
+  recs.forEach((t,i)=>{if(!t.items||!t.items.length)return;if(i===((r.tabs?r.active:0)||0))act=list.length;t.items.forEach(d=>known.add(d.k));list.push(Object.assign(blankWork(),{pid:t.pid||null,pname:t.pname||'',lazy:t}));});
+  try{await startTabs(list,act);}catch(e){console.error(e);alert('Reprise des images impossible : '+(e.message||e));}
+  tick();AtelierNav.keep(keepHere);setInterval(()=>keepHere().catch(()=>{}),3000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')keepHere().catch(()=>{});});
 }).catch(e=>{console.error(e);AtelierNav.keep(async()=>{if(S.items.length)throw e;});});
 })();
