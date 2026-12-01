@@ -168,7 +168,7 @@ body.amini #mini{display:flex;flex-direction:column;align-items:center;gap:4px;p
   body.amini #props section{display:block}body.amini #mini{display:none}
 }
 body.nosel #tools .tool.needsel{opacity:.35}
-body.nosel #toolBar [data-h],body.nosel #toolBar [data-c],body.nosel #toolBar [data-l]{opacity:.45}
+body.nosel #toolBar [data-c],body.nosel #toolBar [data-l]{opacity:.45}
 #tools .tool.intable[hidden]{display:none}
 #tblPlus{position:fixed;z-index:50;width:20px;height:20px;border-radius:50%;border:0;padding:0;background:#2563eb;color:#fff;font:600 16px/20px system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 5px rgba(0,0,0,.25)}
 #tblLine{position:fixed;z-index:49;background:#2563eb;pointer-events:none}
@@ -732,7 +732,7 @@ function setEdTool(t){
   if(t===S.edTool)t=null;S.edTool=t;
   document.querySelectorAll('#tools [data-et]').forEach(b=>b.classList.toggle('on',b.dataset.et===t));
   const tb=$('#toolBar');let h='';
-  if(t==='heading')h='<b>Titres</b>'+[1,2,3].map(n=>`<button class="btn sm" data-h="${n}">Titre ${n}</button>`).join('')+'<button class="btn sm" data-h="0">Texte normal</button><span class="muted">S’applique aux paragraphes sélectionnés.</span>';
+  if(t==='heading')h='<b>Titres</b>'+[1,2,3].map(n=>`<button class="btn sm" data-h="${n}">Titre ${n}</button>`).join('')+'<button class="btn sm" data-h="0">Texte normal</button><span class="muted">S’applique à la ligne du curseur ou au texte sélectionné.</span>';
   if(t==='hl')h='<b>Surligneur</b>'+HL.map(([k,c,n])=>`<button class="hlc${S.hl===k?' on':''}" data-c="${k}" title="${n}" style="background:${c}"></button>`).join('')+`<button class="hlc none${S.hl==='aucun'?' on':''}" data-c="aucun" title="Enlever le surlignage"></button><span class="muted">Choisis une autre couleur pour changer celle du texte sélectionné.</span>`;
   if(t==='list')h='<b>Liste</b>'+[['none','Sans liste','<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01M3 3l18 18"/>'],['bulletList','Liste à puces','<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/>'],['orderedList','Liste numérotée','<path d="M10 6h10M10 12h10M10 18h10M4 4.5 5.2 4v4.5M3.6 15.4c.3-1 2.6-1.200 2.600.2 0 .8-1.400 1.600-2.700 3.4h2.9"/>'],['taskList','Cases à cocher','<rect x="3" y="3.5" width="6.500" height="6.500" rx="1.200"/><rect x="3" y="14" width="6.500" height="6.500" rx="1.200"/><path d="m4.600 6.700 1.400 1.400 2.200-2.500M13 7h8M13 17h8"/>']].map(([k,n,p])=>`<button class="btn sm lico" data-l="${k}" title="${n}" aria-label="${n}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${p}</svg></button>`).join('')+'<span class="muted">S’applique aux paragraphes sélectionnés.</span>';
   if(t==='table')h='<b>Tableau</b><label>Colonnes <input type="number" id="tCols" min="1" max="12" value="3"></label><label>Lignes <input type="number" id="tRows" min="1" max="50" value="3"></label><button class="btn sm primary" id="tIns">Insérer</button><span class="muted">Le tableau s’insère à l’endroit du curseur.</span>';
@@ -857,16 +857,16 @@ function initEdTools(){
   const tb=$('#toolBar');
   tb.addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault();});
   tb.addEventListener('click',e=>{
-    if(e.target.closest('[data-h],[data-c],[data-l]')&&!editor.getSelectedText()){toast('Sélectionne d’abord le texte');return;}
+    if(e.target.closest('[data-c],[data-l]')&&!editor.getSelectedText()){toast('Sélectionne d’abord le texte');return;}
     const ch=e.target.closest('[data-ch]');if(ch){const f=document.activeElement;
       if(f&&f.matches('#fTitre,#fSous,#fTags,#fClasseur')){f.setRangeText(ch.dataset.ch,f.selectionStart,f.selectionEnd,'end');f.dispatchEvent(new Event('input'));}else editor.insertText(ch.dataset.ch);return;}
     const l=e.target.closest('[data-l]');if(l){l.dataset.l==='none'?removeList():editor.exec(l.dataset.l);return;}
-    const h=e.target.closest('[data-h]');if(h){const n=+h.dataset.h;n?editor.exec('heading',{level:n}):editor.exec('heading',{level:0});return;}
+    const h=e.target.closest('[data-h]');if(h){editor.focus();editor.exec('heading',{level:+h.dataset.h});return;}
     const c=e.target.closest('[data-c]');if(c){S.hl=c.dataset.c;tb.querySelectorAll('.hlc').forEach(x=>x.classList.toggle('on',x===c));highlight(false);return;}
     if(e.target.id==='tIns'){editor.focus();editor.exec('addTable',{columnCount:Math.max(1,+$('#tCols').value||3),rowCount:Math.max(1,+$('#tRows').value||3)});setEdTool(null);}
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.edTool&&document.body.classList.contains('editing')){setEdTool(null);}});
-  ['heading','hl','list'].forEach(k=>nav.querySelector(`[data-et="${k}"]`).classList.add('needsel'));
+  ['hl','list'].forEach(k=>nav.querySelector(`[data-et="${k}"]`).classList.add('needsel'));
   ['bold','italic','strike','blockQuote','link'].forEach(k=>nav.querySelector(`[data-ea="${k}"]`).classList.add('needsel'));
   nav.querySelectorAll('.needsel').forEach(b=>b.title+=' — sélectionne d’abord le texte');
   window.setEdTool=setEdTool;
