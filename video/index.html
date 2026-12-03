@@ -437,7 +437,10 @@ cv.addEventListener('contextmenu',ev=>{const rc=cv.getBoundingClientRect(),fx=(e
   const tx=pickHit(hit);if(!tx)return;ev.preventDefault();ctxMenu(ev.clientX,ev.clientY,tx.id);});
 function laneMap(list){   // deux blocs qui se chevauchent vont sur deux lignes différentes
   const ends=[],m={};[...(list||[])].sort((a,b)=>a.start-b.start).forEach(o=>{let ln=ends.findIndex(e=>e<=o.start+0.001);if(ln<0)ln=ends.length;ends[ln]=o.start+o.dur;m[o.id]=ln;});return {m,n:ends.length};}
-function fillUI(){
+function fillUI(){   // redessine la ligne de temps en gardant sa position (sinon un clic remonte les lignes)
+  const w=$('tlW'),sT=w?w.scrollTop:0,sL=w?w.scrollLeft:0;fillUI0();if(w){w.scrollTop=sT;w.scrollLeft=sL;}
+}
+function fillUI0(){
   const tl=$('tl');[...tl.querySelectorAll('.clip,.imgb,.txtb,.sndb')].forEach(n=>n.remove());
   const w=Math.max(TOTAL*PPS+120,tl.parentNode.clientWidth);tl.style.width=w+'px';
   const r=$('ruler');r.innerHTML='';const step=PPS>=80?1:PPS>=40?2:PPS>=20?5:10;
