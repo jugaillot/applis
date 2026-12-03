@@ -631,8 +631,25 @@ function listPlugin(ctx){
       return tr;}
   })]};
 }
+/* dans une case de tableau, une vraie liste casserait le tableau : on met le signe (•, –, →, 1. …) au début de la ligne du curseur ;
+   recliquer fait défiler les versions, « Sans liste » l'enlève */
+const CELL_PRE=/^(•|–|→|☐|☑|\d+[.)]|[a-zA-Z][.)]) /;
+function inCell(v){const $f=v.state.selection.$from;for(let d=$f.depth;d>0;d--)if(/table.*cell/i.test($f.node(d).type.name))return true;return false;}
+function cellList(type){
+  const v=editor.wwEditor.view,st=v.state,$f=st.selection.$from,par=$f.parent;if(!par.isTextblock)return false;
+  const segs=[];let s0=0,pos=0;par.forEach(ch=>{if(/break/i.test(ch.type.name)){segs.push([s0,pos]);s0=pos+ch.nodeSize;}pos+=ch.nodeSize;});segs.push([s0,par.content.size]);
+  const off=$f.parentOffset;let i=segs.findIndex(([a,b])=>off>=a&&off<=b);if(i<0)i=segs.length-1;
+  const txt=k=>par.textBetween(segs[k][0],segs[k][1],'','');
+  const cur=(txt(i).match(CELL_PRE)||[''])[0];
+  let n=1;if(i>0){const m=txt(i-1).match(/^(\d+)[.)] /);if(m)n=+m[1]+1;}
+  const cyc=type==='none'?['']:type==='bulletList'?['','• ','– ','→ ']:type==='taskList'?['','☐ ','☑ ']:['',n+'. ',n+') '];
+  let next;if(type==='none')next='';else{const k=cyc.indexOf(/^\d/.test(cur)&&type==='orderedList'?cyc[/\)/.test(cur)?2:1]:cur);next=cyc[((k<0?0:k)+1)%cyc.length];}
+  const from=$f.start()+segs[i][0],tr=st.tr;
+  if(next==='')tr.delete(from,from+cur.length);else tr.insertText(next,from,from+cur.length);
+  v.dispatch(tr);return true;}
 /* clic sur une icône de liste : crée la liste, ou passe à la version suivante si on est déjà dans ce type */
 function listClick(type){
+  if(editor.isWysiwygMode()&&inCell(editor.wwEditor.view)&&cellList(type))return;
   if(type!=='taskList'&&editor.isWysiwygMode()){
     const v=editor.wwEditor.view,$f=v.state.doc.resolve(Math.min(v.state.selection.from+(v.state.selection.empty?0:1),v.state.doc.content.size));
     const lists=[];let task=false;for(let d=1;d<=$f.depth;d++){const n=$f.node(d);if(listTag(n))lists.push(d);if(n.type.name==='listItem')task=!!n.attrs.task;}
@@ -932,6 +949,7 @@ function initLinkBubble(){
 }
 /* « sans liste » : les lignes sélectionnées redeviennent des paragraphes, y compris les sous-listes */
 function removeList(){
+  if(editor.isWysiwygMode()&&inCell(editor.wwEditor.view)&&cellList('none'))return;
   if(!editor.isWysiwygMode()){const [a,b]=editor.getSelection(),from=Array.isArray(a)?a[0]:0,to=Array.isArray(b)?b[0]:0,lines=editor.getMarkdown().split('\n');
     for(let i=from-1;i<to&&i<lines.length;i++)lines[i]=lines[i].replace(/^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/,'');
     editor.setMarkdown(lines.join('\n'),false);return;}
