@@ -739,29 +739,6 @@ function perfReport(){
   d.showModal();
 }
 addEventListener('keydown',e=>{if(e.ctrlKey&&e.altKey&&(e.key==='d'||e.key==='D')){e.preventDefault();try{perfReport();}catch(x){alert('Mesure impossible : '+x.message);}}},true);
-/* toute pastille de couleur (papier, tracé de l'aquarelle…) : petites barres C M J N à la place de la fenêtre RVB */
-(function(){
-  let pop=null,cur=null,vals=[0,0,0,0];
-  function close(){if(pop){pop.remove();pop=null;cur=null;}}
-  function apply(fin){if(!cur)return;cur.value=cmykToHex(vals);cur.dispatchEvent(new Event('input',{bubbles:true}));if(fin)cur.dispatchEvent(new Event('change',{bubbles:true}));}
-  function open(inp){
-    close();cur=inp;vals=hexToCmyk(inp.value||'#000000');
-    pop=document.createElement('div');pop.className='cmx';pop.style.cssText='position:fixed;z-index:99999;background:#fff;border:1px solid #cfcbc2;border-radius:10px;padding:6px 10px;box-shadow:0 6px 24px rgba(0,0,0,.25);width:220px;touch-action:manipulation;font:12px system-ui,sans-serif';
-    pop.innerHTML=[['C','#00a6d6'],['M','#e6007e'],['J','#f2c200'],['N','#333']].map(([l,c],i)=>`<label><b style="color:${c}">${l}</b><input type="range" min="0" max="100" value="${vals[i]}" data-i="${i}"><span>${vals[i]}</span></label>`).join('');
-    const sp=svPicker(cmykToHex(vals),hx=>{vals=hexToCmyk(hx);pop.querySelectorAll('input[type=range]').forEach((r,i)=>{r.value=vals[i];r.nextElementSibling.textContent=vals[i];});paintCmykG(pop,vals);apply(false);},()=>apply(true));
-    pop.insertBefore(sp,pop.firstChild);pop._sp=sp;
-    document.body.appendChild(pop);paintCmykG(pop,vals);
-    const r=inp.getBoundingClientRect();pop.style.left=Math.max(8,Math.min(innerWidth-236,r.left-100))+'px';pop.style.top=Math.max(8,Math.min(innerHeight-pop.offsetHeight-8,r.bottom+6))+'px';
-    pop.addEventListener('input',e=>{const i=+e.target.dataset.i;vals[i]=+e.target.value;e.target.nextElementSibling.textContent=vals[i];paintCmykG(pop,vals);pop._sp.set(cmykToHex(vals));apply(false);});
-    pop.addEventListener('change',()=>apply(true));
-  }
-  document.addEventListener('click',e=>{
-    const c=e.target.closest&&e.target.closest('input[type=color]');
-    if(c&&c.dataset.la!=='col'){e.preventDefault();e.stopPropagation();pop&&cur===c?close():open(c);return;}
-    if(pop&&!pop.contains(e.target))close();
-  },true);
-  addEventListener('keydown',e=>{if(e.key==='Escape')close();},true);
-})();
 let asDirty=false;
 function scheduleAutosave(){asDirty=true;}
 function flushAutosave(){
@@ -869,7 +846,7 @@ function renderLayers(){
   $('#layers').innerHTML=['blanc','couleur','aqua'].map(r=>{const n=cnt(r),vis=roleVisible(r),lk=roleLocked(r);
     const dot=r==='aqua'?'background:linear-gradient(135deg,#e7b04f,#f6dca0)':`background:${roleColor(r)}`;
     let extra='';
-    if(r==='couleur'){const cm=cmykNow();extra=`<div class="lx"><span class="muted">Couleur du dessin</span><input type="color" data-la="col" value="${S.color}"></div>${cmykOpen?`<div class="cmyk cmx">${[['c','C','#00a6d6'],['m','M','#e6007e'],['y','J','#f2c200'],['k','N','#333']].map(([k,l,col],i)=>`<label><b style="color:${col}">${l}</b><input type="range" min="0" max="100" step="1" value="${cm[i]}" data-la="cmyk" data-k="${i}" style="--g:${cmykG(cm,i)}"><span class="cv">${cm[i]}</span></label>`).join('')}</div>`:''}`;}
+    if(r==='couleur'){const cm=cmykNow();extra=`<div class="lx"><span class="muted">Couleur du dessin</span><input type="color" data-la="col" value="${S.color}"></div>${cmykOpen?`<div class="cmyk cmx">${[['c','C','#00a6d6'],['m','M','#e6007e'],['y','J','#f2c200'],['k','N','#333']].map(([k,l,col],i)=>`<label><b style="color:${col}">${l}</b><input type="range" min="0" max="100" step="1" value="${cm[i]}" data-la="cmyk" data-k="${i}" style="--g:${cmykG(cm,i)}"><span class="cv">${cm[i]}</span></label>`).join('')}<div class="hxr"><i style="background:${S.color}"></i><input type="text" data-la="hex" spellcheck="false" maxlength="7" value="${S.color.toUpperCase()}" title="Code couleur : sélectionne-le pour le copier, ou colles-en un pour changer la couleur"></div></div>`:''}`;}
     if(r==='aqua')extra=`<div class="lx"><label class="btn sm">${S.aqua.key?'Changer l’image…':'Choisir l’image (JPG)…'}<input type="file" data-la="img" accept="image/*" hidden></label>${S.aqua.key?`<button class="btn sm${S.aquaEdit?' on':''}" data-la="adj" title="Déplacer, agrandir ou tourner l’aquarelle sous les formes">${S.aquaEdit?'✓ Terminer':'Ajuster l’image'}</button>`:''}<span class="aqTr"><button class="btn sm${S.aqua.trace?' on':''}" data-la="trace" title="Voir toutes les zones de l’aquarelle en aplat uni (l’image est masquée) — n’entre pas dans les exports">Tracé</button><input type="color" data-la="tcol" value="${S.aqua.tcol||'#e7b04f'}" title="Couleur du tracé"></span></div>`;
     return`<div class="layer${r===activeRole?' on':''}" data-r="${r}">
     <button class="ico${vis?'':' off'}" data-la="vis" title="Afficher / masquer">👁</button>
@@ -3229,10 +3206,11 @@ let svBusy=false;
     const sp=svPicker(S.color,hx=>{const v=hexToCmyk(hx);rs().forEach((r,i)=>r.value=v[i]);svBusy=true;rs()[0].dispatchEvent(new Event('input',{bubbles:true}));svBusy=false;},()=>rs()[0].dispatchEvent(new Event('change',{bubbles:true})));
     box.insertBefore(sp,box.firstChild);box._sp=sp;}
 })();
-LY.addEventListener('input',e=>{if(e.target.dataset.la==='cmyk'){const box=e.target.closest('.cmyk'),v=[...box.querySelectorAll('input[type=range]')].map(x=>+x.value);S.cmyk=v;S.color=cmykToHex(v);box.querySelectorAll('.cv').forEach((x,i)=>x.textContent=v[i]);paintCmykG(box,v);if(box._sp&&!svBusy)box._sp.set(S.color);const ci=e.target.closest('.layer').querySelector('input[data-la=col]');if(ci)ci.value=S.color;enforceColors();P.view.update();renderSwatches();return;}
+LY.addEventListener('input',e=>{if(e.target.dataset.la==='hex'){let v=e.target.value.trim();if(/^[0-9a-f]{6}$/i.test(v))v='#'+v;if(!/^#[0-9a-f]{6}$/i.test(v))return;const ly=e.target.closest('.layer'),ci=ly&&ly.querySelector('input[data-la=col]');if(!ci)return;ci.value=v.toLowerCase();ci.dispatchEvent(new Event('input',{bubbles:true}));const bx=e.target.closest('.cmyk');if(bx&&bx._sp)bx._sp.set(S.color);const sw=bx&&bx.querySelector('.hxr i');if(sw)sw.style.background=S.color;return;}
+if(e.target.dataset.la==='cmyk'){const box=e.target.closest('.cmyk'),v=[...box.querySelectorAll('input[type=range]')].map(x=>+x.value);S.cmyk=v;S.color=cmykToHex(v);box.querySelectorAll('.cv').forEach((x,i)=>x.textContent=v[i]);paintCmykG(box,v);if(box._sp&&!svBusy)box._sp.set(S.color);const ci=e.target.closest('.layer').querySelector('input[data-la=col]');if(ci)ci.value=S.color;{const hx=box.querySelector('input[data-la=hex]');if(hx){box.querySelector('.hxr i').style.background=S.color;if(document.activeElement!==hx)hx.value=S.color.toUpperCase();}}enforceColors();P.view.update();renderSwatches();return;}
   if(e.target.dataset.la==='tcol'){S.aqua.tcol=e.target.value;enforceColors();P.view.update();scheduleAutosave();return;}if(e.target.dataset.la==='col'){S.color=e.target.value;S.cmyk=hexToCmyk(S.color);{const bx=e.target.closest('.layer').querySelector('.cmyk');if(bx){const rs=bx.querySelectorAll('input[type=range]'),cv=bx.querySelectorAll('.cv');S.cmyk.forEach((x,i)=>{rs[i].value=x;cv[i].textContent=x;});}}enforceColors();P.view.update();renderSwatches();clearTimeout(colT);colT=setTimeout(()=>commit(),400);}});
 let colT=0;
-LY.addEventListener('change',e=>{if(e.target.dataset.la==='cmyk'){clearTimeout(colT);commit();return;}if(e.target.dataset.la==='img'){const f=e.target.files[0];e.target.value='';if(f)setAquaImage(f);}});
+LY.addEventListener('change',e=>{if(e.target.dataset.la==='hex'){clearTimeout(colT);commit();return;}if(e.target.dataset.la==='cmyk'){clearTimeout(colT);commit();return;}if(e.target.dataset.la==='img'){const f=e.target.files[0];e.target.value='';if(f)setAquaImage(f);}});
 $('#bToLayer').onclick=()=>{if(!sel.length||S.aquaEdit)return;moveToRole(movableSelection(true),activeRole);};
 
 /* clavier */
@@ -3838,6 +3816,7 @@ window.RULES=AtelierRules.init({key:'paysage',button:'#bPreview',stage:'#stage',
 })();
 window.zoomAt=zoomAt;
 </script>
+<script src="../lib/colorpop.js"></script>
 <script src="../lib/drop.js"></script>
 <script src="../lib/zoom.js"></script>
 <script src="../lib/inbox.js"></script>
