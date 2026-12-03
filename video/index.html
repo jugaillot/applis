@@ -680,6 +680,10 @@ const altList=r=>(r.alt_files||[]).filter(a=>a&&a.url);
 const previewUrl=r=>{const L=altList(r).filter(a=>a.filesize>0).sort((a,b)=>a.filesize-b.filesize);return L.length?L[0].url:r.url;};   // la version la plus légère pour écouter vite
 const fullUrl=r=>{if(/mp3|ogg/i.test(r.filetype||r.url))return r.url;const m=altList(r).find(a=>/mp3/i.test(a.filetype||a.url));return m?m.url:r.url;};
 const needsCredit=r=>!/^(cc0|pdm)$/i.test(r.license||'');
+/* ma bibliothèque de musiques : on garde la fiche du morceau (pas le fichier), commune à tous les montages sur cet appareil */
+const SFAV=()=>{try{return JSON.parse(localStorage.getItem('atelier.sons.video')||'[]')||[];}catch(e){return [];}};
+const saveSFAV=l=>{try{localStorage.setItem('atelier.sons.video',JSON.stringify(l));}catch(e){}};
+const slim=r=>({id:r.id,title:r.title,creator:r.creator,duration:r.duration,license:r.license,license_version:r.license_version,attribution:r.attribution,foreign_landing_url:r.foreign_landing_url,url:r.url,filetype:r.filetype,alt_files:altList(r).map(a=>({url:a.url,filesize:a.filesize,filetype:a.filetype}))});
 function soundDialog(){
   let d=$('sndDlg');if(d)d.remove();
   d=document.createElement('dialog');d.id='sndDlg';d.style.cssText='width:min(520px,94vw);max-height:90vh;overflow:auto;border:1px solid #e3e0d9;border-radius:12px;padding:16px;font:14px/1.45 system-ui,"Segoe UI",sans-serif;color:#1d1d1f';
@@ -688,12 +692,14 @@ function soundDialog(){
     +'<button id="sndPick" style="font:inherit;width:100%;border:1px solid #1d1d1f;border-radius:8px;padding:10px;background:#1d1d1f;color:#fff;cursor:pointer">Choisir un fichier de mon appareil…</button>'
     +'<div style="margin:14px 0 4px;font-weight:600">Musiques libres de droits</div>'
     +'<div style="display:flex;gap:6px"><input id="sndQ" type="search" placeholder="Une ambiance (ex. calm, african, guitar…)" style="flex:1;min-width:0;font:inherit;border:1px solid #cfcbc2;border-radius:8px;padding:7px 9px"><button id="sndGo" style="font:inherit;border:1px solid #1d1d1f;border-radius:8px;padding:6px 12px;background:#fff;cursor:pointer">Chercher</button></div>'
+    +'<div style="margin:6px 0"><button type="button" id="sndLib" style="font:inherit;border:1px solid #1d1d1f;border-radius:8px;padding:6px 12px;background:#fff;cursor:pointer"></button></div>'
     +'<div id="sndMoods">'+MOODS.map(([l,q])=>'<button type="button" data-q="'+q+'" style="'+chip+'">'+l+'</button>').join('')+'</div>'
     +'<div id="sndRes"></div>'
     +'<div style="margin-top:8px;font-size:12px;color:#77756f">Source : Openverse (licences Creative Commons autorisant l’usage commercial). Certaines demandent un crédit : il sera proposé dans les réglages du montage.</div>'
     +'<div style="text-align:right;margin-top:12px"><button id="sndNo" style="font:inherit;border:1px solid #1d1d1f;border-radius:8px;padding:6px 14px;background:#fff;cursor:pointer">Fermer</button></div>';
   document.body.appendChild(d);
   const res=d.querySelector('#sndRes');let cur={q:'',page:1};
+  let inLib=false;const libBtn=()=>{d.querySelector('#sndLib').textContent='★ Ma bibliothèque ('+SFAV().length+')';};
   const addRows=list=>list.forEach(r=>{
     const row=document.createElement('div');row.style.cssText='border:1px solid #e3e0d9;border-radius:10px;padding:8px 10px;margin:6px 0';
     const sec=r.duration?Math.round(r.duration/1000):0;const mins=sec?Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'):'';
@@ -712,8 +718,12 @@ function soundDialog(){
         await addSounds([f],{credit:r.attribution||((r.title||'')+' — '+(r.creator||'')+' ('+licShort(r)+') '+(r.foreign_landing_url||'')).trim(),needsCredit:needsCredit(r)});
       }catch(e){btn.disabled=false;btn.textContent='Ajouter au montage';msg.textContent='Impossible de le récupérer depuis l’appli (le site l’interdit). Ouvre « page du morceau », télécharge-le, puis « Choisir un fichier de mon appareil ».';}
     };
+    const fb=document.createElement('button');fb.type='button';fb.style.cssText='font:inherit;border:1px solid #cfcbc2;border-radius:8px;padding:5px 10px;background:#fff;cursor:pointer';
+    const isFav=()=>SFAV().some(x=>x.id===r.id);const paintFav=()=>{fb.textContent=isFav()?'★ Dans ma bibliothèque':'☆ Garder';};paintFav();
+    fb.onclick=()=>{let L=SFAV();if(isFav()){L=L.filter(x=>x.id!==r.id);if(inLib)row.remove();}else L.push(slim(r));saveSFAV(L);paintFav();libBtn();if(inLib&&!SFAV().length)res.innerHTML='<div style="margin:10px 0;color:#77756f">Ta bibliothèque est vide.</div>';};
+    row.querySelector('.ovAdd').parentNode.insertBefore(fb,row.querySelector('.ovAdd'));
     res.appendChild(row);});
-  const run=async(q,page)=>{q=(q||'').trim();if(!q)return;cur={q,page:page||1};
+  const run=async(q,page)=>{q=(q||'').trim();if(!q)return;inLib=false;cur={q,page:page||1};
     if(cur.page===1)res.innerHTML='';const more=res.querySelector('.ovMore');if(more)more.remove();
     const wait=document.createElement('div');wait.style.cssText='margin:10px 0;color:#77756f';wait.textContent='Recherche…';res.appendChild(wait);
     try{const j=await ovSearch(q,cur.page);wait.remove();const all=j.results||[];const list=all.filter(r=>r.url);
@@ -723,6 +733,7 @@ function soundDialog(){
     }catch(e){wait.remove();const m=document.createElement('div');m.style.cssText='margin:10px 0;color:#b3261e';m.textContent='Recherche impossible : '+e.message+'.';res.appendChild(m);}
   };
   d.querySelectorAll('#sndMoods button').forEach(b=>b.onclick=()=>{d.querySelector('#sndQ').value=b.dataset.q;run(b.dataset.q);});
+  libBtn();d.querySelector('#sndLib').onclick=()=>{inLib=true;res.innerHTML='';const L=SFAV();if(!L.length)res.innerHTML='<div style="margin:10px 0;color:#77756f">Ta bibliothèque est vide : dans une recherche, clique sur « ☆ Garder » pour y mettre un morceau.</div>';else addRows(L);};
   d.querySelector('#sndGo').onclick=()=>run(d.querySelector('#sndQ').value);
   d.querySelector('#sndQ').onkeydown=e=>{if(e.key==='Enter')run(e.target.value);};
   d.querySelector('#sndPick').onclick=()=>{d.close();$('fileSnd').click();};
