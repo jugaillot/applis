@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>La Suite Mise en page</title>
 <link rel="stylesheet" href="../lib/fonts.css">
-<script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/tabs.js"></script><script src="../lib/sync.js"></script><script src="../lib/rulers.js"></script>
+<script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/tabs.js"></script><script src="../lib/sync.js"></script><script src="../lib/rulers.js"></script><script src="../lib/styles.js"></script>
 <style>
 :root{--bg:#f1efea;--panel:#fff;--ink:#1d1d1f;--mute:#77756f;--line:#e3e0d9;--acc:#e0533d;--soft:#f7f6f2;--board:#dcd9d2;--sel:#1e88ff}
 *{box-sizing:border-box}
@@ -263,13 +263,18 @@ const PXMM=96/25.4;
 const FORMATS={A3:[297,420],A4:[210,297],A5:[148,210],A6:[105,148],'40x60':[400,600],'30x40':[300,400],DL:[99,210],carre:[210,210]};
 const FONTS=[['Work Sans','sans-serif'],['Inter','sans-serif'],['IBM Plex Sans','sans-serif'],['Space Grotesk','sans-serif'],['Syne','sans-serif'],['Fraunces','serif'],['DM Serif Display','serif'],['Arial','sans-serif'],['Helvetica','sans-serif'],['Georgia','serif'],['Times New Roman','serif'],['Courier New','monospace'],['Impact','sans-serif']];
 const ffam=n=>{const f=FONTS.find(x=>x[0]===n);return `'${n}',${f?f[1]:'sans-serif'}`;};
-const STYLE_NAMES=[['titre','Titre'],['sous','Sous-titre'],['texte','Texte'],['legende','Légende']];
+const STYLE_BASE={titre:'Titre',sous:'Sous-titre',texte:'Texte',legende:'Légende'};
+const styleName=k=>(S.doc.styles[k]&&S.doc.styles[k].name)||STYLE_BASE[k]||k;
+const styleList=()=>Object.keys(S.doc.styles).map(k=>[k,styleName(k)]);
+/* les styles sont communs à tous les documents : la bibliothèque de l'appareil prime à l'ouverture */
+function mergeLib(st){const L=AtelierStyles.get('mise'),out={};for(const k in st)out[k]=L[k]||st[k];for(const k in L)if(!out[k])out[k]=L[k];AtelierStyles.set('mise',out);return JSON.parse(JSON.stringify(out));}
+let libSig='';function pushLib(){const j=JSON.stringify(S.doc.styles);if(j===libSig)return;libSig=j;AtelierStyles.set('mise',S.doc.styles);}
 const DEF_STYLES=()=>({
   titre:{font:'DM Serif Display',size:48,lead:105,color:'#1d1d1f',bold:false,italic:false,upper:false,align:'left',after:4},
   sous:{font:'Work Sans',size:20,lead:120,color:'#e0533d',bold:true,italic:false,upper:false,align:'left',after:3},
   texte:{font:'Work Sans',size:11,lead:140,color:'#1d1d1f',bold:false,italic:false,upper:false,align:'left',after:2},
   legende:{font:'Work Sans',size:8,lead:130,color:'#77756f',bold:false,italic:true,upper:false,align:'left',after:1}});
-function newDoc(){return {app:'atelier-mise',v:1,page:{w:297,h:420,fmt:'A3',m:[15,15,15,15],cols:2,gut:6,bg:'#ffffff'},pages:[{id:uid(),items:[]}],stories:{},styles:DEF_STYLES(),exp:{bleed:false,marks:false}};}
+function newDoc(){return {app:'atelier-mise',v:1,page:{w:297,h:420,fmt:'A3',m:[15,15,15,15],cols:2,gut:6,bg:'#ffffff'},pages:[{id:uid(),items:[]}],stories:{},styles:mergeLib(DEF_STYLES()),exp:{bleed:false,marks:false}};}
 
 /* ---------- stockage local (images, sauvegarde automatique) ---------- */
 const IDB=(()=>{let p=null;const db=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('atelier-mise',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}));
@@ -296,14 +301,14 @@ function chainOf(story){// cadres d'un même texte, dans l'ordre
 let lastSnap=null;
 function snap(){return JSON.stringify(S.doc);}
 function resetHistory(){S.undo=[];S.redo=[];lastSnap=snap();syncUndo();}
-function commit(noRender){const s=snap();if(s===lastSnap){if(!noRender)render();return;}if(lastSnap)S.undo.push(lastSnap);if(S.undo.length>120)S.undo.shift();S.redo=[];lastSnap=s;if(!noRender)render();syncUndo();autosave();}
+function commit(noRender){pushLib();const s=snap();if(s===lastSnap){if(!noRender)render();return;}if(lastSnap)S.undo.push(lastSnap);if(S.undo.length>120)S.undo.shift();S.redo=[];lastSnap=s;if(!noRender)render();syncUndo();autosave();}
 function undo(){if(S.edit)endEdit();if(!S.undo.length)return;S.redo.push(lastSnap);lastSnap=S.undo.pop();S.doc=JSON.parse(lastSnap);S.sel=S.sel.filter(findItem);render();syncUndo();autosave();}
 function redo(){if(S.edit)endEdit();if(!S.redo.length)return;S.undo.push(lastSnap);lastSnap=S.redo.pop();S.doc=JSON.parse(lastSnap);S.sel=S.sel.filter(findItem);render();syncUndo();autosave();}
 function syncUndo(){$('#tUndo').disabled=!S.undo.length;$('#tRedo').disabled=!S.redo.length;}
 
 /* ---------- styles de texte → CSS ---------- */
 function styleCSS(){const st=S.doc.styles;let css='';
-  for(const [k] of STYLE_NAMES){const s=st[k];if(!s)continue;
+  for(const k of Object.keys(st)){const s=st[k];if(!s)continue;
     css+=`.txin .st-${k}{font-family:${ffam(s.font)};font-size:${s.size}pt;line-height:${s.lead/100};color:${s.color};font-weight:${s.bold?700:400};font-style:${s.italic?'italic':'normal'};text-transform:${s.upper?'uppercase':'none'};text-align:${s.align};margin:0 0 ${s.after}mm 0}\n`;}
   let el=$('#docStyles');if(!el){el=document.createElement('style');el.id='docStyles';document.head.appendChild(el);}el.textContent=css;}
 
@@ -795,7 +800,7 @@ function syncToolbar(){if(window.AtelierZoom&&AtelierZoom.on)return;
   const tb=$('#toolBar');const items=selItems();const one=items.length===1?items[0]:null;let h='';
   const txt=S.edit?findItem(S.edit.id):(one&&one.type==='text'?one:null);
   if(txt){const stName=curStyleKey();const s=S.doc.styles[stName]||S.doc.styles.texte;
-    h=`<b>Texte</b><label>Style<select id="tbSt">${STYLE_NAMES.map(([k,n])=>`<option value="${k}"${k===stName?' selected':''}>${n}</option>`).join('')}</select></label>
+    h=`<b>Texte</b><label>Style<select id="tbSt">${styleList().map(([k,n])=>`<option value="${k}"${k===stName?' selected':''}>${esc(n)}</option>`).join('')}</select></label>
       <span class="vs"></span><label>Police<select id="tbFont">${fontOpts(s.font)}</select></label>
       <label>Taille<input type="number" id="tbSize" min="4" max="400" step="1" value="${s.size}"> pt</label>
       <label title="Interligne">Interl.<input type="number" id="tbLead" min="70" max="300" step="5" value="${s.lead}"> %</label>
@@ -893,14 +898,23 @@ function syncPanels(){
   $('#docName').textContent=S.name?'· '+S.name:'';
 }
 function renderStyles(){const st=S.doc.styles;let open=renderStyles.open||'';
-  $('#stylesBox').innerHTML='<div class="muted">Change un style : tous les textes qui l’utilisent suivent.</div>'+STYLE_NAMES.map(([k,n])=>{const s=st[k];return `<div class="stl${open===k?'':' closed'}" data-st="${k}"><div class="nm"><span style="font-family:${esc(ffam(s.font))};color:${s.color};font-weight:${s.bold?700:400};font-style:${s.italic?'italic':'normal'}">${n}</span><span class="muted">${esc(s.font)} · ${s.size} pt</span></div><div class="bd">
+  $('#stylesBox').innerHTML='<div class="muted">Change un style : tous les textes qui l’utilisent suivent. Les styles sont les mêmes dans tous tes documents.</div><div class="btns"><button type="button" class="btn sm" data-sa="new">+ Nouveau style</button></div>'+styleList().map(([k,n])=>{const s=st[k];return `<div class="stl${open===k?'':' closed'}" data-st="${k}"><div class="nm"><span style="font-family:${esc(ffam(s.font))};color:${s.color};font-weight:${s.bold?700:400};font-style:${s.italic?'italic':'normal'}">${n}</span><span class="muted">${esc(s.font)} · ${s.size} pt</span></div><div class="bd">
+    <label>Nom<input type="text" data-sk="name" value="${esc(n)}"></label>
     <label>Police<select data-sk="font">${fontOpts(s.font)}</select></label>
     <div class="g2"><label>Taille (pt)<input type="number" min="4" max="400" data-sk="size" value="${s.size}"></label><label>Interligne (%)<input type="number" min="70" max="300" step="5" data-sk="lead" value="${s.lead}"></label>
     <label>Couleur<input type="color" data-sk="color" value="${s.color}"></label><label>Espace après (mm)<input type="number" min="0" max="50" step="0.5" data-sk="after" value="${s.after}"></label></div>
     <label>Alignement<select data-sk="align">${[['left','Gauche'],['center','Centré'],['right','Droite'],['justify','Justifié']].map(([v,l])=>`<option value="${v}"${s.align===v?' selected':''}>${l}</option>`).join('')}</select></label>
-    <div class="btns"><label class="chk"><input type="checkbox" data-sk="bold"${s.bold?' checked':''}> Gras</label><label class="chk"><input type="checkbox" data-sk="italic"${s.italic?' checked':''}> Italique</label><label class="chk"><input type="checkbox" data-sk="upper"${s.upper?' checked':''}> Capitales</label></div></div></div>`;}).join('');}
-$('#stylesBox').addEventListener('click',e=>{const nm=e.target.closest('.nm');if(!nm)return;const k=nm.parentNode.dataset.st;renderStyles.open=renderStyles.open===k?'':k;renderStyles();});
+    <div class="btns"><label class="chk"><input type="checkbox" data-sk="bold"${s.bold?' checked':''}> Gras</label><label class="chk"><input type="checkbox" data-sk="italic"${s.italic?' checked':''}> Italique</label><label class="chk"><input type="checkbox" data-sk="upper"${s.upper?' checked':''}> Capitales</label></div>
+    <div class="btns"><button type="button" class="btn sm" data-sa="all">Attribuer à tous les textes</button><button type="button" class="btn sm" data-sa="dup">⧉ Dupliquer</button>${k==='texte'?'':'<button type="button" class="btn sm" data-sa="del">✕ Supprimer</button>'}</div></div></div>`;}).join('');}
+/* tous les blocs de texte du document passent à un style (ou un style disparaît) */
+function setAllStyle(from,to){for(const id in S.doc.stories){const t=document.createElement('div');t.innerHTML=S.doc.stories[id]||'';[...t.children].forEach(p=>{const m=(p.className||'').match(/st-(\w+)/);if(!from||(m?m[1]:'texte')===from){p.className='st-'+to;p.removeAttribute('style');}});S.doc.stories[id]=t.innerHTML;}}
+$('#stylesBox').addEventListener('click',e=>{const sa=e.target.closest('[data-sa]');if(sa){const a=sa.dataset.sa,box=sa.closest('[data-st]'),k=box&&box.dataset.st;
+    if(a==='new'||a==='dup'){const id=AtelierStyles.id(),b=S.doc.styles[k]||S.doc.styles.texte;S.doc.styles[id]=Object.assign({},b,{name:a==='dup'?styleName(k)+' (copie)':'Nouveau style'});renderStyles.open=id;commit();renderStyles();return;}
+    if(a==='all'){if(confirm('Donner le style « '+styleName(k)+' » à tous les textes du document ?')){setAllStyle(null,k);commit();}return;}
+    if(a==='del'){if(confirm('Supprimer le style « '+styleName(k)+' » ? Les textes qui l’utilisent passent en « Texte ».')){setAllStyle(k,'texte');delete S.doc.styles[k];const L=AtelierStyles.get('mise');delete L[k];AtelierStyles.set('mise',L);renderStyles.open='';commit();renderStyles();}return;}}
+  const nm=e.target.closest('.nm');if(!nm)return;const k=nm.parentNode.dataset.st;renderStyles.open=renderStyles.open===k?'':k;renderStyles();});
 $('#stylesBox').addEventListener('change',e=>{const t=e.target;const k=t.closest('[data-st]').dataset.st;const s=S.doc.styles[k];const f=t.dataset.sk;if(!f)return;
+  if(f==='name'&&!t.value.trim())return;
   s[f]=t.type==='checkbox'?t.checked:t.type==='number'?+t.value:t.value;renderStyles.open=k;commit();renderStyles();});
 $('#objBox').addEventListener('change',e=>{const t=e.target;const it=selItems()[0];
   if(t.dataset.o&&it){const k=t.dataset.o;if(k==='bg'){it.fill=t.checked?($('#objBox [data-o=fill]').value):'none';}else if(k==='fill'){it.fill=t.value;}else{let v=+t.value;if(k==='w'||k==='h')v=Math.max(it.type==='line'?0:1,v);if(k==='op')v=Math.max(0,Math.min(100,v));it[k]=v;}commit();}});
@@ -1020,7 +1034,7 @@ async function leaveOk(){if(window.AtelierTabs){if(allItems().length){if(S.edit)
 addEventListener('DOMContentLoaded',()=>{if(window.AtelierUnsaved)AtelierUnsaved.watch(unsavedDoc);});
 async function loadDoc(d,id,name){
   if(!d||d.app!=='atelier-mise')throw new Error('ce fichier n’est pas une mise en page');
-  S.doc=Object.assign(newDoc(),d);S.doc.styles=Object.assign(DEF_STYLES(),d.styles||{});S.doc.exp=Object.assign({bleed:false,marks:false},d.exp||{});
+  S.doc=Object.assign(newDoc(),d);S.doc.styles=mergeLib(Object.assign(DEF_STYLES(),d.styles||{}));S.doc.exp=Object.assign({bleed:false,marks:false},d.exp||{});
   S.id=id||null;S.name=name||'';S.sel=[];S.page=0;
   const keys=new Set();allItems().forEach(([it])=>{if(it.key)keys.add(it.key);});await Promise.all([...keys].map(loadImg));
   render();renderStyles();resetHistory();fitPage(0);autosave();}

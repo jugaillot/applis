@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1d1d1f">
 <title>La Suite Vidéo</title>
 <link rel="icon" href="/icons/icon-192.png">
-<script src="../lib/recent.js"></script><script src="../lib/sync.js"></script><script src="../lib/rulers.js"></script>
+<script src="../lib/recent.js"></script><script src="../lib/sync.js"></script><script src="../lib/rulers.js"></script><script src="../lib/styles.js"></script>
 <style>
 :root{--bg:#f1efea;--panel:#fff;--ink:#1d1d1f;--mute:#77756f;--line:#e3e0d9;--acc:#8a4fd0;--soft:#f7f6f2}
 *{box-sizing:border-box}
@@ -477,13 +477,56 @@ function fillUI0(){
   $('fmt').value=S.fmt;if($('name')!==document.activeElement)$('name').value=S.name;
   inspector();
 }
+/* ---------- styles de texte (communs à tous les montages, gardés sur l'appareil) ---------- */
+const TKEYS=['size','font','align','color','bold','bg','bgA','bgPad','outline','anim'];
+const TDEF={size:0.08,font:'sans',align:'center',color:'#ffffff',bold:true,bg:'',bgA:1,bgPad:0.3,outline:true,anim:'fade'};
+const TSTY=()=>AtelierStyles.get('video');
+function applyTStyle(tx,st){TKEYS.forEach(k=>{if(st[k]===undefined||st[k]===null){delete tx[k];if(k in TDEF)tx[k]=TDEF[k];}else tx[k]=st[k];});}
+function styleFrom(tx,name){const o={name};TKEYS.forEach(k=>{o[k]=tx[k]===undefined?TDEF[k]:tx[k];});return o;}
+function saveTSty(l){AtelierStyles.set('video',l);}
+let STYED=null,STYSEL=null;   // null : réglages du texte · 'list' : liste des styles · identifiant : édition d'un style
+function inspectorStyles(box){
+  box.dataset.sel='';const L=TSTY();const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  const back='<button data-sa="back">← Retour</button>';
+  if(STYED==='list'||!L[STYED]){STYED='list';
+    box.innerHTML='<h3>Styles de texte</h3>'+(Object.keys(L).length?Object.keys(L).map(k=>`<button data-sa="edit" data-id="${k}" style="display:block;width:100%;text-align:left;margin:2px 0">${esc(L[k].name)} <span class=mute>· ${(S.texts||[]).filter(t=>t.style===k).length} texte(s)</span></button>`).join(''):'<div class="mute">Aucun style pour l’instant.</div>')
+      +'<div style="margin-top:8px"><button data-sa="new">+ Nouveau style</button> '+back+'</div><div class="mute">Les styles sont les mêmes dans tous tes montages.</div>';
+  }else{const st=L[STYED];
+    const row=(lab,key,min,max,step,val)=>`<label><span>${lab}</span><input type=range data-k="${key}" min="${min}" max="${max}" step="${step}" value="${val}"><b class=v>${(+val).toFixed(2)}</b></label>`;
+    const opt=(list,cur)=>list.map(([v,l])=>`<option value="${v}"${v===cur?' selected':''}>${l}</option>`).join('');
+    box.innerHTML=`<h3>Style</h3><label><span>Nom</span><input type=text data-k="name" value="${esc(st.name)}"></label>`
+     +row('Taille','size',0.03,0.2,0.005,st.size)
+     +`<label><span>Police</span><select data-k="font">${FONTLIST.map(([g,Li])=>'<optgroup label="'+g+'">'+Li.map(([k,n])=>'<option value="'+k+'"'+((st.font||'sans')===k?' selected':'')+'>'+n+'</option>').join('')+'</optgroup>').join('')}</select></label>`
+     +`<label><span>Animation</span><select data-k="anim">${opt([['fade','Fondu'],['slide','Glissé'],['zoom','Zoom'],['none','Aucune']],st.anim||'fade')}</select></label>`
+     +`<label><span>Justification</span><select data-k="align">${opt([['left','Gauche'],['center','Centré'],['right','Droite']],st.align||'center')}</select></label>`
+     +`<label><span>Couleur</span><input type=color data-k="color" value="${st.color||'#ffffff'}"><label style="margin:0"><input type=checkbox data-k="bold"${st.bold?' checked':''}> gras</label></label>`
+     +`<label><span>Fond</span><input type=checkbox data-k="bgOn"${st.bg?' checked':''}><input type=color data-k="bg" value="${st.bg||'#000000'}"></label>`
+     +(st.bg?row('Transparence','bgT',0,0.95,0.05,1-(st.bgA==null?1:st.bgA))+row('Marge du fond','bgPad',0,1,0.02,st.bgPad==null?0.3:st.bgPad):'')
+     +`<label><span>Contour noir</span><input type=checkbox data-k="outline"${st.outline?' checked':''}></label>`
+     +`<div style="margin-top:8px"><button data-sa="all">Attribuer ce style à tous les textes</button></div><div style="margin-top:4px"><button data-sa="dup">⧉ Dupliquer</button> <button data-sa="del">✕ Supprimer</button> ${back}</div>`;
+  }
+  const used=id=>(S.texts||[]).filter(t=>t.style===id);
+  const upd=(commitIt)=>{saveTSty(L);used(STYED).forEach(t=>applyTStyle(t,L[STYED]));req();fillTLonly();if(commitIt)commit();};
+  box.querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>{const a=b.dataset.sa;
+    if(a==='back'){STYED=STYED==='list'||!L[STYED]?null:'list';inspector();return;}
+    if(a==='edit'){STYED=b.dataset.id;inspector();return;}
+    if(a==='new'){const id=AtelierStyles.id();L[id]=Object.assign({name:'Nouveau style'},TDEF);saveTSty(L);STYED=id;inspector();return;}
+    if(a==='dup'){const id=AtelierStyles.id();L[id]=Object.assign({},L[STYED],{name:L[STYED].name+' (copie)'});saveTSty(L);STYED=id;inspector();return;}
+    if(a==='all'){if(!confirm('Donner le style « '+L[STYED].name+' » à tous les textes du montage ?'))return;(S.texts||[]).forEach(t=>{t.style=STYED;applyTStyle(t,L[STYED]);});commit();return;}
+    if(a==='del'){if(!confirm('Supprimer le style « '+L[STYED].name+' » ? Les textes gardent leur apparence.'))return;(S.texts||[]).forEach(t=>{if(t.style===STYED)delete t.style;});delete L[STYED];saveTSty(L);STYED='list';commit();inspector();}});
+  box.querySelectorAll('input[type=range]').forEach(r=>{r.oninput=()=>{const k=r.dataset.k,st=L[STYED];if(k==='bgT')st.bgA=1-(+r.value);else st[k]=+r.value;r.nextElementSibling.textContent=k==='bgT'?Math.round(+r.value*100)+' %':(+r.value).toFixed(2);upd(false);};r.onchange=()=>upd(true);});
+  box.querySelectorAll('select').forEach(x=>x.onchange=()=>{L[STYED][x.dataset.k]=x.value;upd(true);});
+  box.querySelectorAll('input[type=color]').forEach(x=>{x.oninput=()=>{L[STYED][x.dataset.k]=x.value;upd(false);};x.onchange=()=>upd(true);});
+  box.querySelectorAll('input[type=checkbox]').forEach(x=>x.onchange=()=>{const k=x.dataset.k,st=L[STYED];if(k==='bgOn')st.bg=x.checked?box.querySelector('input[data-k=bg]').value:'';else st[k]=x.checked;upd(true);inspector();});
+  const nm=box.querySelector('input[type=text]');if(nm)nm.onchange=()=>{if(nm.value.trim()){L[STYED].name=nm.value.trim();saveTSty(L);}};
+}
 function inspectorText(box,tx){
   if(document.activeElement&&document.activeElement.tagName==='TEXTAREA'&&box.contains(document.activeElement)&&box.dataset.sel===tx.id)return;
   box.dataset.sel=tx.id;
   const row=(lab,key,min,max,step,val,unit)=>`<label><span>${lab}</span><input type=range data-k="${key}" min="${min}" max="${max}" step="${step}" value="${val}"><b class=v>${(+val).toFixed(step<0.1?2:1)}${unit||''}</b></label>`;
   const opt=(k,list,cur)=>list.map(([v,l])=>`<option value="${v}"${v===cur?' selected':''}>${l}</option>`).join('');
   box.innerHTML=`<h3>Texte</h3><textarea id="txIn" rows="3" style="width:100%;font:inherit;border:1px solid var(--line);border-radius:6px;padding:4px">${(tx.text||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')}</textarea>`
-   +RANGE_HTML+row('Taille','size',0.03,0.2,0.005,tx.size,'')
+   +RANGE_HTML+(()=>{const L=TSTY(),ks=Object.keys(L);return `<label><span>Style</span><select id="txSty"><option value="">— aucun —</option>${ks.map(k=>`<option value="${k}"${tx.style===k?' selected':''}>${L[k].name.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</option>`).join('')}</select></label><div style="margin:0 0 6px"><button id="txStyNew" title="Créer un style avec les réglages de ce texte">＋ Style depuis ce texte</button> <button id="txStyEd">✎ Styles…</button></div>`;})()+row('Taille','size',0.03,0.2,0.005,tx.size,'')
    +`<label><span>Police</span><select data-k="font">${FONTLIST.map(([g,L])=>'<optgroup label="'+g+'">'+L.map(([k,n])=>'<option value="'+k+'" style="font-family:'+(FONTS[k]||'').replace(/"/g,"'")+'"'+((tx.font||'sans')===k?' selected':'')+'>'+n+'</option>').join('')+'</optgroup>').join('')}</select></label>`
    +`<label><span>Animation</span><select data-k="anim">${opt('anim',[['fade','Fondu'],['slide','Glissé'],['zoom','Zoom'],['none','Aucune']],tx.anim||'fade')}</select></label>`
    +`<label><span>Justification</span><select data-k="align">${opt('align',[['left','Gauche'],['center','Centré'],['right','Droite']],tx.align||'center')}</select></label>`
@@ -497,7 +540,9 @@ function inspectorText(box,tx){
   const ta=$('txIn');let tm=null;ta.oninput=()=>{tx.text=ta.value;req();fillTLonly();const d=$('tl').querySelector('.txtb[data-id="'+tx.id+'"]');if(d)d.textContent='T '+tx.text.replace(/\n/g,' ');clearTimeout(tm);tm=setTimeout(commit,700);};ta.onchange=()=>commit();
   box.querySelectorAll('input[type=range]').forEach(r=>{r.oninput=()=>{const k=r.dataset.k;if(k==='bgT')tx.bgA=1-(+r.value);else tx[k]=+r.value;
     r.nextElementSibling.textContent=k==='bgT'?Math.round(+r.value*100)+' %':k==='bgPad'?(+r.value).toFixed(2):(+r.value).toFixed(+r.step<0.1?2:1)+(k==='size'?'':'s');fillTLonly();req();};r.onchange=()=>commit();});
-  box.querySelectorAll('select').forEach(x=>x.onchange=()=>{tx[x.dataset.k]=x.value;commit();});
+  box.querySelectorAll('select').forEach(x=>x.onchange=()=>{if(x.id==='txSty'){const L=TSTY();if(x.value&&L[x.value]){tx.style=x.value;applyTStyle(tx,L[x.value]);}else delete tx.style;commit();return;}tx[x.dataset.k]=x.value;commit();});
+  $('txStyNew').onclick=()=>{const L=TSTY(),id=AtelierStyles.id();L[id]=styleFrom(tx,'Style '+(Object.keys(L).length+1));saveTSty(L);tx.style=id;commit();};
+  $('txStyEd').onclick=()=>{STYED=tx.style&&TSTY()[tx.style]?tx.style:'list';STYSEL=SEL;inspector();};
   box.querySelectorAll('input[type=color]').forEach(x=>{x.oninput=()=>{if(x.dataset.k==='bg'){tx.bg=x.value;}else tx[x.dataset.k]=x.value;req();};x.onchange=()=>commit();});
   box.querySelectorAll('input[type=checkbox]').forEach(x=>x.onchange=()=>{const k=x.dataset.k;if(k==='bgOn')tx.bg=x.checked?(box.querySelector('input[data-k=bg]').value):'';else tx[k]=x.checked;commit();});
   box.querySelectorAll('button[data-p]').forEach(b=>b.onclick=()=>{tx.y=+b.dataset.p;tx.x=0.5;commit();});
@@ -585,8 +630,8 @@ function genInspector(){
 }
 function inspector(){
   genInspector();
-  const box=$('selBox');const sn=(S.sounds||[]).find(x=>x.id===SEL);if(sn){inspectorSound(box,sn);return;}const tx=(S.texts||[]).find(x=>x.id===SEL);if(tx){inspectorText(box,tx);return;}const ov=(S.imgs||[]).find(x=>x.id===SEL);if(ov){inspectorImg(box,ov);return;}box.dataset.sel='';const c=S.clips.find(x=>x.id===SEL);
-  if(!c){box.innerHTML='<div class="mute">Sélectionne un plan, un texte, une image ou un son dans la ligne de temps pour régler ses propriétés. Clique dans le vide de la ligne de temps pour désélectionner.</div>';return;}
+  const box=$('selBox');if(STYED!==null&&STYSEL!==SEL)STYED=null;if(STYED!==null){inspectorStyles(box);return;}const sn=(S.sounds||[]).find(x=>x.id===SEL);if(sn){inspectorSound(box,sn);return;}const tx=(S.texts||[]).find(x=>x.id===SEL);if(tx){inspectorText(box,tx);return;}const ov=(S.imgs||[]).find(x=>x.id===SEL);if(ov){inspectorImg(box,ov);return;}box.dataset.sel='';const c=S.clips.find(x=>x.id===SEL);
+  if(!c){box.innerHTML='<div class="mute">Sélectionne un plan, un texte, une image ou un son dans la ligne de temps pour régler ses propriétés. Clique dans le vide de la ligne de temps pour désélectionner.</div><div style="margin-top:8px"><button id="stOpen">Styles de texte…</button></div>';$('stOpen').onclick=()=>{STYED='list';STYSEL=SEL;inspector();};return;}
   const m=media(c),vid=m&&m.kind==='video';
   const row=(lab,key,min,max,step,val,unit)=>`<label><span>${lab}</span><input type=range data-k="${key}" min="${min}" max="${max}" step="${step}" value="${val}"><b class=v>${(+val).toFixed(step<0.1?2:1)}${unit||''}</b></label>`;
   let h=`<h3>${m?m.name:'Plan'}</h3>`;
@@ -967,7 +1012,7 @@ function persistNow(){clearTimeout(saveT);if(S.clips.length)persist(true);}
 $('bMy').onclick=()=>AtelierSync.openDialog({app:'video',title:'Mes montages (Vidéo)',current:ID,onOpen:(id,data,inf)=>loadDoc(id,data,inf),onRename:(id,n)=>{if(id===ID){S.name=n;$('name').value=n;persist(true);}}});
 async function loadDoc(id,data,inf){
   stop();persistNow();ID=id;for(const k in els)delete els[k];
-  S=Object.assign({v:1,name:'Montage',fmt:'9:16',q:'std',media:{},clips:[],texts:[],imgs:[],sounds:[]},data);if(!S.texts)S.texts=[];if(!S.imgs)S.imgs=[];if(!S.sounds)S.sounds=[];PPS=clamp(+S.pps||50,8,200);delete S.pps;if(inf&&inf.name)S.name=inf.name;   // le nom donné dans « Mes montages » (✎) fait foi
+  S=Object.assign({v:1,name:'Montage',fmt:'9:16',q:'std',media:{},clips:[],texts:[],imgs:[],sounds:[]},data);if(!S.texts)S.texts=[];if(!S.imgs)S.imgs=[];if(!S.sounds)S.sounds=[];PPS=clamp(+S.pps||50,8,200);S.texts.forEach(t=>{const st=TSTY()[t.style];if(st)applyTStyle(t,st);});delete S.pps;if(inf&&inf.name)S.name=inf.name;   // le nom donné dans « Mes montages » (✎) fait foi
   SEL=null;T=0;UNDO.length=REDO.length=0;last=snap();
   setCanvas();layout();fillUI();await prepare();await prepare(S.imgs);await prepare(S.sounds);if(S.bg&&S.bg.mid)await prepClip(S.bg);try{await Promise.all((S.texts||[]).map(t=>document.fonts.load((t.bold?'700 ':'')+'40px '+(FONTS[t.font]||FONTS.sans),t.text||'a')));}catch(e){}
   const miss=Object.values(S.media).filter(m=>m.missing).length;if(miss)alert(miss+' fichier(s) de ce montage ne sont pas disponibles sur cet appareil ni sur le serveur.');
