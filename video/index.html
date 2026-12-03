@@ -231,8 +231,13 @@ function drawOverlay(g,W,H,t,ov){
   if(ov.anim==='fade'||!ov.anim)alpha=p;else if(ov.anim==='slide'){alpha=p;dy=(1-ease)*0.08*H;}else if(ov.anim==='zoom'){alpha=p;sc=0.6+0.4*ease;}
   if(ov.anim!=='none'&&a1-t<fo)alpha=Math.min(alpha,(a1-t)/fo);
   const w=ov.w*W,h=w*e.el.naturalHeight/e.el.naturalWidth,cx=ov.x*W,cy=ov.y*H+dy;
-  ov._box={x0:(cx-w/2*sc)/W,x1:(cx+w/2*sc)/W,y0:(cy-h/2*sc)/H,y1:(cy+h/2*sc)/H};
-  g.save();g.globalAlpha=alpha*(ov.op==null?1:ov.op);g.translate(cx,cy);g.scale(sc,sc);g.drawImage(e.el,-w/2,-h/2,w,h);g.restore();
+  const pad=ov.bg?w*(ov.bgPad==null?0.04:ov.bgPad):0;
+  ov._box={x0:(cx-(w/2+pad)*sc)/W,x1:(cx+(w/2+pad)*sc)/W,y0:(cy-(h/2+pad)*sc)/H,y1:(cy+(h/2+pad)*sc)/H};
+  g.save();g.translate(cx,cy);g.scale(sc,sc);
+  if(ov.bg){   // fond derrière l'image (utile pour un PNG transparent)
+    const r=Math.min(w*0.06,pad*1.2+2),x=-w/2-pad,y=-h/2-pad,ww=w+2*pad,hh=h+2*pad;g.globalAlpha=alpha*(ov.bgA==null?1:ov.bgA);g.fillStyle=ov.bg;
+    g.beginPath();g.moveTo(x+r,y);g.arcTo(x+ww,y,x+ww,y+hh,r);g.arcTo(x+ww,y+hh,x,y+hh,r);g.arcTo(x,y+hh,x,y,r);g.arcTo(x,y,x+ww,y,r);g.closePath();g.fill();}
+  g.globalAlpha=alpha*(ov.op==null?1:ov.op);g.drawImage(e.el,-w/2,-h/2,w,h);g.restore();
 }
 /* ---------- dessin d'une image du film ---------- */
 function cacheSnap(e,v){const k=Math.min(1,480/Math.max(v.videoWidth,v.videoHeight));if(!k||!v.videoWidth)return;
@@ -534,10 +539,14 @@ function inspectorImg(box,ov){
   box.innerHTML=`<h3>Image : ${(m.name||'').replace(/</g,'&lt;')}</h3>`+RANGE_HTML+row('Taille','w',0.05,1.2,0.01,ov.w,'')+row('Opacité','op',0.1,1,0.05,ov.op==null?1:ov.op,'')
    +`<label><span>Animation</span><select data-k="anim">${opt([['fade','Fondu'],['slide','Glissé'],['zoom','Zoom'],['none','Aucune']],ov.anim||'fade')}</select></label>`
    +row('Apparition','fi',0,3,0.1,ov.fi==null?0.4:ov.fi,'s')+row('Disparition','fo',0,3,0.1,ov.fo==null?0.3:ov.fo,'s')
+   +`<label><span>Fond</span><input type=checkbox data-k="bgOn"${ov.bg?' checked':''}><input type=color data-k="bg" value="${ov.bg||'#ffffff'}"></label>`
+   +(ov.bg?row('Transparence','bgT',0,0.95,0.05,1-(ov.bgA==null?1:ov.bgA),'')+row('Marge du fond','bgPad',0,0.3,0.01,ov.bgPad==null?0.04:ov.bgPad,''):'')
    +`<label><span>Position</span><button data-p="0.15">Haut</button><button data-p="0.5">Milieu</button><button data-p="0.85">Bas</button></label><div class="mute">Tu peux aussi déplacer l’image directement sur l’aperçu.</div>`;
   mountRange(box,adapt(ov),{dur:Math.max(10,TOTAL,ov.start+ov.dur+5)});
-  box.querySelectorAll('input[type=range]').forEach(r=>{r.oninput=()=>{ov[r.dataset.k]=+r.value;r.nextElementSibling.textContent=(+r.value).toFixed(2)+(/^(start|dur|fi|fo)$/.test(r.dataset.k)?'s':'');fillTLonly();req();};r.onchange=()=>commit();});
+  box.querySelectorAll('input[type=range]').forEach(r=>{r.oninput=()=>{if(r.dataset.k==='bgT')ov.bgA=1-(+r.value);else ov[r.dataset.k]=+r.value;r.nextElementSibling.textContent=(+r.value).toFixed(2)+(/^(start|dur|fi|fo)$/.test(r.dataset.k)?'s':'');fillTLonly();req();};r.onchange=()=>commit();});
   box.querySelectorAll('select').forEach(x=>x.onchange=()=>{ov[x.dataset.k]=x.value;commit();});
+  box.querySelectorAll('input[type=color]').forEach(x=>{x.oninput=()=>{ov.bg=x.value;req();};x.onchange=()=>commit();});
+  box.querySelectorAll('input[type=checkbox]').forEach(x=>x.onchange=()=>{ov.bg=x.checked?box.querySelector('input[data-k=bg]').value:'';commit();});
   box.querySelectorAll('button[data-p]').forEach(b=>b.onclick=()=>{ov.y=+b.dataset.p;ov.x=0.5;commit();});
 }
 function adaptSnd(o,m){   // la barre Début/Fin d'un son : couper le début le décale aussi dans le fichier, le contenu reste calé sur la ligne de temps
