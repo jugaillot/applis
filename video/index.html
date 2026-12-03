@@ -820,8 +820,25 @@ cv.addEventListener('pointerdown',ev=>{
   const hit=x=>T>=x.start&&T<x.start+x.dur&&x._box&&fx>=x._box.x0&&fx<=x._box.x1&&fy>=x._box.y0&&fy<=x._box.y1;
   const tx=pickHit(hit);
   if(!tx){const x0=ev.clientX,y0=ev.clientY,t0=Date.now();const up=e=>{removeEventListener('pointerup',up);if(Math.hypot(e.clientX-x0,e.clientY-y0)<8&&Date.now()-t0<500)toggleBig();};addEventListener('pointerup',up);return;}ev.preventDefault();if(playing)stop();SEL=tx.id;seek(firstSeen(tx));fillUI();const x0=tx.x,y0=tx.y;let moved=false;
-  const mv=e=>{moved=true;tx.x=clamp(x0+((e.clientX-rc.left)/rc.width-fx),0,1);tx.y=clamp(y0+((e.clientY-rc.top)/rc.height-fy),0,1);req();};
-  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(moved)commit();};addEventListener('pointermove',mv);addEventListener('pointerup',up);});
+  const b0=tx._box?{x0:tx._box.x0,x1:tx._box.x1,y0:tx._box.y0,y1:tx._box.y1}:null;cv.style.cursor='grabbing';
+  const mv=e=>{moved=true;let nx=clamp(x0+((e.clientX-rc.left)/rc.width-fx),0,1),ny=clamp(y0+((e.clientY-rc.top)/rc.height-fy),0,1);
+    if(b0){const [W,H]=FMT[S.fmt]||[1080,1920],ls=document.body.classList.contains('rg-on')?(S.lignes||[]):[];
+      const tx_=6/rc.width,ty_=6/rc.height;
+      /* l'aimant : milieu vertical de la vidéo + lignes des règles, par le bord gauche / milieu / bord droit (et haut / milieu / bas) */
+      const snap=(pos,edges,cands,tol)=>{let best=null;for(const c of cands)for(const [off,kind] of edges){const d=c-(pos+off);if(Math.abs(d)<=tol&&(!best||Math.abs(d)<Math.abs(best.d)))best={d,c};}return best;};
+      const offX=[b0.x0-x0,(b0.x0+b0.x1)/2-x0,b0.x1-x0].map(o=>[o,0]),offY=[b0.y0-y0,(b0.y0+b0.y1)/2-y0,b0.y1-y0].map(o=>[o,0]);
+      const cx=[0.5,...ls.filter(l=>l.a==='x').map(l=>l.p/W)],cy=ls.filter(l=>l.a==='y').map(l=>l.p/H);
+      const sx=snap(nx,offX,cx,tx_),sy=snap(ny,offY,cy,ty_);
+      if(sx)nx+=sx.d;if(sy)ny+=sy.d;
+      let g=$('medG');if(!g){g=document.createElement('div');g.id='medG';g.style.cssText='position:fixed;width:0;border-left:2px dashed #ff2d9b;pointer-events:none;z-index:50;display:none';document.body.appendChild(g);}
+      if(sx&&sx.c===0.5){g.style.left=(rc.left+rc.width/2)+'px';g.style.top=rc.top+'px';g.style.height=rc.height+'px';g.style.display='block';}else g.style.display='none';}
+    tx.x=clamp(nx,0,1);tx.y=clamp(ny,0,1);req();};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);cv.style.cursor='grab';const g=$('medG');if(g)g.style.display='none';if(moved)commit();};addEventListener('pointermove',mv);addEventListener('pointerup',up);});
+/* main ouverte au survol d'un texte ou d'une image */
+cv.addEventListener('pointermove',ev=>{if(ev.buttons)return;const rc=cv.getBoundingClientRect(),fx=(ev.clientX-rc.left)/rc.width,fy=(ev.clientY-rc.top)/rc.height;
+  const hit=x=>T>=x.start&&T<x.start+x.dur&&x._box&&fx>=x._box.x0&&fx<=x._box.x1&&fy>=x._box.y0&&fy<=x._box.y1;
+  cv.style.cursor=pickHit(hit)?'grab':'';});
+cv.addEventListener('pointerleave',()=>{if(!document.querySelector('#medG[style*="block"]'))cv.style.cursor='';});
 /* règles et lignes repères sur l'aperçu (en pixels de la vidéo) */
 (function(){if(!window.AtelierRules)return;const fr=$('stageW');
   const pg=()=>{const [w,h]=FMT[S.fmt]||[1080,1920];return {w,h};};
