@@ -682,7 +682,9 @@ const fullUrl=r=>{if(/mp3|ogg/i.test(r.filetype||r.url))return r.url;const m=alt
 const needsCredit=r=>!/^(cc0|pdm)$/i.test(r.license||'');
 /* ma bibliothèque de musiques : on garde la fiche du morceau (pas le fichier), commune à tous les montages sur cet appareil */
 const SFAV=()=>{try{return JSON.parse(localStorage.getItem('atelier.sons.video')||'[]')||[];}catch(e){return [];}};
-const saveSFAV=l=>{try{localStorage.setItem('atelier.sons.video',JSON.stringify(l));}catch(e){}};
+const saveSFAV=l=>{try{const j=JSON.stringify(l);localStorage.setItem('atelier.sons.video',j);if(window.AtelierSync&&AtelierSync.reglage)AtelierSync.reglage('atelier.sons.video',j);}catch(e){}};
+/* une fois : envoyer au serveur ce qui existait déjà sur cet appareil */
+try{if(!localStorage.getItem('atelier.reglages.envoyes')){setTimeout(()=>{if(SFAV().length)saveSFAV(SFAV());const l=TSTY();if(Object.keys(l).length)saveTSty(l);localStorage.setItem('atelier.reglages.envoyes','1');},4000);}}catch(e){}
 const slim=r=>({id:r.id,title:r.title,creator:r.creator,duration:r.duration,license:r.license,license_version:r.license_version,attribution:r.attribution,foreign_landing_url:r.foreign_landing_url,url:r.url,filetype:r.filetype,alt_files:altList(r).map(a=>({url:a.url,filesize:a.filesize,filetype:a.filetype}))});
 function soundDialog(){
   let d=$('sndDlg');if(d)d.remove();
