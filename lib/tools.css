@@ -1,0 +1,4 @@
+/* Bouton « + » coloré, en tête de la barre d'outils de chaque appli : l'action principale « ajouter / importer ».
+   Même bouton, même place, même couleur (celle de l'appli, --acc) dans toutes les applis. */
+.tool.acc,.tool.acc:hover{background:var(--acc);color:#fff}
+.tool.acc:hover{filter:brightness(.92)}

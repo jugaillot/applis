@@ -157,6 +157,7 @@ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!window
 /* une erreur au démarrage ne laisse plus une page vide : on l'affiche, avec un moyen de repartir */
 setTimeout(()=>{window.__bootOk=true;},10000);
 window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.message)||'erreur';if(/ResizeObserver loop/.test(m))return;const d=document.getElementById('bootErr')||document.body&&document.body.appendChild(Object.assign(document.createElement('div'),{id:'bootErr'}));if(!d)return;d.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#fff3f0;border:1px solid #e3a59a;border-radius:10px;padding:10px 14px;font:13px system-ui;color:#5a1d12;box-shadow:0 6px 24px rgba(0,0,0,.15)';d.innerHTML='<b>Le démarrage a rencontré un problème</b> : '+String(m).replace(/</g,'&lt;')+'<br><button onclick="location.reload()" style="margin-top:6px">Recharger</button>';});</script>
+<link rel="stylesheet" href="../lib/tools.css">
 </head>
 <body>
 <header>
@@ -172,7 +173,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
 </header>
 <main>
   <nav id="tools"><div class="tgrid">
-<button class="tool" type="button" data-tb="import" title="Importer une image, un SVG, un PDF…"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></button>
+<button class="tool acc" type="button" data-tb="import" id="bAddTool" title="Ajouter : importer une image, un SVG, un PDF…"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><div class="tsep"></div>
 <button class="tool on" type="button" data-tb="move" title="Déplacer : glisser un élément sur la feuille (Alt : en faire une copie) · flèches : 1 mm, Maj : 10 mm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 8-6 1.5L10 19z" fill="currentColor" stroke="none"/></svg></button>
 <button class="tool" type="button" data-tb="resize" title="Redimensionner : glisser sur l’élément vers la droite / le bas pour l’agrandir, vers la gauche / le haut pour le réduire (depuis son centre) · ou tirer les poignées des coins (le coin opposé reste en place)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="10" height="10" rx="1"/><path d="M13 3h8v8M21 3l-8 8"/></svg></button>
 <button class="tool" type="button" data-tb="erase" title="Gomme (E) : efface ce qui est sous le cercle, dans tous les éléments non verrouillés · Ctrl+Z / Ctrl+Y pour revenir en arrière"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-40 12 11)"><rect x="4" y="7" width="16" height="9" rx="1.6"/><path d="M11 7v9"/></g><path d="M4 21h16"/></svg></button>
