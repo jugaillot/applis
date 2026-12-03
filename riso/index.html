@@ -707,7 +707,7 @@ async function printInk(){
 
 /* ---------- projet ---------- */
 function buildProject(){
-    const P={app:'atelier-riso',v:1,paper:S.paper,guides:S.guides,inks:S.inks,groups:[],layers:[]};
+    const P={app:'atelier-riso',v:1,paper:S.paper,guides:S.guides,lignes:S.lignes||[],inks:S.inks,groups:[],layers:[]};
     for(const g of S.groups){const o={id:g.id,name:g.name,kind:g.kind,w:g.w,h:g.h,cx:g.cx,cy:g.cy,scale:g.scale,rot:g.rot,sep:g.sep,locked:!!g.locked};if(g.srcCanvas)o.src=g.srcCanvas.toDataURL('image/png');if(g.mask){if(g.maskDataVer!==g.maskVer){g.maskData=g.mask.toDataURL('image/png');g.maskDataVer=g.maskVer;}o.mask=g.maskData;}P.groups.push(o);}
     for(const L of S.layers){const o={...L};delete o.src;delete o.cache;const g=groupById(L.groupId);if(!L.svgText&&!(g&&g.sep)&&L.src)o.srcData=toCanvas(L.src).toDataURL('image/png');P.layers.push(o);}
     return P;
@@ -739,7 +739,7 @@ async function openProjectData(P){
   await busy('Ouverture…');
   try{
     if(!P||P.app!=='atelier-riso')throw new Error('ce fichier n’est pas un projet La Suite Riso');
-    setPaper(P.paper);Object.assign(S.guides,P.guides||{});
+    setPaper(P.paper);Object.assign(S.guides,P.guides||{});S.lignes=P.lignes||[];
     (P.inks||[]).forEach(i=>{if(!S.inks.some(x=>x.id===i.id))S.inks.push(i);});
     S.groups=[];S.layers=[];let mx=0;const num=id=>{const n=parseInt(String(id).slice(1));if(n>mx)mx=n;};
     for(const go of P.groups){const g={...go};delete g.src;delete g.mask;if(go.src)g.srcCanvas=toCanvas(await loadImgURL(go.src));if(go.mask){g.mask=toCanvas(await loadImgURL(go.mask));g.maskVer=1;}S.groups.push(g);num(g.id);}
@@ -1129,7 +1129,7 @@ AtelierDrop.init({app:'riso',together:true,accept:f=>['svg','pdf','ai','json'].i
   const pg=()=>{const [w,h]=pageSize();return {w,h};};
   const org=()=>{const r=cv.getBoundingClientRect(),f=fr.getBoundingClientRect();return {x:r.left-f.left,y:r.top-f.top,k:r.width/pg().w};};
   const view={get zoom(){return org().k;},projectToView([x,y]){const o=org();return {x:o.x+x*o.k,y:o.y+y*o.k};},viewToProject([x,y]){const o=org();return {x:(x-o.x)/o.k,y:(y-o.y)/o.k};}};
-  window.RULES=AtelierRules.init({key:'riso',stage:fr,canvas:cv,frame:fr,view,mount:'#tools .tgrid',unit:'mm',poll:true,page:pg});
+  window.RULES=AtelierRules.init({key:'riso',stage:fr,canvas:cv,frame:fr,view,mount:'#tools .tgrid',unit:'mm',poll:true,page:pg,guides:()=>S.lignes||[],setGuides:l=>{S.lignes=l;},changed:()=>{}});
 })();
 AtelierSaveBar.init({app:'riso',save:'#saveProj',exp:'#exportBtn',name:()=>((S.doc&&S.doc.name)||'riso').replace(/[\\/:*?"<>|]+/g,' ').trim()||'riso',busy:m=>busy(m),
   key:()=>S.doc,serverId:()=>S.doc&&S.doc.id,saveServer:()=>saveProject(false),copy:()=>downloadProject(),

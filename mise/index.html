@@ -909,7 +909,9 @@ function renderStyles(){const st=S.doc.styles;let open=renderStyles.open||'';
 /* tous les blocs de texte du document passent à un style (ou un style disparaît) */
 function setAllStyle(from,to){for(const id in S.doc.stories){const t=document.createElement('div');t.innerHTML=S.doc.stories[id]||'';[...t.children].forEach(p=>{const m=(p.className||'').match(/st-(\w+)/);if(!from||(m?m[1]:'texte')===from){p.className='st-'+to;p.removeAttribute('style');}});S.doc.stories[id]=t.innerHTML;}}
 $('#stylesBox').addEventListener('click',e=>{const sa=e.target.closest('[data-sa]');if(sa){const a=sa.dataset.sa,box=sa.closest('[data-st]'),k=box&&box.dataset.st;
-    if(a==='new'||a==='dup'){const id=AtelierStyles.id(),b=S.doc.styles[k]||S.doc.styles.texte;S.doc.styles[id]=Object.assign({},b,{name:a==='dup'?styleName(k)+' (copie)':'Nouveau style'});renderStyles.open=id;commit();renderStyles();return;}
+    if(a==='dup'){const id=AtelierStyles.id();S.doc.styles[id]=Object.assign({},S.doc.styles[k]||S.doc.styles.texte,{name:styleName(k)+' (copie)'});renderStyles.open=id;commit();renderStyles();return;}
+    if(a==='new'){(async()=>{const has=S.edit||(selItems()[0]&&selItems()[0].type==='text');let r=0;if(has){r=await AtelierStyles.ask('Nouveau style de texte',['Style vierge','Copie du texte sélectionné']);if(r<0)return;}
+      const id=AtelierStyles.id(),b=r===1?(S.doc.styles[curStyleKey()]||S.doc.styles.texte):DEF_STYLES().texte;S.doc.styles[id]=Object.assign({},b,{name:'Nouveau style'});renderStyles.open=id;commit();renderStyles();})();return;}
     if(a==='all'){if(confirm('Donner le style « '+styleName(k)+' » à tous les textes du document ?')){setAllStyle(null,k);commit();}return;}
     if(a==='del'){if(confirm('Supprimer le style « '+styleName(k)+' » ? Les textes qui l’utilisent passent en « Texte ».')){setAllStyle(k,'texte');delete S.doc.styles[k];const L=AtelierStyles.get('mise');delete L[k];AtelierStyles.set('mise',L);renderStyles.open='';commit();renderStyles();}return;}}
   const nm=e.target.closest('.nm');if(!nm)return;const k=nm.parentNode.dataset.st;renderStyles.open=renderStyles.open===k?'':k;renderStyles();});
@@ -1646,7 +1648,7 @@ tbEl.addEventListener('input',e=>{if(e.target.id==='tdN'){const v=Math.max(3,Mat
   const org=()=>{const e=first(),f=fr.getBoundingClientRect();if(!e)return {x:0,y:0};const r=e.getBoundingClientRect();return {x:r.left-f.left,y:r.top-f.top};};
   const pg=()=>{const e=first();if(!e)return {w:210,h:297};const r=e.getBoundingClientRect();return {w:r.width/k(),h:r.height/k()};};
   const view={get zoom(){return k();},projectToView([x,y]){const o=org();return {x:o.x+x*k(),y:o.y+y*k()};},viewToProject([x,y]){const o=org();return {x:(x-o.x)/k(),y:(y-o.y)/k()};}};
-  window.RULES=AtelierRules.init({key:'mise',stage:fr,canvas:work,frame:fr,view,mount:'#tools .tgrid',unit:'mm',poll:true,page:pg});
+  window.RULES=AtelierRules.init({key:'mise',stage:fr,canvas:work,frame:fr,view,mount:'#tools .tgrid',unit:'mm',poll:true,page:pg,guides:()=>S.doc.lignes||[],setGuides:l=>{S.doc.lignes=l;},changed:()=>commit()});
 })();
 AtelierSaveBar.init({app:'mise',save:'#bSave',exp:'#bPrint',name:()=>(S.name||'mise-en-page').replace(/[\\/:*?"<>|]+/g,' ').trim()||'mise-en-page',
   key:()=>S.doc,serverId:()=>S.id,saveServer:()=>saveDoc(false),

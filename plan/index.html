@@ -1008,7 +1008,7 @@ $('#tools').innerHTML=TOOLS.map(t=>t?`<button class="tb" data-cmd="${t[0]}" titl
 /* règles et lignes repères (axe vertical : les valeurs du CAD montent vers le haut) */
 (function(){if(!window.AtelierRules)return;
   const view={get zoom(){return S.view.z;},projectToView([x,y]){const q=toS({x,y:-y});return {x:q.x,y:q.y};},viewToProject([x,y]){const m=toM(x,y);return {x:m.x,y:-m.y};}};
-  window.RULES=AtelierRules.init({key:'cad',stage:$('#stage'),canvas:cv,frame:cv,view,mount:'#tools',unit:'mm',poll:true,flipY:true,page:()=>({w:0,h:0})});
+  window.RULES=AtelierRules.init({key:'cad',stage:$('#stage'),canvas:cv,frame:cv,view,mount:'#tools',unit:'mm',poll:true,flipY:true,page:()=>({w:0,h:0}),guides:()=>S.doc.lignes||[],setGuides:l=>{S.doc.lignes=l;},changed:()=>scheduleAutosave()});
 })();
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('[data-cmd]');if(b){runCommand(b.dataset.cmd);cmdInput.focus();}});
 $('#tbUndo').onclick=undo;$('#tbRedo').onclick=redo;
