@@ -67,6 +67,20 @@ main{min-height:0;min-width:0;display:flex;flex-direction:column}
 #bigBar .dr .h{width:28px;height:28px;margin-left:-14px;top:1px}#bigBar .dr .bar{height:32px}#bigBar .dr .l{font-size:13px}
 body.big #bigBar{display:block}body.big #insp,body.big #rail,body.big #transport,body.big #tlW,body.big #scrubW{display:none}
 body.big #top{flex:1;height:auto;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+/* plein écran (ordinateur) : la vidéo prend toute la hauteur à gauche ; à droite, propriétés en haut puis la ligne de temps */
+@media (min-width:901px){
+html.fs-on body:not(.big) main{display:grid!important;grid-template-columns:minmax(0,1fr) var(--fsw,420px)!important;grid-template-rows:minmax(0,1.15fr) auto minmax(0,1fr) auto!important;position:relative}
+html.fs-on body:not(.big) #top{display:contents}
+html.fs-on body:not(.big) #stageW{grid-column:1!important;grid-row:1/span 4!important;margin:8px 0 8px 10px}
+html.fs-on body:not(.big) #insp{grid-column:2!important;grid-row:1!important;margin:54px 10px 0 10px}
+html.fs-on body:not(.big) #transport{grid-column:2!important;grid-row:2!important}
+html.fs-on body:not(.big) #tlW{grid-column:2!important;grid-row:3!important;height:auto!important;min-height:0}
+html.fs-on body:not(.big) #scrubW{grid-column:2!important;grid-row:4!important}
+html.fs-on body:not(.big) #bigBar{display:none}
+html.fs-on body:not(.big) #fsGrip{display:block}
+}
+#fsGrip{display:none;position:absolute;top:0;bottom:0;right:calc(var(--fsw,420px) - 6px);width:12px;cursor:ew-resize;z-index:20;touch-action:none}
+#fsGrip::after{content:"";position:absolute;left:5px;top:50%;height:44px;width:3px;margin-top:-22px;border-radius:2px;background:#b9b5ab}
 body.rg-on #stageW{padding:22px 22px 0 0;box-sizing:border-box}body.big #cv{cursor:zoom-out}#cv{cursor:zoom-in}
 .clip.drag{opacity:.85;z-index:5;cursor:grabbing;box-shadow:0 4px 12px rgba(0,0,0,.3);transition:none}
 #dropm{position:absolute;top:26px;height:80px;width:3px;margin-left:-2px;background:var(--acc);border-radius:2px;z-index:6;pointer-events:none}
@@ -116,6 +130,7 @@ body.big #app{grid-template-columns:minmax(0,1fr)}body.big #mbar{display:none}
     <div id="insp"><details id="gen" open style="margin-bottom:8px;border-bottom:1px solid #e3e0d9;padding-bottom:6px"><summary style="cursor:pointer;font-weight:700">Montage (réglages généraux)</summary><div id="genBox" style="margin-top:6px"></div></details><div id="selBox"><div class="mute">Sélectionne un plan, un texte, une image ou un son dans la ligne de temps pour régler ses propriétés.</div></div></div>
   </div>
   <div id="bigBar"></div>
+  <div id="fsGrip" title="Glisser pour élargir la ligne de temps"></div>
   <div id="transport"><button id="bPlay" title="Lecture (espace)">▶</button><span class="t" id="tim">0:00.0 / 0:00.0</span><span class="sp"></span><button id="zOut" title="Réduire la ligne de temps">−</button><button id="zIn" title="Agrandir la ligne de temps">+</button></div>
 
   <div id="tlW"><div id="tl"><div id="ruler"></div><div id="ph"></div></div></div>
@@ -846,6 +861,12 @@ cv.addEventListener('pointerleave',()=>{if(!document.querySelector('#medG[style*
   const view={get zoom(){return org().k;},projectToView([x,y]){const o=org();return {x:o.x+x*o.k,y:o.y+y*o.k};},viewToProject([x,y]){const o=org();return {x:(x-o.x)/o.k,y:(y-o.y)/o.k};}};
   window.RULES=AtelierRules.init({key:'video',stage:fr,canvas:cv,frame:fr,view,mount:'#rail .tg',unit:'px',poll:true,page:pg,guides:()=>S.lignes||[],setGuides:l=>{S.lignes=l;},changed:()=>commit()});
 })();
+/* largeur de la colonne de droite en plein écran */
+(function(){const g=$('fsGrip'),root=document.documentElement;try{const w=+localStorage.getItem('atelier.video.fsw');if(w>=280)root.style.setProperty('--fsw',w+'px');}catch(e){}
+  g.addEventListener('pointerdown',ev=>{ev.preventDefault();g.setPointerCapture(ev.pointerId);const m=g.parentNode.getBoundingClientRect();
+    const mv=e=>{const w=Math.round(Math.max(280,Math.min(m.width*0.7,m.right-e.clientX)));root.style.setProperty('--fsw',w+'px');};
+    const up=()=>{g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',up);try{localStorage.setItem('atelier.video.fsw',parseInt(getComputedStyle(root).getPropertyValue('--fsw')));}catch(e){}window.dispatchEvent(new Event('resize'));};
+    g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up);});})();
 $('fmt').onchange=()=>{S.fmt=$('fmt').value;setCanvas();commit();};
 $('name').onchange=()=>{clearTimeout(saveT);persist(true);};
 $('name').oninput=()=>{S.name=$('name').value||'Montage';clearTimeout(saveT);saveT=setTimeout(()=>persist(true),1500);};
