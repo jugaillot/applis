@@ -266,7 +266,7 @@ function drawFrame(g,W,H,t){
   g.setTransform(1,0,0,1,0,0);g.fillStyle=(S.bg&&S.bg.color)||'#000000';g.fillRect(0,0,W,H);
   if(S.bg&&S.bg.mid){const be=els[S.bg.id];if(!be)prepClip(S.bg);else if(be.kind==='image'&&be.el.naturalWidth){const im=be.el,k=Math.max(W/im.naturalWidth,H/im.naturalHeight);g.drawImage(im,(W-im.naturalWidth*k)/2,(H-im.naturalHeight*k)/2,im.naturalWidth*k,im.naturalHeight*k);}}   // fond : couleur, ou image qui remplit
   for(const c of S.clips){
-    if(t<c._s||t>=c._e+(c._e>=CLIPEND-0.001?0.001:0))continue;if(SOLO&&c.id!==SOLO)continue;const e=els[c.id];if(!e)continue;   // le plan d'avant ne déborde plus sur le suivant
+    if((t<c._s&&c!==S.clips[0])||t>=c._e+(c._e>=CLIPEND-0.001?0.001:0))continue;if(SOLO&&c.id!==SOLO)continue;const e=els[c.id];if(!e)continue;   // le plan d'avant ne déborde plus sur le suivant
     const m=media(c)||{};let el=e.el;
     if(e.kind==='video'){   // pendant un saut (navigation à la main) : on garde la dernière image au lieu d'un écran noir
       if(el.readyState>=2&&!el.seeking){if(!playing)cacheSnap(e,el);}
@@ -279,7 +279,12 @@ function drawFrame(g,W,H,t){
     const k=(cover?Math.max(W/w0,H/h0):Math.min(W/w0,H/h0))*(c.zoom||1);
     g.save();g.globalAlpha=(SOLO?1:envelope(c,t));
     if(!cover){   // plan entier : fond flou derrière
-      g.save();g.filter='blur('+Math.round(W/40)+'px)';const kb=Math.max(W/w0,H/h0)*1.15;g.translate(W/2,H/2);g.rotate(rot*Math.PI/2);g.drawImage(el,-sw*kb/2,-sh*kb/2,sw*kb,sh*kb);g.restore();g.globalAlpha=(SOLO?1:envelope(c,t));
+      {const f=1/10,bw=Math.max(8,Math.ceil(W*f)),bh=Math.max(8,Math.ceil(H*f));   // flou rapide : on dessine petit puis on agrandit (le filtre blur plein format rendait l'export saccadé)
+       if(!drawFrame.bc)drawFrame.bc=document.createElement('canvas');const bc=drawFrame.bc;if(bc.width!==bw||bc.height!==bh){bc.width=bw;bc.height=bh;}
+       const b2=bc.getContext('2d');b2.setTransform(1,0,0,1,0,0);b2.clearRect(0,0,bw,bh);b2.imageSmoothingQuality='low';const kb=Math.max(W/w0,H/h0)*1.15;
+       b2.setTransform(bw/W,0,0,bh/H,0,0);b2.translate(W/2,H/2);b2.rotate(rot*Math.PI/2);b2.drawImage(el,-sw*kb/2,-sh*kb/2,sw*kb,sh*kb);b2.setTransform(1,0,0,1,0,0);
+       g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.setTransform(1,0,0,1,0,0);g.drawImage(bc,0,0,bw,bh,0,0,W,H);g.restore();}
+      g.globalAlpha=(SOLO?1:envelope(c,t));
     }
     g.translate(W/2+(c.px||0)*W,H/2+(c.py||0)*H);g.rotate(rot*Math.PI/2);if(c.flip)g.scale(-1,1);
     g.drawImage(el,-sw*k/2,-sh*k/2,sw*k,sh*k);g.restore();
@@ -303,7 +308,9 @@ function seekAll(){
   if(playing)return;
   for(const c of S.clips){const e=els[c.id];if(!e||e.kind!=='video')continue;
     const tt=clamp(T,c._s,c._e);const want=c.in+(tt-c._s)*(c.speed||1);
-    if(Math.abs(e.el.currentTime-want)>0.04&&!e.el.seeking){try{e.el.currentTime=want;}catch(x){}}
+    if(Math.abs(e.el.currentTime-want)>0.04&&!e.el.seeking){try{e.el.currentTime=Math.max(0.001,want);}catch(x){}}
+    else if(e.el.currentTime<0.001&&!e.el.seeking&&e.el.readyState>=1){try{e.el.currentTime=0.001;}catch(x){}}   // une vidéo posée pile à 0 s s'affiche noire tant qu'elle n'a pas bougé
+    else if(e.el.readyState<2&&!e.el.seeking&&e.el.readyState>=1){if(e.el.preload!=='auto')e.el.preload='auto';try{e.el.currentTime=want+0.001;}catch(x){}}   // vidéo jamais décodée (déjà à la bonne seconde) : on la bouge d'un poil pour qu'elle montre son image
     if(!e.el.paused)e.el.pause();}
 }
 
@@ -1053,25 +1060,27 @@ async function exportVideo(scale,bps){
     cvr=document.createElement('canvas');cvr.width=W;cvr.height=H;drawFrame(cvr.getContext('2d'),W,H,T);T=keepT;busy();BUSY={cancel:false};}
   /* la 1re image de l'export = la 1re image du 1er plan (et pas le fond) : on attend que les vidéos de la seconde 0 soient prêtes avant de lancer l'enregistrement */
   T=0;syncAll0();seekAll();
-  for(const c of S.clips){const e=els[c.id];if(e&&e.kind==='video'&&0>=c._s&&0<c._e){try{e.el.currentTime=c.in+0.001;}catch(x){}}}   // sans ça, certains navigateurs donnent une image noire tant que la vidéo n'a pas bougé
-  {const t1=performance.now();while(performance.now()-t1<6000){if(!S.clips.some(c=>{const e=els[c.id];return e&&e.kind==='video'&&T>=c._s&&T<c._e&&(e.el.seeking||e.el.readyState<2);}))break;await new Promise(r=>setTimeout(r,60));}
+  for(const c of S.clips){const e=els[c.id];if(e&&e.kind==='video'&&((0>=c._s&&0<c._e)||c===S.clips[0])){try{e.el.currentTime=c.in+0.001;}catch(x){}}}   // sans ça, certains navigateurs donnent une image noire tant que la vidéo n'a pas bougé
+  {const t1=performance.now();while(performance.now()-t1<6000){if(!S.clips.some(c=>{const e=els[c.id];return e&&e.kind==='video'&&((T>=c._s&&T<c._e)||c===S.clips[0])&&(e.el.seeking||e.el.readyState<2);}))break;await new Promise(r=>setTimeout(r,60));}
    await new Promise(r=>setTimeout(r,150));if(cvr)og.drawImage(cvr,0,0);else drawFrame(og,W,H,0);}
   if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')await AC.resume();
   expDest=AC.createMediaStreamDestination();
   for(const c of [...S.clips,...(S.sounds||[])]){const e=els[c.id];if(e){if(e.g){try{e.g.connect(expDest);}catch(x){}}else audioFor(e);}}
-  const stream=oc.captureStream(30);expDest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+  let stream=oc.captureStream(0);const vtr=stream.getVideoTracks()[0];const manual=!!(vtr&&vtr.requestFrame);if(!manual)stream=oc.captureStream(30);   // une image envoyée exactement à chaque dessin (sinon : 30 images/s prises au hasard)
+  expDest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
   const mime=pickMime();const rec=new MediaRecorder(stream,{mimeType:mime||undefined,videoBitsPerSecond:bps,audioBitsPerSecond:160000});
   const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};const done=new Promise(r=>rec.onstop=r);
   T=0;syncAll0();rec.start(1000);
   let tPrev=performance.now(),nF=0,tUI=0;T=0;playing=true;
   await new Promise(res=>{const loop=()=>{
     if(BUSY.cancel){res();return;}
-    const now=performance.now(),dt=Math.min(0.5,(now-tPrev)/1000);tPrev=now;
+    const now=performance.now();if(now-tPrev<1000/30-3){requestAnimationFrame(loop);return;}   // une seule image dessinée par 1/30 s (avant : 60 dessins par seconde dont la moitié perdue)
+    const dt=Math.min(0.5,(now-tPrev)/1000);tPrev=now;
     // si la vidéo du plan en cours n'est pas prête (chargement, saut), on arrête l'horloge d'un instant : l'image ne se fige plus pendant que la musique continue
     const stalled=S.clips.some(c=>{const e=els[c.id];return e&&e.kind==='video'&&T>=c._s&&T<c._e&&(e.el.readyState<2||e.el.seeking);});
     if(stalled){for(const o of S.sounds||[]){const e=els[o.id];if(e&&!e.el.paused)e.el.pause();}}else T+=dt;
     if(T>=TOTAL){res();return;}
-    syncPlay();if(!stalled)syncSounds();if(cvr&&T<0.12){og.drawImage(cvr,0,0);}else if(!(stalled&&nF<3))drawFrame(og,W,H,T);nF++;
+    syncPlay();if(!stalled)syncSounds();if(cvr&&T<0.12){og.drawImage(cvr,0,0);}else if(!(stalled&&nF<3))drawFrame(og,W,H,T);nF++;if(manual)try{vtr.requestFrame();}catch(x){}
     if(nF%8===0){ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(oc,0,0,cv.width,cv.height);$('ph').style.left=T*PPS+'px';}   // l'aperçu à l'écran n'est pas redessiné à chaque image : ça allège l'export
     if(now-tUI>500){tUI=now;busy('Export en cours…',T/TOTAL*100,'Il se fait en temps réel : '+Math.max(1,Math.round(TOTAL-T))+' s restantes. Garde cet écran ouvert et allumé, et ne fais rien d’autre sur l’ordinateur.');}
     requestAnimationFrame(loop);};loop();});
