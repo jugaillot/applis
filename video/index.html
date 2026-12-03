@@ -360,13 +360,14 @@ function snapPoints(ex){   // débuts et fins des autres objets, début du monta
 }
 function snapGuide(x){let g=$('snapG');if(!g){g=document.createElement('div');g.id='snapG';g.style.cssText='position:absolute;top:0;bottom:0;width:0;border-left:2px dashed #d6402b;pointer-events:none;z-index:5;display:none';$('tl').appendChild(g);}
   if(x==null){g.style.display='none';return;}g.style.left=x*PPS+'px';g.style.display='block';}
+function firstSeen(tx){return tx.start+(tx.anim==='none'?0:Math.min(0.45,tx.dur/3))+0.02;}   // première image où le texte est bien visible (après le fondu)
 function blockDown(ev,d,o,kind){   // glisser un bloc (texte, image, son) ; les bords gauche/droit l'étirent pour changer début et fin
   if(ev.button>0)return;ev.preventDefault();SEL=o.id;
   const r=d.getBoundingClientRect(),x=ev.clientX-r.left,edge=r.width>30?9:5;
   const mode=x<edge?'L':x>r.width-edge?'R':'M';
   const m=kind==='s'?(S.media[o.mid]||{}):null,fileDur=m&&m.dur?m.dur:1e3;
   const x0=ev.clientX,s0=o.start,d0=o.dur,i0=o.in||0,e0=o.start+o.dur;let moved=false;
-  if(mode==='M'&&!(T>=o.start&&T<o.start+o.dur))seek(o.start);   // la tête de lecture reste en place si elle passe déjà par ce bloc
+  if(mode==='M'&&kind==='t')seek(firstSeen(o));else if(mode==='M'&&!(T>=o.start&&T<o.start+o.dur))seek(o.start);   // la tête de lecture reste en place si elle passe déjà par ce bloc
   const PTS=snapPoints(o),TH=9/PPS;   // accrochage : à moins de 9 pixels d'un début ou d'une fin
   const near=v=>{let b=null,bd=TH;for(const q of PTS){const dd=Math.abs(q-v);if(dd<bd){bd=dd;b=q;}}return b;};
   const mv=e=>{moved=true;let dx=(e.clientX-x0)/PPS;let g=null;
@@ -380,7 +381,7 @@ function blockDown(ev,d,o,kind){   // glisser un bloc (texte, image, son) ; les 
     else{let ns=clamp(s0+dx,-60,e0-0.2);if(kind==='s'){ns=Math.max(ns,s0-i0);}   // un son ne peut pas commencer avant le début du fichier
       o.dur=e0-ns;if(kind==='s')o.in=i0+(ns-s0);o.start=ns;}
     fillTLonly();if(mode!=='M')inspector();};
-  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);snapGuide(null);if(moved){normalizeLead();commit();}else fillUI();};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);snapGuide(null);if(moved){normalizeLead();commit();if(mode==='M'&&kind==='t')seek(firstSeen(o));}else fillUI();};
   addEventListener('pointermove',mv);addEventListener('pointerup',up);fillUI();
 }
 function startClipDrag(ev,c,d){   // glisser un plan pour changer l'ordre (souris : tout de suite ; doigt : appui long)
@@ -739,7 +740,7 @@ cv.addEventListener('pointerdown',ev=>{
   const rc=cv.getBoundingClientRect();const fx=(ev.clientX-rc.left)/rc.width,fy=(ev.clientY-rc.top)/rc.height;
   const hit=x=>T>=x.start&&T<x.start+x.dur&&x._box&&fx>=x._box.x0&&fx<=x._box.x1&&fy>=x._box.y0&&fy<=x._box.y1;
   const tx=[...(S.texts||[])].reverse().find(hit)||[...(S.imgs||[])].reverse().find(hit);
-  if(!tx){const x0=ev.clientX,y0=ev.clientY,t0=Date.now();const up=e=>{removeEventListener('pointerup',up);if(Math.hypot(e.clientX-x0,e.clientY-y0)<8&&Date.now()-t0<500)toggleBig();};addEventListener('pointerup',up);return;}ev.preventDefault();if(playing)stop();SEL=tx.id;fillUI();const x0=tx.x,y0=tx.y;let moved=false;
+  if(!tx){const x0=ev.clientX,y0=ev.clientY,t0=Date.now();const up=e=>{removeEventListener('pointerup',up);if(Math.hypot(e.clientX-x0,e.clientY-y0)<8&&Date.now()-t0<500)toggleBig();};addEventListener('pointerup',up);return;}ev.preventDefault();if(playing)stop();SEL=tx.id;if(tx.text!=null)seek(firstSeen(tx));fillUI();const x0=tx.x,y0=tx.y;let moved=false;
   const mv=e=>{moved=true;tx.x=clamp(x0+((e.clientX-rc.left)/rc.width-fx),0,1);tx.y=clamp(y0+((e.clientY-rc.top)/rc.height-fy),0,1);req();};
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(moved)commit();};addEventListener('pointermove',mv);addEventListener('pointerup',up);});
 $('fmt').onchange=()=>{S.fmt=$('fmt').value;setCanvas();commit();};
