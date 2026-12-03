@@ -6,7 +6,7 @@
 <title>La Suite CAD</title>
 <script src="../lib/jspdf.umd.min.js"></script>
 <script src="../lib/svg2pdf.umd.min.js"></script>
-<script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/sync.js"></script>
+<script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/sync.js"></script><script src="../lib/rulers.js"></script>
 <script src="../lib/unsaved.js"></script>
 <script src="../lib/tabs.js"></script>
 <style>
@@ -1005,6 +1005,11 @@ const TOOLS=[
   ['EFFACER','EF','Effacer','<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="1.8"/>'],
 ];
 $('#tools').innerHTML=TOOLS.map(t=>t?`<button class="tb" data-cmd="${t[0]}" title="${CMDS[t[0]]?CMDS[t[0]].label:t[2]} (${t[1]})"><svg viewBox="0 0 24 24">${t[3]}</svg>${t[2]}<small>${t[1]}</small></button>`:'<div class="tsep"></div>').join('')+`<div class="tsep"></div><button class="tb" id="tbUndo" title="Annuler (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 010 10" fill="none" stroke="currentColor" stroke-width="1.8" transform="translate(0,-3)"/></svg>Annuler</button><button class="tb" id="tbRedo" title="Rétablir (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H9a5 5 0 000 10" fill="none" stroke="currentColor" stroke-width="1.8" transform="translate(0,-3)"/></svg>Rétablir</button>`;
+/* règles et lignes repères (axe vertical : les valeurs du CAD montent vers le haut) */
+(function(){if(!window.AtelierRules)return;
+  const view={get zoom(){return S.view.z;},projectToView([x,y]){const q=toS({x,y:-y});return {x:q.x,y:q.y};},viewToProject([x,y]){const m=toM(x,y);return {x:m.x,y:-m.y};}};
+  window.RULES=AtelierRules.init({key:'cad',stage:$('#stage'),canvas:cv,frame:cv,view,mount:'#tools',unit:'mm',poll:true,flipY:true,page:()=>({w:0,h:0})});
+})();
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('[data-cmd]');if(b){runCommand(b.dataset.cmd);cmdInput.focus();}});
 $('#tbUndo').onclick=undo;$('#tbRedo').onclick=redo;
 function highlightTool(n){document.querySelectorAll('.tb[data-cmd]').forEach(b=>b.classList.toggle('on',b.dataset.cmd===n));}

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>La Suite Mise en page</title>
 <link rel="stylesheet" href="../lib/fonts.css">
-<script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/tabs.js"></script><script src="../lib/sync.js"></script>
+<script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/tabs.js"></script><script src="../lib/sync.js"></script><script src="../lib/rulers.js"></script>
 <style>
 :root{--bg:#f1efea;--panel:#fff;--ink:#1d1d1f;--mute:#77756f;--line:#e3e0d9;--acc:#e0533d;--soft:#f7f6f2;--board:#dcd9d2;--sel:#1e88ff}
 *{box-sizing:border-box}
@@ -1625,6 +1625,15 @@ tbEl.addEventListener('input',e=>{if(e.target.id==='tdN'){const v=Math.max(3,Mat
 <script src="../lib/mpanel.js"></script>
 <script src="../lib/colorpop.js"></script><script>AtelierMPanel.init({bp:900,rows:true});</script>
 <script src="../lib/savebar.js"></script><script>
+/* règles et lignes repères (en mm, depuis le coin de la première page) */
+(function(){if(!window.AtelierRules)return;const fr=$('#zoomWrap');
+  const first=()=>canvas.querySelector('.pg');
+  const k=()=>S.zoom*PXMM;
+  const org=()=>{const e=first(),f=fr.getBoundingClientRect();if(!e)return {x:0,y:0};const r=e.getBoundingClientRect();return {x:r.left-f.left,y:r.top-f.top};};
+  const pg=()=>{const e=first();if(!e)return {w:210,h:297};const r=e.getBoundingClientRect();return {w:r.width/k(),h:r.height/k()};};
+  const view={get zoom(){return k();},projectToView([x,y]){const o=org();return {x:o.x+x*k(),y:o.y+y*k()};},viewToProject([x,y]){const o=org();return {x:(x-o.x)/k(),y:(y-o.y)/k()};}};
+  window.RULES=AtelierRules.init({key:'mise',stage:fr,canvas:work,frame:fr,view,mount:'#tools .tgrid',unit:'mm',poll:true,page:pg});
+})();
 AtelierSaveBar.init({app:'mise',save:'#bSave',exp:'#bPrint',name:()=>(S.name||'mise-en-page').replace(/[\\/:*?"<>|]+/g,' ').trim()||'mise-en-page',
   key:()=>S.doc,serverId:()=>S.id,saveServer:()=>saveDoc(false),
   copy:()=>AtelierSave.save(new Blob([JSON.stringify(S.doc)],{type:'application/json'}),(S.name||'mise-en-page')+'.json'),

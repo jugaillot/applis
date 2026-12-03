@@ -6,7 +6,7 @@
 <title>La Suite Riso</title>
 <script src="../lib/jspdf.umd.min.js"></script>
 <script src="../lib/pdf.min.js"></script>
-<script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/sync.js"></script>
+<script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/sync.js"></script><script src="../lib/rulers.js"></script>
 <script src="../lib/unsaved.js"></script>
 <script src="../lib/tabs.js"></script>
 <style>
@@ -1124,6 +1124,13 @@ AtelierDrop.init({app:'riso',together:true,accept:f=>['svg','pdf','ai','json'].i
 <script src="../lib/mpanel.js"></script>
 <script src="../lib/colorpop.js"></script><script>AtelierMPanel.init({bp:820,rows:true});</script>
 <script src="../lib/savebar.js"></script><script>
+/* règles et lignes repères (en mm sur la feuille) */
+(function(){if(!window.AtelierRules)return;const fr=$('#stageWrap'),cv=$('#cv');
+  const pg=()=>{const [w,h]=pageSize();return {w,h};};
+  const org=()=>{const r=cv.getBoundingClientRect(),f=fr.getBoundingClientRect();return {x:r.left-f.left,y:r.top-f.top,k:r.width/pg().w};};
+  const view={get zoom(){return org().k;},projectToView([x,y]){const o=org();return {x:o.x+x*o.k,y:o.y+y*o.k};},viewToProject([x,y]){const o=org();return {x:(x-o.x)/o.k,y:(y-o.y)/o.k};}};
+  window.RULES=AtelierRules.init({key:'riso',stage:fr,canvas:cv,frame:fr,view,mount:'#tools .tgrid',unit:'mm',poll:true,page:pg});
+})();
 AtelierSaveBar.init({app:'riso',save:'#saveProj',exp:'#exportBtn',name:()=>((S.doc&&S.doc.name)||'riso').replace(/[\\/:*?"<>|]+/g,' ').trim()||'riso',busy:m=>busy(m),
   key:()=>S.doc,serverId:()=>S.doc&&S.doc.id,saveServer:()=>saveProject(false),copy:()=>downloadProject(),
   pdf:async()=>{if(!S.layers.some(l=>l.visible&&l.src)){alert('Aucun calque visible à exporter.');throw new Error('annulé');}

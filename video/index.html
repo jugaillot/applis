@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1d1d1f">
 <title>La Suite Vidéo</title>
 <link rel="icon" href="/icons/icon-192.png">
-<script src="../lib/recent.js"></script><script src="../lib/sync.js"></script>
+<script src="../lib/recent.js"></script><script src="../lib/sync.js"></script><script src="../lib/rulers.js"></script>
 <style>
 :root{--bg:#f1efea;--panel:#fff;--ink:#1d1d1f;--mute:#77756f;--line:#e3e0d9;--acc:#8a4fd0;--soft:#f7f6f2}
 *{box-sizing:border-box}
@@ -67,7 +67,7 @@ main{min-height:0;min-width:0;display:flex;flex-direction:column}
 #bigBar .dr .h{width:28px;height:28px;margin-left:-14px;top:1px}#bigBar .dr .bar{height:32px}#bigBar .dr .l{font-size:13px}
 body.big #bigBar{display:block}body.big #insp,body.big #rail,body.big #transport,body.big #tlW,body.big #scrubW{display:none}
 body.big #top{flex:1;height:auto;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
-body.big #cv{cursor:zoom-out}#cv{cursor:zoom-in}
+body.rg-on #stageW{padding:22px 22px 0 0;box-sizing:border-box}body.big #cv{cursor:zoom-out}#cv{cursor:zoom-in}
 .clip.drag{opacity:.85;z-index:5;cursor:grabbing;box-shadow:0 4px 12px rgba(0,0,0,.3);transition:none}
 #dropm{position:absolute;top:26px;height:80px;width:3px;margin-left:-2px;background:var(--acc);border-radius:2px;z-index:6;pointer-events:none}
 .clip{user-select:none;-webkit-user-select:none}
@@ -300,6 +300,7 @@ function syncPlay(){
     if(c._s>T&&c._s-T<4&&e.el.preload!=='auto')e.el.preload='auto';
     const act=T>=c._s&&T<c._e;const want=c.in+(T-c._s)*(c.speed||1);
     if(e.g){const fo=c._xo>0?clamp((c._e-T)/c._xo,0,1):1;e.g.gain.value=clipMuted(c)?0:(c.vol==null?1:c.vol)*envelope(c,T)*fo;}
+    else{const v=clipMuted(c)?0:(c.vol==null?1:c.vol)*envelope(c,T)*(c._xo>0?clamp((c._e-T)/c._xo,0,1):1);e.el.volume=clamp(v,0,1);}   // sans table de mixage : le volume se règle directement sur la vidéo
     if(act){e.el.playbackRate=clamp(c.speed||1,0.25,4);
       if(e.el.paused||Math.abs(e.el.currentTime-want)>0.35){if(Math.abs(e.el.currentTime-want)>0.35)e.el.currentTime=want;e.el.play().catch(()=>{e.mf=true;e.el.muted=true;e.el.play().catch(()=>{});});}
       e.el.muted=!!e.mf||(e.g?false:clipMuted(c));}
@@ -763,6 +764,13 @@ cv.addEventListener('pointerdown',ev=>{
   if(!tx){const x0=ev.clientX,y0=ev.clientY,t0=Date.now();const up=e=>{removeEventListener('pointerup',up);if(Math.hypot(e.clientX-x0,e.clientY-y0)<8&&Date.now()-t0<500)toggleBig();};addEventListener('pointerup',up);return;}ev.preventDefault();if(playing)stop();SEL=tx.id;seek(firstSeen(tx));fillUI();const x0=tx.x,y0=tx.y;let moved=false;
   const mv=e=>{moved=true;tx.x=clamp(x0+((e.clientX-rc.left)/rc.width-fx),0,1);tx.y=clamp(y0+((e.clientY-rc.top)/rc.height-fy),0,1);req();};
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(moved)commit();};addEventListener('pointermove',mv);addEventListener('pointerup',up);});
+/* règles et lignes repères sur l'aperçu (en pixels de la vidéo) */
+(function(){if(!window.AtelierRules)return;const fr=$('stageW');
+  const pg=()=>{const [w,h]=FMT[S.fmt]||[1080,1920];return {w,h};};
+  const org=()=>{const r=cv.getBoundingClientRect(),f=fr.getBoundingClientRect();return {x:r.left-f.left,y:r.top-f.top,k:r.width/pg().w};};
+  const view={get zoom(){return org().k;},projectToView([x,y]){const o=org();return {x:o.x+x*o.k,y:o.y+y*o.k};},viewToProject([x,y]){const o=org();return {x:(x-o.x)/o.k,y:(y-o.y)/o.k};}};
+  window.RULES=AtelierRules.init({key:'video',stage:fr,canvas:cv,frame:fr,view,mount:'#rail .tg',unit:'px',poll:true,page:pg});
+})();
 $('fmt').onchange=()=>{S.fmt=$('fmt').value;setCanvas();commit();};
 $('name').onchange=()=>{clearTimeout(saveT);persist(true);};
 $('name').oninput=()=>{S.name=$('name').value||'Montage';clearTimeout(saveT);saveT=setTimeout(()=>persist(true),1500);};
