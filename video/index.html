@@ -216,11 +216,11 @@ function drawText(g,W,H,t,tx){
   ensureFont(tx);const size=tx.size*W;g.save();g.font=(tx.bold?'700 ':'')+size+'px '+(FONTS[tx.font]||FONTS.sans);
   const lines=wrapLines(g,tx.text||'',W*0.9-size*0.6);const lh=size*1.2;let w=0;lines.forEach(l=>w=Math.max(w,g.measureText(l).width));const h=lines.length*lh;const pad=size*(tx.bg&&tx.bgPad!=null?tx.bgPad:0.3);
   const cx=tx.x*W,cy=tx.y*H+dy;tx._box={x0:(cx-(w/2+pad)*sc)/W,x1:(cx+(w/2+pad)*sc)/W,y0:(cy-(h/2+pad)*sc)/H,y1:(cy+(h/2+pad)*sc)/H};
-  g.globalAlpha=alpha;g.translate(cx,cy);g.scale(sc,sc);g.textAlign='center';g.textBaseline='middle';
+  g.globalAlpha=alpha;g.translate(cx,cy);g.scale(sc,sc);const al=tx.align==='left'||tx.align==='right'?tx.align:'center',ax=al==='left'?-w/2:al==='right'?w/2:0;g.textAlign=al;g.textBaseline='middle';
   if(tx.bg){g.fillStyle=tx.bg;g.globalAlpha=alpha*(tx.bgA==null?1:tx.bgA);const r=Math.min(size*0.3,pad*1.2+1),x=-w/2-pad,y=-h/2-pad,ww=w+2*pad,hh=h+2*pad;g.beginPath();g.moveTo(x+r,y);g.arcTo(x+ww,y,x+ww,y+hh,r);g.arcTo(x+ww,y+hh,x,y+hh,r);g.arcTo(x,y+hh,x,y,r);g.arcTo(x,y,x+ww,y,r);g.closePath();g.fill();g.globalAlpha=alpha;}
   lines.forEach((l,i)=>{const yy=-h/2+lh*(i+0.5);
-    if(tx.outline){g.lineJoin='round';g.lineWidth=size*0.14;g.strokeStyle='#000';g.strokeText(l,0,yy);}
-    g.fillStyle=tx.color||'#fff';g.fillText(l,0,yy);});
+    if(tx.outline){g.lineJoin='round';g.lineWidth=size*0.14;g.strokeStyle='#000';g.strokeText(l,ax,yy);}
+    g.fillStyle=tx.color||'#fff';g.fillText(l,ax,yy);});
   g.restore();
 }
 /* ---------- images posées par-dessus (logo, autocollant, PNG transparent) ---------- */
@@ -468,6 +468,7 @@ function inspectorText(box,tx){
    +RANGE_HTML+row('Taille','size',0.03,0.2,0.005,tx.size,'')
    +`<label><span>Police</span><select data-k="font">${FONTLIST.map(([g,L])=>'<optgroup label="'+g+'">'+L.map(([k,n])=>'<option value="'+k+'" style="font-family:'+(FONTS[k]||'').replace(/"/g,"'")+'"'+((tx.font||'sans')===k?' selected':'')+'>'+n+'</option>').join('')+'</optgroup>').join('')}</select></label>`
    +`<label><span>Animation</span><select data-k="anim">${opt('anim',[['fade','Fondu'],['slide','Glissé'],['zoom','Zoom'],['none','Aucune']],tx.anim||'fade')}</select></label>`
+   +`<label><span>Justification</span><select data-k="align">${opt('align',[['left','Gauche'],['center','Centré'],['right','Droite']],tx.align||'center')}</select></label>`
    +`<label><span>Couleur</span><input type=color data-k="color" value="${tx.color||'#ffffff'}"><label style="margin:0"><input type=checkbox data-k="bold"${tx.bold?' checked':''}> gras</label></label>`
    +`<label><span>Fond</span><input type=checkbox data-k="bgOn"${tx.bg?' checked':''}><input type=color data-k="bg" value="${tx.bg||'#000000'}"></label>`
    +(tx.bg?row('Transparence','bgT',0,0.95,0.05,1-(tx.bgA==null?1:tx.bgA),'')+row('Marge du fond','bgPad',0,1,0.02,tx.bgPad==null?0.3:tx.bgPad,''):'')
