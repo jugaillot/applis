@@ -634,12 +634,18 @@ function genInspector(){
   const gb=$('genBox');if(!gb)return;const gd=$('gen');
   gb.innerHTML='<label style="flex-direction:row;align-items:center;gap:8px"><input type=checkbox id=gMute'+(S.muteVideos?' checked':'')+'> <span>Couper le son de toutes les vidéos</span></label><div class="mute" style="margin-top:4px">'+(S.muteVideos?'On n’entend que les sons ajoutés (♪).':'Utile pour ne garder que la musique ou les sons ajoutés.')+'</div>'+creditsHtml();
   $('gMute').onchange=()=>{S.muteVideos=$('gMute').checked;commit();};
+
   { const bg=S.bg||{},w=document.createElement('div');
     w.innerHTML='<h3 style="margin:10px 0 4px">Fond (quand il n’y a pas de vidéo)</h3><label style="flex-direction:row;align-items:center;gap:8px"><span>Couleur</span><input type="color" id="gBg" value="'+(bg.color||'#000000')+'"></label><div style="display:flex;gap:6px;align-items:center;margin-top:4px"><button id="gBgImg">'+(bg.mid?'Changer l’image…':'Image de fond…')+'</button>'+(bg.mid?'<button id="gBgNo">Retirer l’image</button>':'')+'</div>';
     const h3=gb.querySelector('h3');if(h3)gb.insertBefore(w,h3);else gb.appendChild(w);
     $('gBg').oninput=()=>{S.bg=Object.assign({id:'bg'},S.bg,{color:$('gBg').value});req();};$('gBg').onchange=()=>commit();
     $('gBgImg').onclick=()=>$('fileBg').click();
     const no=$('gBgNo');if(no)no.onclick=()=>{delete els['bg'];S.bg.mid=null;commit();};}
+  { const cw=document.createElement('div'),has=S.cover!=null;
+    cw.innerHTML='<h3 style="margin:10px 0 4px">Image de couverture</h3><div class="mute" style="margin-bottom:4px">'+(has?'Image choisie : à '+fmtT(S.cover)+'. À l’export : un fichier JPG en plus, et cette image est posée au tout début de la vidéo (les réseaux sociaux prennent souvent la 1re image).':'Place la tête de lecture sur l’image voulue, puis choisis-la : les réseaux sociaux affichent souvent la 1re image de la vidéo comme visuel.')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="cvSet">Choisir l’image actuelle</button>'+(has?'<button id="cvSee">Voir</button><button id="cvNo">Retirer</button>':'')+'</div>';
+    gb.appendChild(cw);
+    $('cvSet').onclick=()=>{if(!S.clips.length){alert('Ajoute d’abord des plans.');return;}S.cover=+T.toFixed(2);commit();};
+    const sv=$('cvSee');if(sv)sv.onclick=()=>seek(S.cover);const no=$('cvNo');if(no)no.onclick=()=>{delete S.cover;commit();};}
   const cb=$('crCopy');if(cb)cb.onclick=async()=>{const t=$('crTxt').value;try{await navigator.clipboard.writeText(t);}catch(e){$('crTxt').select();document.execCommand('copy');}cb.textContent='Copié ✓';setTimeout(()=>cb.textContent='Copier',1500);};
   if(gd&&!gd._init){gd._init=1;try{if(localStorage.getItem('video-gen-closed')==='1')gd.open=false;}catch(e){}gd.ontoggle=()=>{try{localStorage.setItem('video-gen-closed',gd.open?'0':'1');}catch(e){}};}
 }
@@ -994,6 +1000,25 @@ async function fixMp4Duration(blob,sec){
     return new Blob([head,blob.slice(N)],{type:blob.type});
   }catch(e){return blob;}
 }
+/* crédits musicaux écrits dans les propriétés du fichier MP4 (Commentaire / Description) */
+async function addMp4Credits(blob,text){
+  try{
+    if(!text)return blob;
+    const buf=new Uint8Array(await blob.arrayBuffer()),dv=new DataView(buf.buffer);
+    let moov=null,mfra=null;for(let o=0;o+8<=buf.length;){let sz=dv.getUint32(o);const t=String.fromCharCode(buf[o+4],buf[o+5],buf[o+6],buf[o+7]);if(sz<8||o+sz>buf.length)break;if(t==='moov')moov={o,sz};if(t==='mfra')mfra=o;o+=sz;}
+    if(!moov)return blob;
+    const enc=new TextEncoder(),cat=L=>{const n=L.reduce((a,x)=>a+x.length,0),r=new Uint8Array(n);let o=0;for(const x of L){r.set(x,o);o+=x.length;}return r;};
+    const u32=n=>new Uint8Array([n>>>24,(n>>>16)&255,(n>>>8)&255,n&255]);
+    const box=(t,...P)=>{const body=cat(P);return cat([u32(8+body.length),typeof t==='string'?enc.encode(t):new Uint8Array(t),body]);};
+    const data=box('data',u32(1),u32(0),enc.encode(text));
+    const hdlr=box('hdlr',u32(0),u32(0),enc.encode('mdir'),enc.encode('appl'),u32(0),u32(0),new Uint8Array([0]));
+    const udta=box('udta',box('meta',u32(0),hdlr,box('ilst',box([0xA9,0x63,0x6D,0x74],data),box('desc',data))));
+    const end=moov.o+moov.sz,stop=mfra!=null?mfra:buf.length,head=buf.slice(0,end);
+    new DataView(head.buffer).setUint32(moov.o,moov.sz+udta.length);
+    return new Blob([head,udta,buf.slice(end,stop)],{type:blob.type});
+  }catch(e){return blob;}
+}
+const musicCredit=()=>{const seen=new Set(),L=[];for(const o of S.sounds||[]){const m=S.media[o.mid];if(m&&m.credit&&!seen.has(m.credit)){seen.add(m.credit);L.push(m.credit);}}return L.length?'Musique : '+L.join(' ; '):'';};
 const EXPQ=[{k:'norm',nom:'Normal',det:'1080p, meilleure qualité',scale:1,bps:8e6},{k:'moy',nom:'Moyen',det:'720p, bon compromis',scale:2/3,bps:4e6},{k:'leg',nom:'Léger',det:'540p, fichier petit (envoi rapide)',scale:0.5,bps:2e6}];
 const expMo=q=>{const mo=(q.bps+160000)/8*Math.max(1,TOTAL)/1048576;return mo<10?mo.toFixed(1):Math.round(mo);};
 function exportDialog(){
@@ -1020,6 +1045,17 @@ async function exportVideo(scale,bps){
   stop();BUSY={cancel:false};await keepAwake(true);await prepare();await prepare(S.imgs);await prepare(S.sounds);if(S.bg&&S.bg.mid)await prepClip(S.bg);try{await Promise.all((S.texts||[]).map(t=>document.fonts.load((t.bold?'700 ':'')+'40px '+(FONTS[t.font]||FONTS.sans),t.text||'a')));}catch(e){}
   const[bw,bh]=FMT[S.fmt];const W=Math.round(bw*scale/2)*2,H=Math.round(bh*scale/2)*2;
   const oc=document.createElement('canvas');oc.width=W;oc.height=H;const og=oc.getContext('2d');
+  /* image de couverture : dessinée une fois à la bonne seconde, posée au tout début et enregistrée en JPG */
+  let cvr=null;
+  if(S.cover!=null){busy('Image de couverture…',5);const keepT=T;T=clamp(S.cover,0,Math.max(0,TOTAL-0.05));seekAll();
+    const t1=performance.now();while(performance.now()-t1<4000){if(!S.clips.some(c=>{const e=els[c.id];return e&&e.kind==='video'&&T>=c._s&&T<c._e&&(e.el.seeking||e.el.readyState<2);}))break;await new Promise(r=>setTimeout(r,60));}
+    await new Promise(r=>setTimeout(r,120));
+    cvr=document.createElement('canvas');cvr.width=W;cvr.height=H;drawFrame(cvr.getContext('2d'),W,H,T);T=keepT;busy();BUSY={cancel:false};}
+  /* la 1re image de l'export = la 1re image du 1er plan (et pas le fond) : on attend que les vidéos de la seconde 0 soient prêtes avant de lancer l'enregistrement */
+  T=0;syncAll0();seekAll();
+  for(const c of S.clips){const e=els[c.id];if(e&&e.kind==='video'&&0>=c._s&&0<c._e){try{e.el.currentTime=c.in+0.001;}catch(x){}}}   // sans ça, certains navigateurs donnent une image noire tant que la vidéo n'a pas bougé
+  {const t1=performance.now();while(performance.now()-t1<6000){if(!S.clips.some(c=>{const e=els[c.id];return e&&e.kind==='video'&&T>=c._s&&T<c._e&&(e.el.seeking||e.el.readyState<2);}))break;await new Promise(r=>setTimeout(r,60));}
+   await new Promise(r=>setTimeout(r,150));if(cvr)og.drawImage(cvr,0,0);else drawFrame(og,W,H,0);}
   if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')await AC.resume();
   expDest=AC.createMediaStreamDestination();
   for(const c of [...S.clips,...(S.sounds||[])]){const e=els[c.id];if(e){if(e.g){try{e.g.connect(expDest);}catch(x){}}else audioFor(e);}}
@@ -1035,7 +1071,7 @@ async function exportVideo(scale,bps){
     const stalled=S.clips.some(c=>{const e=els[c.id];return e&&e.kind==='video'&&T>=c._s&&T<c._e&&(e.el.readyState<2||e.el.seeking);});
     if(stalled){for(const o of S.sounds||[]){const e=els[o.id];if(e&&!e.el.paused)e.el.pause();}}else T+=dt;
     if(T>=TOTAL){res();return;}
-    syncPlay();if(!stalled)syncSounds();drawFrame(og,W,H,T);nF++;
+    syncPlay();if(!stalled)syncSounds();if(cvr&&T<0.12){og.drawImage(cvr,0,0);}else if(!(stalled&&nF<3))drawFrame(og,W,H,T);nF++;
     if(nF%8===0){ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(oc,0,0,cv.width,cv.height);$('ph').style.left=T*PPS+'px';}   // l'aperçu à l'écran n'est pas redessiné à chaque image : ça allège l'export
     if(now-tUI>500){tUI=now;busy('Export en cours…',T/TOTAL*100,'Il se fait en temps réel : '+Math.max(1,Math.round(TOTAL-T))+' s restantes. Garde cet écran ouvert et allumé, et ne fais rien d’autre sur l’ordinateur.');}
     requestAnimationFrame(loop);};loop();});
@@ -1044,7 +1080,8 @@ async function exportVideo(scale,bps){
   const cancelled=BUSY.cancel;busy();
   if(cancelled)return;
   const type=(mime||'video/webm').split(';')[0];const ext=type==='video/mp4'?'mp4':'webm';
-  let blob=new Blob(chunks,{type});if(ext==='mp4')blob=await fixMp4Duration(blob,Math.max(0.1,TOTAL));const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(S.name||'montage').replace(/[^\w\- ]+/g,'')+'.'+ext;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);
+  let blob=new Blob(chunks,{type});if(ext==='mp4')blob=await fixMp4Duration(blob,Math.max(0.1,TOTAL));if(ext==='mp4')blob=await addMp4Credits(blob,musicCredit());const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(S.name||'montage').replace(/[^\w\- ]+/g,'')+'.'+ext;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);
+  if(cvr){const jb=await new Promise(r=>cvr.toBlob(r,'image/jpeg',0.92));if(jb)setTimeout(()=>{const a2=document.createElement('a');a2.href=URL.createObjectURL(jb);a2.download=(S.name||'montage').replace(/[^\w\- ]+/g,'')+'-couverture.jpg';document.body.appendChild(a2);a2.click();setTimeout(()=>{URL.revokeObjectURL(a2.href);a2.remove();},3000);},700);}
   if(ext==='webm')alert('Ton navigateur a produit un fichier WebM (pas MP4). Pour des réseaux sociaux, utilise Chrome : il exporte en MP4.');
   seek(0);
 }
