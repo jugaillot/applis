@@ -425,6 +425,8 @@ $('tl').addEventListener('contextmenu',ev=>{const b=ev.target.closest('.clip,.tx
 cv.addEventListener('contextmenu',ev=>{const rc=cv.getBoundingClientRect(),fx=(ev.clientX-rc.left)/rc.width,fy=(ev.clientY-rc.top)/rc.height;
   const hit=x=>T>=x.start&&T<x.start+x.dur&&x._box&&fx>=x._box.x0&&fx<=x._box.x1&&fy>=x._box.y0&&fy<=x._box.y1;
   const tx=[...(S.texts||[])].reverse().find(hit)||[...(S.imgs||[])].reverse().find(hit);if(!tx)return;ev.preventDefault();ctxMenu(ev.clientX,ev.clientY,tx.id);});
+function laneMap(list){   // deux blocs qui se chevauchent vont sur deux lignes différentes
+  const ends=[],m={};[...(list||[])].sort((a,b)=>a.start-b.start).forEach(o=>{let ln=ends.findIndex(e=>e<=o.start+0.001);if(ln<0)ln=ends.length;ends[ln]=o.start+o.dur;m[o.id]=ln;});return {m,n:ends.length};}
 function fillUI(){
   const tl=$('tl');[...tl.querySelectorAll('.clip,.imgb,.txtb,.sndb')].forEach(n=>n.remove());
   const w=Math.max(TOTAL*PPS+120,tl.parentNode.clientWidth);tl.style.width=w+'px';
@@ -441,15 +443,16 @@ function fillUI(){
     d.onclick=ev=>{if(Date.now()-noClick<350)return;SEL=c.id;if(matchMedia('(max-width:720px)').matches&&!document.body.classList.contains('mpo')){document.body.classList.add('mpo');$('mTog').classList.add('on');}const rc=tl.getBoundingClientRect();if(m&&m.kind==='image'){if(!(T>=c._s&&T<c._e))seek(c._s);}   /* photo : la tête de lecture reste là si elle est déjà sur la photo, sinon elle va à sa 1re image */
       else seek((ev.clientX-rc.left)/PPS);fillUI();};
     tl.appendChild(d);});
-  (S.texts||[]).forEach(tx=>{const d=document.createElement('div');d.className='txtb'+(SEL===tx.id?' sel':'');d.dataset.id=tx.id;d.style.left=tx.start*PPS+'px';d.style.width=Math.max(24,tx.dur*PPS-2)+'px';d.textContent='T '+(tx.text||'').replace(/\n/g,' ');
+  const LT=laneMap(S.texts),LI=laneMap(S.imgs);
+  (S.texts||[]).forEach(tx=>{const d=document.createElement('div');d.className='txtb'+(SEL===tx.id?' sel':'');d.dataset.id=tx.id;d.style.top=(110+LT.m[tx.id]*36)+'px';d.style.left=tx.start*PPS+'px';d.style.width=Math.max(24,tx.dur*PPS-2)+'px';d.textContent='T '+(tx.text||'').replace(/\n/g,' ');
     d.onpointerdown=ev=>blockDown(ev,d,tx,'t');d.onpointermove=ev=>{if(ev.buttons)return;const r=d.getBoundingClientRect(),x=ev.clientX-r.left;d.style.cursor=(x<9||x>r.width-9)?'ew-resize':'grab';};
     tl.appendChild(d);});
-  (S.imgs||[]).forEach(ov=>{const m=S.media[ov.mid];const d=document.createElement('div');d.className='imgb'+(SEL===ov.id?' sel':'');d.dataset.id=ov.id;d.style.top=((S.texts||[]).length?146:110)+'px';d.style.left=ov.start*PPS+'px';d.style.width=Math.max(24,ov.dur*PPS-2)+'px';d.textContent=m?m.name:'image';
+  (S.imgs||[]).forEach(ov=>{const m=S.media[ov.mid];const d=document.createElement('div');d.className='imgb'+(SEL===ov.id?' sel':'');d.dataset.id=ov.id;d.style.top=(110+LT.n*36+LI.m[ov.id]*36)+'px';d.style.left=ov.start*PPS+'px';d.style.width=Math.max(24,ov.dur*PPS-2)+'px';d.textContent=m?m.name:'image';
     if(m&&m.thumb){d.style.backgroundImage='url('+m.thumb+')';d.style.backgroundSize='30px 22px';d.style.backgroundPosition='3px center';}
     d.onpointerdown=ev=>blockDown(ev,d,ov,'i');d.onpointermove=ev=>{if(ev.buttons)return;const r=d.getBoundingClientRect(),x=ev.clientX-r.left;d.style.cursor=(x<9||x>r.width-9)?'ew-resize':'grab';};
     tl.appendChild(d);});
   { // sons : une ligne dédiée (une ligne de plus si deux sons se chevauchent)
-    const base=110+((S.texts||[]).length?36:0)+((S.imgs||[]).length?36:0),ends=[];
+    const base=110+LT.n*36+LI.n*36,ends=[];
     [...(S.sounds||[])].sort((a,b)=>a.start-b.start).forEach(o=>{const m=S.media[o.mid];let ln=ends.findIndex(e=>e<=o.start+0.001);if(ln<0)ln=ends.length;ends[ln]=o.start+o.dur;
       const d=document.createElement('div');d.className='sndb'+(SEL===o.id?' sel':'');d.dataset.id=o.id;d.style.top=(base+ln*36)+'px';d.style.left=o.start*PPS+'px';d.style.width=Math.max(24,o.dur*PPS-2)+'px';d.textContent='♪ '+(m?m.name:'son');
       d.onpointerdown=ev=>blockDown(ev,d,o,'s');d.onpointermove=ev=>{if(ev.buttons)return;const r=d.getBoundingClientRect(),x=ev.clientX-r.left;d.style.cursor=(x<9||x>r.width-9)?'ew-resize':'grab';};
