@@ -1385,6 +1385,7 @@ function stStart(){
   const place=()=>Object.assign(box.style,{left:ST.x+'px',top:ST.y+'px',width:ST.w+'px',height:ST.h+'px'});place();
   $('#info').textContent=zone?'Déformation : tire une poignée pour étirer la sélection, glisse le cadre pour la déplacer, Entrée pour appliquer.':'Déformation : tire une poignée pour étirer toute l’image, Entrée pour appliquer.';
   bar.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a)stEnd(a.dataset.a==='ok');});
+  box.addEventListener('dblclick',e=>{e.preventDefault();stEnd(true);});
   box.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();box.setPointerCapture(ev.pointerId);
     const c=ev.target.dataset&&ev.target.dataset.c,s0={x:ST.x,y:ST.y,w:ST.w,h:ST.h,mx:ev.clientX,my:ev.clientY};
     const mv=e2=>{const dx=e2.clientX-s0.mx,dy=e2.clientY-s0.my;
