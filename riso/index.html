@@ -545,7 +545,7 @@ let lastFit=1;
 function zoomBy(f,cx,cy){const cv=$('#cv'),st=$('#stage');const r=cv.getBoundingClientRect();const u=(cx-r.left)/r.width,v=(cy-r.top)/r.height;
   const z=Math.max(0.2,Math.min(16,S.zoom*f));const k=z/S.zoom;S.zoom=z;cv.style.width=r.width*k+'px';cv.style.height=r.height*k+'px';
   const r2=cv.getBoundingClientRect();st.scrollLeft+=r2.left+u*r2.width-cx;st.scrollTop+=r2.top+v*r2.height-cy;scheduleRender();}
-addEventListener('DOMContentLoaded',()=>{if(window.AtelierZoom)AtelierZoom.init({area:'#stage',tools:'#tools',before:'#tools .tsep',wheel:true,
+addEventListener('DOMContentLoaded',()=>{if(window.AtelierZoom)AtelierZoom.init({spaceHand:true,area:'#stage',tools:'#tools',before:'#tools .tsep',wheel:true,
   zoomBy,panBy:(dx,dy)=>{const st=$('#stage');st.scrollLeft-=dx;st.scrollTop-=dy;},fit:()=>{S.zoom=1;scheduleRender();},
   actual:()=>{const st=$('#stage').getBoundingClientRect();zoomBy((96/25.4)/(lastFit*S.zoom),st.left+st.width/2,st.top+st.height/2);},pct:()=>lastFit*S.zoom/(96/25.4)*100});});
 /* aperçu : la feuille telle qu'imprimée (trame comprise), sans repères, cadres ni poignées */

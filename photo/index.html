@@ -566,7 +566,7 @@ $('#zoomPct').onclick=fitView;
 function zoomInfo(){const b=$('#zoomPct');if(b)b.textContent=Math.round(S.vK*S.vz*100)+' %';if(window.AtelierZoom)AtelierZoom.info();}
 S.vK=1;// pixels écran par pixel de l'original, à zoom 1
 function vActual(){setZoom(1/S.vK);}
-addEventListener('DOMContentLoaded',()=>{if(window.AtelierZoom)AtelierZoom.init({area:'#stage',tools:'#tools',before:'#tools .tsep',wheel:true,
+addEventListener('DOMContentLoaded',()=>{if(window.AtelierZoom)AtelierZoom.init({spaceHand:true,area:'#stage',tools:'#tools',before:'#tools .tsep',wheel:true,
   zoomBy:(f,x,y)=>{if(cur())setZoom(S.vz*f,x,y);},panBy:(dx,dy)=>{S.vx+=dx;S.vy+=dy;placeOverlays();},fit:fitView,actual:vActual,pct:()=>S.vK*S.vz*100});});
 let rq=0,lastPreview=null;
 function schedule(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;renderPreview();});}
