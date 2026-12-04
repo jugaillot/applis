@@ -836,12 +836,41 @@ function looksMarkdown(t){
   const inl=/(\*\*[^*\n]+\*\*|__[^_\n]+__|\[[^\]\n]+\]\([^)\n]+\)|`[^`\n]+`|!\[[^\]\n]*\]\([^)\n]+\))/.test(t);
   return blocks>0||inl;
 }
+/* coller un tableau (Markdown « | a | b | » ou cellules copiées d'un tableur) quand le curseur est dans un tableau :
+   les cases se remplissent à partir de la case choisie, et des lignes / colonnes sont ajoutées si besoin */
+function parseGrid(t){
+  const lines=t.replace(/\r/g,'').split('\n').filter(l=>l.trim());if(!lines.length)return null;
+  const isSep=l=>/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l);
+  if(lines.filter(l=>/\|/.test(l)).length>=Math.max(1,lines.length-1)&&lines.some(l=>/\|/.test(l))){
+    return lines.filter(l=>!isSep(l)).map(l=>{l=l.trim().replace(/^\|/,'').replace(/\|$/,'');return l.split(/(?<!\\)\|/).map(c=>c.trim().replace(/\\\|/g,'|').replace(/<br\s*\/?>/gi,' '));});}
+  if(lines.some(l=>/\t/.test(l)))return lines.map(l=>l.split('\t').map(c=>c.trim()));
+  return null;
+}
+function fillTableAt(view,grid){
+  const st=view.state,$f=st.selection.$from;let dT=-1,dR=-1;
+  for(let d=$f.depth;d>0;d--){const n=$f.node(d).type.name;if(n==='tableRow'&&dR<0)dR=d;if(n==='table'){dT=d;break;}}
+  if(dT<0||dR<0)return false;
+  const tnode=$f.node(dT),tpos=$f.before(dT),J=tnode.toJSON();
+  const rows=[...J.content[0].content,...(J.content[1]?J.content[1].content:[])];
+  const c0=$f.index(dR),r0=($f.index(dR-2)===0?0:1)+($f.index(dR-2)===0?0:$f.index(dR-1));
+  const H=grid.length,W=Math.max(...grid.map(r=>r.length)),nCols=Math.max(rows[0].content.length,c0+W),nRows=Math.max(rows.length,r0+H);
+  const para=t=>t?{type:'paragraph',attrs:{htmlAttrs:null,classNames:null},content:[{type:'text',text:t}]}:{type:'paragraph',attrs:{htmlAttrs:null,classNames:null}};
+  const cell=(head,t)=>head?{type:'tableHeadCell',attrs:{align:null,className:null,rawHTML:null,colspan:null,extended:null,htmlAttrs:null,classNames:null},content:[para(t)]}:{type:'tableBodyCell',attrs:{align:null,className:null,rawHTML:null,colspan:null,rowspan:null,extended:null},content:[para(t)]};
+  const rowAttrs={rawHTML:null,htmlAttrs:null,classNames:null};
+  while(rows.length<nRows)rows.push({type:'tableRow',attrs:rowAttrs,content:[]});
+  rows.forEach((r,i)=>{while(r.content.length<nCols)r.content.push(cell(i===0,''));});
+  grid.forEach((line,i)=>line.forEach((t,j)=>{const c=rows[r0+i].content[c0+j];c.content=[para(t)];}));
+  const out={type:'table',attrs:J.attrs,content:[{type:'tableHead',attrs:J.content[0].attrs,content:[rows[0]]},{type:'tableBody',attrs:(J.content[1]||{}).attrs||rowAttrs,content:rows.slice(1)}]};
+  if(!out.content[1].content.length)out.content.pop();
+  try{view.dispatch(st.tr.replaceWith(tpos,tpos+tnode.nodeSize,st.schema.nodeFromJSON(out)));return true;}catch(e){console.warn('collage tableau',e);return false;}
+}
 function initMdPaste(){
   $('#edBox').addEventListener('paste',e=>{
     if(!editor||!editor.isWysiwygMode())return;
     const cd=e.clipboardData;if(!cd)return;
     if([...(cd.files||[])].length||[...(cd.items||[])].some(i=>i.kind==='file'))return;
     const text=cd.getData('text/plain'),html=cd.getData('text/html');
+    {const g=parseGrid(text);if(g&&(g.length>1||g[0].length>1)&&editor.wwEditor.view.state.selection.$from.node(editor.wwEditor.view.state.selection.$from.depth).type.name&&fillTableAt(editor.wwEditor.view,g)){e.preventDefault();e.stopPropagation();return;}}
     if(!looksMarkdown(text))return;
     // copie déjà mise en forme : gardée telle quelle, sauf si elle a perdu les liens présents dans le texte
     const lostLinks=/\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)/.test(text)&&!/<a\s[^>]*href/i.test(html);
