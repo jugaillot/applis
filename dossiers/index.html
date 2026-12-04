@@ -249,6 +249,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
           <label>Classeur<input id="fClasseur" class="w" list="dlClasseurs" placeholder="ex. Raffinerie/Ateliers"></label>
           <label>Statut<select id="fStatut"></select></label>
           <label>Étiquettes<input id="fTags" class="w" placeholder="séparées par des virgules"></label>
+          <label title="Couleur des titres, des cadres de commentaire, des tableaux… pour ce document seulement">Couleur du document<span style="display:flex;gap:6px;align-items:center"><input type="color" id="fCoul" style="width:44px;height:30px;padding:0;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer"><button type="button" class="btn sm" id="fCoulX" title="Reprendre la couleur de la charte graphique">Charte</button></span></label>
           <span id="lieBox"></span>
         </div>
         <div class="acts">
@@ -362,7 +363,7 @@ const idb=(()=>{let db;const open=()=>db?Promise.resolve(db):new Promise((res,re
   return {get:k=>tx('readonly',s=>s.get(k)),set:(k,v)=>tx('readwrite',s=>s.put(v,k)),del:k=>tx('readwrite',s=>s.delete(k)),keys:()=>tx('readonly',s=>s.getAllKeys())};})();
 
 /* ===================== format des fichiers : Markdown + en-tête ===================== */
-const META_ORDER=['titre','sous_titre','type','classeur','statut','etiquettes','cree','modifie','lie','public'];
+const META_ORDER=['titre','sous_titre','type','classeur','statut','etiquettes','cree','modifie','lie','couleur','public'];
 function parseDoc(raw){
   const meta={},m=raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);let body=raw;
   if(m){body=raw.slice(m[0].length);for(const line of m[1].split(/\r?\n/)){const mm=line.match(/^([A-Za-z_]+):\s*(.*)$/);if(!mm)continue;meta[mm[1]]=parseVal(mm[2].trim());}}
@@ -860,7 +861,7 @@ async function openDoc(slug,keepScroll){
   if(window.AtelierRecent)AtelierRecent.addDoc('dossiers',slug,(parseDoc(r.raw).meta.titre)||slug);
   base=null;S.cur=slug;$('#repo').hidden=true;$('#ed').hidden=false;document.body.classList.add('editing');if(!editor)makeEditor();setTimeout(()=>window.renderPlan&&renderPlan(),50);
   const {meta,body}=parseDoc(r.raw);
-  $('#fTitre').value=meta.titre||'';$('#fSous').value=meta.sous_titre||'';$('#fTypeD').value=meta.type;$('#fClasseur').value=meta.classeur||'';$('#fStatut').value=meta.statut;$('#fTags').value=(meta.etiquettes||[]).join(', ');
+  $('#fTitre').value=meta.titre||'';$('#fSous').value=meta.sous_titre||'';$('#fTypeD').value=meta.type;$('#fClasseur').value=meta.classeur||'';$('#fStatut').value=meta.statut;$('#fTags').value=(meta.etiquettes||[]).join(', ');setCoul(meta.couleur);
   suppress=true;editor.setMarkdown(await toEditorMd(body),false);suppress=false;
   if(!keepScroll)editor.moveCursorToStart&&editor.moveCursorToStart();
   base=snap();
@@ -876,13 +877,13 @@ function renderPub(meta){const on=!!meta.public;$('#pubBox').hidden=!on;if(on){c
 const pubUrl=id=>location.origin+'/p/'+id+'/';
 function curParts(){
   const r=docRec(S.cur);const old=parseDoc(r.raw).meta;
-  const meta=Object.assign({},old,{titre:$('#fTitre').value.trim()||'Sans titre',sous_titre:$('#fSous').value.trim(),type:$('#fTypeD').value,classeur:$('#fClasseur').value.trim().replace(/\s*\/\s*/g,'/').replace(/^\/|\/$/g,''),statut:$('#fStatut').value,etiquettes:$('#fTags').value.split(',').map(s=>s.trim()).filter(Boolean)});
+  const meta=Object.assign({},old,{titre:$('#fTitre').value.trim()||'Sans titre',sous_titre:$('#fSous').value.trim(),type:$('#fTypeD').value,classeur:$('#fClasseur').value.trim().replace(/\s*\/\s*/g,'/').replace(/^\/|\/$/g,''),statut:$('#fStatut').value,etiquettes:$('#fTags').value.split(',').map(s=>s.trim()).filter(Boolean),couleur:docCoul()});
   const body=fromEditorMd(editor.getMarkdown());return {meta,body};
 }
 let editT=0;
 /* état du document à l'ouverture / au dernier enregistrement : tant que rien n'a bougé à l'écran, on ne réécrit rien */
 let base=null;
-const snap=()=>JSON.stringify([S.cur,...['#fTitre','#fSous','#fTypeD','#fClasseur','#fStatut','#fTags'].map(id=>$(id).value),editor.getMarkdown().replace(/\s+$/,'')]);
+const snap=()=>JSON.stringify([S.cur,...['#fTitre','#fSous','#fTypeD','#fClasseur','#fStatut','#fTags'].map(id=>$(id).value),docCoul(),editor.getMarkdown().replace(/\s+$/,'')]);
 function onEdit(){$('#saveInfo').textContent='Modifié…';clearTimeout(editT);editT=setTimeout(saveCur,700);}
 async function saveCur(){
   if(!S.cur||base===null)return;const r=docRec(S.cur);if(!r)return;
@@ -894,6 +895,11 @@ async function saveCur(){
 }
 function showSaved(){const r=docRec(S.cur);if(!r)return;const m=parseDoc(r.raw).meta;$('#saveInfo').textContent=r.dirty?(navigator.onLine?'Envoi en attente…':'Enregistré sur cet appareil (hors connexion)'):'✓ Enregistré sur GitHub'+(m.modifie?' · '+fmtDate(m.modifie):'');}
 ['#fTitre','#fSous','#fClasseur','#fTags'].forEach(id=>$(id).addEventListener('input',onEdit));
+/* couleur propre au document (meta « couleur ») : remplace la couleur principale de la charte pour ce document */
+const docCoul=()=>$('#fCoul').dataset.on?$('#fCoul').value:'';
+function setCoul(v){const i=$('#fCoul');if(/^#[0-9a-f]{6}$/i.test(v||'')){i.value=v.toLowerCase();i.dataset.on='1';}else{i.value=S.charte.couleur_principale;delete i.dataset.on;}$('#fCoulX').hidden=!i.dataset.on;if(window.applyCharteStyle)applyCharteStyle();}
+$('#fCoul').addEventListener('input',()=>{$('#fCoul').dataset.on='1';$('#fCoulX').hidden=false;applyCharteStyle();onEdit();});
+$('#fCoulX').onclick=()=>{setCoul('');onEdit();};
 ['#fTypeD','#fStatut'].forEach(id=>$(id).addEventListener('change',()=>{onEdit();if(id==='#fTypeD')renderLie(curParts().meta);}));
 $('#fTitre').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#fSous').focus();}});
 $('#fSous').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();editor.focus();}});
@@ -939,7 +945,7 @@ try{setOpts(localStorage.getItem('atelierDossiers.options')==='1');}catch(e){set
   // propriétés : on range les champs et boutons existants dans les rubriques de droite
   const lab=(t,el)=>{const l=document.createElement('label');l.append(t,el);return l;};
   const D=$('#sec-doc');D.append(lab('Sous-titre',$('#fSous')));
-  ['#fClasseur','#fStatut','#fTags'].forEach(id=>D.appendChild($(id).closest('label')));
+  ['#fClasseur','#fStatut','#fTags','#fCoul'].forEach(id=>D.appendChild($(id).closest('label')));
   const E=$('#sec-export'),eb=document.createElement('div');eb.className='btns';['#bPdf','#bWord','#bPublish','#bAddr'].forEach(id=>eb.appendChild($(id)));E.append(eb,$('#pubBox'));
   const G=$('#sec-gestion'),gb=document.createElement('div');gb.className='btns';['#bDup','#bHist','#bDel'].forEach(id=>gb.appendChild($(id)));G.appendChild(gb);
   const P=$('#sec-plan');P.innerHTML='<div id="plan"></div>';
@@ -1174,15 +1180,16 @@ function charteCSS(c,scope){
   scope=scope||'';
   return `${scope} {--c1:${c.couleur_principale};--c2:${c.couleur_secondaire};--ct:${c.couleur_texte};--ft:'${c.police_titres}',Georgia,serif;--fx:'${c.police_texte}',system-ui,sans-serif}`;
 }
+const withCoul=(ch,meta)=>meta&&/^#[0-9a-f]{6}$/i.test(meta.couleur||'')?{...ch,couleur_principale:meta.couleur}:ch;
 function applyCharteStyle(){
-  let st=$('#charteStyle');if(!st){st=document.createElement('style');st.id='charteStyle';document.head.appendChild(st);}const c=S.charte;
+  let st=$('#charteStyle');if(!st){st=document.createElement('style');st.id='charteStyle';document.head.appendChild(st);}const c=Object.assign({},S.charte,docCoul()?{couleur_principale:docCoul()}:{});
   st.textContent=`#edBox .toastui-editor-contents{font-family:'${c.police_texte}',system-ui,sans-serif;color:${c.couleur_texte};font-size:${Math.round(c.taille_texte*1.45)}px;line-height:1.6;max-width:820px;margin:0 auto}
 #edBox .toastui-editor-contents h1,#edBox .toastui-editor-contents h2,#edBox .toastui-editor-contents h3{font-family:'${c.police_titres}',Georgia,serif;color:${c.couleur_principale};border-bottom:0;line-height:1.2}
 #edBox .toastui-editor-contents h1{font-size:2em}#edBox .toastui-editor-contents h2{font-size:1.5em;margin-top:1.4em}#edBox .toastui-editor-contents h3{font-size:1.2em}
 #edBox .toastui-editor-contents blockquote{border-left:4px solid ${c.couleur_secondaire};color:inherit}
 #edBox .toastui-editor-contents a{color:${c.couleur_principale}}
-#edBox .toastui-editor-contents mark.hl-com{border-color:${c.couleur_principale};background:color-mix(in srgb,${c.couleur_principale} 8%,transparent)}
 ${HL_CSS.replace(/mark/g,'#edBox .toastui-editor-contents mark')}
+#edBox .toastui-editor-contents mark.hl-com{border-color:${c.couleur_principale};background:color-mix(in srgb,${c.couleur_principale} 8%,transparent)}
 #fTitre{font-family:'${c.police_titres}',Georgia,serif!important;color:${c.couleur_principale}!important}`;
 }
 
@@ -1205,7 +1212,7 @@ async function fontFaceCSS(embed){
 }
 async function renderHTML(slug,mode){
   // mode : 'print' (PDF) ou 'public' (page web autonome)
-  const r=docRec(slug);const {meta,body}=parseDoc(r.raw);const c=S.charte;const pub=mode==='public';
+  const r=docRec(slug);const {meta,body}=parseDoc(r.raw);const c=withCoul(S.charte,meta);const pub=mode==='public';
   let html=mdToHtml(body);
   // images : chemins du dépôt → adresses utilisables
   const tmp=document.createElement('div');tmp.innerHTML=html;
@@ -1227,8 +1234,8 @@ h2{font-size:1.55em;margin:1.4em 0 .5em}h3{font-size:1.2em;margin:1.2em 0 .4em}
 p,li{orphans:3;widows:3}
 ${LIST_CSS}
 a{color:${c.couleur_principale}}
-mark.hl-com{border-color:${c.couleur_principale};background:color-mix(in srgb,${c.couleur_principale} 8%,transparent)}
 ${HL_CSS}
+mark.hl-com{border-color:${c.couleur_principale};background:color-mix(in srgb,${c.couleur_principale} 8%,transparent)}
 img{max-width:100%;height:auto;break-inside:avoid;border-radius:2px}
 blockquote{margin:1em 0;padding:.2em 1em;border-left:4px solid ${c.couleur_secondaire};background:color-mix(in srgb,${c.couleur_secondaire} 12%,#fff)}
 table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.92em;break-inside:avoid}
@@ -1285,7 +1292,7 @@ $('#dExp').addEventListener('close',async()=>{const d=$('#dExp');if(d.returnValu
   try{await (fmt==='pdf'?_doPdf:_doWord)();}finally{EXP_COM=false;}});
 $('#bPdf').onclick=()=>openExport('pdf');$('#bWord').onclick=()=>openExport('word');$('#bExport').onclick=()=>openExport($('#dExp').querySelector('input[name=expF]:checked').value);
 async function buildDocx(slug){
-  const D=window.docx;const r=docRec(slug);const {meta,body}=parseDoc(r.raw);const c=S.charte;const col=h=>h.replace('#','').toUpperCase();
+  const D=window.docx;const r=docRec(slug);const {meta,body}=parseDoc(r.raw);const c=withCoul(S.charte,meta);const col=h=>h.replace('#','').toUpperCase();
   const tmp=document.createElement('div');tmp.innerHTML=mdToHtml(body);
   tmp.querySelectorAll('[data-plg]').forEach(el=>{try{el.replaceWith(plgTable(JSON.parse(el.dataset.plg)));}catch(e){el.remove();}});
   const imgData=async src=>{const path=S.urlPath.get(src)||(src.startsWith('images/')?src:null);const u=path?await imgUrlFor(path):src;if(!u)return null;const b=await (await fetch(u)).blob();
@@ -1295,7 +1302,7 @@ async function buildDocx(slug){
   function runs(node,st){
     const out=[];
     for(const n of node.childNodes){
-      if(n.nodeType===3){if(n.textContent)out.push(new D.TextRun({text:n.textContent,bold:st.b,italics:st.i,strike:st.s,shading:st.h?{type:D.ShadingType.CLEAR,color:'auto',fill:st.h}:undefined,border:st.h==='DCD2FA'?{style:D.BorderStyle.SINGLE,size:6,color:col(S.charte.couleur_principale),space:1}:undefined,font:st.code?'Courier New':undefined}));continue;}
+      if(n.nodeType===3){if(n.textContent)out.push(new D.TextRun({text:n.textContent,bold:st.b,italics:st.i,strike:st.s,shading:st.h?{type:D.ShadingType.CLEAR,color:'auto',fill:st.h}:undefined,border:st.h==='DCD2FA'?{style:D.BorderStyle.SINGLE,size:6,color:col(c.couleur_principale),space:1}:undefined,font:st.code?'Courier New':undefined}));continue;}
       if(n.nodeType!==1)continue;const t=n.tagName;
       if(t==='BR'){out.push(new D.TextRun({text:'',break:1}));continue;}
       if(t==='A'){out.push(new D.ExternalHyperlink({link:n.getAttribute('href')||'',children:[new D.TextRun({text:n.textContent,style:'Hyperlink',color:col(c.couleur_principale),underline:{}})]}));continue;}
