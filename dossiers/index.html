@@ -1185,12 +1185,22 @@ const withCoul=(ch,meta)=>meta&&/^#[0-9a-f]{6}$/i.test(meta.couleur||'')?{...ch,
 const comBlockCss=(sc,col)=>`${sc}p.cm-blk{background:color-mix(in srgb,${col} 14%,transparent);border:1.5px solid ${col};border-radius:6px;padding:.3em .7em;margin:.7em 0 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 ${sc}p.cm-blk+p.cm-blk{margin-top:0;padding-top:0;border-top-width:0;border-top-left-radius:0;border-top-right-radius:0}
 ${sc}p.cm-blk:has(+p.cm-blk){padding-bottom:0;border-bottom-width:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
+${sc}p.cm-gap{min-height:1.6em}
 ${sc}p.cm-blk mark.hl-com{background:none;border:0;padding:0;margin:0;border-radius:0}`;
 const isComPara=p=>{let n=0;for(const c of p.childNodes){if(c.nodeType===3){if(c.textContent.trim())return false;continue;}if(c.tagName==='BR')continue;if(c.tagName==='MARK'&&c.classList.contains('hl-com'))n++;else return false;}return n>0;};
 function comPlugin(ctx){
   const {Plugin}=ctx.pmState,{Decoration,DecorationSet}=ctx.pmView;
   const isCom=n=>n.type.name==='paragraph'&&n.childCount>0&&(()=>{let k=0,ok=true;n.forEach(c=>{if(c.isText){if(c.marks.some(m=>m.type.name==='mark'&&/hl-com/.test((m.attrs.htmlAttrs||{}).class||'')))k++;else if(c.text.trim())ok=false;}else if(c.type.name!=='hardBreak'&&c.type.name!=='softbreak')ok=false;});return ok&&k>0;})();
-  return {wysiwygPlugins:[()=>new Plugin({props:{decorations(state){const d=[];state.doc.descendants((n,pos)=>{if(isCom(n))d.push(Decoration.node(pos,pos+n.nodeSize,{class:'cm-blk'}));return n.type.name!=='paragraph';});return d.length?DecorationSet.create(state.doc,d):null;}}})]};
+  return {wysiwygPlugins:[()=>new Plugin({props:{decorations(state){const d=[];
+        const isEmpty=n=>n.type.name==='paragraph'&&!n.textContent.trim()&&!(()=>{let im=false;n.forEach(c=>{if(c.type.name==='image')im=true;});return im;})();
+        const scan=(node,start)=>{const kids=[];node.forEach((c,off)=>kids.push({c,pos:start+off}));
+          const com=kids.map(k=>isCom(k.c));
+          kids.forEach((k,i)=>{if(com[i])d.push(Decoration.node(k.pos,k.pos+k.c.nodeSize,{class:'cm-blk'}));
+            else if(isEmpty(k.c)){/* ligne vide entre deux lignes commentées : elle reste dans le même bloc */
+              let a=i-1;while(a>=0&&isEmpty(kids[a].c))a--;let z=i+1;while(z<kids.length&&isEmpty(kids[z].c))z++;
+              if(a>=0&&z<kids.length&&com[a]&&com[z])d.push(Decoration.node(k.pos,k.pos+k.c.nodeSize,{class:'cm-blk cm-gap'}));}
+            else if(k.c.childCount&&k.c.type.name!=='paragraph')scan(k.c,k.pos+1);});};
+        scan(state.doc,0);return d.length?DecorationSet.create(state.doc,d):null;}}})]};
 }
 function applyCharteStyle(){
   let st=$('#charteStyle');if(!st){st=document.createElement('style');st.id='charteStyle';document.head.appendChild(st);}const _i=$('#fCoul');if(_i&&!_i.dataset.on)_i.value=S.charte.couleur_principale;const c=Object.assign({},S.charte,docCoul()?{couleur_principale:docCoul()}:{});
