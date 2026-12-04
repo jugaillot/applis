@@ -933,7 +933,22 @@ function busy(t,p,s){const b=$('busy');if(t==null){b.style.display='none';BUSY=n
 const fmtDur=x=>{x=Math.max(0,Math.round(x));return x>=60?Math.floor(x/60)+' min '+String(x%60).padStart(2,'0')+' s':x+' s';};
 $('busyX').onclick=()=>{if(BUSY)BUSY.cancel=true;};
 let wl=null;async function keepAwake(on){try{if(on&&navigator.wakeLock)wl=await navigator.wakeLock.request('screen');else if(wl){wl.release();wl=null;}}catch(e){}}
-$('bAdd').onclick=()=>$('file').click();
+$('bAdd').onclick=ev=>{   // « + » : vidéos/photos du téléphone, ou une séquence vide (le fond seul)
+  document.getElementById('addm')?.remove();const r=$('bAdd').getBoundingClientRect();
+  const m=document.createElement('div');m.id='addm';m.style.cssText='position:fixed;z-index:60;background:#fff;border:1px solid #e3e0d9;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.2);padding:4px;font-size:14px';
+  m.style.left=Math.min(r.right+6,innerWidth-210)+'px';m.style.top=Math.min(r.top,innerHeight-110)+'px';
+  m.innerHTML='<button type="button" data-k="f" style="display:block;border:0;background:none;padding:10px 14px;cursor:pointer;width:100%;text-align:left;border-radius:6px;font:inherit">🎞 Vidéos ou photos…</button><button type="button" data-k="v" style="display:block;border:0;background:none;padding:10px 14px;cursor:pointer;width:100%;text-align:left;border-radius:6px;font:inherit">▭ Séquence vide (le fond)</button>';
+  document.body.appendChild(m);ev.stopPropagation();
+  const off=e=>{if(m.contains(e.target))return;m.remove();removeEventListener('pointerdown',off,true);};setTimeout(()=>addEventListener('pointerdown',off,true),0);
+  m.onclick=e=>{const k=e.target.closest('button');if(!k)return;m.remove();removeEventListener('pointerdown',off,true);if(k.dataset.k==='f')$('file').click();else addBlank();};
+};
+async function addBlank(){   // séquence vide : une image transparente, donc on ne voit que le fond du montage ; sa durée se règle comme celle d'une photo
+  try{const c=document.createElement('canvas');c.width=c.height=2;const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+    const mid=uid();S.media[mid]={name:'Séquence vide',kind:'image',key:'vid-'+uid()+'.png',w:2,h:2,dur:0};blobs[mid]=blob;await AtelierSync.saveBlob(S.media[mid].key,blob);
+    const cl={id:uid(),mid,in:0,out:3,speed:1,vol:1,xf:0,fit:'cover'};
+    const i=SEL?S.clips.findIndex(x=>x.id===SEL):-1;if(i>=0)S.clips.splice(i+1,0,cl);else S.clips.push(cl);   // après la séquence sélectionnée, sinon à la fin
+    SEL=cl.id;commit();await prepare();seek(T);}catch(e){alert('Séquence vide impossible : '+(e.message||e));}
+}
 $('file').onchange=async()=>{const fs=[...$('file').files];$('file').value='';await importFiles(fs);};
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();importFiles([...(e.dataTransfer.files||[])]);});
 async function importFiles(fs){
