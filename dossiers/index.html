@@ -730,9 +730,22 @@ function plgFill(root,d,live,cb){
   if(!d.p.length){const h=document.createElement('div');h.style.cssText='position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;color:#9b978c;font-size:12px';h.textContent=live?'Clique pour ajouter des périodes':'';body.appendChild(h);}
   pl.forEach(p=>{const b=document.createElement('div'),col=PLG_COL[p.i%PLG_COL.length];
     b.style.cssText='position:absolute;top:'+(4+p.k*26)+'px;height:22px;left:'+pc(p.a)+';width:'+pw(p.a,p.b)+';box-sizing:border-box;border-radius:5px;background:'+col+';color:#fff;line-height:22px;padding:0 10px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;font-weight:600;'+(live?'cursor:grab;touch-action:none;':'');
-    b.textContent=p.x.t||'(sans titre)';b.title=(p.x.t||'')+' · '+frDate(p.a)+(p.b>p.a?' → '+frDate(p.b):'');body.appendChild(b);
+    const lab=document.createElement('span');lab.textContent=p.x.t||'(sans titre)';lab.style.pointerEvents='none';b.appendChild(lab);b.dataset.lab=p.x.t||'(sans titre)';b.dataset.col=col;b.title=(p.x.t||'')+' · '+frDate(p.a)+(p.b>p.a?' → '+frDate(p.b):'');body.appendChild(b);
     if(live){b.onpointerdown=ev=>drag(ev,'pm',p.i);
       for(const sd of ['a','b']){const g=document.createElement('span');g.style.cssText='position:absolute;top:0;bottom:0;width:11px;'+(sd==='a'?'left:0':'right:0')+';background:rgba(0,0,0,.22);cursor:ew-resize;touch-action:none';g.onpointerdown=ev=>drag(ev,'p'+sd,p.i);b.appendChild(g);}}});
+  /* intitulé trop long pour la barre : il déborde à côté (à droite, ou à gauche s'il n'y a plus de place), dans la couleur de la barre */
+  /* intitulé trop long pour la barre : il déborde à côté (à droite, sinon à gauche) dans la couleur de la barre, s'il y a la place ;
+     sinon il reste dans la barre, coupé par « … » */
+  const place=(bars,W,widthOf,leftOf,textW,mode)=>{bars.forEach(b=>{const lab=b.firstChild,bw=widthOf(b),l=leftOf(b),tw=textW(b);
+    lab.style.cssText='pointer-events:none';b.style.overflow='hidden';b.style.zIndex='';if(tw<=bw-20)return;
+    const same=bars.filter(o=>o!==b&&o.style.top===b.style.top);
+    const free=(x0,x1)=>x0>=0&&x1<=W&&!same.some(o=>{const a=leftOf(o),z=a+widthOf(o);return a<x1&&z>x0;});
+    const css='pointer-events:none;position:absolute;top:0;line-height:22px;white-space:nowrap;color:'+b.dataset.col+';';
+    if(free(l+bw+6,l+bw+6+tw)){b.style.overflow='visible';b.style.zIndex=2;lab.style.cssText=css+'left:100%;margin-left:6px';}
+    else if(free(l-6-tw,l-6)){b.style.overflow='visible';b.style.zIndex=2;lab.style.cssText=css+'right:100%;margin-right:6px';}});};
+  const fit=()=>{const W=inn.clientWidth||700;place([...body.querySelectorAll('[data-lab]')],W,b=>b.offsetWidth,b=>b.offsetLeft,b=>b.firstChild.getBoundingClientRect().width,0);};
+  if(live){if(root._ro)root._ro.disconnect();root._ro=new ResizeObserver(fit);root._ro.observe(inn);requestAnimationFrame(fit);}
+  else place([...body.querySelectorAll('[data-lab]')],700,b=>parseFloat(b.style.width)/100*700,b=>parseFloat(b.style.left)/100*700,b=>b.dataset.lab.length*6.9,1);
   if(!live)return;
   const head=document.createElement('div');head.style.cssText='position:absolute;left:0;right:0;top:0;height:40px;cursor:pointer';head.onclick=()=>cb.open(-1);inn.insertBefore(head,inn.firstChild);
   body.style.cursor='pointer';body.onclick=ev=>{if(ev.target===body||ev.target.parentNode===body&&!ev.target.title)cb.open(-1);};
@@ -786,17 +799,21 @@ function insertPlanning(){
 /* fenêtre de réglages : échelle, début, fin, liste des périodes (intitulé, début, fin) */
 function plgDialog(idx,focus){
   const v=editor.wwEditor.view,m0=planMarks(v.state.doc)[idx];if(!m0)return;let d=m0.data;
-  const dlg=document.createElement('dialog');dlg.id='dPlg';dlg.style.cssText='border:1px solid var(--line);border-radius:12px;padding:0;max-width:min(560px,94vw)';
-  dlg.innerHTML='<form method="dialog" class="dlg" style="min-width:min(500px,86vw)"><h3>Planning</h3>'
+  /* les réglages s'affichent dans le panneau de droite (section « Planning »), plus dans une fenêtre */
+  const old=$('#secPlg');if(old)old.remove();
+  const dlg=document.createElement('section');dlg.id='secPlg';dlg.dataset.sec='planning';
+  dlg.innerHTML='<h2 class="fold"><span class="tw">▼</span>Planning</h2><div class="sb"><div class="dlg" style="padding:6px 0 0">'
    +'<div class="g2"><label>Échelle<select id="pgU"><option value="m">Mois</option><option value="s">Semaine</option><option value="j">Jour</option></select></label><span></span></div>'
    +'<div class="g2"><label>Début<input type="date" id="pgA"></label><label>Fin<input type="date" id="pgB"></label></div>'
-   +'<label style="flex-direction:row;align-items:center;gap:8px;font-size:13px;color:var(--ink)"><input type="checkbox" id="pgG"> Mode Gantt : une période par ligne, dans l’ordre chronologique</label>'
-   +'<div style="font-size:12px;color:var(--mute)">Périodes <span style="font-weight:400">(intitulé, date de début, date de fin)</span></div><div id="pgL" style="display:flex;flex-direction:column;gap:8px;max-height:40vh;overflow:auto"></div>'
+   +'<label style="flex-direction:row;align-items:center;gap:8px;font-size:13px;color:var(--ink)"><input type="checkbox" id="pgG" style="width:auto;flex:none;padding:0"> Mode Gantt : une période par ligne, dans l’ordre chronologique</label>'
+   +'<div style="font-size:12px;color:var(--mute)">Périodes <span style="font-weight:400">(intitulé, date de début, date de fin)</span></div><div id="pgL" style="display:flex;flex-direction:column;gap:8px"></div>'
    +'<button type="button" class="btn" id="pgAdd">+ Ajouter une période</button>'
-   +'<div class="row2"><button type="button" class="btn" id="pgDel" style="color:#b3261e">Supprimer le planning</button><button class="btn primary" value="ok">OK</button></div></form>';
-  document.body.appendChild(dlg);const q=s=>dlg.querySelector(s),L=q('#pgL');
+   +'<div class="row2"><button type="button" class="btn" id="pgDel" style="color:#b3261e">Supprimer le planning</button><button type="button" class="btn" id="pgClose">Fermer</button></div></div></div>';
+  const pr=$('#props');pr.insertBefore(dlg,pr.querySelector('section'));document.body.classList.remove('amini');document.body.classList.add('propsOpen');
+  dlg.querySelector('h2').onclick=()=>dlg.classList.toggle('closed');dlg.scrollIntoView({block:'nearest'});
+  const q=s=>dlg.querySelector(s),L=q('#pgL');
   const row=x=>{const r=document.createElement('div');r.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center';
-    r.innerHTML='<input type="text" placeholder="Intitulé" style="flex:1 1 100%"><input type="date" style="flex:1 1 130px"><input type="date" style="flex:1 1 130px"><button type="button" class="btn" title="Retirer cette période">✕</button>';
+    r.innerHTML='<input type="text" placeholder="Intitulé" style="flex:1 1 100%"><input type="date" style="flex:1 1 110px;min-width:0"><input type="date" style="flex:1 1 110px;min-width:0"><button type="button" class="btn" title="Retirer cette période">✕</button>';
     const [t,a,b,del]=r.children;t.value=x.t||'';a.value=x.a||'';b.value=x.b||'';del.onclick=()=>{r.remove();apply();};r.oninput=apply;return r;};
   const read=()=>({g:q('#pgG').checked?1:0,u:q('#pgU').value,a:q('#pgA').value,b:q('#pgB').value,p:[...L.children].map(r=>({t:r.children[0].value,a:r.children[1].value,b:r.children[2].value}))});
   const apply=()=>{d=plgNorm(read());plgSet(idx,d);if(document.activeElement!==q('#pgA'))q('#pgA').value=d.a;if(document.activeElement!==q('#pgB'))q('#pgB').value=d.b;};
@@ -804,8 +821,8 @@ function plgDialog(idx,focus){
   q('#pgU').onchange=()=>{apply();q('#pgA').value=d.a;q('#pgB').value=d.b;};
   q('#pgA').onchange=q('#pgB').onchange=()=>{apply();q('#pgA').value=d.a;q('#pgB').value=d.b;};
   q('#pgAdd').onclick=()=>{const a=dayOf(d.a),b=Math.min(dayOf(d.b),uEnd(a,d.u)),r=row({t:'',a:isoOf(a),b:isoOf(b)});L.appendChild(r);apply();r.children[0].focus();};
-  q('#pgDel').onclick=()=>{const m=planMarks(editor.wwEditor.view.state.doc)[idx];if(m)editor.wwEditor.view.dispatch(editor.wwEditor.view.state.tr.delete(m.pos,m.pos+m.node.nodeSize));dlg.close();};
-  dlg.onclose=()=>dlg.remove();dlg.showModal();
+  q('#pgDel').onclick=()=>{const m=planMarks(editor.wwEditor.view.state.doc)[idx];if(m)editor.wwEditor.view.dispatch(editor.wwEditor.view.state.tr.delete(m.pos,m.pos+m.node.nodeSize));dlg.remove();};
+  q('#pgClose').onclick=()=>dlg.remove();
   if(focus>=0&&L.children[focus])L.children[focus].children[0].focus();
 }
 /* coller du Markdown dans l'éditeur visuel : titres, listes, gras… sont mis en forme */
@@ -859,6 +876,7 @@ function fillStatutSelect(){$('#fStatut').innerHTML=STATUTS.map(([v,l])=>`<optio
 async function openDoc(slug,keepScroll){
   const r=docRec(slug);if(!r||r.deleted){toast('Document introuvable');location.hash='';return;}
   if(window.AtelierRecent)AtelierRecent.addDoc('dossiers',slug,(parseDoc(r.raw).meta.titre)||slug);
+  {const ps=$('#secPlg');if(ps)ps.remove();}
   base=null;S.cur=slug;$('#repo').hidden=true;$('#ed').hidden=false;document.body.classList.add('editing');if(!editor)makeEditor();setTimeout(()=>window.renderPlan&&renderPlan(),50);
   const {meta,body}=parseDoc(r.raw);
   $('#fTitre').value=meta.titre||'';$('#fSous').value=meta.sous_titre||'';$('#fTypeD').value=meta.type;$('#fClasseur').value=meta.classeur||'';$('#fStatut').value=meta.statut;$('#fTags').value=(meta.etiquettes||[]).join(', ');setCoul(meta.couleur);
