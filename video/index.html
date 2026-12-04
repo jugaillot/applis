@@ -860,6 +860,17 @@ $('scrub').oninput=()=>seek(+$('scrub').value/30);
 $('bUndo').onclick=undo;$('bRedo').onclick=redo;
 $('bPlay').onclick=()=>playing?stop():play();
 const zoomSave=()=>{if(ID){clearTimeout(saveT);saveT=setTimeout(()=>persist(true),1500);}};
+/* pincement à deux doigts sur la ligne de temps = zoom (téléphone, tablette, écran tactile) */
+(function(){const w=$('tlW'),P=new Map();let g=null;
+  const dist=()=>{const [a,b]=[...P.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1;},mid=()=>{const [a,b]=[...P.values()];return (a.x+b.x)/2;};
+  addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||!w.contains(e.target))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(P.size===2){const r=w.getBoundingClientRect();g={d0:dist(),p0:PPS,t:(w.scrollLeft+mid()-r.left)/PPS};}},true);
+  addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(P.size>=2&&g){e.stopPropagation();e.preventDefault();const r=w.getBoundingClientRect();PPS=clamp(g.p0*dist()/g.d0,8,200);fillUI();render();w.scrollLeft=Math.max(0,g.t*PPS-(mid()-r.left));}},true);
+  const end=e=>{if(!P.has(e.pointerId))return;const was=P.size>=2&&g;P.delete(e.pointerId);if(P.size<2){if(was)zoomSave();g=null;}};
+  addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true);
+  w.style.touchAction='pan-x pan-y';
+})();
 $('zIn').onclick=()=>{PPS=Math.min(200,PPS*1.4);fillUI();render();zoomSave();};$('zOut').onclick=()=>{PPS=Math.max(8,PPS/1.4);fillUI();render();zoomSave();};
 $('tl').addEventListener('pointerdown',ev=>{if(ev.target===$('tl')&&SEL){SEL=null;fillUI();}});   // clic dans le vide : désélectionne
 $('ruler').addEventListener('pointerdown',ev=>{const mv=e=>{const rc=$('tl').getBoundingClientRect();seek((e.clientX-rc.left)/PPS);};mv(ev);const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);};addEventListener('pointermove',mv);addEventListener('pointerup',up);});
