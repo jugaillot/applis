@@ -1392,6 +1392,10 @@ $('#sheets').addEventListener('click',e=>{if(e.target.closest('.an'))return;
 document.addEventListener('keydown',e=>{if($('#edDlg').open||$('#sgDlg').open||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
   const m={v:'select',t:'text'}[e.key.toLowerCase()];if(m)setTool(m);});
 setTool('select');
+/* le curseur « Taille » garde le focus après usage : ses flèches haut/bas changeaient le zoom. Elles font maintenant défiler toute la fenêtre, quel que soit le zoom (gauche/droite règlent toujours la taille) */
+document.addEventListener('keydown',e=>{if(e.target.id!=='zoomR'||(e.key!=='ArrowUp'&&e.key!=='ArrowDown')||e.ctrlKey||e.metaKey||e.altKey)return;
+  e.preventDefault();e.stopPropagation();let sc=e.target.parentElement;while(sc&&sc!==document.body){const o=getComputedStyle(sc).overflowY;if(/auto|scroll/.test(o)&&sc.scrollHeight>sc.clientHeight+1)break;sc=sc.parentElement;}
+  if(!sc||sc===document.body)sc=document.scrollingElement;sc.scrollBy({top:e.key==='ArrowUp'?-60:60});},true);
 /* ---------- panneau de droite : rubriques repliables, panneau réduit en pictos (comme Vecto) ---------- */
 (function(){
   let st={};try{st=JSON.parse(localStorage.getItem('atelierCompil.rub'))||{};}catch(e){}
