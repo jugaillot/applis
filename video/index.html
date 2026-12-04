@@ -1165,7 +1165,7 @@ async function loadDoc(id,data,inf){
   seek(0);
 }
 $('syncBadge').appendChild(AtelierSync.badge());
-if(window.AtelierRecent)AtelierRecent.init({app:'video',openDocs:()=>$('bMy').click()});
+if(window.AtelierRecent)AtelierRecent.init({app:'video',openDocs:()=>$('bMy').click(),isEmpty:()=>!S.clips.length&&!S.texts.length&&!S.imgs.length&&!S.sounds.length});
 $('mTog').onclick=()=>{document.body.classList.toggle('mpo');$('mTog').classList.toggle('on',document.body.classList.contains('mpo'));setTimeout(()=>{fillUI();render();},60);};
 
 setCanvas();layout();fillUI();render();

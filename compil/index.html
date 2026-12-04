@@ -1512,7 +1512,7 @@ AtelierDrop.init({app:'compil',own:true,accept:f=>ext(f)==='pdf'||f.type==='appl
     else if(e.key==='0')zoomReset();},true);
 })();
 </script>
-<script>if(window.AtelierRecent)AtelierRecent.init({app:'compil',openDocs:()=>$('#bMy').click()});</script>
+<script>if(window.AtelierRecent)AtelierRecent.init({app:'compil',openDocs:()=>$('#bMy').click(),isEmpty:()=>!S.pages.length&&TABS.length<=1});</script>
 <script>
 /* ---------- garder le document de l'onglet sur le serveur (OVH) : fichiers sources + pages + annotations ---------- */
 (function(){

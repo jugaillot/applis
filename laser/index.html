@@ -337,7 +337,8 @@ const keepHere=()=>AtelierNav.store.set('laser',DOC?{id:ID,data:docData()}:null)
 ready=AtelierNav.store.get('laser').then(r=>{ if(r&&r.data&&!DOC)loadDoc(r.id,r.data); }).catch(()=>{}).then(()=>{
   AtelierNav.keep(keepHere); setInterval(()=>keepHere().catch(()=>{}),3000);
   document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden')keepHere().catch(()=>{}); }); });
-window.__laser={parseSVG,layers,get doc(){return DOC;},openFile};
+window.__laser={parseSVG,layers,get doc(){return DOC;},openFile,openMy};
+if(window.AtelierRecent)AtelierRecent.init({app:'laser',openDocs:()=>openMy(),isEmpty:()=>!DOC});
 })();
 </script>
 <script>if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).then(r=>r.update()).catch(()=>{}));
