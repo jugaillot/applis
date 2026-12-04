@@ -1006,7 +1006,7 @@ async function importVideo(f,lab){
     return{blob:f,media:Object.assign(base,{key:'vid-'+uid()+(/mp4|quicktime/.test(f.type)?'.mp4':'.webm'),w:W0,h:H0,thumb:th})};}
   const W=Math.round(W0*ks/2)*2,H=Math.round(H0*ks/2)*2;
   const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
-  const mime=pickMime();const stream=c.captureStream(30);
+  const mime=pickMime();let stream=c.captureStream(0);const vtr=stream.getVideoTracks()[0];const manual=!!(vtr&&vtr.requestFrame);if(!manual)stream=c.captureStream(30);   // une image envoyée à chaque image lue (sinon : 30 captures prises au hasard = images répétées puis sautées)
   const A=new (window.AudioContext||window.webkitAudioContext)();let hasAudio=false;
   try{const s=A.createMediaElementSource(v);const d=A.createMediaStreamDestination();s.connect(d);d.stream.getAudioTracks().forEach(t=>{stream.addTrack(t);hasAudio=true;});}catch(e){}
   const rec=new MediaRecorder(stream,{mimeType:mime||undefined,videoBitsPerSecond:q.bps,audioBitsPerSecond:128000});
@@ -1018,9 +1018,12 @@ async function importVideo(f,lab){
   try{await v.play();}catch(e){v.muted=true;await v.play();}   // sans geste récent le navigateur peut refuser le son : on garde l'image
   const t0=Date.now();
   await new Promise(resolve=>{
-    const step=()=>{
+    let lastMT=-1;
+    const step=(now,meta)=>{
       if(BUSY&&BUSY.cancel){resolve();return;}
-      g.drawImage(v,0,0,W,H);if(!th&&v.currentTime>0.3)th=thumbOf(c);
+      const mt=meta&&typeof meta.mediaTime==='number'?meta.mediaTime:-1;
+      if(!(manual&&mt>=0&&lastMT>=0&&mt-lastMT<0.028)){g.drawImage(v,0,0,W,H);if(manual)try{vtr.requestFrame();}catch(x){}lastMT=mt;}   // source à 60 images/s : on en garde environ 30
+      if(!th&&v.currentTime>0.3)th=thumbOf(c);
       const p=v.currentTime/D*100;const el=(Date.now()-t0)/1000;
       busy('Compression…'+lab,p,'Environ '+Math.max(1,Math.round(D-v.currentTime))+' s restantes. Garde cet écran ouvert et allumé.');
       if(v.ended||v.currentTime>=D-0.05){resolve();return;}
