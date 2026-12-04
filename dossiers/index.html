@@ -105,6 +105,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 body.editing main{grid-template-columns:86px 1fr 290px}
 body.editing.amini main{grid-template-columns:86px 1fr 52px}
 body.editing #side{display:none}
+body.editing #bExport{display:inline-flex!important}
 body.editing #tools{display:block;background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:8px 6px}
 .tgrid{display:grid;grid-template-columns:36px 36px;gap:4px;justify-content:center}
 .tool{width:36px;height:36px;border:0;border-radius:8px;background:none;color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
@@ -212,6 +213,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
   <a class="btn" href="#" id="bRepo">☰ Répertoire</a>
   <button class="btn primary" id="bNew">+ Nouveau dossier</button>
   <button class="btn" id="bNewFiche">+ Fiche action</button>
+  <button class="btn" id="bExport" style="display:none">⤓ Exporter</button>
   <span class="sp"></span>
   <span id="ghState" title="Synchronisation avec GitHub (cliquer pour actualiser)">…</span>
   <button class="btn" id="bCharte">Charte graphique</button>
@@ -316,6 +318,14 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
   <h3>Ce document a été modifié ailleurs</h3>
   <div class="muted" id="confMsg">Il a changé sur GitHub (sur un autre appareil, ou par Claude) pendant que tu le modifiais ici.</div>
   <div class="row2"><button class="btn" value="theirs">Prendre l’autre version</button><button class="btn" value="copy">Garder les deux (copie)</button><button class="btn primary" value="mine">Garder la mienne</button></div>
+</form></dialog>
+
+<dialog id="dExp"><form method="dialog" class="dlg">
+  <h3>Exporter le document</h3>
+  <label style="flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)"><input type="radio" name="expF" value="pdf" checked> PDF (ouvre l’impression : « Enregistrer en PDF »)</label>
+  <label style="flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)"><input type="radio" name="expF" value="word"> Word (.docx)</label>
+  <label style="flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)"><input type="checkbox" id="expCom"> Exporter les commentaires</label>
+  <div class="row2"><button class="btn" value="cancel">Annuler</button><button class="btn primary" value="ok">Exporter</button></div>
 </form></dialog>
 
 <div id="busy" hidden>…</div>
@@ -676,7 +686,6 @@ ol.l-paren>li::marker{content:counter(list-item) ") "}ol.l-alpha>li::marker{cont
    comme les styles de listes ; l'éditeur l'affiche sous forme de barre. Un clic ouvre la fenêtre de réglages. */
 const PLG_RE=/^<!--\s*planning:(\{[\s\S]*\})\s*-->$/;
 const PLG_M=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
-const PLG_PPD={m:2.2,s:6,j:24};
 const PLG_COL=['#2563eb','#d6402b','#2f8f83','#c9822a','#7a63c9','#b0398f'];
 const dayOf=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');if(!m)return null;const t=Date.UTC(+m[1],+m[2]-1,+m[3]);return isFinite(t)&&new Date(t).getUTCDate()===+m[3]?Math.round(t/864e5):null;};
 const dateOf=n=>new Date(n*864e5),isoOf=n=>dateOf(n).toISOString().slice(0,10);
@@ -684,6 +693,10 @@ const frDate=n=>{const d=dateOf(n);return d.getUTCDate()+' '+PLG_M[d.getUTCMonth
 const monthStart=(y,m)=>Math.round(Date.UTC(y,m,1)/864e5);
 function uStart(n,u){if(u==='j')return n;if(u==='s')return n-(dateOf(n).getUTCDay()+6)%7;const d=dateOf(n);return monthStart(d.getUTCFullYear(),d.getUTCMonth());}
 function uEnd(n,u){if(u==='j')return n;if(u==='s')return uStart(n,'s')+6;const d=dateOf(n);return monthStart(d.getUTCFullYear(),d.getUTCMonth()+1)-1;}
+/* quarts de mois (échelle « mois ») : 4 créneaux par mois, numérotés à la suite */
+function qIdx(n){const d=dateOf(n),dim=monthStart(d.getUTCFullYear(),d.getUTCMonth()+1)-monthStart(d.getUTCFullYear(),d.getUTCMonth());return(d.getUTCFullYear()*12+d.getUTCMonth())*4+Math.min(3,Math.floor((d.getUTCDate()-1)*4/dim));}
+function qStart(i){const mi=Math.floor(i/4),q=((i%4)+4)%4,y=Math.floor(mi/12),m=((mi%12)+12)%12,dim=monthStart(y,m+1)-monthStart(y,m);return monthStart(y,m)+Math.ceil(q*dim/4);}
+const qEnd=i=>qStart(i+1)-1;
 function addMonths(n,k){const d=dateOf(n),y=d.getUTCFullYear(),m=d.getUTCMonth()+k,dim=monthStart(y,m+1)-monthStart(y,m);return monthStart(y,m)+Math.min(d.getUTCDate(),dim)-1;}
 function isoWeek(n){const t=dateOf(n);t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));return Math.ceil(((t-Date.UTC(t.getUTCFullYear(),0,1))/864e5+1)/7);}
 function plgNorm(d){
@@ -692,14 +705,14 @@ function plgNorm(d){
   const p=(Array.isArray(d.p)?d.p:[]).map(x=>{let pa=dayOf(x&&x.a),pb=dayOf(x&&x.b);if(pa==null&&pb==null)return null;if(pa==null)pa=pb;if(pb==null)pb=pa;if(pb<pa)[pa,pb]=[pb,pa];
     return{a:isoOf(pa),b:isoOf(pb),t:String((x&&x.t)||'').replace(/--+/g,'–').replace(/[\r\n]+/g,' ').slice(0,80)};}).filter(Boolean);
   for(const x of p){a=Math.min(a,dayOf(x.a));b=Math.max(b,dayOf(x.b));}   // la plage s'agrandit pour contenir toutes les périodes
-  return{u,a:isoOf(uStart(a,u)),b:isoOf(uEnd(b,u)),p};
+  const r={u,a:isoOf(uStart(a,u)),b:isoOf(uEnd(b,u)),p};if(d.g)r.g=1;return r;
 }
 const plgText=d=>'<!--planning:'+JSON.stringify(d).replace(/--+/g,'–')+'-->';
 function planMarks(doc){const out=[];doc.descendants((n,pos)=>{if(n.type.name==='htmlComment'){const m=n.textContent.trim().match(PLG_RE);if(m){try{out.push({pos,node:n,data:plgNorm(JSON.parse(m[1]))});}catch(e){}}return false;}return true;});return out;}
 /* dessine le planning dans « root » ; live = modifiable (étirer les extrémités, cliquer pour ouvrir la fenêtre) ; sinon image fixe pour les exports */
 function plgFill(root,d,live,cb){
-  d=plgNorm(d);const u=d.u,S=dayOf(d.a),E=dayOf(d.b),N=E-S+1,ppd=PLG_PPD[u];root.dataset.plg=JSON.stringify(d);root.replaceChildren();
-  const inn=document.createElement('div');inn.style.cssText='position:relative;'+(live?'width:'+Math.round(N*ppd)+'px;min-width:100%':'width:100%');root.appendChild(inn);
+  d=plgNorm(d);const u=d.u,S=dayOf(d.a),E=dayOf(d.b),N=E-S+1;root.dataset.plg=JSON.stringify(d);root.replaceChildren();
+  const inn=document.createElement('div');inn.style.cssText='position:relative;width:100%';root.appendChild(inn);
   const pc=n=>((n-S)/N*100)+'%',pw=(a,b)=>((b-a+1)/N*100)+'%';
   const cell=(a,b,label,top,h,bg)=>{const c=document.createElement('div');c.style.cssText='position:absolute;top:'+top+'px;height:'+h+'px;left:'+pc(a)+';width:'+pw(a,b)+';box-sizing:border-box;border-left:1px solid #d9d6cd;background:'+bg+';overflow:hidden;white-space:nowrap;text-align:center;line-height:'+h+'px;font-size:11px;color:#55524b';c.textContent=label;inn.appendChild(c);return c;};
   const top=[],low=[],y1=dateOf(S).getUTCFullYear(),y2=dateOf(E).getUTCFullYear();
@@ -709,9 +722,10 @@ function plgFill(root,d,live,cb){
     if(u==='s')for(let n=S;n<=E;n+=7)low.push([n,n+6,'S'+isoWeek(n)]);else for(let n=S;n<=E;n++)low.push([n,n,String(dateOf(n).getUTCDate())]);}
   top.forEach((c,i)=>cell(c[0],c[1],c[2],0,20,'#f1efe9'));low.forEach(c=>cell(c[0],c[1],c[2],20,20,'#faf9f6'));
   const lanes=[],pl=d.p.map((x,i)=>({x,i,a:dayOf(x.a),b:dayOf(x.b)})).sort((p,q)=>p.a-q.a||p.i-q.i);
-  for(const p of pl){let k=lanes.findIndex(e=>e<p.a);if(k<0)k=lanes.length;lanes[k]=p.b;p.k=k;}
+  pl.forEach((p,n)=>{if(d.g){p.k=n;lanes[n]=p.b;return;}let k=lanes.findIndex(e=>e<p.a);if(k<0)k=lanes.length;lanes[k]=p.b;p.k=k;});   // gantt : une période par ligne, dans l'ordre chronologique
   const H=Math.max(1,lanes.length)*26+8,body=document.createElement('div');body.style.cssText='position:absolute;left:0;right:0;top:40px;height:'+H+'px;border-top:1px solid #d9d6cd;overflow:hidden';inn.appendChild(body);inn.style.height=(40+H)+'px';
-  low.forEach(c=>{const l=document.createElement('div');l.style.cssText='position:absolute;top:0;bottom:0;left:'+pc(c[0])+';border-left:1px solid #ece9e1';body.appendChild(l);});
+  low.forEach(c=>{const l=document.createElement('div');l.style.cssText='position:absolute;top:0;bottom:0;left:'+pc(c[0])+';border-left:1px solid #ece9e1';body.appendChild(l);
+    if(u==='m')for(let q=1;q<4;q++){const x=qStart(qIdx(c[0])+q);const l2=document.createElement('div');l2.style.cssText='position:absolute;top:0;bottom:0;left:'+pc(x)+';border-left:1px dotted #f0ede6';body.appendChild(l2);}});
   if(!d.p.length){const h=document.createElement('div');h.style.cssText='position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;color:#9b978c;font-size:12px';h.textContent=live?'Clique pour ajouter des périodes':'';body.appendChild(h);}
   pl.forEach(p=>{const b=document.createElement('div'),col=PLG_COL[p.i%PLG_COL.length];
     b.style.cssText='position:absolute;top:'+(4+p.k*26)+'px;height:22px;left:'+pc(p.a)+';width:'+pw(p.a,p.b)+';box-sizing:border-box;border-radius:5px;background:'+col+';color:#fff;line-height:22px;padding:0 10px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;font-weight:600;'+(live?'cursor:grab;touch-action:none;':'');
@@ -726,14 +740,14 @@ function plgFill(root,d,live,cb){
     g.onpointerdown=ev=>drag(ev,sd,null);inn.appendChild(g);}
   function drag(ev,mode,i){
     if(ev.button>0)return;ev.preventDefault();ev.stopPropagation();
-    const x0=ev.clientX,d0=JSON.parse(JSON.stringify(d)),pa0=i!=null?dayOf(d0.p[i].a):0,pb0=i!=null?dayOf(d0.p[i].b):0;let moved=false,cur=d;
+    const x0=ev.clientX,ppd=Math.max(0.5,inn.getBoundingClientRect().width/N),d0=JSON.parse(JSON.stringify(d)),pa0=i!=null?dayOf(d0.p[i].a):0,pb0=i!=null?dayOf(d0.p[i].b):0;let moved=false,cur=d;
     const mv=e=>{if(!moved&&Math.abs(e.clientX-x0)<4)return;moved=true;const dd=Math.round((e.clientX-x0)/ppd),nd=JSON.parse(JSON.stringify(d0));
       if(mode==='ra'){const mn=Math.min(E,...d0.p.map(x=>dayOf(x.a)));nd.a=isoOf(Math.min(uStart(S+dd,u),uStart(mn,u)));}
       else if(mode==='rb'){const mx=Math.max(S,...d0.p.map(x=>dayOf(x.b)));nd.b=isoOf(Math.max(uEnd(E+dd,u),uEnd(mx,u)));}
       else{let a=pa0,b=pb0;const len=pb0-pa0;
-        if(mode==='pm'){a=u==='j'?pa0+dd:u==='s'?pa0+7*Math.round(dd/7):addMonths(pa0,Math.round(dd/30.4));b=a+len;if(a<S){a=S;b=a+len;}if(b>E){b=E;a=b-len;}}
-        else if(mode==='pa'){a=dd?uStart(pa0+dd,u):pa0;a=Math.max(S,Math.min(a,b));}
-        else{b=dd?uEnd(pb0+dd,u):pb0;b=Math.min(E,Math.max(b,a));}
+        if(mode==='pm'){a=u==='j'?pa0+dd:u==='s'?pa0+7*Math.round(dd/7):qStart(qIdx(pa0)+Math.round(dd/7.6));b=a+len;if(a<S){a=S;b=a+len;}if(b>E){b=E;a=b-len;}}
+        else if(mode==='pa'){a=dd?(u==='m'?qStart(qIdx(pa0+dd)):uStart(pa0+dd,u)):pa0;a=Math.max(S,Math.min(a,b));}
+        else{b=dd?(u==='m'?qEnd(qIdx(pb0+dd)):uEnd(pb0+dd,u)):pb0;b=Math.min(E,Math.max(b,a));}
         nd.p[i].a=isoOf(a);nd.p[i].b=isoOf(b);}
       cur=plgNorm(nd);plgFill(root,cur,live,cb);};
     const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
@@ -775,6 +789,7 @@ function plgDialog(idx,focus){
   dlg.innerHTML='<form method="dialog" class="dlg" style="min-width:min(500px,86vw)"><h3>Planning</h3>'
    +'<div class="g2"><label>Échelle<select id="pgU"><option value="m">Mois</option><option value="s">Semaine</option><option value="j">Jour</option></select></label><span></span></div>'
    +'<div class="g2"><label>Début<input type="date" id="pgA"></label><label>Fin<input type="date" id="pgB"></label></div>'
+   +'<label style="flex-direction:row;align-items:center;gap:8px;font-size:13px;color:var(--ink)"><input type="checkbox" id="pgG"> Mode Gantt : une période par ligne, dans l’ordre chronologique</label>'
    +'<div style="font-size:12px;color:var(--mute)">Périodes <span style="font-weight:400">(intitulé, date de début, date de fin)</span></div><div id="pgL" style="display:flex;flex-direction:column;gap:8px;max-height:40vh;overflow:auto"></div>'
    +'<button type="button" class="btn" id="pgAdd">+ Ajouter une période</button>'
    +'<div class="row2"><button type="button" class="btn" id="pgDel" style="color:#b3261e">Supprimer le planning</button><button class="btn primary" value="ok">OK</button></div></form>';
@@ -782,9 +797,9 @@ function plgDialog(idx,focus){
   const row=x=>{const r=document.createElement('div');r.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center';
     r.innerHTML='<input type="text" placeholder="Intitulé" style="flex:1 1 100%"><input type="date" style="flex:1 1 130px"><input type="date" style="flex:1 1 130px"><button type="button" class="btn" title="Retirer cette période">✕</button>';
     const [t,a,b,del]=r.children;t.value=x.t||'';a.value=x.a||'';b.value=x.b||'';del.onclick=()=>{r.remove();apply();};r.oninput=apply;return r;};
-  const read=()=>({u:q('#pgU').value,a:q('#pgA').value,b:q('#pgB').value,p:[...L.children].map(r=>({t:r.children[0].value,a:r.children[1].value,b:r.children[2].value}))});
+  const read=()=>({g:q('#pgG').checked?1:0,u:q('#pgU').value,a:q('#pgA').value,b:q('#pgB').value,p:[...L.children].map(r=>({t:r.children[0].value,a:r.children[1].value,b:r.children[2].value}))});
   const apply=()=>{d=plgNorm(read());plgSet(idx,d);if(document.activeElement!==q('#pgA'))q('#pgA').value=d.a;if(document.activeElement!==q('#pgB'))q('#pgB').value=d.b;};
-  q('#pgU').value=d.u;q('#pgA').value=d.a;q('#pgB').value=d.b;d.p.forEach(x=>L.appendChild(row(x)));
+  q('#pgG').checked=!!d.g;q('#pgG').onchange=apply;q('#pgU').value=d.u;q('#pgA').value=d.a;q('#pgB').value=d.b;d.p.forEach(x=>L.appendChild(row(x)));
   q('#pgU').onchange=()=>{apply();q('#pgA').value=d.a;q('#pgB').value=d.b;};
   q('#pgA').onchange=q('#pgB').onchange=()=>{apply();q('#pgA').value=d.a;q('#pgB').value=d.b;};
   q('#pgAdd').onclick=()=>{const a=dayOf(d.a),b=Math.min(dayOf(d.b),uEnd(a,d.u)),r=row({t:'',a:isoOf(a),b:isoOf(b)});L.appendChild(r);apply();r.children[0].focus();};
@@ -827,8 +842,8 @@ function makeEditor(){
 
 /* surligneur : couleurs stabilo (balise <mark class="hl-…"> ; <mark> seul = jaune) */
 const HL=[['jaune','#fff27a','Jaune'],['vert','#b8f5a0','Vert'],['rose','#ffb8e0','Rose'],['bleu','#a9e4ff','Bleu'],['orange','#ffd08a','Orange']];
-const HL_CSS=HL.map(([k,c])=>`mark.hl-${k}{background:${c}}`).join('')+'mark{background:#fff27a;color:inherit;padding:0 .08em;border-radius:2px;-webkit-print-color-adjust:exact;print-color-adjust:exact}';
-function hlColorOf(el){const m=(el.className||'').match(/hl-(\w+)/);const f=HL.find(h=>h[0]===(m?m[1]:'jaune'));return (f?f[1]:'#fff27a').slice(1);}
+const HL_CSS=HL.map(([k,c])=>`mark.hl-${k}{background:${c}}`).join('')+'mark.hl-com{background:rgba(124,92,255,.22)}'+'mark{background:#fff27a;color:inherit;padding:0 .08em;border-radius:2px;-webkit-print-color-adjust:exact;print-color-adjust:exact}';
+function hlColorOf(el){const m=(el.className||'').match(/hl-(\w+)/);if(m&&m[1]==='com')return 'DCD2FA';const f=HL.find(h=>h[0]===(m?m[1]:'jaune'));return (f?f[1]:'#fff27a').slice(1);}
 S.hl='jaune';
 /* applique la couleur choisie (ou l'enlève si « gomme ») sur la sélection ; renvoie false s'il n'y a pas de sélection */
 function highlight(addOnly,color){
@@ -981,7 +996,7 @@ function setEdTool(t){
   document.querySelectorAll('#tools [data-et]').forEach(b=>b.classList.toggle('on',b.dataset.et===t));
   const tb=$('#toolBar');let h='';
   if(t==='heading')h='<b>Titres</b>'+[1,2,3].map(n=>`<button class="btn sm" data-h="${n}">Titre ${n}</button>`).join('')+'<button class="btn sm" data-h="0">Texte normal</button><span class="muted">S’applique à la ligne du curseur ou au texte sélectionné.</span>';
-  if(t==='hl')h='<b>Surligneur</b>'+HL.map(([k,c,n])=>`<button class="hlc${S.hl===k?' on':''}" data-c="${k}" title="${n}" style="background:${c}"></button>`).join('')+`<button class="hlc none${S.hl==='aucun'?' on':''}" data-c="aucun" title="Enlever le surlignage"></button><span class="muted">Choisis une autre couleur pour changer celle du texte sélectionné.</span>`;
+  if(t==='hl')h='<b>Surligneur</b>'+HL.map(([k,c,n])=>`<button class="hlc${S.hl===k?' on':''}" data-c="${k}" title="${n}" style="background:${c}"></button>`).join('')+`<button class="hlc none${S.hl==='aucun'?' on':''}" data-c="aucun" title="Enlever le surlignage"></button><button class="btn sm" data-c="com" title="Commentaire : fond violet transparent ; n’est pas exporté (sauf si tu coches « Exporter les commentaires »)" style="background:rgba(124,92,255,.22)">💬 Commentaire</button><span class="muted">Choisis une autre couleur pour changer celle du texte sélectionné.</span>`;
   if(t==='list')h='<b>Liste</b>'+[['none','Sans liste','<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01M3 3l18 18"/>'],['bulletList','Liste à puces','<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/>'],['orderedList','Liste numérotée','<path d="M10 6h10M10 12h10M10 18h10M4 4.5 5.2 4v4.5M3.6 15.4c.3-1 2.6-1.200 2.600.2 0 .8-1.400 1.600-2.700 3.4h2.9"/>'],['taskList','Cases à cocher','<rect x="3" y="3.5" width="6.500" height="6.500" rx="1.200"/><rect x="3" y="14" width="6.500" height="6.500" rx="1.200"/><path d="m4.600 6.700 1.400 1.400 2.200-2.500M13 7h8M13 17h8"/>']].map(([k,n,p])=>`<button class="btn sm lico" data-l="${k}" title="${n}" aria-label="${n}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${p}</svg></button>`).join('')+'<span class="muted">S’applique aux paragraphes sélectionnés. Reclique sur puces ou numéros pour changer de style.</span>';
   if(t==='table')h='<b>Tableau</b><label>Colonnes <input type="number" id="tCols" min="1" max="12" value="3"></label><label>Lignes <input type="number" id="tRows" min="1" max="50" value="3"></label><button class="btn sm primary" id="tIns">Insérer</button><span class="muted">Le tableau s’insère à l’endroit du curseur.</span>';
   if(t==='char')h='<b>Caractères</b><div class="chars">'+[...'→←↑↓↔⇒➜↳•·–—…«»“”’§°×÷±≈≠≤≥²³½¼¾€©®™№✓✗★☐☑ÉÈÊÀÂÇÙÎÔœŒæ'].map(c=>`<button type="button" data-ch="${c}" title="Insérer ${c}">${c}</button>`).join('')+'</div>';
@@ -1168,12 +1183,14 @@ ${HL_CSS.replace(/mark/g,'#edBox .toastui-editor-contents mark')}
 }
 
 /* ===================== rendu pour PDF / page publique ===================== */
-let conv=null;
+let conv=null,EXP_COM=false;
 function mdToHtml(md,keep){
   if(editor&&S.cur&&!conv){/* on garde un convertisseur séparé pour ne pas toucher à l'éditeur */}
   if(!conv){const d=document.createElement('div');d.style.cssText='position:fixed;left:-9999px;top:0;width:600px;height:200px';document.body.appendChild(d);conv=new toastui.Editor({el:d,customHTMLRenderer:HL_RENDER,initialEditType:'markdown',previewStyle:'tab',height:'200px',usageStatistics:false});}
   conv.setMarkdown(md,false);const out=conv.getHTML().replace(/<p>\s*<br\s*\/?>\s*<\/p>/g,'');
-  if(keep||!(out.includes('data-html-comment')||out.includes('Σ')))return out;const t=document.createElement('template');t.innerHTML=out;styleLists(t.content);sumTables(t.content);return t.innerHTML;
+  if(keep||!(out.includes('data-html-comment')||out.includes('Σ')||out.includes('hl-com')))return out;const t=document.createElement('template');t.innerHTML=out;styleLists(t.content);sumTables(t.content);
+  if(!EXP_COM){const ps=new Set();t.content.querySelectorAll('mark.hl-com').forEach(m=>{if(m.parentElement)ps.add(m.parentElement);m.remove();});ps.forEach(e=>{if(e.tagName==='P'&&!e.textContent.trim()&&!e.querySelector('img,br'))e.remove();});}   // les commentaires ne sont pas exportés, sauf case cochée
+  return t.innerHTML;
 }
 async function fontFaceCSS(embed){
   const c=S.charte,fams=[...new Set([c.police_titres,c.police_texte])];let css='';
@@ -1248,13 +1265,20 @@ $('#bPdf').onclick=async()=>{
   }catch(e){await busy();alert('Mise en page impossible : '+(e.message||e));}
 };
 
-/* ===================== Word ===================== */
+/* ===================== fenêtre Exporter (PDF ou Word, avec ou sans commentaires) ===================== */
+const _doPdf=$('#bPdf').onclick;
+
 $('#bWord').onclick=async()=>{
   await saveCur();await busy('Création du fichier Word…');
   try{const blob=await buildDocx(S.cur);await AtelierSave.save(blob,S.cur+'.docx');}
   catch(e){console.error(e);alert('Export Word impossible : '+(e.message||e));}
   await busy();
 };
+const _doWord=$('#bWord').onclick;
+function openExport(fmt){const d=$('#dExp');d.querySelector('input[name=expF][value='+fmt+']').checked=true;$('#expCom').checked=false;d.showModal();}
+$('#dExp').addEventListener('close',async()=>{const d=$('#dExp');if(d.returnValue!=='ok')return;const fmt=d.querySelector('input[name=expF]:checked').value;EXP_COM=$('#expCom').checked;
+  try{await (fmt==='pdf'?_doPdf:_doWord)();}finally{EXP_COM=false;}});
+$('#bPdf').onclick=()=>openExport('pdf');$('#bWord').onclick=()=>openExport('word');$('#bExport').onclick=()=>openExport($('#dExp').querySelector('input[name=expF]:checked').value);
 async function buildDocx(slug){
   const D=window.docx;const r=docRec(slug);const {meta,body}=parseDoc(r.raw);const c=S.charte;const col=h=>h.replace('#','').toUpperCase();
   const tmp=document.createElement('div');tmp.innerHTML=mdToHtml(body);
