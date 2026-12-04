@@ -678,7 +678,7 @@ function listClick(type){
   editor.exec(type);
 }
 /* même chose dans les exports : le commentaire devient une classe sur la liste */
-function styleLists(root){root.querySelectorAll('div[data-html-comment]').forEach(d=>{const pm=d.textContent.trim().match(PLG_RE);if(pm){try{d.replaceWith(plgBuild(JSON.parse(pm[1]),false));}catch(e){d.remove();}return;}const m=d.textContent.trim().match(LIST_RE),l=d.nextElementSibling;
+function styleLists(root){root.querySelectorAll('div[data-html-comment]').forEach(d=>{const pm=d.textContent.trim().match(PLG_RE);if(pm){try{d.replaceWith(plgBuild(JSON.parse(pm[1]),false));}catch(e){d.remove();}return;}const tm=d.textContent.trim().match(TBL_RE);if(tm){const nx=d.nextElementSibling;if(nx&&nx.tagName==='TABLE'){try{sizeTable(nx,JSON.parse(tm[1]));}catch(e){}}d.remove();return;}const m=d.textContent.trim().match(LIST_RE),l=d.nextElementSibling;
   if(m&&l&&/^(UL|OL)$/.test(l.tagName)){const st=m[1].split(',');const walk=(el,k)=>{const s=st[k];if(s&&LIST_ST[el.tagName.toLowerCase()].includes(s))el.classList.add('l-'+s);el.querySelectorAll(':scope > li > ul, :scope > li > ol').forEach(c=>walk(c,k+1));};walk(l,0);}d.remove();});}
 const LIST_CSS=`ul.l-tiret>li::marker{content:"–  "}ul.l-fleche>li::marker{content:"→  "}ul.l-cercle{list-style-type:circle}ul.l-carre{list-style-type:square}
 ol.l-paren>li::marker{content:counter(list-item) ") "}ol.l-alpha>li::marker{content:counter(list-item,lower-alpha) ") "}ol.l-maj{list-style-type:upper-alpha}ol.l-romain{list-style-type:upper-roman}`;
@@ -830,7 +830,7 @@ function initMdPaste(){
   },true);
 }
 function makeEditor(){
-  editor=new toastui.Editor({el:$('#edBox'),customHTMLRenderer:HL_RENDER,plugins:[listPlugin,sumPlugin,plgPlugin,comPlugin],height:'100%',initialEditType:'wysiwyg',previewStyle:'tab',language:'fr-FR',usageStatistics:false,autofocus:false,
+  editor=new toastui.Editor({el:$('#edBox'),customHTMLRenderer:HL_RENDER,plugins:[listPlugin,sumPlugin,plgPlugin,comPlugin,tblPlugin],height:'100%',initialEditType:'wysiwyg',previewStyle:'tab',language:'fr-FR',usageStatistics:false,autofocus:false,
     placeholder:'Écris ici… (titres, listes, tableaux, images par glisser-déposer ou copier-coller)',
     hooks:{addImageBlobHook:imgHook=async(blob,cb)=>{if(!S.cur)return;await busy('Ajout de l’image…');try{const b=await prepImage(blob);const ext=b.type==='image/png'?'png':'jpg';const path=`images/${S.cur}/${Date.now().toString(36)}.${ext}`;await idb.set('imgpend:'+path,{blob:b});const u=URL.createObjectURL(b);S.imgUrl.set(path,u);S.urlPath.set(u,path);cb(u,(blob.name||'image').replace(/\.[^.]+$/,''));schedulePush(800);}finally{await busy();}}}});
   editor.on('change',()=>{if(!suppress)onEdit();});
@@ -1181,6 +1181,66 @@ function charteCSS(c,scope){
   return `${scope} {--c1:${c.couleur_principale};--c2:${c.couleur_secondaire};--ct:${c.couleur_texte};--ft:'${c.police_titres}',Georgia,serif;--fx:'${c.police_texte}',system-ui,sans-serif}`;
 }
 const withCoul=(ch,meta)=>meta&&/^#[0-9a-f]{6}$/i.test(meta.couleur||'')?{...ch,couleur_principale:meta.couleur}:ch;
+/* ===================== tableaux : largeur des colonnes et hauteur des lignes =====================
+   On tire le bord droit d'une case de la 1re ligne (colonnes) ou le bord bas d'une case de la 1re colonne (lignes).
+   Les tailles sont notées juste avant le tableau par un commentaire invisible <!--tableau:{"c":[largeurs en %],"r":[hauteurs en px]}-->. */
+const TBL_RE=/^<!--\s*tableau:(\{[\s\S]*\})\s*-->$/;
+function tblRows(table,tablePos){const out=[];table.forEach((part,po)=>{part.forEach((row,ro)=>{out.push({row,pos:tablePos+1+po+1+ro});});});return out;}
+function tblMarks(doc){const out=[];const scan=(node,start)=>{let pos=start;for(let i=0;i<node.childCount;i++){const ch=node.child(i);
+  if(ch.type.name==='htmlComment'){const m=ch.textContent.trim().match(TBL_RE);if(m){let data={};try{data=JSON.parse(m[1]);}catch(e){}const nx=node.maybeChild(i+1);
+    out.push({pos,node:ch,data,table:nx&&nx.type.name==='table'?nx:null,tablePos:pos+ch.nodeSize});}}
+  else if(!ch.isTextblock)scan(ch,pos+1);pos+=ch.nodeSize;}};scan(doc,0);return out;}
+function tblPlugin(ctx){
+  const {Plugin}=ctx.pmState,{Decoration,DecorationSet}=ctx.pmView;
+  let drag=null;
+  const cellOf=e=>e.target&&e.target.closest?e.target.closest('td,th'):null;
+  const mode=(e)=>{const c=cellOf(e);if(!c)return '';const tr=c.parentElement,tb=c.closest('table'),r=c.getBoundingClientRect();
+    const first=[...tb.rows].indexOf(tr)===0,col0=c.cellIndex===0;
+    if(first&&r.right-e.clientX<7&&c.cellIndex<tr.cells.length-1)return 'col';
+    if(col0&&r.bottom-e.clientY<7)return 'row';return '';};
+  return {wysiwygPlugins:[()=>new Plugin({
+    props:{
+      decorations(state){const d=[];for(const m of tblMarks(state.doc)){d.push(Decoration.node(m.pos,m.pos+m.node.nodeSize,{class:'l-mark'}));if(!m.table)continue;
+        const rows=tblRows(m.table,m.tablePos),n=rows[0]?rows[0].row.childCount:0,c=m.data.c,rh=m.data.r;
+        d.push(Decoration.node(m.tablePos,m.tablePos+m.table.nodeSize,{style:'table-layout:fixed;width:100%'}));
+        rows.forEach((r,k)=>{if(rh&&+rh[k]>0)d.push(Decoration.node(r.pos,r.pos+r.row.nodeSize,{style:'height:'+Math.round(rh[k])+'px'}));
+          if(k===0&&Array.isArray(c)&&c.length===n)r.row.forEach((cell,off,ci)=>{const cp=r.pos+1+off;d.push(Decoration.node(cp,cp+cell.nodeSize,{style:'width:'+c[ci]+'%'}));});});}
+        return DecorationSet.create(state.doc,d);},
+      handleDOMEvents:{
+        mousemove(view,e){if(drag)return false;const m=mode(e);view.dom.style.cursor=m==='col'?'col-resize':m==='row'?'row-resize':'';return false;}}},
+    view(view){const down=e=>{const m=mode(e);if(!m)return;e.preventDefault();e.stopPropagation();
+          const cell=cellOf(e),tb=cell.closest('table'),rows=[...tb.rows];
+          const ti=[...view.dom.querySelectorAll('table')].indexOf(tb);
+          drag={m,i:m==='col'?cell.cellIndex:rows.indexOf(cell.parentElement),x:e.clientX,y:e.clientY,
+            w:[...rows[0].cells].map(c=>c.getBoundingClientRect().width),h:rows.map(r=>r.getBoundingClientRect().height),tw:tb.getBoundingClientRect().width};
+          /* on ne touche pas au DOM de l'éditeur : à chaque mouvement on réécrit le commentaire, et l'éditeur redessine le tableau */
+          const apply=data=>{let tpos=null,kk=0;view.state.doc.descendants((n,pos)=>{if(n.type.name==='table'){if(kk++===ti)tpos=pos;return false;}return true;});
+            if(tpos===null)return;const mk=tblMarks(view.state.doc).find(x=>x.tablePos===tpos);
+            const node=view.state.schema.nodes.htmlComment.create(null,view.state.schema.text('<!--tableau:'+JSON.stringify(data)+'-->'));
+            const tr=mk?view.state.tr.replaceWith(mk.pos,mk.pos+mk.node.nodeSize,node):view.state.tr.insert(tpos,node);view.dispatch(tr.setMeta('addToHistory',false));};
+          const base=()=>{const mk=(()=>{let tpos=null,kk=0;view.state.doc.descendants((n,pos)=>{if(n.type.name==='table'){if(kk++===ti)tpos=pos;return false;}return true;});return tblMarks(view.state.doc).find(x=>x.tablePos===tpos);})();return mk?{...mk.data}:{};};
+          const d0=base();
+          const move=ev=>{const dx=ev.clientX-drag.x,dy=ev.clientY-drag.y,data={...d0};
+            if(drag.m==='col'){const i=drag.i,a=Math.max(30,drag.w[i]+dx),b=Math.min(a,drag.w[i]+drag.w[i+1]-30);const nw=drag.w.slice();nw[i]=b;nw[i+1]=drag.w[i]+drag.w[i+1]-b;
+              data.c=nw.map(w=>Math.round(w/drag.tw*1000)/10);}
+            else{const h=Array.isArray(d0.r)&&d0.r.length===drag.h.length?d0.r.slice():drag.h.map(()=>0);h[drag.i]=Math.round(Math.max(24,drag.h[drag.i]+dy));data.r=h;}
+            apply(data);};
+          const up=()=>{document.removeEventListener('mousemove',move);document.removeEventListener('mouseup',up);drag=null;view.dom.style.cursor='';};
+          document.addEventListener('mousemove',move);document.addEventListener('mouseup',up);};
+      view.dom.addEventListener('mousedown',down,true);return {destroy(){view.dom.removeEventListener('mousedown',down,true);}};},
+    appendTransaction(trs,old,state){
+      let tr=null;
+      if(trs.some(t=>t.docChanged)){for(const m of tblMarks(state.doc).filter(m=>!m.table).reverse()){tr=tr||state.tr;tr.delete(m.pos,m.pos+m.node.nodeSize);}}
+      const doc=tr?tr.doc:state.doc,sel=tr?tr.selection:state.selection;
+      if(sel.empty){const m=tblMarks(doc).find(m=>sel.from>m.pos&&sel.from<m.pos+m.node.nodeSize);
+        if(m){const up=old.selection.from>sel.from&&m.pos>0,S2=state.selection.constructor;tr=tr||state.tr;tr.setSelection(S2.near(doc.resolve(up?m.pos:m.pos+m.node.nodeSize),up?-1:1));}}
+      return tr;}
+  })]};
+}
+/* dans les exports : le commentaire devient la largeur des colonnes et la hauteur des lignes du tableau qui le suit */
+function sizeTable(table,d){try{const rows=[...table.rows];table.style.tableLayout='fixed';
+  if(Array.isArray(d.c)&&rows[0]&&d.c.length===rows[0].cells.length)[...rows[0].cells].forEach((c,i)=>c.style.width=d.c[i]+'%');
+  if(Array.isArray(d.r))rows.forEach((r,i)=>{if(+d.r[i]>0)r.style.height=Math.round(d.r[i])+'px';});}catch(e){}}
 /* commentaires : un paragraphe entièrement commenté devient un bloc ; les paragraphes commentés qui se suivent forment un seul cadre */
 const comBlockCss=(sc,col)=>`${sc}.cm-blk{background:color-mix(in srgb,${col} 14%,transparent);border:1.5px solid ${col};border-radius:6px;padding:.3em .7em;margin:.7em 0 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 ${sc}ul.cm-blk,${sc}ol.cm-blk{padding-left:2em}
@@ -1355,8 +1415,9 @@ async function buildDocx(slug){
     if(t==='BLOCKQUOTE'){for(const ch of el.children)await block(ch,{...ctx,quote:true});return;}
     if(t==='HR'){kids.push(new D.Paragraph({border:{bottom:{color:col(c.couleur_secondaire),size:12,style:D.BorderStyle.SINGLE,space:4}},children:[]}));return;}
     if(t==='PRE'){for(const line of el.textContent.split('\n'))kids.push(new D.Paragraph({children:[new D.TextRun({text:line,font:'Courier New',size:18})]}));return;}
-    if(t==='TABLE'){const rows=[...el.querySelectorAll('tr')].map(tr=>new D.TableRow({children:[...tr.children].map(td=>new D.TableCell({shading:td.tagName==='TH'?{fill:'EEEEEE'}:undefined,children:[new D.Paragraph({children:runs(td,{b:td.tagName==='TH'})})]}))}));
-      if(rows.length)kids.push(new D.Table({rows,width:{size:100,type:D.WidthType.PERCENTAGE}}));kids.push(new D.Paragraph({children:[]}));return;}
+    if(t==='TABLE'){const rows=[...el.querySelectorAll('tr')].map(tr=>new D.TableRow({height:parseFloat(tr.style.height)>0?{value:Math.round(parseFloat(tr.style.height)*15),rule:D.HeightRule.ATLEAST}:undefined,children:[...tr.children].map(td=>new D.TableCell({shading:td.tagName==='TH'?{fill:'EEEEEE'}:undefined,children:[new D.Paragraph({children:runs(td,{b:td.tagName==='TH'})})]}))}));
+      const cw=[...(el.rows[0]?el.rows[0].cells:[])].map(c=>parseFloat(c.style.width)||0);const colW=cw.length&&cw.every(x=>x>0)?cw.map(x=>Math.round(x*90)):undefined;
+      if(rows.length)kids.push(new D.Table({rows,width:{size:100,type:D.WidthType.PERCENTAGE},columnWidths:colW}));kids.push(new D.Paragraph({children:[]}));return;}
     if(t==='DIV'){for(const ch of el.children)await block(ch,ctx);return;}
     if(el.textContent.trim())kids.push(new D.Paragraph({children:runs(el,{})}));
   }
