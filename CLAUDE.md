@@ -19,7 +19,7 @@ Dépôt GitHub `jugaillot/applis`. Hébergement OVH (mutualisé, PHP) : **déplo
 | `compil/` | PDF | assembler, annoter, modifier le texte d'un PDF, imposer (n par feuille, livret), imprimer, exporter |
 | `photo/` | Photo | retouche (réglages, zones, gomme/tampon, perspective, collage Ctrl+V dans la photo) |
 | `mise/` | Mise en page | affiches/flyers, cadres de texte chaînés, import PowerPoint et PDF |
-| `dossiers/` | Dossiers | documents Markdown stockés dans le dépôt GitHub `jugaillot/dossiers` (voir le CLAUDE.md de ce dépôt) |
+| `dossiers/` | Dossiers | documents Markdown stockés dans le dépôt GitHub `jugaillot/dossiers` (voir le CLAUDE.md de ce dépôt) ; outil **Planning** = barre de temps (mois/semaine/jour) notée dans le texte par un commentaire invisible `<!--planning:{…}-->` |
 | `envoyer/` | Envoyer un dessin | page mobile : photographier, redresser, (pré)vectoriser et envoyer vers un document Paysage/Vecto ouvert sur l'ordinateur |
 | `cahier/` | Cahier | cahier numérique : pages à imprimer avec repères, photos redressées, feuilletage, planche, recherche, zone → autre appli |
 | `laser/` | Laser | prépare un SVG (Vecto/Paysage) pour le graveur CO2 G-Weike (contrôleur Ruida) : couleur → découper/graver, vitesse, puissance, passes ; exporte un `.rd` (`laser/rd.js`, vérifié avec MeerK40t) à copier sur clé USB |

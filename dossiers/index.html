@@ -181,6 +181,7 @@ body.nosel #toolBar [data-c],body.nosel #toolBar [data-l]{opacity:.45}
 #lkBub span{max-width:260px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--mute,#77756f)}
 #edBox .toastui-editor-ww-container a{cursor:pointer}
 #edBox .ProseMirror div.l-mark{display:none}
+#edBox .ProseMirror div.pl-mark{display:none}
 #edBox .toastui-editor-contents ul.l-tiret>li:not(.task-list-item)::before,#edBox .toastui-editor-contents ul.l-fleche>li:not(.task-list-item)::before{content:"–";background:none;width:auto;height:auto;border-radius:0;margin-top:0;margin-left:-18px;color:#8a8880}
 #edBox .toastui-editor-contents ul.l-fleche>li:not(.task-list-item)::before{content:"→";margin-left:-21px}
 #edBox .toastui-editor-contents ul.l-cercle>li:not(.task-list-item)::before{background:none;border:1px solid #8a8880;width:6px;height:6px}
@@ -217,7 +218,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
   <button class="btn" id="bSetup">Accès GitHub</button>
 </header>
 <main>
-  <nav id="tools"><div class="tgrid"><button class="tool" type="button" data-et="heading" title="Titres (niveaux 1, 2, 3)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v16M18 4v16M6 12h12"/></svg></button><button class="tool" type="button" data-ea="bold" title="Gras (Ctrl+B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h6a4 4 0 0 1 0 8H7zM7 12h7a4 4 0 0 1 0 8H7z"/></svg></button><button class="tool" type="button" data-ea="italic" title="Italique (Ctrl+I)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h-4M14 20h-4M14 4l-4 16"/></svg></button><button class="tool" type="button" data-ea="strike" title="Barré"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M16 6.5C15 5 13.6 4.5 12 4.5c-2.5 0-4 1.3-4 3 0 1.5 1 2.4 4 3M8 17.5c1 1.5 2.4 2 4 2 2.5 0 4-1.3 4-3"/></svg></button><button class="tool" type="button" data-et="hl" title="Surligneur (Ctrl+Maj+H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l5 5-8 8H7v-5z"/><path d="M7 17l-3 3h6"/><path d="M4 21h16" stroke="#e8c800" stroke-width="3"/></svg></button><span class="tsep"></span><button class="tool" type="button" data-et="list" title="Liste (puces, numéros ou cases à cocher)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg></button><button class="tool" type="button" data-ea="blockQuote" title="Citation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h5v5H7l-2 4M14 7h5v5h-3l-2 4"/></svg></button><button class="tool" type="button" data-ea="hr" title="Ligne de séparation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/></svg></button><button class="tool" type="button" data-et="table" title="Tableau"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></svg></button><div class="tgroup intable" title="Outils du tableau" hidden><button class="tool" type="button" data-ea="addRowToDown" title="Ajouter une ligne (sous la case choisie)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="10" rx="1.5"/><path d="M3 8h18M12 3v10M12 16v6M9 19h6"/></svg></button><button class="tool" type="button" data-ea="addColumnToRight" title="Ajouter une colonne (à droite de la case choisie)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="10" height="18" rx="1.5"/><path d="M8 3v18M3 12h10M16 12h6M19 9v6"/></svg></button><button class="tool" type="button" data-ea="sum" title="Somme : total automatique de la colonne au-dessus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6.500V5H6l7 7-7 7h12v-1.500"/></svg></button></div><button class="tool" type="button" data-ea="image" title="Image depuis l’ordinateur (ou glisser-déposer / coller)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1.5"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-6-6-9 9"/></svg></button><button class="tool" type="button" data-ea="link" title="Lien"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button><button class="tool" type="button" data-et="char" title="Caractères spéciaux (flèches, signes…)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h5v-2a7.5 7.500 0 1 1 6 0v2h5"/></svg></button><span class="tsep"></span><button class="tool" type="button" data-ea="undo" title="Annuler (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="tool" type="button" data-ea="redo" title="Rétablir (Ctrl+Y)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button><span class="tsep"></span><button class="tool" type="button" data-ea="mode" title="Basculer texte mis en forme / Markdown"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v12H3z"/><path d="M6 15V9l2.5 3L11 9v6M15 9v6M13 13l2 2 2-2"/></svg></button><button class="tool" type="button" data-ea="props" title="Propriétés du document"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button></div></nav>
+  <nav id="tools"><div class="tgrid"><button class="tool" type="button" data-et="heading" title="Titres (niveaux 1, 2, 3)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v16M18 4v16M6 12h12"/></svg></button><button class="tool" type="button" data-ea="bold" title="Gras (Ctrl+B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h6a4 4 0 0 1 0 8H7zM7 12h7a4 4 0 0 1 0 8H7z"/></svg></button><button class="tool" type="button" data-ea="italic" title="Italique (Ctrl+I)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h-4M14 20h-4M14 4l-4 16"/></svg></button><button class="tool" type="button" data-ea="strike" title="Barré"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M16 6.5C15 5 13.6 4.5 12 4.5c-2.5 0-4 1.3-4 3 0 1.5 1 2.4 4 3M8 17.5c1 1.5 2.4 2 4 2 2.5 0 4-1.3 4-3"/></svg></button><button class="tool" type="button" data-et="hl" title="Surligneur (Ctrl+Maj+H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l5 5-8 8H7v-5z"/><path d="M7 17l-3 3h6"/><path d="M4 21h16" stroke="#e8c800" stroke-width="3"/></svg></button><span class="tsep"></span><button class="tool" type="button" data-et="list" title="Liste (puces, numéros ou cases à cocher)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg></button><button class="tool" type="button" data-ea="blockQuote" title="Citation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h5v5H7l-2 4M14 7h5v5h-3l-2 4"/></svg></button><button class="tool" type="button" data-ea="hr" title="Ligne de séparation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/></svg></button><button class="tool" type="button" data-et="table" title="Tableau"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></svg></button><div class="tgroup intable" title="Outils du tableau" hidden><button class="tool" type="button" data-ea="addRowToDown" title="Ajouter une ligne (sous la case choisie)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="10" rx="1.5"/><path d="M3 8h18M12 3v10M12 16v6M9 19h6"/></svg></button><button class="tool" type="button" data-ea="addColumnToRight" title="Ajouter une colonne (à droite de la case choisie)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="10" height="18" rx="1.5"/><path d="M8 3v18M3 12h10M16 12h6M19 9v6"/></svg></button><button class="tool" type="button" data-ea="sum" title="Somme : total automatique de la colonne au-dessus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6.500V5H6l7 7-7 7h12v-1.500"/></svg></button></div><button class="tool" type="button" data-ea="planning" title="Planning : une barre de temps avec des périodes (mois, semaine ou jour)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h9M8 12h13M5 18h10"/></svg></button><button class="tool" type="button" data-ea="image" title="Image depuis l’ordinateur (ou glisser-déposer / coller)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1.5"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-6-6-9 9"/></svg></button><button class="tool" type="button" data-ea="link" title="Lien"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button><button class="tool" type="button" data-et="char" title="Caractères spéciaux (flèches, signes…)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h5v-2a7.5 7.500 0 1 1 6 0v2h5"/></svg></button><span class="tsep"></span><button class="tool" type="button" data-ea="undo" title="Annuler (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="tool" type="button" data-ea="redo" title="Rétablir (Ctrl+Y)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button><span class="tsep"></span><button class="tool" type="button" data-ea="mode" title="Basculer texte mis en forme / Markdown"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v12H3z"/><path d="M6 15V9l2.5 3L11 9v6M15 9v6M13 13l2 2 2-2"/></svg></button><button class="tool" type="button" data-ea="props" title="Propriétés du document"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button></div></nav>
   <nav id="side">
     <input type="search" id="q" placeholder="Rechercher…">
     <div hidden>
@@ -666,10 +667,131 @@ function listClick(type){
   editor.exec(type);
 }
 /* même chose dans les exports : le commentaire devient une classe sur la liste */
-function styleLists(root){root.querySelectorAll('div[data-html-comment]').forEach(d=>{const m=d.textContent.trim().match(LIST_RE),l=d.nextElementSibling;
+function styleLists(root){root.querySelectorAll('div[data-html-comment]').forEach(d=>{const pm=d.textContent.trim().match(PLG_RE);if(pm){try{d.replaceWith(plgBuild(JSON.parse(pm[1]),false));}catch(e){d.remove();}return;}const m=d.textContent.trim().match(LIST_RE),l=d.nextElementSibling;
   if(m&&l&&/^(UL|OL)$/.test(l.tagName)){const st=m[1].split(',');const walk=(el,k)=>{const s=st[k];if(s&&LIST_ST[el.tagName.toLowerCase()].includes(s))el.classList.add('l-'+s);el.querySelectorAll(':scope > li > ul, :scope > li > ol').forEach(c=>walk(c,k+1));};walk(l,0);}d.remove();});}
 const LIST_CSS=`ul.l-tiret>li::marker{content:"–  "}ul.l-fleche>li::marker{content:"→  "}ul.l-cercle{list-style-type:circle}ul.l-carre{list-style-type:square}
 ol.l-paren>li::marker{content:counter(list-item) ") "}ol.l-alpha>li::marker{content:counter(list-item,lower-alpha) ") "}ol.l-maj{list-style-type:upper-alpha}ol.l-romain{list-style-type:upper-roman}`;
+/* ===================== planning : une barre de temps avec des périodes =====================
+   Le planning est noté dans le texte par un commentaire invisible <!--planning:{...}--> (échelle u = m/s/j, début a, fin b, périodes p),
+   comme les styles de listes ; l'éditeur l'affiche sous forme de barre. Un clic ouvre la fenêtre de réglages. */
+const PLG_RE=/^<!--\s*planning:(\{[\s\S]*\})\s*-->$/;
+const PLG_M=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const PLG_PPD={m:2.2,s:6,j:24};
+const PLG_COL=['#2563eb','#d6402b','#2f8f83','#c9822a','#7a63c9','#b0398f'];
+const dayOf=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');if(!m)return null;const t=Date.UTC(+m[1],+m[2]-1,+m[3]);return isFinite(t)&&new Date(t).getUTCDate()===+m[3]?Math.round(t/864e5):null;};
+const dateOf=n=>new Date(n*864e5),isoOf=n=>dateOf(n).toISOString().slice(0,10);
+const frDate=n=>{const d=dateOf(n);return d.getUTCDate()+' '+PLG_M[d.getUTCMonth()]+' '+d.getUTCFullYear();};
+const monthStart=(y,m)=>Math.round(Date.UTC(y,m,1)/864e5);
+function uStart(n,u){if(u==='j')return n;if(u==='s')return n-(dateOf(n).getUTCDay()+6)%7;const d=dateOf(n);return monthStart(d.getUTCFullYear(),d.getUTCMonth());}
+function uEnd(n,u){if(u==='j')return n;if(u==='s')return uStart(n,'s')+6;const d=dateOf(n);return monthStart(d.getUTCFullYear(),d.getUTCMonth()+1)-1;}
+function addMonths(n,k){const d=dateOf(n),y=d.getUTCFullYear(),m=d.getUTCMonth()+k,dim=monthStart(y,m+1)-monthStart(y,m);return monthStart(y,m)+Math.min(d.getUTCDate(),dim)-1;}
+function isoWeek(n){const t=dateOf(n);t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));return Math.ceil(((t-Date.UTC(t.getUTCFullYear(),0,1))/864e5+1)/7);}
+function plgNorm(d){
+  d=d||{};const u=['m','s','j'].includes(d.u)?d.u:'m';let a=dayOf(d.a),b=dayOf(d.b);
+  if(a==null)a=uStart(Math.floor(Date.now()/864e5),u);if(b==null)b=a+(u==='m'?180:u==='s'?84:30);if(b<a)[a,b]=[b,a];
+  const p=(Array.isArray(d.p)?d.p:[]).map(x=>{let pa=dayOf(x&&x.a),pb=dayOf(x&&x.b);if(pa==null&&pb==null)return null;if(pa==null)pa=pb;if(pb==null)pb=pa;if(pb<pa)[pa,pb]=[pb,pa];
+    return{a:isoOf(pa),b:isoOf(pb),t:String((x&&x.t)||'').replace(/--+/g,'–').replace(/[\r\n]+/g,' ').slice(0,80)};}).filter(Boolean);
+  for(const x of p){a=Math.min(a,dayOf(x.a));b=Math.max(b,dayOf(x.b));}   // la plage s'agrandit pour contenir toutes les périodes
+  return{u,a:isoOf(uStart(a,u)),b:isoOf(uEnd(b,u)),p};
+}
+const plgText=d=>'<!--planning:'+JSON.stringify(d).replace(/--+/g,'–')+'-->';
+function planMarks(doc){const out=[];doc.descendants((n,pos)=>{if(n.type.name==='htmlComment'){const m=n.textContent.trim().match(PLG_RE);if(m){try{out.push({pos,node:n,data:plgNorm(JSON.parse(m[1]))});}catch(e){}}return false;}return true;});return out;}
+/* dessine le planning dans « root » ; live = modifiable (étirer les extrémités, cliquer pour ouvrir la fenêtre) ; sinon image fixe pour les exports */
+function plgFill(root,d,live,cb){
+  d=plgNorm(d);const u=d.u,S=dayOf(d.a),E=dayOf(d.b),N=E-S+1,ppd=PLG_PPD[u];root.dataset.plg=JSON.stringify(d);root.replaceChildren();
+  const inn=document.createElement('div');inn.style.cssText='position:relative;'+(live?'width:'+Math.round(N*ppd)+'px;min-width:100%':'width:100%');root.appendChild(inn);
+  const pc=n=>((n-S)/N*100)+'%',pw=(a,b)=>((b-a+1)/N*100)+'%';
+  const cell=(a,b,label,top,h,bg)=>{const c=document.createElement('div');c.style.cssText='position:absolute;top:'+top+'px;height:'+h+'px;left:'+pc(a)+';width:'+pw(a,b)+';box-sizing:border-box;border-left:1px solid #d9d6cd;background:'+bg+';overflow:hidden;white-space:nowrap;text-align:center;line-height:'+h+'px;font-size:11px;color:#55524b';c.textContent=label;inn.appendChild(c);return c;};
+  const top=[],low=[],y1=dateOf(S).getUTCFullYear(),y2=dateOf(E).getUTCFullYear();
+  if(u==='m'){for(let y=y1;y<=y2;y++)top.push([Math.max(S,monthStart(y,0)),Math.min(E,monthStart(y+1,0)-1),String(y)]);
+    for(let n=S;n<=E;){const e=uEnd(n,'m'),m=dateOf(n).getUTCMonth();low.push([n,e,PLG_M[m]]);n=e+1;}}
+  else{for(let n=S;n<=E;){const e=uEnd(n,'m'),dd=dateOf(n);top.push([n,Math.min(e,E),PLG_M[dd.getUTCMonth()]+' '+dd.getUTCFullYear()]);n=e+1;}
+    if(u==='s')for(let n=S;n<=E;n+=7)low.push([n,n+6,'S'+isoWeek(n)]);else for(let n=S;n<=E;n++)low.push([n,n,String(dateOf(n).getUTCDate())]);}
+  top.forEach((c,i)=>cell(c[0],c[1],c[2],0,20,'#f1efe9'));low.forEach(c=>cell(c[0],c[1],c[2],20,20,'#faf9f6'));
+  const lanes=[],pl=d.p.map((x,i)=>({x,i,a:dayOf(x.a),b:dayOf(x.b)})).sort((p,q)=>p.a-q.a||p.i-q.i);
+  for(const p of pl){let k=lanes.findIndex(e=>e<p.a);if(k<0)k=lanes.length;lanes[k]=p.b;p.k=k;}
+  const H=Math.max(1,lanes.length)*26+8,body=document.createElement('div');body.style.cssText='position:absolute;left:0;right:0;top:40px;height:'+H+'px;border-top:1px solid #d9d6cd;overflow:hidden';inn.appendChild(body);inn.style.height=(40+H)+'px';
+  low.forEach(c=>{const l=document.createElement('div');l.style.cssText='position:absolute;top:0;bottom:0;left:'+pc(c[0])+';border-left:1px solid #ece9e1';body.appendChild(l);});
+  if(!d.p.length){const h=document.createElement('div');h.style.cssText='position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;color:#9b978c;font-size:12px';h.textContent=live?'Clique pour ajouter des périodes':'';body.appendChild(h);}
+  pl.forEach(p=>{const b=document.createElement('div'),col=PLG_COL[p.i%PLG_COL.length];
+    b.style.cssText='position:absolute;top:'+(4+p.k*26)+'px;height:22px;left:'+pc(p.a)+';width:'+pw(p.a,p.b)+';box-sizing:border-box;border-radius:5px;background:'+col+';color:#fff;line-height:22px;padding:0 10px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;font-weight:600;'+(live?'cursor:grab;touch-action:none;':'');
+    b.textContent=p.x.t||'(sans titre)';b.title=(p.x.t||'')+' · '+frDate(p.a)+(p.b>p.a?' → '+frDate(p.b):'');body.appendChild(b);
+    if(live){b.onpointerdown=ev=>drag(ev,'pm',p.i);
+      for(const sd of ['a','b']){const g=document.createElement('span');g.style.cssText='position:absolute;top:0;bottom:0;width:11px;'+(sd==='a'?'left:0':'right:0')+';background:rgba(0,0,0,.22);cursor:ew-resize;touch-action:none';g.onpointerdown=ev=>drag(ev,'p'+sd,p.i);b.appendChild(g);}}});
+  if(!live)return;
+  const head=document.createElement('div');head.style.cssText='position:absolute;left:0;right:0;top:0;height:40px;cursor:pointer';head.onclick=()=>cb.open(-1);inn.insertBefore(head,inn.firstChild);
+  body.style.cursor='pointer';body.onclick=ev=>{if(ev.target===body||ev.target.parentNode===body&&!ev.target.title)cb.open(-1);};
+  for(const sd of ['ra','rb']){const g=document.createElement('div');g.textContent=sd==='ra'?'‹':'›';g.title=sd==='ra'?'Étirer le début du planning':'Étirer la fin du planning';
+    g.style.cssText='position:absolute;top:0;height:40px;width:16px;'+(sd==='ra'?'left:0;border-radius:8px 0 0 0':'right:0;border-radius:0 8px 0 0')+';background:#2563eb;color:#fff;font:700 18px/40px system-ui;text-align:center;cursor:ew-resize;touch-action:none;z-index:3';
+    g.onpointerdown=ev=>drag(ev,sd,null);inn.appendChild(g);}
+  function drag(ev,mode,i){
+    if(ev.button>0)return;ev.preventDefault();ev.stopPropagation();
+    const x0=ev.clientX,d0=JSON.parse(JSON.stringify(d)),pa0=i!=null?dayOf(d0.p[i].a):0,pb0=i!=null?dayOf(d0.p[i].b):0;let moved=false,cur=d;
+    const mv=e=>{if(!moved&&Math.abs(e.clientX-x0)<4)return;moved=true;const dd=Math.round((e.clientX-x0)/ppd),nd=JSON.parse(JSON.stringify(d0));
+      if(mode==='ra'){const mn=Math.min(E,...d0.p.map(x=>dayOf(x.a)));nd.a=isoOf(Math.min(uStart(S+dd,u),uStart(mn,u)));}
+      else if(mode==='rb'){const mx=Math.max(S,...d0.p.map(x=>dayOf(x.b)));nd.b=isoOf(Math.max(uEnd(E+dd,u),uEnd(mx,u)));}
+      else{let a=pa0,b=pb0;const len=pb0-pa0;
+        if(mode==='pm'){a=u==='j'?pa0+dd:u==='s'?pa0+7*Math.round(dd/7):addMonths(pa0,Math.round(dd/30.4));b=a+len;if(a<S){a=S;b=a+len;}if(b>E){b=E;a=b-len;}}
+        else if(mode==='pa'){a=dd?uStart(pa0+dd,u):pa0;a=Math.max(S,Math.min(a,b));}
+        else{b=dd?uEnd(pb0+dd,u):pb0;b=Math.min(E,Math.max(b,a));}
+        nd.p[i].a=isoOf(a);nd.p[i].b=isoOf(b);}
+      cur=plgNorm(nd);plgFill(root,cur,live,cb);};
+    const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+      if(moved)cb.commit(cur);else if(i!=null)cb.open(i);};
+    addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+  }
+}
+function plgBuild(d,live,cb){const r=document.createElement('div');r.className='plg';
+  r.style.cssText='margin:10px 0;border:1px solid #d9d6cd;border-radius:8px;background:#fff;font:12px/1.2 system-ui,sans-serif;color:#1d1d1f;overflow-x:auto;-webkit-user-select:none;user-select:none;max-width:100%;break-inside:avoid';
+  if(live)r.contentEditable='false';plgFill(r,d,live,cb);return r;}
+/* version tableau (Word) : intitulé, début, fin */
+function plgTable(d){d=plgNorm(d);const t=document.createElement('table'),h=t.createTHead().insertRow();['Période','Début','Fin'].forEach(x=>{const c=document.createElement('th');c.textContent=x;h.appendChild(c);});
+  const b=t.createTBody();d.p.forEach(x=>{const r=b.insertRow();[x.t||'(sans titre)',frDate(dayOf(x.a)),frDate(dayOf(x.b))].forEach(s=>{r.insertCell().textContent=s;});});return t;}
+function plgSet(idx,d){const v=editor.wwEditor.view,m=planMarks(v.state.doc)[idx];if(!m)return;
+  const s=v.state.schema;v.dispatch(v.state.tr.replaceWith(m.pos,m.pos+m.node.nodeSize,s.nodes.htmlComment.create(null,s.text(plgText(plgNorm(d))))));}
+const plgIdx=pos=>planMarks(editor.wwEditor.view.state.doc).findIndex(m=>m.pos===pos);
+function plgPlugin(ctx){
+  const {Plugin}=ctx.pmState,{Decoration,DecorationSet}=ctx.pmView;
+  return {wysiwygPlugins:[()=>new Plugin({
+    props:{decorations(state){const out=[];for(const m of planMarks(state.doc)){
+      out.push(Decoration.node(m.pos,m.pos+m.node.nodeSize,{class:'pl-mark'}));
+      out.push(Decoration.widget(m.pos,(view,getPos)=>plgBuild(m.data,true,{commit:d=>plgSet(plgIdx(getPos()),d),open:i=>plgDialog(plgIdx(getPos()),i)}),{side:-1,key:'plg'+plgText(m.data),stopEvent:()=>true,ignoreSelection:true}));}
+      return DecorationSet.create(state.doc,out);}},
+    appendTransaction(trs,old,state){const sel=state.selection;if(!sel.empty)return null;   // le curseur n'entre jamais dans le commentaire caché
+      const m=planMarks(state.doc).find(m=>sel.from>m.pos&&sel.from<m.pos+m.node.nodeSize);if(!m)return null;
+      const up=old.selection.from>sel.from&&m.pos>0;return state.tr.setSelection(sel.constructor.near(state.doc.resolve(up?m.pos:m.pos+m.node.nodeSize),up?-1:1));}
+  })]};
+}
+function insertPlanning(){
+  if(!editor.isWysiwygMode()){toast('Passe en mode visuel pour ajouter un planning');return;}
+  const v=editor.wwEditor.view,st=v.state,$f=st.selection.$from,pos=$f.depth>=1?$f.after(1):st.selection.to,s=st.schema;
+  const nodes=[s.nodes.htmlComment.create(null,s.text(plgText(plgNorm({}))))];if(pos>=st.doc.content.size)nodes.push(s.nodes.paragraph.create());
+  v.dispatch(st.tr.insert(pos,nodes));const idx=planMarks(v.state.doc).findIndex(m=>m.pos===pos);setTimeout(()=>plgDialog(idx,-1),0);
+}
+/* fenêtre de réglages : échelle, début, fin, liste des périodes (intitulé, début, fin) */
+function plgDialog(idx,focus){
+  const v=editor.wwEditor.view,m0=planMarks(v.state.doc)[idx];if(!m0)return;let d=m0.data;
+  const dlg=document.createElement('dialog');dlg.id='dPlg';dlg.style.cssText='border:1px solid var(--line);border-radius:12px;padding:0;max-width:min(560px,94vw)';
+  dlg.innerHTML='<form method="dialog" class="dlg" style="min-width:min(500px,86vw)"><h3>Planning</h3>'
+   +'<div class="g2"><label>Échelle<select id="pgU"><option value="m">Mois</option><option value="s">Semaine</option><option value="j">Jour</option></select></label><span></span></div>'
+   +'<div class="g2"><label>Début<input type="date" id="pgA"></label><label>Fin<input type="date" id="pgB"></label></div>'
+   +'<div style="font-size:12px;color:var(--mute)">Périodes <span style="font-weight:400">(intitulé, date de début, date de fin)</span></div><div id="pgL" style="display:flex;flex-direction:column;gap:8px;max-height:40vh;overflow:auto"></div>'
+   +'<button type="button" class="btn" id="pgAdd">+ Ajouter une période</button>'
+   +'<div class="row2"><button type="button" class="btn" id="pgDel" style="color:#b3261e">Supprimer le planning</button><button class="btn primary" value="ok">OK</button></div></form>';
+  document.body.appendChild(dlg);const q=s=>dlg.querySelector(s),L=q('#pgL');
+  const row=x=>{const r=document.createElement('div');r.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center';
+    r.innerHTML='<input type="text" placeholder="Intitulé" style="flex:1 1 100%"><input type="date" style="flex:1 1 130px"><input type="date" style="flex:1 1 130px"><button type="button" class="btn" title="Retirer cette période">✕</button>';
+    const [t,a,b,del]=r.children;t.value=x.t||'';a.value=x.a||'';b.value=x.b||'';del.onclick=()=>{r.remove();apply();};r.oninput=apply;return r;};
+  const read=()=>({u:q('#pgU').value,a:q('#pgA').value,b:q('#pgB').value,p:[...L.children].map(r=>({t:r.children[0].value,a:r.children[1].value,b:r.children[2].value}))});
+  const apply=()=>{d=plgNorm(read());plgSet(idx,d);if(document.activeElement!==q('#pgA'))q('#pgA').value=d.a;if(document.activeElement!==q('#pgB'))q('#pgB').value=d.b;};
+  q('#pgU').value=d.u;q('#pgA').value=d.a;q('#pgB').value=d.b;d.p.forEach(x=>L.appendChild(row(x)));
+  q('#pgU').onchange=()=>{apply();q('#pgA').value=d.a;q('#pgB').value=d.b;};
+  q('#pgA').onchange=q('#pgB').onchange=()=>{apply();q('#pgA').value=d.a;q('#pgB').value=d.b;};
+  q('#pgAdd').onclick=()=>{const a=dayOf(d.a),b=Math.min(dayOf(d.b),uEnd(a,d.u)),r=row({t:'',a:isoOf(a),b:isoOf(b)});L.appendChild(r);apply();r.children[0].focus();};
+  q('#pgDel').onclick=()=>{const m=planMarks(editor.wwEditor.view.state.doc)[idx];if(m)editor.wwEditor.view.dispatch(editor.wwEditor.view.state.tr.delete(m.pos,m.pos+m.node.nodeSize));dlg.close();};
+  dlg.onclose=()=>dlg.remove();dlg.showModal();
+  if(focus>=0&&L.children[focus])L.children[focus].children[0].focus();
+}
 /* coller du Markdown dans l'éditeur visuel : titres, listes, gras… sont mis en forme */
 function looksMarkdown(t){
   if(!t||t.length<2)return false;
@@ -692,7 +814,7 @@ function initMdPaste(){
   },true);
 }
 function makeEditor(){
-  editor=new toastui.Editor({el:$('#edBox'),customHTMLRenderer:HL_RENDER,plugins:[listPlugin,sumPlugin],height:'100%',initialEditType:'wysiwyg',previewStyle:'tab',language:'fr-FR',usageStatistics:false,autofocus:false,
+  editor=new toastui.Editor({el:$('#edBox'),customHTMLRenderer:HL_RENDER,plugins:[listPlugin,sumPlugin,plgPlugin],height:'100%',initialEditType:'wysiwyg',previewStyle:'tab',language:'fr-FR',usageStatistics:false,autofocus:false,
     placeholder:'Écris ici… (titres, listes, tableaux, images par glisser-déposer ou copier-coller)',
     hooks:{addImageBlobHook:imgHook=async(blob,cb)=>{if(!S.cur)return;await busy('Ajout de l’image…');try{const b=await prepImage(blob);const ext=b.type==='image/png'?'png':'jpg';const path=`images/${S.cur}/${Date.now().toString(36)}.${ext}`;await idb.set('imgpend:'+path,{blob:b});const u=URL.createObjectURL(b);S.imgUrl.set(path,u);S.urlPath.set(u,path);cb(u,(blob.name||'image').replace(/\.[^.]+$/,''));schedulePush(800);}finally{await busy();}}}});
   editor.on('change',()=>{if(!suppress)onEdit();});
@@ -870,6 +992,7 @@ function edExec(a){
   switch(a){
     case'image':{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files[0];if(f&&imgHook)imgHook(f,(url,alt)=>editor.exec('addImage',{imageUrl:url,altText:alt}));};i.click();return;}
     case'sum':insertSum();return;
+    case'planning':insertPlanning();return;
     case'link':{const sel=editor.getSelectedText();const u=prompt('Adresse du lien (https://…) :',/^https?:\/\//.test(sel)?sel:'https://');if(!u||u==='https://')return;editor.exec('addLink',{linkUrl:u,linkText:sel||u});return;}
     case'mode':editor.changeMode(editor.isWysiwygMode()?'markdown':'wysiwyg');return;
     case'props':document.body.classList.toggle('propsOpen');return;
@@ -1135,6 +1258,7 @@ $('#bWord').onclick=async()=>{
 async function buildDocx(slug){
   const D=window.docx;const r=docRec(slug);const {meta,body}=parseDoc(r.raw);const c=S.charte;const col=h=>h.replace('#','').toUpperCase();
   const tmp=document.createElement('div');tmp.innerHTML=mdToHtml(body);
+  tmp.querySelectorAll('[data-plg]').forEach(el=>{try{el.replaceWith(plgTable(JSON.parse(el.dataset.plg)));}catch(e){el.remove();}});
   const imgData=async src=>{const path=S.urlPath.get(src)||(src.startsWith('images/')?src:null);const u=path?await imgUrlFor(path):src;if(!u)return null;const b=await (await fetch(u)).blob();
     const bmp=await createImageBitmap(b);const w=Math.min(600,bmp.width),h=Math.round(bmp.height*w/bmp.width);let type=b.type==='image/png'?'png':'jpg',data=new Uint8Array(await b.arrayBuffer());
     if(b.type==='image/svg+xml'){const cv=document.createElement('canvas');cv.width=bmp.width*2;cv.height=bmp.height*2;cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);data=new Uint8Array(await (await new Promise(r=>cv.toBlob(r,'image/png'))).arrayBuffer());type='png';}
