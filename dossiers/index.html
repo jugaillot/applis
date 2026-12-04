@@ -1182,17 +1182,25 @@ function charteCSS(c,scope){
 }
 const withCoul=(ch,meta)=>meta&&/^#[0-9a-f]{6}$/i.test(meta.couleur||'')?{...ch,couleur_principale:meta.couleur}:ch;
 /* commentaires : un paragraphe entièrement commenté devient un bloc ; les paragraphes commentés qui se suivent forment un seul cadre */
-const comBlockCss=(sc,col)=>`${sc}p.cm-blk{background:color-mix(in srgb,${col} 14%,transparent);border:1.5px solid ${col};border-radius:6px;padding:.3em .7em;margin:.7em 0 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-${sc}p.cm-blk+p.cm-blk{margin-top:0;padding-top:0;border-top-width:0;border-top-left-radius:0;border-top-right-radius:0}
-${sc}p.cm-blk:has(+p.cm-blk){padding-bottom:0;border-bottom-width:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
+const comBlockCss=(sc,col)=>`${sc}.cm-blk{background:color-mix(in srgb,${col} 14%,transparent);border:1.5px solid ${col};border-radius:6px;padding:.3em .7em;margin:.7em 0 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+${sc}ul.cm-blk,${sc}ol.cm-blk{padding-left:2em}
+${sc}.cm-blk+.cm-blk{margin-top:0;padding-top:0;border-top-width:0;border-top-left-radius:0;border-top-right-radius:0}
+${sc}.cm-blk:has(+.cm-blk){padding-bottom:0;border-bottom-width:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
 ${sc}p.cm-gap{min-height:1.6em}
-${sc}p.cm-blk mark.hl-com{background:none;border:0;padding:0;margin:0;border-radius:0}`;
+${sc}.cm-blk mark.hl-com{background:none;border:0;padding:0;margin:0;border-radius:0}`;
 const isComPara=p=>{let n=0;for(const c of p.childNodes){if(c.nodeType===3){if(c.textContent.trim())return false;continue;}if(c.tagName==='BR')continue;if(c.tagName==='MARK'&&c.classList.contains('hl-com'))n++;else return false;}return n>0;};
+/* bloc (paragraphe, titre, liste, citation) dont tout le texte est commenté */
+const isComEl=el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n=0,t;while(t=w.nextNode()){if(!t.textContent.trim())continue;if(!t.parentElement.closest('mark.hl-com'))return false;n++;}return n>0;};
 function comPlugin(ctx){
   const {Plugin}=ctx.pmState,{Decoration,DecorationSet}=ctx.pmView;
-  const isCom=n=>n.type.name==='paragraph'&&n.childCount>0&&(()=>{let k=0,ok=true;n.forEach(c=>{if(c.isText){if(c.marks.some(m=>m.type.name==='mark'&&/hl-com/.test((m.attrs.htmlAttrs||{}).class||'')))k++;else if(c.text.trim())ok=false;}else if(c.type.name!=='hardBreak'&&c.type.name!=='softbreak')ok=false;});return ok&&k>0;})();
+  const hasCom=c=>c.marks.some(m=>m.type.name==='mark'&&/hl-com/.test((m.attrs.htmlAttrs||{}).class||''));
+  /* vrai si tout le texte du nœud est commenté (paragraphe, titre, liste, citation…) ; les tableaux sont laissés de côté */
+  const isCom=n=>{const t=n.type.name;if(/table|image|codeBlock/i.test(t))return false;
+    if(n.isTextblock){let k=0,ok=true;n.forEach(c=>{if(c.isText){if(hasCom(c))k++;else if(c.text.trim())ok=false;}else if(c.type.name!=='hardBreak'&&c.type.name!=='softbreak')ok=false;});return ok&&k>0;}
+    if(!n.childCount)return false;let any=false,ok=true;n.forEach(c=>{if(isEmptyP(c))return;if(isCom(c))any=true;else ok=false;});return ok&&any;};
+  const isEmptyP=n=>n.type.name==='paragraph'&&!n.textContent.trim()&&!(()=>{let im=false;n.forEach(c=>{if(c.type.name==='image')im=true;});return im;})();
   return {wysiwygPlugins:[()=>new Plugin({props:{decorations(state){const d=[];
-        const isEmpty=n=>n.type.name==='paragraph'&&!n.textContent.trim()&&!(()=>{let im=false;n.forEach(c=>{if(c.type.name==='image')im=true;});return im;})();
+        const isEmpty=isEmptyP;
         const scan=(node,start)=>{const kids=[];node.forEach((c,off)=>kids.push({c,pos:start+off}));
           const com=kids.map(k=>isCom(k.c));
           kids.forEach((k,i)=>{if(com[i])d.push(Decoration.node(k.pos,k.pos+k.c.nodeSize,{class:'cm-blk'}));
@@ -1223,7 +1231,7 @@ function mdToHtml(md,keep){
   conv.setMarkdown(md,false);const out=conv.getHTML().replace(/<p>\s*<br\s*\/?>\s*<\/p>/g,'');
   if(keep||!(out.includes('data-html-comment')||out.includes('Σ')||out.includes('hl-com')))return out;const t=document.createElement('template');t.innerHTML=out;styleLists(t.content);sumTables(t.content);
   if(!EXP_COM){const ps=new Set();t.content.querySelectorAll('mark.hl-com').forEach(m=>{if(m.parentElement)ps.add(m.parentElement);m.remove();});ps.forEach(e=>{if(e.tagName==='P'&&!e.textContent.trim()&&!e.querySelector('img,br'))e.remove();});}   // les commentaires ne sont pas exportés, sauf case cochée
-  else t.content.querySelectorAll('p').forEach(p=>{if(isComPara(p))p.classList.add('cm-blk');});
+  else{const mk=r=>[...r.children].forEach(e=>{if(/^(P|H[1-6]|UL|OL|BLOCKQUOTE)$/.test(e.tagName)&&isComEl(e))e.classList.add('cm-blk');});mk(t.content);}
   return t.innerHTML;
 }
 async function fontFaceCSS(embed){
