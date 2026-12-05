@@ -1192,7 +1192,7 @@ new ResizeObserver(tbTop).observe($('#pgBar'));new ResizeObserver(tbTop).observe
 /* pages : repliables (état retenu) */
 function setPgFold(f,save){$('#pages').style.display=f?'none':'';$('#pgHelp').style.display=f?'none':'';$('#pgTw').style.transform=f?'rotate(-90deg)':'';if(save)try{localStorage.setItem('atelierCompil.fold',f?'1':'0');}catch(e){}}
 $('#pgHead').addEventListener('click',()=>{const f=$('#pages').style.display!=='none';setPgFold(f,true);if(!f)$('#work').scrollTo({top:0,behavior:'smooth'});});
-setPgFold(false,false);/* pages affichées et figées en haut (repliables) */
+{let f='1';try{f=localStorage.getItem('atelierCompil.fold')||'1';}catch(e){}setPgFold(f==='1',false);}/* Pages repliées à l'ouverture (sauf si Julien les a laissées dépliées) */
 /* ---------- PDF modifiable : l'état de l'Atelier (fichiers sources, pages, réglages, textes, signatures) est joint au PDF exporté ---------- */
 async function attachState(out){
   const used=[...new Set(S.pages.map(p=>p.fileId).filter(Boolean))];
