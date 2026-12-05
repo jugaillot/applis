@@ -123,7 +123,8 @@
   "eans": {
    "5": "9782811613297"
   },
-  "maj": "2026-11-08"
+  "maj": "2026-11-08",
+  "auteurs": "Isayama, Hajime"
  },
  "L'Arabe du Futur": {
   "total": 6,
@@ -173,7 +174,8 @@
   "eans": {
    "8": "9782075193108"
   },
-  "maj": "2026-11-08"
+  "maj": "2026-11-08",
+  "auteurs": "Abouet, Marguerite ; Oubrerie, Clément"
  },
  "Donjon Crépuscule": {
   "total": 10,
@@ -310,7 +312,8 @@
    "10": "La théorie du grain de sable - Tome 1",
    "11": "La théorie du grain de sable - Tome 2",
    "12": "Le Retour du Capitaine Nemo"
-  }
+  },
+  "auteurs": "Peeters, Benoît ; Schuiten, François"
  },
  "Calvin et Hobbes": {
   "total": 24,
@@ -574,7 +577,8 @@
  "Finkel": {
   "total": 7,
   "source": "https://www.comicbooks.com/series/finkel-1994",
-  "maj": "2026-11-07"
+  "maj": "2026-11-07",
+  "auteurs": "Convard, Didier ; Gine"
  },
  "Gilgamesh": {
   "total": 2,
@@ -660,7 +664,8 @@
   "total": 8,
   "finis": true,
   "source": "https://www.comicbooks.com/series/les-technop-res-1998",
-  "maj": "2026-11-07"
+  "maj": "2026-11-07",
+  "auteurs": "Jodorowsky, Alejandro ; Janjetov, Zoran"
  },
  "Dofus": {
   "total": 30,
@@ -726,13 +731,15 @@
    "7": "Aghora le Père-mère",
    "8": "Sans-Nom le dernier Méta-Baron"
   },
-  "eans": {}
+  "eans": {},
+  "auteurs": "Jodorowsky, Alejandro ; Giménez, Juan ; Cadelo, Silvio"
  },
  "Le Cycle de Tschaï": {
   "total": 8,
   "finis": true,
   "source": "https://www.livraddict.com/biblio/auteur/jack-vance.html",
-  "maj": "2026-11-07"
+  "maj": "2026-11-07",
+  "auteurs": "Morvan, Jean-David ; Li-An"
  },
  "Le Cycle de Cyann": {
   "total": 6,
@@ -1236,7 +1243,8 @@
    5,
    6,
    7
-  ]
+  ],
+  "auteurs": "Andreas"
  },
  "Spoon & White": {
   "total": 9,
@@ -2540,13 +2548,15 @@
   "total": 8,
   "finis": true,
   "source": "https://www.bedetheque.com/serie-310-BD-Gardiens-du-Maser.html",
-  "maj": "2026-11-07"
+  "maj": "2026-11-07",
+  "auteurs": "Frezzato, Massimiliano ; Mandryka, Nikita ; Ruotolo, Fabio"
  },
  "Kookaburra": {
   "total": 8,
   "finis": true,
   "source": "https://www.bedetheque.com/serie-39-BD-Kookaburra.html",
-  "maj": "2026-11-07"
+  "maj": "2026-11-07",
+  "auteurs": "Crisse ; Mitric, Nicolas ; Runberg, Sylvain"
  },
  "Monster Allergy": {
   "total": 20,
@@ -3779,7 +3789,8 @@
    "16": "Opération Gorgone",
    "17": "Les Pluies sèches",
    "18": "Bleu hydrogène"
-  }
+  },
+  "auteurs": "Duval, Fred ; Quet, Christophe ; Alizon, Ludwig"
  },
  "Donjon Monsters": {
   "total": 19,
@@ -3953,7 +3964,8 @@
   "total": 8,
   "finis": true,
   "source": "https://www.bedetheque.com/serie-5-BD-Quete-de-l-oiseau-du-temps.html",
-  "maj": "2026-11-08"
+  "maj": "2026-11-08",
+  "auteurs": "Le Tendre, Serge ; Loisel, Régis ; Etien, David ; Mallié, Vincent ; Aouamri, Mohamed"
  },
  "Cromwell Stone": {
   "total": 3,
