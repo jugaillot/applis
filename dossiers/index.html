@@ -324,6 +324,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
 <dialog id="dExp"><form method="dialog" class="dlg">
   <h3>Exporter le document</h3>
   <label style="flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)"><input type="radio" name="expF" value="pdf" checked> PDF (ouvre l’impression : « Enregistrer en PDF »)</label>
+  <div class="muted" style="font-size:12px;margin:-4px 0 2px 24px">Dans la fenêtre qui s’ouvre : Destination « Enregistrer au format PDF », puis « Plus de paramètres » → Marges « Par défaut », Échelle « Par défaut » (100).</div>
   <label style="flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)"><input type="radio" name="expF" value="word"> Word (.docx)</label>
   <label style="flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)"><input type="checkbox" id="expCom"> Exporter les commentaires</label>
   <div class="row2"><button class="btn" value="cancel">Annuler</button><button class="btn primary" value="ok">Exporter</button></div>
