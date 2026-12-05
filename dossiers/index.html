@@ -920,7 +920,7 @@ async function openDoc(slug,keepScroll){
   const r=docRec(slug);if(!r||r.deleted){toast('Document introuvable');location.hash='';return;}
   if(window.AtelierRecent)AtelierRecent.addDoc('dossiers',slug,(parseDoc(r.raw).meta.titre)||slug);
   {const ps=$('#secPlg');if(ps)ps.remove();}
-  base=null;S.cur=slug;$('#repo').hidden=true;$('#ed').hidden=false;document.body.classList.add('editing');try{if(localStorage.getItem('atelierDossiers.props')==='1')document.body.classList.add('propsOpen');}catch(e){}if(!editor)makeEditor();setTimeout(()=>window.renderPlan&&renderPlan(),50);
+  if(comApi)comApi.resetFold();base=null;S.cur=slug;$('#repo').hidden=true;$('#ed').hidden=false;document.body.classList.add('editing');try{if(localStorage.getItem('atelierDossiers.props')==='1')document.body.classList.add('propsOpen');}catch(e){}if(!editor)makeEditor();setTimeout(()=>window.renderPlan&&renderPlan(),50);
   const {meta,body}=parseDoc(r.raw);
   $('#fTitre').value=meta.titre||'';$('#fSous').value=meta.sous_titre||'';$('#fTypeD').value=meta.type;$('#fClasseur').value=meta.classeur||'';$('#fStatut').value=meta.statut;$('#fTags').value=(meta.etiquettes||[]).join(', ');setCoul(meta.couleur);
   suppress=true;editor.setMarkdown(await toEditorMd(body),false);suppress=false;
@@ -1366,6 +1366,9 @@ function comPlugin(ctx){
   const flags=node=>{const kids=[];let pend=false;node.forEach((c,off)=>kids.push({c,off,hid:isHid(c)}));
     kids.forEach(k=>{if(k.hid){if(COM_RE.test(ct(k.c)))pend=true;}else{k.com=isCom(k.c)||(pend&&isObj(k.c));pend=false;}});return kids;};
   const mkNode=st=>st.schema.nodes.htmlComment.create(null,st.schema.text('<!--com-->'));
+  /* zones repliables : flèche en haut à droite de chaque zone ; repliée, on ne voit que sa première ligne (état gardé tant que le document est ouvert, numéroté par ordre d'apparition) */
+  const folded=new Set();let V=null;
+  const flip=g=>{if(folded.has(g))folded.delete(g);else folded.add(g);if(V)V.dispatch(V.state.tr.setMeta('comFold',1));};
   /* marqueur laissé seul (son objet a disparu) : on l'enlève */
   const clean=(trs,state)=>{if(!trs.some(t=>t.docChanged))return null;const kids=flags(state.doc),del=[];let pend=[];
     kids.forEach(k=>{if(k.hid){if(COM_RE.test(ct(k.c)))pend.push(k);}else{if(!isObj(k.c))del.push(...pend);pend=[];}});del.push(...pend);
@@ -1380,18 +1383,23 @@ function comPlugin(ctx){
     if(!zone)return null;return state.tr.insert(fresh[0],mkNode(state));};
   const touched=view=>{const {from,to,empty}=view.state.selection,out=[];view.state.doc.forEach((c,off,i)=>{if(!isObj(c))return;const end=off+c.nodeSize;if(empty?(from>off&&from<end):(from<end&&to>off))out.push(i);});return out;};
   const run=(kids,i)=>{let j=i-1;while(j>=0&&kids[j].hid)j--;return kids.slice(j+1,i);};
-  comApi={isObj,objs:touched,has:(doc,i)=>run(flags(doc),i).some(k=>COM_RE.test(ct(k.c))),
+  comApi={resetFold(){folded.clear();},isObj,objs:touched,has:(doc,i)=>run(flags(doc),i).some(k=>COM_RE.test(ct(k.c))),
     set(view,idxs,on){const st=view.state,kids=flags(st.doc),tr=st.tr;[...idxs].sort((a,b)=>b-a).forEach(i=>{const r=run(kids,i),cm=r.filter(k=>COM_RE.test(ct(k.c)));
       if(on&&!cm.length)tr.insert(r.length?r[0].off:kids[i].off,mkNode(st));if(!on)cm.reverse().forEach(k=>tr.delete(k.off,k.off+k.c.nodeSize));});if(tr.docChanged)view.dispatch(tr);}};
-  return {wysiwygPlugins:[()=>new Plugin({appendTransaction:(trs,old,state)=>keepCom(trs,old,state)||auto(trs,old,state)||clean(trs,state),view(view){const h=e=>{if(onEnter(view,e)){e.preventDefault();e.stopPropagation();}};view.dom.addEventListener('keydown',h,true);return {destroy(){view.dom.removeEventListener('keydown',h,true);}};},props:{
-        decorations(state){const d=[],sel=state.selection;
+  return {wysiwygPlugins:[()=>new Plugin({appendTransaction:(trs,old,state)=>keepCom(trs,old,state)||auto(trs,old,state)||clean(trs,state),view(view){V=view;const h=e=>{if(onEnter(view,e)){e.preventDefault();e.stopPropagation();}};view.dom.addEventListener('keydown',h,true);return {destroy(){view.dom.removeEventListener('keydown',h,true);}};},props:{
+        decorations(state){const d=[],sel=state.selection;let ord=0;
         const scan=(node,start)=>{const kids=flags(node),vis=kids.filter(k=>!k.hid);
           vis.forEach((k,i)=>{if(k.com){k.blk=true;return;}if(!isEmptyP(k.c))return;
             let a=i-1;while(a>=0&&isEmptyP(vis[a].c))a--;let z=i+1;while(z<vis.length&&isEmptyP(vis[z].c))z++;
             const p=start+k.off,here=sel.empty&&sel.from>p&&sel.from<p+k.c.nodeSize;   // ligne vide entre deux lignes commentées, ou ligne où l'on écrit juste sous un commentaire : elle reste dans le bloc
             if((a>=0&&z<vis.length&&vis[a].com&&vis[z].com)||(here&&i>0&&vis[i-1].com)){k.blk=true;k.gap=true;}});
+          let grp=-1;
           vis.forEach((k,i)=>{if(!k.blk)return;const p=start+k.off,pv=i>0&&vis[i-1].blk,nx=i<vis.length-1&&vis[i+1].blk;
-            d.push(Decoration.node(p,p+k.c.nodeSize,{class:'cm-blk'+(k.gap?' cm-gap':'')+(pv?' cm-pv':'')+(nx?' cm-nx':'')}));});
+            if(!pv){grp=ord++;k.first=true;}const fd=folded.has(grp);
+            d.push(Decoration.node(p,p+k.c.nodeSize,{class:'cm-blk'+(k.gap?' cm-gap':'')+(pv?' cm-pv':'')+(nx?' cm-nx':'')+(k.first&&fd?' cm-fd':'')+(!k.first&&fd?' cm-hide':'')}));
+            if(k.first){let wp=null;if(k.c.isTextblock)wp=p+1;else k.c.descendants((n,pp)=>{if(wp===null&&n.isTextblock){wp=p+1+pp+1;return false;}});
+              if(wp!==null){const g=grp;d.push(Decoration.widget(wp,()=>{const b=document.createElement('span');b.className='cm-fold'+(fd?' f':'');b.contentEditable='false';b.title=fd?'Déplier la zone':'Replier la zone';
+                b.onmousedown=e=>{e.preventDefault();e.stopPropagation();flip(g);};return b;},{side:-1,key:'cmf'+g+(fd?'1':'0'),ignoreSelection:true,stopEvent:()=>true}));}}});
           kids.forEach(k=>{if(k.hid&&COM_RE.test(ct(k.c))){const p=start+k.off;d.push(Decoration.node(p,p+k.c.nodeSize,{class:'l-mark'}));}});
           vis.forEach(k=>{if(!k.blk&&k.c.childCount&&k.c.type.name!=='paragraph'&&k.c.type.name!=='htmlComment')scan(k.c,start+k.off+1);});};
         scan(state.doc,0);return d.length?DecorationSet.create(state.doc,d):null;}}})]};
@@ -1406,6 +1414,14 @@ function applyCharteStyle(){
 ${HL_CSS.replace(/mark/g,'#edBox .toastui-editor-contents mark')}
 #edBox .toastui-editor-contents mark.hl-com{border-color:${c.couleur_principale};background:color-mix(in srgb,${c.couleur_principale} 8%,transparent)}
 ${comBlockCss('#edBox .toastui-editor-contents ',c.couleur_principale)}
+#edBox .toastui-editor-contents .cm-blk{position:relative}
+#edBox .cm-fold{position:absolute;right:.4em;top:.2em;width:1.5em;height:1.5em;line-height:1.5em;text-align:center;cursor:pointer;font-size:.8em;color:${c.couleur_principale};opacity:.65;user-select:none;border-radius:4px;z-index:3;font-family:system-ui,sans-serif}
+#edBox .cm-fold::before{content:'▾'}#edBox .cm-fold.f::before{content:'▸'}#edBox .cm-fold:hover{opacity:1;background:rgba(0,0,0,.07)}
+#edBox table.cm-blk .cm-fold{right:-.95em;top:-.3em}
+#edBox .cm-hide{display:none!important}
+#edBox .cm-fd.cm-blk{padding-bottom:.3em!important;border-bottom-width:1.5px!important;border-bottom-left-radius:6px!important;border-bottom-right-radius:6px!important}
+#edBox p.cm-fd,#edBox h1.cm-fd,#edBox h2.cm-fd,#edBox h3.cm-fd,#edBox ul.cm-fd,#edBox ol.cm-fd,#edBox blockquote.cm-fd{overflow:hidden;box-sizing:border-box;max-height:calc(1lh + .6em + 3px)}
+#edBox table.cm-fd tbody{display:none}
 #fTitre{font-family:'${c.police_titres}',Georgia,serif!important;color:${c.couleur_principale}!important}`;
 }
 
