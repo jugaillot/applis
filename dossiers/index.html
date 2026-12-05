@@ -1361,6 +1361,11 @@ function comPlugin(ctx){
           if(par.isTextblock&&par.type.name==='paragraph'&&isCom(par)&&$f.parentOffset===0&&par.content.size>0&&$f.depth===1){   // début d'une ligne commentée : la ligne vide créée au-dessus reste dans la zone
             let mk=null;par.forEach(c=>{if(c.isText&&hasCom(c)&&!mk)mk=c.marks.filter(m=>m.type.name==='mark');});
             const tr=st.tr.split($f.pos);tr.setSelection(ctx.pmState.TextSelection.create(tr.doc,$f.pos));if(mk)tr.setStoredMarks(mk);view.dispatch(tr);return true;}
+          if(isEmptyP(par)&&$f.depth===1){   // après un titre commenté : on peut sauter une ligne en restant dans la zone ; la 2e ligne vide, Entrée = on sort
+            const ix=$f.index(0),pv=ix>0?st.doc.child(ix-1):null,pp=ix>1?st.doc.child(ix-2):null;
+            if(pv&&pv.type.name==='heading'&&isCom(pv)){let mk=null;pv.forEach(c=>{if(c.isText&&hasCom(c)&&!mk)mk=c.marks.filter(m=>m.type.name==='mark');});
+              const tr=st.tr.split($f.pos);if(mk)tr.setStoredMarks(mk);view.dispatch(tr);return true;}
+            if(pv&&isEmptyP(pv)&&pp&&pp.type.name==='heading'&&isCom(pp)){const tr=st.tr.split($f.pos);tr.setStoredMarks([]);view.dispatch(tr);return true;}}
           if(!isEmptyP(par)||$f.depth<1)return false;const idx=$f.index($f.depth-1),prev=idx>0?$f.node($f.depth-1).child(idx-1):null;
           if(!prev||!isCom(prev))return false;
           const tr=st.tr.split($f.pos);tr.setStoredMarks([]);view.dispatch(tr);return true;};
@@ -1370,7 +1375,9 @@ function comPlugin(ctx){
     const rg=[];trs[0].mapping.maps.forEach(m=>m.forEach((os,oe,ns,ne)=>{if(ne>ns&&os===oe)rg.push([ns,ne]);}));if(rg.length!==1)return null;
     const [a,b]=rg[0],$a=state.doc.resolve(a),par=$a.parent;
     /* texte tapé dans une ligne qui prolonge un commentaire (juste sous une ligne commentée, et sans autre texte non commenté) : il est commenté lui aussi */
-    if(par.type.name!=='paragraph'||$a.depth!==1||$a.index(0)===0||!isCom(state.doc.child($a.index(0)-1)))return null;
+    if(par.type.name!=='paragraph'||$a.depth!==1||$a.index(0)===0)return null;
+    {const ix=$a.index(0),pv=state.doc.child(ix-1),pp=ix>1?state.doc.child(ix-2):null;
+     if(!(isCom(pv)||(isEmptyP(pv)&&pp&&pp.type.name==='heading'&&isCom(pp))))return null;}
     let plain=false,others=false;par.forEach((c,off)=>{const cs=$a.start()+off,ce=cs+c.nodeSize;if(!c.isText)return;const inR=cs>=a&&ce<=b;if(inR){if(!hasCom(c))plain=true;}else if(!hasCom(c))others=true;});
     if(!plain||others)return null;
     return state.tr.addMark(a,b,mt.create({htmlAttrs:{class:'hl-com'},htmlInline:true}));};
@@ -1408,7 +1415,8 @@ function comPlugin(ctx){
           vis.forEach((k,i)=>{if(k.com){k.blk=true;return;}if(!isEmptyP(k.c))return;
             let a=i-1;while(a>=0&&isEmptyP(vis[a].c))a--;let z=i+1;while(z<vis.length&&isEmptyP(vis[z].c))z++;
             const p=start+k.off,here=sel.empty&&sel.from>p&&sel.from<p+k.c.nodeSize;   // ligne vide entre deux lignes commentées, ou ligne où l'on écrit juste sous un commentaire : elle reste dans le bloc
-            if((a>=0&&z<vis.length&&vis[a].com&&vis[z].com)||(here&&i>0&&vis[i-1].com)||(here&&i<vis.length-1&&vis[i+1].com)){k.blk=true;k.gap=true;}});
+            const q0=a+1<vis.length?start+vis[a+1].off:0,q1=start+vis[z-1].off+vis[z-1].c.nodeSize,runHere=sel.empty&&sel.from>q0&&sel.from<q1;   // titre commenté suivi d'une ou deux lignes vides où l'on écrit
+            if((a>=0&&z<vis.length&&vis[a].com&&vis[z].com)||(here&&i>0&&vis[i-1].com)||(here&&i<vis.length-1&&vis[i+1].com)||(runHere&&a>=0&&vis[a].com&&vis[a].c.type.name==='heading'&&i-a<=2)){k.blk=true;k.gap=true;}});
           let grp=-1;
           vis.forEach((k,i)=>{if(!k.blk)return;const p=start+k.off,pv=i>0&&vis[i-1].blk,nx=i<vis.length-1&&vis[i+1].blk;
             if(!pv){grp=ord++;k.first=true;}const fd=folded.has(grp);
