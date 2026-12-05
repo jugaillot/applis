@@ -422,6 +422,7 @@ async function loadLocal(){
 function docRec(slug){return S.docs.get(slug);}
 async function storeRec(r){S.docs.set(r.slug,r);await idb.set('doc:'+r.slug,r);}
 let pulling=false;
+window.__relaunchSync=()=>pulling?Promise.resolve():(S.cfg&&navigator.onLine?pull():Promise.resolve());
 async function pull(){
   if(!S.cfg){setState('Accès GitHub à configurer',true);return;}
   if(!navigator.onLine){setState('Hors connexion — modifications gardées ici');return;}
