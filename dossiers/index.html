@@ -1358,6 +1358,9 @@ function comPlugin(ctx){
           if(par.isTextblock&&par.type.name==='paragraph'&&isCom(par)&&$f.parentOffset===par.content.size&&$f.depth===1){   // fin d'une ligne commentée : la nouvelle ligne reste commentée
             let mk=null;par.forEach(c=>{if(c.isText&&hasCom(c))mk=c.marks.filter(m=>m.type.name==='mark');});
             const tr=st.tr.split($f.pos);if(mk)tr.setStoredMarks(mk);view.dispatch(tr);return true;}
+          if(par.isTextblock&&par.type.name==='paragraph'&&isCom(par)&&$f.parentOffset===0&&par.content.size>0&&$f.depth===1){   // début d'une ligne commentée : la ligne vide créée au-dessus reste dans la zone
+            let mk=null;par.forEach(c=>{if(c.isText&&hasCom(c)&&!mk)mk=c.marks.filter(m=>m.type.name==='mark');});
+            const tr=st.tr.split($f.pos);tr.setSelection(ctx.pmState.TextSelection.create(tr.doc,$f.pos));if(mk)tr.setStoredMarks(mk);view.dispatch(tr);return true;}
           if(!isEmptyP(par)||$f.depth<1)return false;const idx=$f.index($f.depth-1),prev=idx>0?$f.node($f.depth-1).child(idx-1):null;
           if(!prev||!isCom(prev))return false;
           const tr=st.tr.split($f.pos);tr.setStoredMarks([]);view.dispatch(tr);return true;};
@@ -1405,7 +1408,7 @@ function comPlugin(ctx){
           vis.forEach((k,i)=>{if(k.com){k.blk=true;return;}if(!isEmptyP(k.c))return;
             let a=i-1;while(a>=0&&isEmptyP(vis[a].c))a--;let z=i+1;while(z<vis.length&&isEmptyP(vis[z].c))z++;
             const p=start+k.off,here=sel.empty&&sel.from>p&&sel.from<p+k.c.nodeSize;   // ligne vide entre deux lignes commentées, ou ligne où l'on écrit juste sous un commentaire : elle reste dans le bloc
-            if((a>=0&&z<vis.length&&vis[a].com&&vis[z].com)||(here&&i>0&&vis[i-1].com)){k.blk=true;k.gap=true;}});
+            if((a>=0&&z<vis.length&&vis[a].com&&vis[z].com)||(here&&i>0&&vis[i-1].com)||(here&&i<vis.length-1&&vis[i+1].com)){k.blk=true;k.gap=true;}});
           let grp=-1;
           vis.forEach((k,i)=>{if(!k.blk)return;const p=start+k.off,pv=i>0&&vis[i-1].blk,nx=i<vis.length-1&&vis[i+1].blk;
             if(!pv){grp=ord++;k.first=true;}const fd=folded.has(grp);
