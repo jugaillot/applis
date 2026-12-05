@@ -4284,9 +4284,15 @@
   }
  },
  "Donjon Antipodes -": {
-  "total": 2,
+  "total": 3,
   "source": "https://www.bedetheque.com/serie-68123-BD-Donjon-Antipodes.html",
-  "maj": "2026-11-07"
+  "maj": "2026-12-05",
+  "titres": {
+   "3": "Le Village des cabanes"
+  },
+  "eans": {
+   "3": "9782413094951"
+  }
  },
  "Donjon Antipodes + ": {
   "total": 5,
