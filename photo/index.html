@@ -67,6 +67,7 @@ body.amini #mini{display:flex;flex-direction:column;align-items:center;gap:4px}
 .th.sel::after{content:"✓";position:absolute;top:3px;left:3px;background:var(--acc);color:#fff;border-radius:50%;width:18px;height:18px;font-size:11px;display:flex;align-items:center;justify-content:center}
 .th canvas{max-width:100%;max-height:100%;display:block}
 .thadd{border:2px dashed var(--line);background:none;border-radius:8px;min-height:34px;font-size:20px;line-height:1;color:var(--mute,#777);cursor:pointer;flex-shrink:0}.thadd:hover{border-color:var(--acc);color:var(--acc)}
+.thcam,#bCam{display:none}@media(pointer:coarse){.thcam{display:block}#bCam{display:inline-flex}}
 .th .x{position:absolute;top:3px;right:3px;border:0;background:rgba(0,0,0,.55);color:#fff;border-radius:50%;width:18px;height:18px;font-size:11px;cursor:pointer;line-height:1;display:none}
 .th:hover .x{display:block}
 #center{display:flex;flex-direction:column;min-width:0;min-height:0}
@@ -178,6 +179,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
 <header>
   <h1><a href="../">La Suite</a> <span>Photo</span></h1>
   <button class="btn" id="bNewDoc" title="Créer une image vierge, ou à partir d’une image copiée">Nouveau…</button>
+  <label class="btn" id="bCam" title="Prendre une photo avec l’appareil photo du téléphone">📷 Prendre une photo<input type="file" id="fCam" accept="image/*" capture="environment" hidden></label>
   <label class="btn primary" title="Ouvrir une ou plusieurs images dans un onglet. Plusieurs choisies ensemble restent dans le même onglet (bande d’images)">Ouvrir des images…<input type="file" id="fIn" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,application/pdf,.pdf,.pptx" hidden></label>
   <span class="sp"></span>
   <button class="btn" id="bApplyAll" title="Copier les réglages de cette image sur les autres">Appliquer à toutes…</button>
@@ -959,7 +961,7 @@ $('#bSavePreset').onclick=()=>{const it=cur();if(!it)return;const n=prompt('Nom 
 function refreshThumb(it){if(!it||!it.prev)return;const [cw,ch]=outCrop(it);const k=Math.min(1,160/Math.max(cw,ch));const c=geom(gsrc(paintedPrev(it),it.st),it.st,Math.max(1,Math.round(cw*k*(it.prev.width/it.W))),Math.max(1,Math.round(ch*k*(it.prev.width/it.W))));pixelsZ(c,it.st,paintedPrev(it),it.st);it.thumb=c;const el=document.querySelector(`.th[data-id="${it.id}"] canvas`);if(el){el.width=c.width;el.height=c.height;el.getContext('2d').drawImage(c,0,0);}}
 function renderStrip(){
   const s=$('#strip'),sy=s.scrollTop,sx=s.scrollLeft;
-  s.innerHTML=S.items.map(it=>`<div class="th${it.id===S.cur?' on':''}${S.sel.has(it.id)?' sel':''}" data-id="${it.id}" draggable="true" title="${it.name.replace(/"/g,'&quot;')} — Ctrl+clic : sélection multiple · glisser sur un onglet pour la déplacer"><canvas></canvas><button class="x" data-x="${it.id}" title="Retirer">✕</button></div>`).join('')+(S.items.length?`<button type="button" class="thadd" title="Ajouter des images à cet onglet">+</button>`:'')+`<div class="muted" style="text-align:center">${S.items.length} image${S.items.length>1?'s':''}</div>`;
+  s.innerHTML=S.items.map(it=>`<div class="th${it.id===S.cur?' on':''}${S.sel.has(it.id)?' sel':''}" data-id="${it.id}" draggable="true" title="${it.name.replace(/"/g,'&quot;')} — Ctrl+clic : sélection multiple · glisser sur un onglet pour la déplacer"><canvas></canvas><button class="x" data-x="${it.id}" title="Retirer">✕</button></div>`).join('')+(S.items.length?`<button type="button" class="thadd" title="Ajouter des images à cet onglet">+</button><button type="button" class="thadd thcam" title="Prendre une photo avec l’appareil photo et l’ajouter à cet onglet">📷</button>`:'')+`<div class="muted" style="text-align:center">${S.items.length} image${S.items.length>1?'s':''}</div>`;
   S.items.forEach(it=>{const el=s.querySelector(`.th[data-id="${it.id}"] canvas`);el.width=it.thumb.width;el.height=it.thumb.height;el.getContext('2d').drawImage(it.thumb,0,0);});
   /* la bande reste où elle était, et la photo affichée reste visible */
   s.scrollTop=sy;s.scrollLeft=sx;const on=s.querySelector('.th.on');
@@ -976,8 +978,10 @@ async function pickHere(){
   catch(err){if(err&&err.name!=='AbortError')$('#fAdd').click();}
 }
 const PICK=[{description:'Images, PDF, PowerPoint',accept:{'image/*':['.jpg','.jpeg','.png','.webp','.gif','.bmp'],'application/pdf':['.pdf'],'application/vnd.openxmlformats-officedocument.presentationml.presentation':['.pptx']}}];
+$('#fCam').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)addFiles(f,S.items.length>0);};
 $('#fAdd').onchange=e=>{const f=[...e.target.files];e.target.value='';addFiles(f,true);};
 $('#strip').addEventListener('click',e=>{
+  if(e.target.closest('.thcam')){$('#fCam').click();return;}
   if(e.target.closest('.thadd')){pickHere();return;}
   const x=e.target.closest('[data-x]');if(x){const id=x.dataset.x;{const it0=S.items.find(i=>i.id===id);if(it0&&dirtyIt(it0)){(async()=>{const r=window.AtelierUnsaved?await AtelierUnsaved.ask(it0.name,{title:'Exporter « '+it0.name+' » avant de la retirer ?',text:'Cette image a été retouchée depuis le dernier export. Si tu la retires sans l’exporter, les retouches seront perdues.',verb:'Exporter l’image…'}):'discard';if(!r)return;if(r==='save'){await exportItem(it0);if(dirtyIt(it0))return;}it0.saved=null;x.click();})();return;}}S.items=S.items.filter(i=>i.id!==id);S.sel.delete(id);if(S.cur===id)S.cur=S.items[0]?S.items[0].id:null;renderStrip();select(S.cur,true);if(!S.items.length&&window.__photoKeep&&AtelierTabs.all().length>1)AtelierTabs.close(AtelierTabs.active());return;}
   const t=e.target.closest('.th');if(!t)return;
