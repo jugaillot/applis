@@ -648,16 +648,25 @@ function listPlugin(ctx){
 const CELL_PRE=/^(•|–|→|☐|☑|\d+[.)]|[a-zA-Z][.)]) /;
 function inCell(v){const $f=v.state.selection.$from;for(let d=$f.depth;d>0;d--)if(/table.*cell/i.test($f.node(d).type.name))return true;return false;}
 function cellList(type){
-  const v=editor.wwEditor.view,st=v.state,$f=st.selection.$from,par=$f.parent;if(!par.isTextblock)return false;
-  const segs=[];let s0=0,pos=0;par.forEach(ch=>{if(/break/i.test(ch.type.name)){segs.push([s0,pos]);s0=pos+ch.nodeSize;}pos+=ch.nodeSize;});segs.push([s0,par.content.size]);
-  const off=$f.parentOffset;let i=segs.findIndex(([a,b])=>off>=a&&off<=b);if(i<0)i=segs.length-1;
-  const txt=k=>par.textBetween(segs[k][0],segs[k][1],'','');
-  const cur=(txt(i).match(CELL_PRE)||[''])[0];
-  let n=1;if(i>0){const m=txt(i-1).match(/^(\d+)[.)] /);if(m)n=+m[1]+1;}
-  const cyc=type==='none'?['']:type==='bulletList'?['','• ','– ','→ ']:type==='taskList'?['','☐ ','☑ ']:['',n+'. ',n+') '];
-  let next;if(type==='none')next='';else{const k=cyc.indexOf(/^\d/.test(cur)&&type==='orderedList'?cyc[/\)/.test(cur)?2:1]:cur);next=cyc[((k<0?0:k)+1)%cyc.length];}
-  const from=$f.start()+segs[i][0],tr=st.tr;
-  if(next==='')tr.delete(from,from+cur.length);else tr.insertText(next,from,from+cur.length);
+  const v=editor.wwEditor.view,st=v.state,sel=st.selection,doc=st.doc;
+  /* tous les paragraphes de cases touchés par la sélection (plusieurs cases sélectionnées, ou plusieurs lignes d'une case) */
+  const paras=new Map();
+  sel.ranges.forEach(r=>doc.nodesBetween(r.$from.pos,r.$to.pos,(n,p)=>{if(!n.isTextblock)return;const $p=doc.resolve(p);let ok=false;for(let d=$p.depth;d>0;d--)if(/table.*cell/i.test($p.node(d).type.name))ok=true;if(ok&&!paras.has(p))paras.set(p,{n,start:p+1,r});return false;}));
+  const lines=[];   // une « ligne » = un morceau de paragraphe entre deux retours à la ligne
+  paras.forEach(({n,start,r})=>{const segs=[];let s0=0,pos=0;n.forEach(ch=>{if(/break/i.test(ch.type.name)){segs.push([s0,pos]);s0=pos+ch.nodeSize;}pos+=ch.nodeSize;});segs.push([s0,n.content.size]);
+    const whole=sel.ranges.length>1||r.$from.pos<=start&&r.$to.pos>=start+n.content.size;
+    segs.forEach(([a,b],i)=>{const hit=whole||(r.$from.pos<=start+b&&r.$to.pos>=start+a);if(hit)lines.push({n,start,a,b,i,segs});});});
+  if(!lines.length)return false;
+  const txt=l=>l.n.textBetween(l.a,l.b,'','');
+  const cur0=(txt(lines[0]).match(CELL_PRE)||[''])[0];
+  /* version suivante, d'après la première ligne : 0 = sans, puis les variantes du type */
+  const vers=type==='bulletList'?['','• ','– ','→ ']:type==='taskList'?['','☐ ','☑ ']:['','.',')'];
+  let kind=0;if(type!=='none'){const c=type==='orderedList'?(/^\d+\) $/.test(cur0)?')':/^\d+\. $/.test(cur0)?'.':''):cur0;const k=vers.indexOf(c);kind=((k<0?0:k)+1)%vers.length;}
+  const edits=[],num=new Map();
+  lines.forEach(l=>{const cur=(txt(l).match(CELL_PRE)||[''])[0];let next='';
+    if(kind){if(type==='orderedList'){const key=l.start,pv=num.get(key);let nn;if(pv&&pv.i===l.i-1)nn=pv.n+1;else{nn=1;if(l.i>0){const m=l.n.textBetween(l.segs[l.i-1][0],l.segs[l.i-1][1],'','').match(/^(\d+)[.)] /);if(m)nn=+m[1]+1;}}num.set(key,{i:l.i,n:nn});next=nn+vers[kind]+' ';}else next=vers[kind];}
+    edits.push({from:l.start+l.a,len:cur.length,next});});
+  const tr=st.tr;edits.sort((x,y)=>y.from-x.from).forEach(e=>{if(e.next==='')tr.delete(e.from,e.from+e.len);else tr.insertText(e.next,e.from,e.from+e.len);});
   v.dispatch(tr);return true;}
 /* clic sur une icône de liste : crée la liste, ou passe à la version suivante si on est déjà dans ce type */
 function listClick(type){
@@ -1061,6 +1070,8 @@ function setEdTool(t){
   tb.innerHTML=h;tb.hidden=!h;
 }
 /* panneau de droite ouvert/fermé (téléphone) : état gardé d'un document à l'autre */
+/* du texte (ou des cases de tableau) est sélectionné */
+function hasSel(){if(editor.getSelectedText())return true;if(editor.isWysiwygMode()){const s=editor.wwEditor.view.state.selection;return !s.empty||s.ranges.length>1;}return false;}
 function setPropsOpen(on,save=true){document.body.classList.toggle('propsOpen',on);if(save)try{localStorage.setItem('atelierDossiers.props',on?'1':'0');}catch(e){}}
 function edExec(a){
   if(!editor)return;
@@ -1202,7 +1213,7 @@ function initEdTools(){
     v.dispatch(st.tr.setStoredMarks(ms.filter(m=>m.type!==mt)));}catch(e){}};
   $('#edBox').addEventListener('keydown',e=>{if(e.key.length===1&&!e.ctrlKey&&!e.metaKey)unstick();},true);
   /* outils de mise en forme : actifs seulement quand du texte est sélectionné */
-  const selSync=()=>setTimeout(()=>{let has=false;try{has=!!editor.getSelectedText();}catch(e){}document.body.classList.toggle('nosel',!has);},0);
+  const selSync=()=>setTimeout(()=>{let has=false;try{has=hasSel();}catch(e){}document.body.classList.toggle('nosel',!has);},0);
   ['mouseup','keyup'].forEach(ev=>$('#edBox').addEventListener(ev,selSync));document.addEventListener('selectionchange',selSync);editor.on('change',selSync);editor.on('change',()=>{if(window.qRefresh)window.qRefresh();});selSync();
   $('#edBox').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='h'){e.preventDefault();if(highlight(false))setEdTool('hl');else toast('Sélectionne d’abord le texte');}});
 }
@@ -1216,7 +1227,7 @@ function initEdTools(){
   const tb=$('#toolBar');
   tb.addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault();});
   tb.addEventListener('click',e=>{
-    if(e.target.closest('[data-c],[data-l]')&&!editor.getSelectedText()){toast('Sélectionne d’abord le texte');return;}
+    if(e.target.closest('[data-c],[data-l]')&&!hasSel()){toast('Sélectionne d’abord le texte');return;}
     const ch=e.target.closest('[data-ch]');if(ch){const f=document.activeElement;
       if(f&&f.matches('#fTitre,#fSous,#fTags,#fClasseur')){f.setRangeText(ch.dataset.ch,f.selectionStart,f.selectionEnd,'end');f.dispatchEvent(new Event('input'));}else editor.insertText(ch.dataset.ch);return;}
     const l=e.target.closest('[data-l]');if(l){l.dataset.l==='none'?removeList():listClick(l.dataset.l);return;}
