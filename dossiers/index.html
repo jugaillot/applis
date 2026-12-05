@@ -678,7 +678,7 @@ function listClick(type){
   editor.exec(type);
 }
 /* même chose dans les exports : le commentaire devient une classe sur la liste */
-function styleLists(root){root.querySelectorAll('div[data-html-comment]').forEach(d=>{const pm=d.textContent.trim().match(PLG_RE);if(pm){try{d.replaceWith(plgBuild(JSON.parse(pm[1]),false));}catch(e){d.remove();}return;}const tm=d.textContent.trim().match(TBL_RE);if(tm){const nx=d.nextElementSibling;if(nx&&nx.tagName==='TABLE'){try{sizeTable(nx,JSON.parse(tm[1]));}catch(e){}}d.remove();return;}const m=d.textContent.trim().match(LIST_RE),l=d.nextElementSibling;
+function styleLists(root){root.querySelectorAll('div[data-html-comment]').forEach(d=>{if(COM_RE.test(d.textContent.trim())){let n=d.nextElementSibling;while(n&&n.matches('div[data-html-comment]')&&(COM_RE.test(n.textContent.trim())||TBL_RE.test(n.textContent.trim())||LIST_RE.test(n.textContent.trim())))n=n.nextElementSibling;if(n)n.dataset.com='1';d.remove();return;}const pm=d.textContent.trim().match(PLG_RE);if(pm){try{const e=plgBuild(JSON.parse(pm[1]),false);if(d.dataset.com)e.dataset.com='1';d.replaceWith(e);}catch(e){d.remove();}return;}const tm=d.textContent.trim().match(TBL_RE);if(tm){const nx=d.nextElementSibling;if(nx&&nx.tagName==='TABLE'){try{sizeTable(nx,JSON.parse(tm[1]));}catch(e){}}d.remove();return;}const m=d.textContent.trim().match(LIST_RE),l=d.nextElementSibling;
   if(m&&l&&/^(UL|OL)$/.test(l.tagName)){const st=m[1].split(',');const walk=(el,k)=>{const s=st[k];if(s&&LIST_ST[el.tagName.toLowerCase()].includes(s))el.classList.add('l-'+s);el.querySelectorAll(':scope > li > ul, :scope > li > ol').forEach(c=>walk(c,k+1));};walk(l,0);}d.remove();});}
 const LIST_CSS=`ul.l-tiret>li::marker{content:"–  "}ul.l-fleche>li::marker{content:"→  "}ul.l-cercle{list-style-type:circle}ul.l-carre{list-style-type:square}
 ol.l-paren>li::marker{content:counter(list-item) ") "}ol.l-alpha>li::marker{content:counter(list-item,lower-alpha) ") "}ol.l-maj{list-style-type:upper-alpha}ol.l-romain{list-style-type:upper-roman}`;
@@ -798,7 +798,7 @@ function insertPlanning(){
   if(!editor.isWysiwygMode()){toast('Passe en mode visuel pour ajouter un planning');return;}
   const v=editor.wwEditor.view,st=v.state,$f=st.selection.$from,pos=$f.depth>=1?$f.after(1):st.selection.to,s=st.schema;
   const nodes=[s.nodes.htmlComment.create(null,s.text(plgText(plgNorm({}))))];if(pos>=st.doc.content.size)nodes.push(s.nodes.paragraph.create());
-  v.dispatch(st.tr.insert(pos,nodes));const idx=planMarks(v.state.doc).findIndex(m=>m.pos===pos);setTimeout(()=>plgDialog(idx,-1),0);
+  v.dispatch(st.tr.insert(pos,nodes));const idx=planMarks(v.state.doc).findIndex(m=>m.pos>=pos);setTimeout(()=>plgDialog(idx,-1),0);
 }
 /* fenêtre de réglages : échelle, début, fin, liste des périodes (intitulé, début, fin) */
 function plgDialog(idx,focus){
@@ -810,6 +810,7 @@ function plgDialog(idx,focus){
    +'<div class="g2"><label>Échelle<select id="pgU"><option value="m">Mois</option><option value="s">Semaine</option><option value="j">Jour</option></select></label><span></span></div>'
    +'<div class="g2"><label>Début<input type="date" id="pgA"></label><label>Fin<input type="date" id="pgB"></label></div>'
    +'<label style="flex-direction:row;align-items:center;gap:8px;font-size:13px;color:var(--ink)"><input type="checkbox" id="pgG" style="width:auto;flex:none;padding:0"> Mode Gantt : une période par ligne, dans l’ordre chronologique</label>'
+   +'<label style="flex-direction:row;align-items:center;gap:8px;font-size:13px;color:var(--ink)"><input type="checkbox" id="pgC" style="width:auto;flex:none;padding:0"> Dans une zone commentaire</label>'
    +'<div style="font-size:12px;color:var(--mute)">Périodes <span style="font-weight:400">(intitulé, date de début, date de fin)</span></div><div id="pgL" style="display:flex;flex-direction:column;gap:8px"></div>'
    +'<button type="button" class="btn" id="pgAdd">+ Ajouter une période</button>'
    +'<div class="row2"><button type="button" class="btn" id="pgDel" style="color:#b3261e">Supprimer le planning</button><button type="button" class="btn" id="pgClose">Fermer</button></div></div></div>';
@@ -821,7 +822,7 @@ function plgDialog(idx,focus){
     const [t,a,b,del]=r.children;t.value=x.t||'';a.value=x.a||'';b.value=x.b||'';del.onclick=()=>{r.remove();apply();};r.oninput=apply;return r;};
   const read=()=>({g:q('#pgG').checked?1:0,u:q('#pgU').value,a:q('#pgA').value,b:q('#pgB').value,p:[...L.children].map(r=>({t:r.children[0].value,a:r.children[1].value,b:r.children[2].value}))});
   const apply=()=>{d=plgNorm(read());plgSet(idx,d);if(document.activeElement!==q('#pgA'))q('#pgA').value=d.a;if(document.activeElement!==q('#pgB'))q('#pgB').value=d.b;};
-  q('#pgG').checked=!!d.g;q('#pgG').onchange=apply;q('#pgU').value=d.u;q('#pgA').value=d.a;q('#pgB').value=d.b;d.p.forEach(x=>L.appendChild(row(x)));
+  q('#pgG').checked=!!d.g;q('#pgG').onchange=apply;{const v0=editor.wwEditor.view,ti=()=>{const m=planMarks(editor.wwEditor.view.state.doc)[idx];return m?editor.wwEditor.view.state.doc.resolve(m.pos).index(0):-1;},i0=ti();q('#pgC').checked=i0>=0&&!!comApi&&comApi.has(v0.state.doc,i0);q('#pgC').onchange=()=>{const i=ti();if(i>=0&&comApi)comApi.set(editor.wwEditor.view,[i],q('#pgC').checked);};}q('#pgU').value=d.u;q('#pgA').value=d.a;q('#pgB').value=d.b;d.p.forEach(x=>L.appendChild(row(x)));
   q('#pgU').onchange=()=>{apply();q('#pgA').value=d.a;q('#pgB').value=d.b;};
   q('#pgA').onchange=q('#pgB').onchange=()=>{apply();q('#pgA').value=d.a;q('#pgB').value=d.b;};
   q('#pgAdd').onclick=()=>{const a=dayOf(d.a),b=Math.min(dayOf(d.b),uEnd(a,d.u)),r=row({t:'',a:isoOf(a),b:isoOf(b)});L.appendChild(r);apply();r.children[0].focus();};
@@ -1067,9 +1068,12 @@ function edExec(a){
     case'image':{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files[0];if(f&&imgHook)imgHook(f,(url,alt)=>editor.exec('addImage',{imageUrl:url,altText:alt}));};i.click();return;}
     case'sum':insertSum();return;
     case'planning':insertPlanning();return;
-    case'comment':{if(editor.isWysiwygMode()){const v=editor.wwEditor.view,st=v.state,mt=st.schema.marks.mark,{from,to,empty}=st.selection;if(!mt||empty){toast('Sélectionne d’abord le texte à commenter');return;}
-      let all=true;st.doc.nodesBetween(from,to,n=>{if(n.isText&&!n.marks.some(m=>m.type===mt&&/hl-com/.test((m.attrs.htmlAttrs||{}).class||'')))all=false;});
-      highlight(false,all?'aucun':'com');}else if(!highlight(false,'com'))toast('Sélectionne d’abord le texte à commenter');return;}
+    case'comment':{if(editor.isWysiwygMode()){const v=editor.wwEditor.view,st=v.state,mt=st.schema.marks.mark,{from,to,empty}=st.selection;
+      const oi=comApi?comApi.objs(v):[];let hasT=false,all=true;
+      if(!empty)st.doc.nodesBetween(from,to,n=>{if(comApi&&comApi.isObj(n))return false;if(n.isText&&n.text.trim()){hasT=true;if(!n.marks.some(m=>m.type===mt&&/hl-com/.test((m.attrs.htmlAttrs||{}).class||'')))all=false;}});
+      if(!(hasT&&mt)&&!oi.length){toast('Sélectionne d’abord le texte, le tableau ou le planning à commenter');return;}
+      if(hasT&&mt)highlight(false,all?'aucun':'com');
+      if(oi.length)comApi.set(v,oi,!oi.every(i=>comApi.has(v.state.doc,i)));}else if(!highlight(false,'com'))toast('Sélectionne d’abord le texte à commenter');return;}
     case'link':{const sel=editor.getSelectedText();const u=prompt('Adresse du lien (https://…) :',/^https?:\/\//.test(sel)?sel:'https://');if(!u||u==='https://')return;editor.exec('addLink',{linkUrl:u,linkText:sel||u});return;}
     case'mode':editor.changeMode(editor.isWysiwygMode()?'markdown':'wysiwyg');return;
     case'props':setPropsOpen(!document.body.classList.contains('propsOpen'));return;
@@ -1295,21 +1299,33 @@ function sizeTable(table,d){try{const rows=[...table.rows];table.style.tableLayo
   if(Array.isArray(d.c)&&rows[0]&&d.c.length===rows[0].cells.length)[...rows[0].cells].forEach((c,i)=>c.style.width=d.c[i]+'%');
   if(Array.isArray(d.r))rows.forEach((r,i)=>{if(+d.r[i]>0)r.style.height=Math.round(d.r[i])+'px';});}catch(e){}}
 /* commentaires : un paragraphe entièrement commenté devient un bloc ; les paragraphes commentés qui se suivent forment un seul cadre */
-const comBlockCss=(sc,col)=>`${sc}.cm-blk{background:color-mix(in srgb,${col} 14%,transparent);border:1.5px solid ${col};border-radius:6px;padding:.3em .7em;margin:.7em 0 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+const COM_RE=/^<!--\s*com\s*-->$/;
+/* cadre « commentaire » : texte, mais aussi tableaux, plannings, images… (classes cm-pv / cm-nx = relié au bloc d'avant / d'après) */
+const comBlockCss=(sc,col)=>{const k=c=>`${sc}.${c}`,k2=c=>`${sc}.plg.${c},${sc}.plg:has(+.pl-mark.${c})`,t=`color-mix(in srgb,${col} 14%,transparent)`;return `${k('cm-blk')}{background:${t};border:1.5px solid ${col};border-radius:6px;padding:.3em .7em;margin:.7em 0 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 ${sc}ul.cm-blk,${sc}ol.cm-blk{padding-left:2em}
-${sc}.cm-blk+.cm-blk{margin-top:0;padding-top:0;border-top-width:0;border-top-left-radius:0;border-top-right-radius:0}
-${sc}.cm-blk:has(+.cm-blk){padding-bottom:0;border-bottom-width:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
+${k('cm-blk.cm-pv')}{margin-top:0;padding-top:0;border-top-width:0;border-top-left-radius:0;border-top-right-radius:0}
+${k('cm-blk.cm-nx')}{padding-bottom:0;border-bottom-width:0;border-bottom-left-radius:0;border-bottom-right-radius:0;margin-bottom:0}
+${k2('cm-blk')}{background:${t}!important;border:1.5px solid ${col}!important;border-radius:6px!important;padding:.3em .7em!important;margin:.7em 0 0!important}
+${k2('cm-blk.cm-pv')}{margin-top:0!important;padding-top:0!important;border-top-width:0!important;border-top-left-radius:0!important;border-top-right-radius:0!important}
+${k2('cm-blk.cm-nx')}{padding-bottom:0!important;border-bottom-width:0!important;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;margin-bottom:0!important}
 ${sc}p.cm-gap{min-height:1.6em}
-${sc}.cm-blk mark.hl-com{background:none;border:0;padding:0;margin:0;border-radius:0}`;
+${sc}.cm-blk mark.hl-com{background:none;border:0;padding:0;margin:0;border-radius:0}
+${sc}table.cm-blk{position:relative;z-index:0;background:none;border:0;padding:0;border-radius:0;margin:1em .7em .7em;width:calc(100% - 1.4em)!important}
+${sc}table.cm-blk::after{content:'';position:absolute;z-index:-1;left:-.7em;right:-.7em;top:-.3em;bottom:-.3em;box-sizing:border-box;border:1.5px solid ${col};background:${t};border-radius:6px;pointer-events:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+${sc}table.cm-blk.cm-pv{margin-top:.3em}
+${sc}table.cm-blk.cm-nx{margin-bottom:.3em}
+${sc}table.cm-blk.cm-pv::after{border-top-width:0;border-top-left-radius:0;border-top-right-radius:0}
+${sc}table.cm-blk.cm-nx::after{border-bottom-width:0;border-bottom-left-radius:0;border-bottom-right-radius:0}`;};
 const isComPara=p=>{let n=0;for(const c of p.childNodes){if(c.nodeType===3){if(c.textContent.trim())return false;continue;}if(c.tagName==='BR')continue;if(c.tagName==='MARK'&&c.classList.contains('hl-com'))n++;else return false;}return n>0;};
 /* bloc (paragraphe, titre, liste, citation) dont tout le texte est commenté */
 const isComEl=el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n=0,t;while(t=w.nextNode()){if(!t.textContent.trim())continue;if(!t.parentElement.closest('mark.hl-com'))return false;n++;}return n>0;};
+let comApi=null;
 function comPlugin(ctx){
   const {Plugin}=ctx.pmState,{Decoration,DecorationSet}=ctx.pmView;
   const hasCom=c=>c.marks.some(m=>m.type.name==='mark'&&/hl-com/.test((m.attrs.htmlAttrs||{}).class||''));
   /* vrai si tout le texte du nœud est commenté (paragraphe, titre, liste, citation…) ; les tableaux sont laissés de côté */
   const isCom=n=>{const t=n.type.name;if(/table|image|codeBlock/i.test(t))return false;
-    if(n.isTextblock){let k=0,ok=true;n.forEach(c=>{if(c.isText){if(hasCom(c))k++;else if(c.text.trim())ok=false;}else if(c.type.name!=='hardBreak'&&c.type.name!=='softbreak')ok=false;});return ok&&k>0;}
+    if(n.isTextblock){let k=0,ok=true;n.forEach(c=>{if(c.isText){if(hasCom(c))k++;else if(c.text.trim())ok=false;}else if(c.type.name!=='hardBreak'&&c.type.name!=='softbreak'&&c.type.name!=='image')ok=false;});return ok&&k>0;}
     if(!n.childCount)return false;let any=false,ok=true;n.forEach(c=>{if(isEmptyP(c))return;if(isCom(c))any=true;else ok=false;});return ok&&any;};
   const isEmptyP=n=>n.type.name==='paragraph'&&!n.textContent.trim()&&!(()=>{let im=false;n.forEach(c=>{if(c.type.name==='image')im=true;});return im;})();
   /* Entrée sous un commentaire : la nouvelle ligne reste dans le commentaire ; Entrée sur cette ligne vide : on sort du commentaire */
@@ -1331,17 +1347,42 @@ function comPlugin(ctx){
     let plain=false,others=false;par.forEach((c,off)=>{const cs=$a.start()+off,ce=cs+c.nodeSize;if(!c.isText)return;const inR=cs>=a&&ce<=b;if(inR){if(!hasCom(c))plain=true;}else if(!hasCom(c))others=true;});
     if(!plain||others)return null;
     return state.tr.addMark(a,b,mt.create({htmlAttrs:{class:'hl-com'},htmlInline:true}));};
-  return {wysiwygPlugins:[()=>new Plugin({appendTransaction:keepCom,view(view){const h=e=>{if(onEnter(view,e)){e.preventDefault();e.stopPropagation();}};view.dom.addEventListener('keydown',h,true);return {destroy(){view.dom.removeEventListener('keydown',h,true);}};},props:{
-        decorations(state){const d=[];
-        const isEmpty=isEmptyP;
-        const scan=(node,start)=>{const kids=[];node.forEach((c,off)=>kids.push({c,pos:start+off}));
-          const com=kids.map(k=>isCom(k.c));
-          kids.forEach((k,i)=>{if(com[i])d.push(Decoration.node(k.pos,k.pos+k.c.nodeSize,{class:'cm-blk'}));
-            else if(isEmpty(k.c)){/* ligne vide entre deux lignes commentées : elle reste dans le même bloc */
-              let a=i-1;while(a>=0&&isEmpty(kids[a].c))a--;let z=i+1;while(z<kids.length&&isEmpty(kids[z].c))z++;
-              const here=state.selection.empty&&state.selection.from>k.pos&&state.selection.from<k.pos+k.c.nodeSize;   // la ligne où l'on écrit, juste sous un commentaire : elle reste dans le bloc
-              if((a>=0&&z<kids.length&&com[a]&&com[z])||(here&&i>0&&com[i-1]))d.push(Decoration.node(k.pos,k.pos+k.c.nodeSize,{class:'cm-blk cm-gap'}));}
-            else if(k.c.childCount&&k.c.type.name!=='paragraph')scan(k.c,k.pos+1);});};
+  /* objets (tableau, planning, image seule, bloc de code) : commentés par un marqueur invisible <!--com--> juste avant eux */
+  const ct=n=>n.type.name==='htmlComment'?n.textContent.trim():'';
+  const isHid=n=>{const t=ct(n);return !!t&&(COM_RE.test(t)||TBL_RE.test(t)||LIST_RE.test(t));};
+  const isImgPara=n=>{if(n.type.name!=='paragraph'||!n.childCount||n.textContent.trim())return false;let im=false,ok=true;n.forEach(c=>{if(c.type.name==='image')im=true;else if(c.type.name!=='hardBreak'&&!(c.isText&&!c.text.trim()))ok=false;});return im&&ok;};
+  const isObj=n=>/^(table|codeBlock)$/.test(n.type.name)||(n.type.name==='htmlComment'&&PLG_RE.test(ct(n)))||isImgPara(n);
+  const flags=node=>{const kids=[];let pend=false;node.forEach((c,off)=>kids.push({c,off,hid:isHid(c)}));
+    kids.forEach(k=>{if(k.hid){if(COM_RE.test(ct(k.c)))pend=true;}else{k.com=isCom(k.c)||(pend&&isObj(k.c));pend=false;}});return kids;};
+  const mkNode=st=>st.schema.nodes.htmlComment.create(null,st.schema.text('<!--com-->'));
+  /* marqueur laissé seul (son objet a disparu) : on l'enlève */
+  const clean=(trs,state)=>{if(!trs.some(t=>t.docChanged))return null;const kids=flags(state.doc),del=[];let pend=[];
+    kids.forEach(k=>{if(k.hid){if(COM_RE.test(ct(k.c)))pend.push(k);}else{if(!isObj(k.c))del.push(...pend);pend=[];}});del.push(...pend);
+    if(!del.length)return null;const tr=state.tr;del.reverse().forEach(k=>tr.delete(k.off,k.off+k.c.nodeSize));return tr;};
+  /* un tableau / planning / image ajouté depuis une ligne du commentaire entre dans le commentaire */
+  const auto=(trs,old,state)=>{if(trs.length!==1||!trs[0].docChanged||trs[0].getMeta('addToHistory')===false)return null;
+    const objs=d=>{const o=[];d.forEach((c,off)=>{if(isObj(c))o.push(off);});return o;};
+    const before=objs(old.doc),after=objs(state.doc);if(after.length<=before.length)return null;
+    const mp=new Set(before.map(p=>trs[0].mapping.map(p)));const fresh=after.filter(p=>!mp.has(p));if(fresh.length!==1)return null;
+    const $f=old.selection.$from;if($f.depth<1)return null;const kids=flags(old.doc),ti=$f.index(0),k=kids[ti];if(!k||k.hid)return null;
+    let zone=!!k.com;if(!zone&&isEmptyP(k.c)){let j=ti-1;while(j>=0&&kids[j].hid)j--;zone=j>=0&&!!kids[j].com;}
+    if(!zone)return null;return state.tr.insert(fresh[0],mkNode(state));};
+  const touched=view=>{const {from,to,empty}=view.state.selection,out=[];view.state.doc.forEach((c,off,i)=>{if(!isObj(c))return;const end=off+c.nodeSize;if(empty?(from>off&&from<end):(from<end&&to>off))out.push(i);});return out;};
+  const run=(kids,i)=>{let j=i-1;while(j>=0&&kids[j].hid)j--;return kids.slice(j+1,i);};
+  comApi={isObj,objs:touched,has:(doc,i)=>run(flags(doc),i).some(k=>COM_RE.test(ct(k.c))),
+    set(view,idxs,on){const st=view.state,kids=flags(st.doc),tr=st.tr;[...idxs].sort((a,b)=>b-a).forEach(i=>{const r=run(kids,i),cm=r.filter(k=>COM_RE.test(ct(k.c)));
+      if(on&&!cm.length)tr.insert(r.length?r[0].off:kids[i].off,mkNode(st));if(!on)cm.reverse().forEach(k=>tr.delete(k.off,k.off+k.c.nodeSize));});if(tr.docChanged)view.dispatch(tr);}};
+  return {wysiwygPlugins:[()=>new Plugin({appendTransaction:(trs,old,state)=>keepCom(trs,old,state)||auto(trs,old,state)||clean(trs,state),view(view){const h=e=>{if(onEnter(view,e)){e.preventDefault();e.stopPropagation();}};view.dom.addEventListener('keydown',h,true);return {destroy(){view.dom.removeEventListener('keydown',h,true);}};},props:{
+        decorations(state){const d=[],sel=state.selection;
+        const scan=(node,start)=>{const kids=flags(node),vis=kids.filter(k=>!k.hid);
+          vis.forEach((k,i)=>{if(k.com){k.blk=true;return;}if(!isEmptyP(k.c))return;
+            let a=i-1;while(a>=0&&isEmptyP(vis[a].c))a--;let z=i+1;while(z<vis.length&&isEmptyP(vis[z].c))z++;
+            const p=start+k.off,here=sel.empty&&sel.from>p&&sel.from<p+k.c.nodeSize;   // ligne vide entre deux lignes commentées, ou ligne où l'on écrit juste sous un commentaire : elle reste dans le bloc
+            if((a>=0&&z<vis.length&&vis[a].com&&vis[z].com)||(here&&i>0&&vis[i-1].com)){k.blk=true;k.gap=true;}});
+          vis.forEach((k,i)=>{if(!k.blk)return;const p=start+k.off,pv=i>0&&vis[i-1].blk,nx=i<vis.length-1&&vis[i+1].blk;
+            d.push(Decoration.node(p,p+k.c.nodeSize,{class:'cm-blk'+(k.gap?' cm-gap':'')+(pv?' cm-pv':'')+(nx?' cm-nx':'')}));});
+          kids.forEach(k=>{if(k.hid&&COM_RE.test(ct(k.c))){const p=start+k.off;d.push(Decoration.node(p,p+k.c.nodeSize,{class:'l-mark'}));}});
+          vis.forEach(k=>{if(!k.blk&&k.c.childCount&&k.c.type.name!=='paragraph'&&k.c.type.name!=='htmlComment')scan(k.c,start+k.off+1);});};
         scan(state.doc,0);return d.length?DecorationSet.create(state.doc,d):null;}}})]};
 }
 function applyCharteStyle(){
@@ -1364,8 +1405,9 @@ function mdToHtml(md,keep){
   if(!conv){const d=document.createElement('div');d.style.cssText='position:fixed;left:-9999px;top:0;width:600px;height:200px';document.body.appendChild(d);conv=new toastui.Editor({el:d,customHTMLRenderer:HL_RENDER,initialEditType:'markdown',previewStyle:'tab',height:'200px',usageStatistics:false});}
   conv.setMarkdown(md,false);const out=conv.getHTML().replace(/<p>\s*<br\s*\/?>\s*<\/p>/g,'');
   if(keep||!(out.includes('data-html-comment')||out.includes('Σ')||out.includes('hl-com')))return out;const t=document.createElement('template');t.innerHTML=out;styleLists(t.content);sumTables(t.content);
+  if(!EXP_COM)t.content.querySelectorAll('[data-com]').forEach(e=>e.remove());
   if(!EXP_COM){const ps=new Set();t.content.querySelectorAll('mark.hl-com').forEach(m=>{if(m.parentElement)ps.add(m.parentElement);m.remove();});ps.forEach(e=>{if(e.tagName==='P'&&!e.textContent.trim()&&!e.querySelector('img,br'))e.remove();});}   // les commentaires ne sont pas exportés, sauf case cochée
-  else{const mk=r=>[...r.children].forEach(e=>{if(/^(P|H[1-6]|UL|OL|BLOCKQUOTE)$/.test(e.tagName)&&isComEl(e))e.classList.add('cm-blk');});mk(t.content);}
+  else{const ch=[...t.content.children],blk=ch.map(e=>(/^(P|H[1-6]|UL|OL|BLOCKQUOTE)$/.test(e.tagName)&&isComEl(e))||!!(e.dataset.com&&(/^(TABLE|PRE)$/.test(e.tagName)||e.classList.contains('plg')||(e.tagName==='P'&&e.querySelector('img')&&!e.textContent.trim()))));ch.forEach((e,i)=>{if(!blk[i])return;e.classList.add('cm-blk');if(i>0&&blk[i-1])e.classList.add('cm-pv');if(i<ch.length-1&&blk[i+1])e.classList.add('cm-nx');});}
   return t.innerHTML;
 }
 async function fontFaceCSS(embed){
