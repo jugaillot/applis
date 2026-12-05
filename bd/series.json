@@ -111,7 +111,8 @@
   "eans": {
    "5": "9782811613297"
   },
-  "maj": "2026-11-08"
+  "maj": "2026-11-08",
+  "auteurs": "Hajime Isayama"
  },
  "L'Arabe du Futur": {
   "total": 6,
@@ -148,7 +149,8 @@
    "12": "9782803622993",
    "14": "9782803625901"
   },
-  "maj": "2026-11-08"
+  "maj": "2026-11-08",
+  "auteurs": "Andreas"
  },
  "Aya de Yopougon": {
   "total": 8,
@@ -342,7 +344,8 @@
    "19": "9782258051119",
    "20": "9782258047808"
   },
-  "maj": "2026-11-08"
+  "maj": "2026-11-08",
+  "auteurs": "Bill Watterson"
  },
  "Demon Slayer": {
   "total": 23,
@@ -402,7 +405,8 @@
    "38": "9782505122470",
    "6": "9782871292715"
   },
-  "maj": "2026-11-08"
+  "maj": "2026-11-08",
+  "auteurs": "Yoshihiro Togashi"
  },
  "Mortelle Adèle": {
   "total": 23,
@@ -432,7 +436,8 @@
   "eans": {
    "2": "9782848016924"
   },
-  "maj": "2026-11-08"
+  "maj": "2026-11-08",
+  "auteurs": "Mr Tan, Diane Le Feyer, Miss Prickly"
  },
  "L'Incal": {
   "total": 6,
@@ -506,7 +511,8 @@
    "7": "9782800153131",
    "8": "9782800157092",
    "9": "9782800160948"
-  }
+  },
+  "auteurs": "Fabien Vehlmann, Bruno Gazzotti"
  },
  "Luuna": {
   "total": 9,
@@ -689,7 +695,8 @@
    "6": "9782916739052",
    "9": "9782916739397",
    "10": "9782916739564"
-  }
+  },
+  "auteurs": "Tot, Ancestral Z"
  },
  "La Caste des Meta-Barons": {
   "total": 8,
@@ -1167,7 +1174,8 @@
    "15": "9782723499798",
    "16": "9782723499804",
    "17": "9782723499811"
-  }
+  },
+  "auteurs": "Midam, Adam"
  },
  "Les Contes de l'ère du Cobra": {
   "total": 2,
@@ -1862,7 +1870,8 @@
    "63": "9782505060833",
    "65": "9782505061267",
    "2": "9782871294177"
-  }
+  },
+  "auteurs": "Masashi Kishimoto"
  },
  "Negima! Le Maître Magicien": {
   "total": 38,
@@ -2952,7 +2961,8 @@
    "4": "9782205063134",
    "5": "9782205071801",
    "6": "9782205078046"
-  }
+  },
+  "auteurs": "Juan Díaz Canalès, Juanjo Guarnido"
  },
  "Halloween": {
   "total": 1,
@@ -3661,7 +3671,8 @@
    "6": "9782731621693",
    "7": "9782731622423",
    "8": "9782723487009"
-  }
+  },
+  "auteurs": "Alejandro Jodorowsky, François Boucq"
  },
  "Kid Paddle": {
   "total": 22,
@@ -3683,7 +3694,8 @@
    "11": "9782800139494",
    "12": "9782930618074",
    "16": "9791034747771"
-  }
+  },
+  "auteurs": "Midam"
  },
  "Le Chat du Rabbin": {
   "total": 13,
@@ -3713,7 +3725,8 @@
   "eans": {
    "13": "9782205057751",
    "14": "9782205059601"
-  }
+  },
+  "auteurs": "Froideval, Olivier Ledroit, Cyril Pontet"
  },
  "Percevan": {
   "total": 18,
@@ -3730,7 +3743,8 @@
   },
   "eans": {
    "12": "9782205052237"
-  }
+  },
+  "auteurs": "Jean Léturgie, Xavier Fauche, Philippe Luguy"
  },
  "Travis": {
   "total": 18,
@@ -3790,7 +3804,8 @@
   "eans": {
    "4": "9782723418409",
    "5": "9782723421362"
-  }
+  },
+  "auteurs": "Zep"
  },
  "Made In Abyss": {
   "total": 14,
@@ -4292,7 +4307,8 @@
   },
   "eans": {
    "3": "9782413094951"
-  }
+  },
+  "auteurs": "Lewis Trondheim, Joann Sfar, Grégory Panaccione"
  },
  "Donjon Antipodes + ": {
   "total": 5,
@@ -4301,7 +4317,8 @@
   "titres": {
    "2": "Le coffre aux âmes",
    "4": "Retour de flamme"
-  }
+  },
+  "auteurs": "Lewis Trondheim, Joann Sfar"
  },
  "Les Aventures de Jérôme Moucherot": {
   "total": 6,
