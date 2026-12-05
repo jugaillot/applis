@@ -4499,5 +4499,27 @@
    "1": "Nippon folklore",
    "2": "Nippon Yokai"
   }
+ },
+ "Silent Jenny": {
+  "total": 1,
+  "finis": true,
+  "source": "https://www.bedetheque.com/BD-Silent-Jenny-527568.html",
+  "maj": "2026-12-05",
+  "auteurs": "Bablet, Mathieu"
+ },
+ "Shin Zero": {
+  "total": 2,
+  "finis": false,
+  "titres": {
+   "1": "1/3",
+   "2": "2/3"
+  },
+  "eans": {
+   "1": "9782810209651",
+   "2": "9782810209699"
+  },
+  "source": "https://www.bedetheque.com/serie-92194-BD-Shin-Zero.html",
+  "maj": "2026-12-05",
+  "auteurs": "Bablet, Mathieu ; Singelin, Guillaume"
  }
 }
