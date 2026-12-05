@@ -257,6 +257,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
         <div id="edOpts" hidden>
         <div class="meta">
           <label>Type<select id="fTypeD"><option value="dossier">Dossier</option><option value="fiche">Fiche action</option></select></label>
+          <label title="Nom de la structure affiché sur la page de titre, en en-tête et en pied de page (vide = celui de la charte graphique)">Structure<input id="fStruct" class="w" placeholder="ex. La Raffinerie"></label>
           <label>Classeur<input id="fClasseur" class="w" list="dlClasseurs" placeholder="ex. Raffinerie/Ateliers"></label>
           <label>Statut<select id="fStatut"></select></label>
           <label>Étiquettes<input id="fTags" class="w" placeholder="séparées par des virgules"></label>
@@ -948,7 +949,7 @@ async function openDoc(slug,keepScroll){
   {const ps=$('#secPlg');if(ps)ps.remove();}
   if(comApi)comApi.resetFold(slug);base=null;S.cur=slug;$('#repo').hidden=true;$('#ed').hidden=false;document.body.classList.add('editing');try{if(localStorage.getItem('atelierDossiers.props')==='1')document.body.classList.add('propsOpen');}catch(e){}if(!editor){makeEditor();if(comApi)comApi.resetFold(slug);}setTimeout(()=>window.renderPlan&&renderPlan(),50);
   const {meta,body}=parseDoc(r.raw);
-  $('#fTitre').value=meta.titre||'';$('#fSous').value=meta.sous_titre||'';$('#fTypeD').value=meta.type;$('#fClasseur').value=meta.classeur||'';$('#fStatut').value=meta.statut;$('#fTags').value=(meta.etiquettes||[]).join(', ');setCoul(meta.couleur);
+  $('#fTitre').value=meta.titre||'';$('#fSous').value=meta.sous_titre||'';$('#fTypeD').value=meta.type;$('#fClasseur').value=meta.classeur||'';$('#fStatut').value=meta.statut;$('#fTags').value=(meta.etiquettes||[]).join(', ');setCoul(meta.couleur);$('#fStruct').value=meta.structure||'';
   suppress=true;editor.setMarkdown(await toEditorMd(body),false);suppress=false;
   if(!keepScroll)editor.moveCursorToStart&&editor.moveCursorToStart();
   base=snap();
@@ -964,13 +965,13 @@ function renderPub(meta){const on=!!meta.public;$('#pubBox').hidden=!on;if(on){c
 const pubUrl=id=>location.origin+'/p/'+id+'/';
 function curParts(){
   const r=docRec(S.cur);const old=parseDoc(r.raw).meta;
-  const meta=Object.assign({},old,{titre:$('#fTitre').value.trim()||'Sans titre',sous_titre:$('#fSous').value.trim(),type:$('#fTypeD').value,classeur:$('#fClasseur').value.trim().replace(/\s*\/\s*/g,'/').replace(/^\/|\/$/g,''),statut:$('#fStatut').value,etiquettes:$('#fTags').value.split(',').map(s=>s.trim()).filter(Boolean),couleur:docCoul()});
+  const meta=Object.assign({},old,{titre:$('#fTitre').value.trim()||'Sans titre',sous_titre:$('#fSous').value.trim(),type:$('#fTypeD').value,classeur:$('#fClasseur').value.trim().replace(/\s*\/\s*/g,'/').replace(/^\/|\/$/g,''),statut:$('#fStatut').value,etiquettes:$('#fTags').value.split(',').map(s=>s.trim()).filter(Boolean),couleur:docCoul(),structure:$('#fStruct').value.trim()});
   const body=fromEditorMd(editor.getMarkdown());return {meta,body};
 }
 let editT=0;
 /* état du document à l'ouverture / au dernier enregistrement : tant que rien n'a bougé à l'écran, on ne réécrit rien */
 let base=null;
-const snap=()=>JSON.stringify([S.cur,...['#fTitre','#fSous','#fTypeD','#fClasseur','#fStatut','#fTags'].map(id=>$(id).value),docCoul(),editor.getMarkdown().replace(/\s+$/,'')]);
+const snap=()=>JSON.stringify([S.cur,...['#fTitre','#fSous','#fTypeD','#fClasseur','#fStatut','#fTags','#fStruct'].map(id=>$(id).value),docCoul(),editor.getMarkdown().replace(/\s+$/,'')]);
 function onEdit(){$('#saveInfo').textContent='Modifié…';clearTimeout(editT);editT=setTimeout(saveCur,700);}
 async function saveCur(){
   if(!S.cur||base===null)return;const r=docRec(S.cur);if(!r)return;
@@ -981,7 +982,7 @@ async function saveCur(){
   $('#saveInfo').textContent=navigator.onLine?'Enregistré ici · envoi…':'Enregistré sur cet appareil (hors connexion)';document.title=meta.titre+' — Dossiers';renderLie(meta);schedulePush();renderSide();
 }
 function showSaved(){const r=docRec(S.cur);if(!r)return;const m=parseDoc(r.raw).meta;$('#saveInfo').textContent=r.dirty?(navigator.onLine?'Envoi en attente…':'Enregistré sur cet appareil (hors connexion)'):'✓ Enregistré sur GitHub'+(m.modifie?' · '+fmtDate(m.modifie):'');}
-['#fTitre','#fSous','#fClasseur','#fTags'].forEach(id=>$(id).addEventListener('input',onEdit));
+['#fTitre','#fSous','#fClasseur','#fTags','#fStruct'].forEach(id=>$(id).addEventListener('input',onEdit));
 /* couleur propre au document (meta « couleur ») : remplace la couleur principale de la charte pour ce document */
 const docCoul=()=>$('#fCoul').dataset.on?$('#fCoul').value:'';
 function setCoul(v){const i=$('#fCoul');if(/^#[0-9a-f]{6}$/i.test(v||'')){i.value=v.toLowerCase();i.dataset.on='1';}else{i.value=S.charte.couleur_principale;delete i.dataset.on;}$('#fCoulX').hidden=!i.dataset.on;if(window.applyCharteStyle)applyCharteStyle();}
@@ -1032,7 +1033,7 @@ try{setOpts(localStorage.getItem('atelierDossiers.options')==='1');}catch(e){set
   // propriétés : on range les champs et boutons existants dans les rubriques de droite
   const lab=(t,el)=>{const l=document.createElement('label');l.append(t,el);return l;};
   const D=$('#sec-doc');D.append(lab('Sous-titre',$('#fSous')));
-  ['#fClasseur','#fStatut','#fTags','#fCoul'].forEach(id=>D.appendChild($(id).closest('label')));
+  ['#fStruct','#fClasseur','#fStatut','#fTags','#fCoul'].forEach(id=>D.appendChild($(id).closest('label')));
   const E=$('#sec-export'),eb=document.createElement('div');eb.className='btns';['#bPdf','#bWord','#bPublish','#bAddr'].forEach(id=>eb.appendChild($(id)));E.append(eb,$('#pubBox'));{const sa=$('#sec-apercu');sa.className='';sa.style.cssText='border-top:1px solid #e2e0da;margin-top:8px;padding-top:6px';E.append(sa);const o=document.querySelector('[data-sec=apercu]');if(o)o.remove();}
   const G=$('#sec-gestion'),gb=document.createElement('div');gb.className='btns';['#bDup','#bHist','#bDel'].forEach(id=>gb.appendChild($(id)));G.appendChild(gb);
   const P=$('#sec-plan');P.innerHTML='<div id="plan"></div>';
@@ -1286,7 +1287,7 @@ function charteCSS(c,scope){
   scope=scope||'';
   return `${scope} {--c1:${c.couleur_principale};--c2:${c.couleur_secondaire};--ct:${c.couleur_texte};--ft:'${c.police_titres}',Georgia,serif;--fx:'${c.police_texte}',system-ui,sans-serif}`;
 }
-const withCoul=(ch,meta)=>meta&&/^#[0-9a-f]{6}$/i.test(meta.couleur||'')?{...ch,couleur_principale:meta.couleur}:ch;
+const withCoul=(ch,meta)=>{if(!meta)return ch;let r=ch;if(/^#[0-9a-f]{6}$/i.test(meta.couleur||''))r={...r,couleur_principale:meta.couleur};if((meta.structure||'').trim())r={...r,nom:meta.structure.trim(),pied:'',logo:''};return r;};   /* couleur et structure propres au document */
 /* ===================== tableaux : largeur des colonnes et hauteur des lignes =====================
    On tire le bord droit d'une case de la 1re ligne (colonnes) ou le bord bas d'une case de la 1re colonne (lignes).
    Les tailles sont notées juste avant le tableau par un commentaire invisible <!--tableau:{"c":[largeurs en %],"r":[hauteurs en px]}-->. */
@@ -1510,7 +1511,7 @@ async function renderHTML(slug,mode){
   for(const img of tmp.querySelectorAll('img')){const src=img.getAttribute('src')||'';let path=S.urlPath.get(src)||(src.startsWith('images/')?src:null);if(!path)continue;const u=await imgUrlFor(path);if(!u)continue;
     img.setAttribute('src',pub?await blobToDataURL(await (await fetch(u)).blob()):u);}
   html=tmp.innerHTML;
-  let logo='';if(S.logoUrl){logo=pub?await blobToDataURL(await (await fetch(S.logoUrl)).blob()):S.logoUrl;}
+  let logo='';if(S.logoUrl&&!(meta.structure||'').trim()){   /* autre structure : pas le logo de la charte */logo=pub?await blobToDataURL(await (await fetch(S.logoUrl)).blob()):S.logoUrl;}
   const fonts=await fontFaceCSS(pub);const fiche=meta.type==='fiche';
   const T=esc(meta.titre);
   const css=`${fonts}
@@ -1593,20 +1594,20 @@ function pgPlugin(ctx){
       return d.length?DecorationSet.create(state.doc,d):null;}}})]};
 }
 function pgSchedule(){if(!PG.on||PG.raf)return;PG.raf=requestAnimationFrame(()=>{PG.raf=0;try{pgLayout();}catch(e){console.error(e);}});}
-['#fTitre','#fSous'].forEach(q=>{const e=document.querySelector(q);if(e)e.addEventListener('input',()=>{PG.sig='';pgSchedule();});});
+['#fTitre','#fSous','#fStruct'].forEach(q=>{const e=document.querySelector(q);if(e)e.addEventListener('input',()=>{PG.sig='';pgSchedule();});});
 addEventListener('resize',()=>pgSchedule());
 function pgLayout(){
   const v=PG.v;if(!v||!PG.on)return;const pm=v.dom,host=pm.parentElement,box=$('#edBox');if(!host)return;
   const mm=96/25.4,P=297*mm,G=16,step=P+G,top=20*mm,textH=255*mm,cover=!!EXP_OPT.cover,cOff=cover?step:0;
-  const c=Object.assign({},S.charte,docCoul()?{couleur_principale:docCoul()}:{});
+  const c=withCoul(S.charte,{couleur:docCoul(),structure:$('#fStruct').value});
   const titre=($('#fTitre').value||'').trim(),sous=($('#fSous').value||'').trim(),nom=c.nom||'';
   let ov=document.getElementById('pgOv');if(!ov){ov=document.createElement('div');ov.id='pgOv';host.appendChild(ov);}
   {const hr=host.getBoundingClientRect(),pr=pm.getBoundingClientRect();ov.style.left=(pr.left-hr.left+host.clientLeft)+'px';ov.style.top=(pr.top-hr.top+host.clientTop)+'px';ov.style.width='210mm';}
   /* en-tête de titre (sans page de titre) : mesuré pour réserver la place */
-  const hsig=[cover,titre,sous,nom,S.logoUrl,c.couleur_principale,c.police_titres,c.police_texte].join('|');
+  const lg0=($('#fStruct').value||'').trim()?'':S.logoUrl,hsig=[cover,titre,sous,nom,lg0,c.couleur_principale,c.police_titres,c.police_texte].join('|');
   if(PG.sig!==hsig){PG.sig=hsig;PG.cmap=null;
     const T=esc(titre||'Sans titre'),S2=sous?`<p class="pg-sous">${esc(sous)}</p>`:'';
-    ov.innerHTML=cover?`<div class="pg-cover">${S.logoUrl?`<img src="${S.logoUrl}" alt="">`:`<div class="pg-nom">${esc(nom)}</div>`}<div class="pg-band"></div><h1>${T}</h1>${S2}<div class="pg-info"><span>${esc(nom)}${c.pied?' — '+esc(c.pied):''}</span><span>${new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</span></div></div>`
+    ov.innerHTML=cover?`<div class="pg-cover">${lg0?`<img src="${lg0}" alt="">`:`<div class="pg-nom">${esc(nom)}</div>`}<div class="pg-band"></div><h1>${T}</h1>${S2}<div class="pg-info"><span>${esc(nom)}${c.pied?' — '+esc(c.pied):''}</span><span>${new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</span></div></div>`
       :`<div class="pg-head"><h1>${T}</h1>${S2}</div>`;
     ov.style.setProperty('--pgc',c.couleur_principale);ov.style.setProperty('--pgf',"'"+c.police_titres+"',Georgia,serif");ov.style.setProperty('--pgt',"'"+c.police_texte+"',system-ui,sans-serif");}
   const hd=ov.querySelector('.pg-head'),hh=hd?hd.offsetHeight+Math.round(8*mm/2):0;
@@ -1714,7 +1715,7 @@ async function buildDocx(slug){
   let inst=0;for(const el of tmp.children)await block(el,{inst:(el.tagName==='OL'?++inst:inst)});
   // en-tête du document
   const top=[];
-  if(S.logoUrl){try{const d=await imgData(S.logoUrl);if(d){const k=Math.min(1,180/d.w,70/d.h);top.push(new D.Paragraph({children:[new D.ImageRun({type:d.type,data:d.data,transformation:{width:Math.round(d.w*k),height:Math.round(d.h*k)}})]}));}}catch(e){}}
+  if(S.logoUrl&&!(meta.structure||'').trim()){try{const d=await imgData(S.logoUrl);if(d){const k=Math.min(1,180/d.w,70/d.h);top.push(new D.Paragraph({children:[new D.ImageRun({type:d.type,data:d.data,transformation:{width:Math.round(d.w*k),height:Math.round(d.h*k)}})]}));}}catch(e){}}
   else top.push(new D.Paragraph({children:[new D.TextRun({text:c.nom,bold:true,color:col(c.couleur_principale),size:28,font:c.police_titres})]}));
   top.push(new D.Paragraph({heading:D.HeadingLevel.TITLE,spacing:{before:meta.type==='fiche'?200:2400},children:[new D.TextRun({text:meta.titre})]}));
   if(meta.sous_titre)top.push(new D.Paragraph({children:[new D.TextRun({text:meta.sous_titre,size:30,color:'666666'})]}));
