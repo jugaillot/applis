@@ -35,6 +35,9 @@ main{flex:1;display:grid;grid-template-columns:64px 1fr 270px;min-height:0}
 .tb small{font-size:9px;color:inherit;opacity:.7}
 .tsep{height:1px;background:var(--line);margin:3px 6px}
 #center{display:flex;flex-direction:column;min-width:0;min-height:0}
+#optTop{position:absolute;left:10px;top:8px;z-index:7;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:rgba(255,255,255,.95);color:#222;border:1px solid #ccc;border-radius:8px;padding:5px 10px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);max-width:calc(100% - 20px)}
+#optTop[hidden]{display:none}#optTop b{font-weight:600}#optTop .st{border:1px solid #bbb;background:#fff;color:#333;border-radius:5px;padding:2px 8px;font-size:11px;cursor:pointer}#optTop .st.on{background:#1e88ff;color:#fff;border-color:#1e88ff}
+#optTop .osn{display:flex;gap:8px;flex-wrap:wrap}#optTop .osn label{display:inline-flex;align-items:center;gap:3px;margin:0}
 #stage{position:relative;flex:1;min-height:0;background:var(--cad)}
 #stage.light{background:#fbfaf7}
 #cv{position:absolute;inset:0;width:100%;height:100%;cursor:none;display:block}
@@ -98,7 +101,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
 <main>
   <nav id="tools"></nav>
   <div id="center">
-    <div id="stage"><canvas id="cv"></canvas><div id="dyn"></div></div>
+    <div id="stage"><div id="optTop" hidden><b id="optName"></b><button class="st" data-st="ortho" type="button">ORTHO</button><button class="st" data-st="polar" type="button">POLAIRE</button><button class="st" data-st="osnap" type="button">ACCROCHAGE</button><span class="osn"><label style="display:inline;color:inherit"><input type="checkbox" data-os="end" checked> extrémité</label> <label style="display:inline;color:inherit"><input type="checkbox" data-os="mid" checked> milieu</label> <label style="display:inline;color:inherit"><input type="checkbox" data-os="cen" checked> centre</label> <label style="display:inline;color:inherit"><input type="checkbox" data-os="int" checked> intersection</label> <label style="display:inline;color:inherit"><input type="checkbox" data-os="per" checked> perpendiculaire</label> <label style="display:inline;color:inherit"><input type="checkbox" data-os="qua"> quadrant</label> <label style="display:inline;color:inherit"><input type="checkbox" data-os="nea"> proche</label></span></div><canvas id="cv"></canvas><div id="dyn"></div></div>
     <div id="cmdbox">
       <div id="hist"></div>
       <div id="cmdrow"><span id="prompt">Commande :</span><input id="cmd" autocomplete="off" spellcheck="false"></div>
@@ -125,7 +128,6 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
         <label>Texte des cotes<input type="number" id="pDimT" min="0.01" step="any"></label>
         <label>Flèches des cotes<input type="number" id="pDimA" min="0.01" step="any"></label>
       </div>
-      <div class="muted" style="margin-top:6px">Accrochages : <label style="display:inline;color:inherit"><input type="checkbox" data-os="end" checked> extrémité</label> <label style="display:inline;color:inherit"><input type="checkbox" data-os="mid" checked> milieu</label> <label style="display:inline;color:inherit"><input type="checkbox" data-os="cen" checked> centre</label> <label style="display:inline;color:inherit"><input type="checkbox" data-os="int" checked> intersection</label> <label style="display:inline;color:inherit"><input type="checkbox" data-os="per" checked> perpendiculaire</label> <label style="display:inline;color:inherit"><input type="checkbox" data-os="qua"> quadrant</label> <label style="display:inline;color:inherit"><input type="checkbox" data-os="nea"> proche</label></div>
     </section>
     <section>
       <h2>Sélection <span class="muted" id="selCount"></span></h2>
@@ -1012,7 +1014,7 @@ $('#tools').innerHTML=TOOLS.map(t=>t?`<button class="tb" data-cmd="${t[0]}" titl
 })();
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('[data-cmd]');if(b){runCommand(b.dataset.cmd);cmdInput.focus();}});
 $('#tbUndo').onclick=undo;$('#tbRedo').onclick=redo;
-function highlightTool(n){document.querySelectorAll('.tb[data-cmd]').forEach(b=>b.classList.toggle('on',b.dataset.cmd===n));}
+function highlightTool(n){const ob=document.getElementById('optTop');if(ob){ob.hidden=!n||n==='GRIP';if(n&&CMDS[n])document.getElementById('optName').textContent=CMDS[n].label;}document.querySelectorAll('.tb[data-cmd]').forEach(b=>b.classList.toggle('on',b.dataset.cmd===n));}
 function toggleSt(k){S.st[k]=!S.st[k];if(k==='ortho'&&S.st.ortho)S.st.polar=false;if(k==='polar'&&S.st.polar)S.st.ortho=false;syncSt();log(`${k.toUpperCase()} ${S.st[k]?'activé':'désactivé'}`);updateMouse(S.mouse.sx,S.mouse.sy);savePrefs();}
 function syncSt(){document.querySelectorAll('[data-st]').forEach(b=>b.classList.toggle('on',!!S.st[b.dataset.st]));}
 document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{toggleSt(b.dataset.st);cmdInput.focus();});
