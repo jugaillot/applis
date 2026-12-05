@@ -822,7 +822,10 @@ function plgPlugin(ctx){
 }
 function insertPageBreak(){
   if(!editor.isWysiwygMode()){toast('Passe en mode visuel pour ajouter un saut de page');return;}
-  const v=editor.wwEditor.view,st=v.state,$f=st.selection.$from,pos=$f.depth>=1?$f.after(1):st.selection.to,s=st.schema;
+  const v=editor.wwEditor.view,st=v.state,$f=st.selection.$from,s=st.schema;
+  /* curseur au début d'une ligne : le saut se met avant cette ligne ; sinon après */
+  let debut=st.selection.empty&&$f.depth>=1&&$f.parentOffset===0;for(let d=1;debut&&d<$f.depth;d++)if($f.index(d)!==0)debut=false;   /* dans une liste : avant la liste seulement si c'est la 1re ligne */
+  const pos=$f.depth>=1?(debut?$f.before(1):$f.after(1)):st.selection.to;
   const nodes=[s.nodes.htmlComment.create(null,s.text('<!--saut-->'))];if(pos>=st.doc.content.size)nodes.push(s.nodes.paragraph.create());
   v.dispatch(st.tr.insert(pos,nodes));editor.focus();
 }
