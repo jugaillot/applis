@@ -1771,8 +1771,11 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLower
 const ext=f=>((f.name||'').split('.').pop()||'').toLowerCase();const isImg=f=>/^image\//.test(f.type)&&f.type!=='image/svg+xml'||['jpg','jpeg','png','webp','gif','bmp'].includes(ext(f));
 AtelierNav.keep(async()=>{if(S.cur){clearTimeout(editT);await saveCur();}});
 addEventListener('DOMContentLoaded',()=>{if(window.AtelierInbox)AtelierInbox.init({app:'dossiers',fixedId:'inbox-dossiers',docId:()=>null,verb:'Insérer',ready:()=>(S.cur&&editor&&imgHook)?'':'Ouvre d’abord un document dans Dossiers pour y insérer la photo.',open:async f=>{await imgHook(f,(url,alt)=>editor.exec('addImage',{imageUrl:url,altText:alt}));}});});
-AtelierDrop.init({app:'dossiers',accept:f=>['md','markdown','txt','pptx'].includes(ext(f)),
-  open:async fs=>{for(const f of fs){if(ext(f)==='pptx'){const d=await AtelierPPTX.read(f);await createDoc('dossier',{titre:d.name,body:AtelierPPTX.toMarkdown(d)});continue;}const t=(await f.text()).replace(/\r/g,'');const m=t.match(/^#\s+(.+)\n/);const titre=(m?m[1]:f.name.replace(/\.[^.]+$/,'')).trim();await createDoc('dossier',{titre,body:m?t.slice(m[0].length).replace(/^\n+/,''):t});}}});})();
+const isImgF=f=>/^image\//.test(f.type||'')||['jpg','jpeg','png','webp','gif','bmp'].includes(ext(f));
+AtelierDrop.init({app:'dossiers',accept:f=>['md','markdown','txt','pptx'].includes(ext(f))||isImgF(f),
+  open:async fs=>{for(const f of fs){if(isImgF(f)){/* une image : insérée dans le document ouvert, à l'endroit du curseur (sinon dans un nouveau document) */
+      if(!(S.cur&&editor&&imgHook)){await createDoc('dossier',{titre:f.name.replace(/\.[^.]+$/,''),body:''});for(let i=0;i<30&&!(S.cur&&editor&&imgHook);i++)await new Promise(r=>setTimeout(r,200));}
+      if(S.cur&&editor&&imgHook)await imgHook(f,(url,alt)=>editor.exec('addImage',{imageUrl:url,altText:alt}));continue;}if(ext(f)==='pptx'){const d=await AtelierPPTX.read(f);await createDoc('dossier',{titre:d.name,body:AtelierPPTX.toMarkdown(d)});continue;}const t=(await f.text()).replace(/\r/g,'');const m=t.match(/^#\s+(.+)\n/);const titre=(m?m[1]:f.name.replace(/\.[^.]+$/,'')).trim();await createDoc('dossier',{titre,body:m?t.slice(m[0].length).replace(/^\n+/,''):t});}}});})();
 </script>
 <script src="../lib/inbox.js"></script><script src="../lib/help.js"></script>
 <script src="../lib/colorpop.js"></script>
