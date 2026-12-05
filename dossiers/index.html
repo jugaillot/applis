@@ -396,7 +396,9 @@ async function loadCfg(){
 async function saveCfg(c){S.cfg=c;try{localStorage.setItem('atelierDossiers.github',JSON.stringify(c));}catch(e){}try{if(window.AtelierSync)await AtelierSync.save('reglages','reglages.github','Accès GitHub (dossiers)',c);}catch(e){}}
 async function gh(method,path,body,opt){
   opt=opt||{};const c=S.cfg;if(!c)throw new Error('Accès GitHub non configuré');
-  const r=await fetch('https://api.github.com'+path,{method,cache:'no-store',headers:Object.assign({Authorization:'Bearer '+c.token,Accept:opt.accept||'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),60000);
+  const r=await fetch('https://api.github.com'+path,{signal:ac.signal,method,cache:'no-store',headers:Object.assign({Authorization:'Bearer '+c.token,Accept:opt.accept||'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
+  clearTimeout(to);
   if(opt.raw)return r;
   if(!r.ok){let j={};try{j=await r.json();}catch(e){}const e=new Error(j.message||('Erreur GitHub '+r.status));e.status=r.status;throw e;}
   return r.status===204?null:r.json();

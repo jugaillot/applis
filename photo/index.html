@@ -959,7 +959,7 @@ $('#bSavePreset').onclick=()=>{const it=cur();if(!it)return;const n=prompt('Nom 
 function refreshThumb(it){if(!it||!it.prev)return;const [cw,ch]=outCrop(it);const k=Math.min(1,160/Math.max(cw,ch));const c=geom(gsrc(paintedPrev(it),it.st),it.st,Math.max(1,Math.round(cw*k*(it.prev.width/it.W))),Math.max(1,Math.round(ch*k*(it.prev.width/it.W))));pixelsZ(c,it.st,paintedPrev(it),it.st);it.thumb=c;const el=document.querySelector(`.th[data-id="${it.id}"] canvas`);if(el){el.width=c.width;el.height=c.height;el.getContext('2d').drawImage(c,0,0);}}
 function renderStrip(){
   const s=$('#strip'),sy=s.scrollTop,sx=s.scrollLeft;
-  s.innerHTML=S.items.map(it=>`<div class="th${it.id===S.cur?' on':''}${S.sel.has(it.id)?' sel':''}" data-id="${it.id}" title="${it.name.replace(/"/g,'&quot;')} — Ctrl+clic : sélection multiple"><canvas></canvas><button class="x" data-x="${it.id}" title="Retirer">✕</button></div>`).join('')+(S.items.length?`<button type="button" class="thadd" title="Ajouter des images à cet onglet">+</button>`:'')+`<div class="muted" style="text-align:center">${S.items.length} image${S.items.length>1?'s':''}</div>`;
+  s.innerHTML=S.items.map(it=>`<div class="th${it.id===S.cur?' on':''}${S.sel.has(it.id)?' sel':''}" data-id="${it.id}" draggable="true" title="${it.name.replace(/"/g,'&quot;')} — Ctrl+clic : sélection multiple · glisser sur un onglet pour la déplacer"><canvas></canvas><button class="x" data-x="${it.id}" title="Retirer">✕</button></div>`).join('')+(S.items.length?`<button type="button" class="thadd" title="Ajouter des images à cet onglet">+</button>`:'')+`<div class="muted" style="text-align:center">${S.items.length} image${S.items.length>1?'s':''}</div>`;
   S.items.forEach(it=>{const el=s.querySelector(`.th[data-id="${it.id}"] canvas`);el.width=it.thumb.width;el.height=it.thumb.height;el.getContext('2d').drawImage(it.thumb,0,0);});
   /* la bande reste où elle était, et la photo affichée reste visible */
   s.scrollTop=sy;s.scrollLeft=sx;const on=s.querySelector('.th.on');
@@ -1773,7 +1773,21 @@ async function canClose(w){
   if(r==='save'){if(l.length>1){const sel=S.sel;S.sel=new Set(l.map(i=>i.id));await exportAll();S.sel=sel;renderStrip();}else await exportItem(l[0]);return !left().length;}
   return true;
 }
-const startTabs=(list,act)=>AtelierTabs.init({app:'photo',memory:true,active:act,
+/* glisser une photo de la bande (ou la sélection) sur un autre onglet : elle y est déplacée */
+let dragIds=[];
+$('#strip').addEventListener('dragstart',e=>{const t=e.target.closest&&e.target.closest('.th');if(!t)return;const id=t.dataset.id;dragIds=S.sel.has(id)?[...S.sel]:[id];e.dataTransfer.setData('application/x-atelier-item',dragIds.join(','));e.dataTransfer.effectAllowed='move';});
+async function dropItems(w){
+  if(!w||w===sync()||!dragIds.length)return null;
+  await wake(w);
+  const ids=new Set(dragIds),mv=S.items.filter(x=>ids.has(x.id));dragIds=[];if(!mv.length)return null;
+  S.items=S.items.filter(x=>!ids.has(x.id));D.items=S.items;ids.forEach(i=>S.sel.delete(i));
+  if(ids.has(S.cur))S.cur=S.items[0]?S.items[0].id:null;
+  w.items.push(...mv);if(!w.cur)w.cur=mv[0].id;
+  renderStrip();await select(S.cur,true);
+  if(w.pid)persist(w).catch(()=>{});
+  return workName(w);
+}
+const startTabs=(list,act)=>AtelierTabs.init({app:'photo',memory:true,active:act,dropItems,
   tabs:list.map(w=>({id:w.pid,name:workName(w),data:w})),
   get:()=>{const w=sync();return {id:itemsOf(w).length?w.pid:null,name:workName(w),data:w};},
   set:t=>show(t.data),blank:()=>show(blankWork()),isEmpty:()=>!S.items.length&&!D.lazy,
