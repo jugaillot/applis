@@ -1770,10 +1770,11 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLower
 (function(){const feed=(sel,fs)=>{const i=document.querySelector(sel);if(!i)return;const dt=new DataTransfer();fs.forEach(f=>dt.items.add(f));i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));};
 const ext=f=>((f.name||'').split('.').pop()||'').toLowerCase();const isImg=f=>/^image\//.test(f.type)&&f.type!=='image/svg+xml'||['jpg','jpeg','png','webp','gif','bmp'].includes(ext(f));
 AtelierNav.keep(async()=>{if(S.cur){clearTimeout(editT);await saveCur();}});
+addEventListener('DOMContentLoaded',()=>{if(window.AtelierInbox)AtelierInbox.init({app:'dossiers',fixedId:'inbox-dossiers',docId:()=>null,verb:'Insérer',ready:()=>(S.cur&&editor&&imgHook)?'':'Ouvre d’abord un document dans Dossiers pour y insérer la photo.',open:async f=>{await imgHook(f,(url,alt)=>editor.exec('addImage',{imageUrl:url,altText:alt}));}});});
 AtelierDrop.init({app:'dossiers',accept:f=>['md','markdown','txt','pptx'].includes(ext(f)),
   open:async fs=>{for(const f of fs){if(ext(f)==='pptx'){const d=await AtelierPPTX.read(f);await createDoc('dossier',{titre:d.name,body:AtelierPPTX.toMarkdown(d)});continue;}const t=(await f.text()).replace(/\r/g,'');const m=t.match(/^#\s+(.+)\n/);const titre=(m?m[1]:f.name.replace(/\.[^.]+$/,'')).trim();await createDoc('dossier',{titre,body:m?t.slice(m[0].length).replace(/^\n+/,''):t});}}});})();
 </script>
-<script src="../lib/help.js"></script>
+<script src="../lib/inbox.js"></script><script src="../lib/help.js"></script>
 <script src="../lib/colorpop.js"></script>
 <script>AtelierHelp.init({app:"dossiers",title:"La Suite Dossiers",sections:[
 {title:"Documents",keys:[["Ctrl + S","Enregistrer et envoyer tout de suite sur GitHub"],["Ctrl + P","PDF / imprimer"],["Glisser une ligne sur un classeur","Ranger le document"],["Coller ou glisser une image","L’ajouter au document"]]},

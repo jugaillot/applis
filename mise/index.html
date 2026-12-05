@@ -1436,9 +1436,10 @@ return{html,init,obj,sel:null};
 /* glisser un fichier depuis l’ordinateur : il s’ouvre ici, ou dans l’appli qui le lit */
 (function(){const feed=(sel,fs)=>{const i=document.querySelector(sel);if(!i)return;const dt=new DataTransfer();fs.forEach(f=>dt.items.add(f));i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));};
 const ext=f=>((f.name||'').split('.').pop()||'').toLowerCase();const isImg=f=>/^image\//.test(f.type)&&f.type!=='image/svg+xml'||['jpg','jpeg','png','webp','gif','bmp'].includes(ext(f));
+addEventListener('DOMContentLoaded',()=>{if(window.AtelierInbox)AtelierInbox.init({app:'mise',fixedId:'inbox-mise',docId:()=>null,open:async f=>{addImageFiles([f]);}});});
 AtelierDrop.init({app:'mise',own:true,accept:f=>isImg(f)||ext(f)==='svg'||f.type==='image/svg+xml'||ext(f)==='pptx'||ext(f)==='pdf'||ext(f)==='docx'||ext(f)==='doc',take:f=>ext(f)==='pptx'||ext(f)==='pdf'||ext(f)==='docx'||ext(f)==='doc',open:async fs=>{for(const f of fs.filter(f=>ext(f)==='docx'||ext(f)==='doc'))await importDOCX(f);fs=fs.filter(f=>ext(f)!=='docx'&&ext(f)!=='doc');const pp=fs.filter(f=>ext(f)==='pptx');for(const f of pp)await importPPTX(f);for(const f of fs.filter(f=>ext(f)==='pdf'))await importPDF(f);const im=fs.filter(f=>ext(f)!=='pptx'&&ext(f)!=='pdf');if(im.length)addImageFiles(im);}});})();
 </script>
-<script src="../lib/help.js"></script>
+<script src="../lib/inbox.js"></script><script src="../lib/help.js"></script>
 <script src="../lib/fs.js"></script>
 <script>
 /* =====================================================================

@@ -15,8 +15,8 @@ header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var
 header h1{font-size:17px;margin:0;flex:1}
 header a{color:var(--mute);text-decoration:none;font-size:13px}
 main{flex:1;overflow:auto;padding:14px 16px 90px}
-.seg{display:flex;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:12px}
-.seg button{flex:1;font:inherit;font-weight:600;border:0;background:none;border-radius:8px;padding:8px;color:var(--mute)}
+.seg{display:flex;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:12px}
+.seg button{flex:1 0 auto;font:inherit;font-weight:600;border:0;background:none;border-radius:8px;padding:8px;color:var(--mute)}
 .seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
 .doc{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;font:inherit;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;color:var(--ink)}
 .doc b{font-size:15px}.doc span{color:var(--mute);font-size:12.5px}
@@ -53,7 +53,7 @@ main{flex:1;overflow:auto;padding:14px 16px 90px}
 <body>
 <header><h1>Envoyer un dessin</h1><a href="/">La Suite</a></header>
 <main>
-  <div class="seg"><button data-app="paysage">Paysage</button><button data-app="vecto">Vecto</button><button data-app="pdf">PDF</button></div>
+  <div class="seg" id="appSeg"><button data-app="paysage">Paysage</button><button data-app="vecto">Vecto</button><button data-app="pdf">PDF</button><button data-app="dossiers">Dossiers</button><button data-app="photo">Photo</button><button data-app="mise">Mise en page</button><button data-app="riso">Riso</button></div>
   <div class="seg" id="modeSeg"><button data-mode="photo">Envoyer la photo</button><button data-mode="vx">Vectoriser avant</button></div>
   <p class="muted" id="hint">Choisis le document ouvert sur l’ordinateur : les photos y arriveront dans quelques secondes.</p>
   <div id="docs"><p class="muted">Chargement…</p></div>
@@ -98,6 +98,8 @@ const $=s=>document.querySelector(s);
 const API='/api.php';
 const ls={get:k=>{try{return localStorage.getItem(k);}catch(e){return null;}},set:(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}}};
 let APP=ls.get('envoyer.app')||'paysage',DOC=null,DOCS=[],QUEUE=[];
+/* applis sans liste de documents : la photo va dans leur boîte de réception, ouverte sur l'ordinateur */
+const FIXED={dossiers:'Dossiers',photo:'Photo',mise:'Mise en page',riso:'Riso'};
 function busy(t){$('#busy').textContent=t||'';$('#busy').hidden=!t;}
 function ago(ms){const m=Math.round((Date.now()-ms)/60000);if(m<1)return 'à l’instant';if(m<60)return 'il y a '+m+' min';const h=Math.round(m/60);if(h<24)return 'il y a '+h+' h';return new Date(ms).toLocaleDateString('fr-FR');}
 
@@ -110,9 +112,10 @@ async function loadDocs(){
 }
 function render(){
   document.querySelectorAll('.seg button[data-app]').forEach(b=>b.classList.toggle('on',b.dataset.app===APP));
-  const isPdf=APP==='pdf';if(typeof MODE!=='undefined')syncMode();$('#modeSeg').hidden=isPdf;$('#docs').hidden=isPdf;$('#pdfBox').hidden=!isPdf;$('#sentBox').hidden=isPdf||!$('#sent').children.length;
+  const isPdf=APP==='pdf',isFx=!!FIXED[APP];if(typeof MODE!=='undefined')syncMode();$('#modeSeg').hidden=isPdf||isFx;$('#docs').hidden=isPdf||isFx;$('#pdfBox').hidden=!isPdf;$('#sentBox').hidden=isPdf||!$('#sent').children.length;
   $('#hint').textContent=isPdf?'Prends toutes les pages en photo (chacune est redressée), puis appuie sur Terminé : un seul PDF est envoyé vers l’appli PDF.':'Choisis le document ouvert sur l’ordinateur : les photos y arriveront dans quelques secondes.';
   if(isPdf){pdfRender();$('#bCam').classList.remove('dis');$('#fCam').disabled=$('#fGal').disabled=false;return;}
+  if(isFx){DOC={id:'inbox-'+APP,app:APP,name:FIXED[APP]};$('#hint').textContent='La photo arrivera dans '+FIXED[APP]+' sur l’ordinateur (appli ouverte) : un bandeau proposera de '+(APP==='dossiers'?'l’insérer dans le document ouvert.':'l’ouvrir.');$('#bDone').hidden=true;$('#sentBox').hidden=!$('#sent').children.length;$('#bCam').classList.remove('dis');$('#fCam').disabled=$('#fGal').disabled=false;return;}
   $('#bDone').hidden=true;
   const list=DOCS.filter(d=>d.app===APP).sort((a,b)=>b.updated-a.updated);
   const last=ls.get('envoyer.doc.'+APP);
@@ -220,7 +223,7 @@ $('#cNo').onclick=()=>{$('#crop').hidden=true;PH.img=null;next();};
 $('#cOk').onclick=async()=>{
   if(APP!=='pdf'&&!DOC)return;busy('Redressement…');await new Promise(r=>setTimeout(r,30));
   let blob;try{const c=phWarp();blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.92));}catch(e){busy();alert('Redressement impossible : '+(e.message||e));return;}
-  $('#crop').hidden=true;const nm=PH.name;PH.img=null;if(APP==='pdf'){busy();PAGES.push(blob);pdfRender();next();return;}if(MODE==='vx'){busy();const c=await createImageBitmap(blob);await vOpen(c,blob,nm);return;}await send(blob,nm);next();
+  $('#crop').hidden=true;const nm=PH.name;PH.img=null;if(APP==='pdf'){busy();PAGES.push(blob);pdfRender();next();return;}if(MODE==='vx'&&!FIXED[APP]){busy();const c=await createImageBitmap(blob);await vOpen(c,blob,nm);return;}await send(blob,nm);next();
 };
 
 /* ---------- vectoriser sur le portable (aperçu) : l'ordinateur refait le calcul en pleine définition avec ces réglages ---------- */
