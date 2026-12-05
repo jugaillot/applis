@@ -1490,7 +1490,7 @@ function mdToHtml(md,keep){
   conv.setMarkdown(md,false);const out=conv.getHTML().replace(/<p>\s*<br\s*\/?>\s*<\/p>/g,'');
   if(keep||!(out.includes('data-html-comment')||out.includes('Σ')||out.includes('hl-com')))return out;const t=document.createElement('template');t.innerHTML=out;styleLists(t.content);sumTables(t.content);
   if(!EXP_COM)t.content.querySelectorAll('[data-com]').forEach(e=>e.remove());
-  if(!EXP_COM){const ps=new Set();t.content.querySelectorAll('mark.hl-com').forEach(m=>{if(m.parentElement)ps.add(m.parentElement);m.remove();});ps.forEach(e=>{if(e.tagName==='P'&&!e.textContent.trim()&&!e.querySelector('img,br'))e.remove();});}   // les commentaires ne sont pas exportés, sauf case cochée
+  if(!EXP_COM){const ps=new Set();t.content.querySelectorAll('mark.hl-com').forEach(m=>{if(m.parentElement)ps.add(m.parentElement);m.remove();});ps.forEach(e=>{/* on retire aussi les puces, titres et citations qui n'avaient que du commentaire */while(e&&e.parentNode&&e!==t.content&&/^(P|H[1-6]|LI|UL|OL|BLOCKQUOTE)$/.test(e.tagName)&&!e.textContent.trim()&&!e.querySelector('img,br,table,hr')){const up=e.parentElement;e.remove();e=up;}});}   // les commentaires ne sont pas exportés, sauf case cochée
   else{const ch=[...t.content.children],blk=ch.map(e=>(/^(P|H[1-6]|UL|OL|BLOCKQUOTE)$/.test(e.tagName)&&isComEl(e))||!!(e.dataset.com&&(/^(TABLE|PRE)$/.test(e.tagName)||e.classList.contains('plg')||(e.tagName==='P'&&e.querySelector('img')&&!e.textContent.trim()))));ch.forEach((e,i)=>{if(!blk[i])return;e.classList.add('cm-blk');if(i>0&&blk[i-1])e.classList.add('cm-pv');if(i<ch.length-1&&blk[i+1])e.classList.add('cm-nx');});}
   return t.innerHTML;
 }
