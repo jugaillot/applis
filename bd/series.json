@@ -4126,10 +4126,19 @@
   "maj": "2026-11-07"
  },
  "Coup de sang": {
-  "total": 1,
+  "total": 3,
   "finis": true,
   "source": "https://www.bedetheque.com/serie-71758-BD-Coup-de-sang.html",
-  "maj": "2026-11-07"
+  "maj": "2026-12-05",
+  "titres": {
+   "2": "Julia & Roem",
+   "3": "La couleur de l'air"
+  },
+  "eans": {
+   "2": "9782203033085",
+   "3": "9782203033092"
+  },
+  "auteurs": "Bilal, Enki"
  },
  "Imaginaires : Objets trouvés": {
   "total": 1,
