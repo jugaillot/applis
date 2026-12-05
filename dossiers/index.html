@@ -283,7 +283,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
   <aside id="props">
     <div id="asideTop"><button type="button" id="asideTg" title="Réduire le panneau"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l6 6-6 6M12 6l6 6-6 6"/></svg></button></div>
     <div id="mini"><button type="button" class="mb" data-open="search" title="Rechercher (Ctrl+F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg></button><button type="button" class="mb" data-open="doc" title="Document"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg></button><button type="button" class="mb" data-open="export" title="Export et partage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></svg></button><button type="button" class="mb" data-open="gestion" title="Gestion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h3"/></svg></button><button type="button" class="mb" data-open="plan" title="Plan du document"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M8 12h12M12 18h8"/></svg></button><span class="mgrp"></span><button type="button" class="mb" data-px="#bPdf" title="PDF / Imprimer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="1.5"/><path d="M7 14h10v7H7z"/></svg></button><button type="button" class="mb" data-px="#bWord" title="Word"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M8.5 11l1.5 6 2-4.5 2 4.5 1.5-6"/></svg></button></div>
-    <section data-sec="apercu"><h2 class="fold"><span class="tw">▼</span>Aperçu avant export</h2><div class="sb" id="sec-apercu"><div class="muted" style="margin:2px 0 4px">Titre du document</div><label class="chk"><input type="radio" name="pvCover" data-cv="1"> Page de titre seule</label><label class="chk"><input type="radio" name="pvCover" data-cv="0"> En tête du document (le texte suit tout de suite)</label><label class="chk"><input type="checkbox" data-xo="entete"> En-tête (nom et titre)</label><label class="chk"><input type="checkbox" data-xo="pied"> Pied de page (titre et numéro)</label><label class="chk"><input type="checkbox" data-xo="com"> Voir les commentaires</label><div class="muted" id="pvNote" style="margin:6px 0"></div><div class="srow"><button type="button" class="btn sm" id="pvPdf">PDF / Imprimer</button><button type="button" class="btn sm" id="pvX">Fermer l’aperçu</button></div><div class="muted" style="margin-top:6px">Ces choix servent aussi à l’export PDF. Les coupures de page automatiques sont approchées.</div></div></section>
+    <section data-sec="apercu"><h2 class="fold"><span class="tw">▼</span>Aperçu avant export</h2><div class="sb" id="sec-apercu"><div class="muted" style="margin:2px 0 4px">Titre du document</div><label class="chk"><input type="radio" name="pvCover" data-cv="1"> Page de titre seule</label><label class="chk"><input type="radio" name="pvCover" data-cv="0"> En tête du document (le texte suit tout de suite)</label><label class="chk"><input type="checkbox" data-xo="entete"> En-tête (nom et titre)</label><label class="chk"><input type="checkbox" data-xo="pied"> Pied de page (titre et numéro)</label><label class="chk"><input type="checkbox" data-xo="com"> Voir les commentaires</label><div class="muted" id="pvNote" style="margin:6px 0"></div><div class="muted" style="margin:2px 0 8px">Ces choix servent à l’aperçu (bouton œil, en bas des outils) et à l’export PDF. Les coupures de page de l’aperçu sont approchées.</div></div></section>
     <section data-sec="search"><h2 class="fold"><span class="tw">▼</span>Rechercher</h2><div class="sb" id="sec-search"><div class="srow"><input type="search" id="qIn" placeholder="Rechercher dans le document" autocomplete="off"><button type="button" class="btn" id="qPrev" title="Précédent (Maj+Entrée)">▲</button><button type="button" class="btn" id="qNext" title="Suivant (Entrée)">▼</button></div><div class="muted" id="qCnt"></div></div></section>
     <section data-sec="doc"><h2 class="fold"><span class="tw">▼</span>Document</h2><div class="sb" id="sec-doc"></div></section>
     <section data-sec="export"><h2 class="fold"><span class="tw">▼</span>Export et partage</h2><div class="sb" id="sec-export"></div></section>
@@ -1030,7 +1030,7 @@ try{setOpts(localStorage.getItem('atelierDossiers.options')==='1');}catch(e){set
   const lab=(t,el)=>{const l=document.createElement('label');l.append(t,el);return l;};
   const D=$('#sec-doc');D.append(lab('Sous-titre',$('#fSous')));
   ['#fClasseur','#fStatut','#fTags','#fCoul'].forEach(id=>D.appendChild($(id).closest('label')));
-  const E=$('#sec-export'),eb=document.createElement('div');eb.className='btns';['#bPdf','#bWord','#bPublish','#bAddr'].forEach(id=>eb.appendChild($(id)));E.append(eb,$('#pubBox'));
+  const E=$('#sec-export'),eb=document.createElement('div');eb.className='btns';['#bPdf','#bWord','#bPublish','#bAddr'].forEach(id=>eb.appendChild($(id)));E.append(eb,$('#pubBox'));{const sa=$('#sec-apercu');sa.className='';sa.style.cssText='border-top:1px solid #e2e0da;margin-top:8px;padding-top:6px';E.append(sa);const o=document.querySelector('[data-sec=apercu]');if(o)o.remove();}
   const G=$('#sec-gestion'),gb=document.createElement('div');gb.className='btns';['#bDup','#bHist','#bDel'].forEach(id=>gb.appendChild($(id)));G.appendChild(gb);
   const P=$('#sec-plan');P.innerHTML='<div id="plan"></div>';
   // rubriques pliables (état gardé)
@@ -1598,6 +1598,7 @@ function pgLayout(){
   const c=Object.assign({},S.charte,docCoul()?{couleur_principale:docCoul()}:{});
   const titre=($('#fTitre').value||'').trim(),sous=($('#fSous').value||'').trim(),nom=c.nom||'';
   let ov=document.getElementById('pgOv');if(!ov){ov=document.createElement('div');ov.id='pgOv';host.appendChild(ov);}
+  {const hr=host.getBoundingClientRect(),pr=pm.getBoundingClientRect();ov.style.left=(pr.left-hr.left+host.clientLeft)+'px';ov.style.top=(pr.top-hr.top+host.clientTop)+'px';ov.style.width='210mm';}
   /* en-tête de titre (sans page de titre) : mesuré pour réserver la place */
   const hsig=[cover,titre,sous,nom,S.logoUrl,c.couleur_principale,c.police_titres,c.police_texte].join('|');
   if(PG.sig!==hsig){PG.sig=hsig;PG.cmap=null;
@@ -1607,9 +1608,10 @@ function pgLayout(){
     ov.style.setProperty('--pgc',c.couleur_principale);ov.style.setProperty('--pgf',"'"+c.police_titres+"',Georgia,serif");ov.style.setProperty('--pgt',"'"+c.police_texte+"',system-ui,sans-serif");}
   const hd=ov.querySelector('.pg-head'),hh=hd?hd.offsetHeight+Math.round(8*mm/2):0;
   box.style.setProperty('--pgpad',(cOff+top+hh)+'px');
-  const kids=[];let sp=0;
-  for(const e of pm.children){if(e.classList.contains('pg-sp')){sp+=e.offsetHeight;continue;}kids.push({e,nat:e.offsetTop-sp,h:e.offsetHeight,vis:e.offsetParent!==null&&e.offsetHeight>0});}
-  if(kids.length!==v.state.doc.childCount)return;
+  const spacers=[...pm.children].filter(e=>e.classList.contains('pg-sp')),kids=[];let ok=true;
+  v.state.doc.forEach((n,off)=>{const e=v.nodeDOM(off);if(!(e instanceof HTMLElement)){ok=false;kids.push({e:document.createElement('div'),nat:0,h:0,vis:false});return;}
+    let sp=0;for(const x of spacers)if(x.compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING)sp+=x.offsetHeight;
+    kids.push({e,nat:e.offsetTop-sp,h:e.offsetHeight,vis:e.offsetParent!==null&&e.offsetHeight>0});});
   const vis=kids.map((k,i)=>i).filter(i=>kids[i].vis);
   let s=0,force=false;const map={};let lastBottom=cOff+top;
   vis.forEach((i,q)=>{const k=kids[i];let y=k.nat+s;const h=k.h,pg=Math.max(0,Math.floor((y+1-cOff)/step)),start=cOff+pg*step+top,end=start+textH;
@@ -1628,28 +1630,29 @@ function pgLayout(){
     for(let k=cover?1:0;k<total;k++){
       if(EXP_OPT.pied){const f=document.createElement('div');f.className='pg-ft';f.style.top=(k*step+P-9*mm-14)+'px';f.innerHTML='<span></span><span></span>';f.children[0].textContent=(titre||'Sans titre')+' — '+nom;f.children[1].textContent=(k+1)+' / '+total;ov.appendChild(f);}
       if(EXP_OPT.entete){const f=document.createElement('div');f.className='pg-ft';f.style.top=(k*step+7*mm)+'px';f.innerHTML='<span></span><span></span>';f.children[0].textContent=nom;f.children[1].textContent=titre||'Sans titre';ov.appendChild(f);}}}
-  ov.style.left=pm.offsetLeft+'px';ov.style.top=pm.offsetTop+'px';ov.style.width='210mm';ov.style.height=(total*step-G)+'px';
+  ov.style.height=(total*step-G)+'px';
   const com=document.body.classList.contains('pvcom'),nt=$('#pvNote');if(nt)nt.textContent=total+' page'+(total>1?'s':'')+(com?' · commentaires visibles':' · sans les commentaires');
   if(JSON.stringify(map)!==JSON.stringify(PG.map)){PG.map=map;v.dispatch(v.state.tr.setMeta('pg',1));}
 }
-function closePreview(){if(!PG.on)return;PG.on=false;PG.map={};PG.sig='';PG.psig='';document.body.classList.remove('pv','pvcom');document.removeEventListener('keydown',closePreview.esc,true);
+function closePreview(){if(!PG.on)return;PG.on=false;PG.map={};PG.sig='';PG.psig='';document.body.classList.remove('pv');document.removeEventListener('keydown',closePreview.esc,true);
   const ov=document.getElementById('pgOv');if(ov)ov.remove();const bx=$('#edBox');bx.style.removeProperty('--pgpad');bx.style.removeProperty('--pgmin');
   if(PG.v)PG.v.dispatch(PG.v.state.tr.setMeta('pg',1));if(closePreview.props===false)setPropsOpen(false,false);}
+/* options d'export (bloc « Export et partage » des propriétés) : toujours visibles, elles servent à l'aperçu et au PDF */
+(function(){const pn=$('#sec-apercu');if(!pn)return;
+  pn.querySelectorAll('[data-xo]').forEach(i=>{const k=i.dataset.xo;i.checked=k==='com'?false:!!EXP_OPT[k];});
+  pn.querySelectorAll('[data-cv]').forEach(i=>{i.checked=(i.dataset.cv==='1')===!!EXP_OPT.cover;});
+  pn.addEventListener('change',e=>{const cv=e.target.closest('[data-cv]');
+    if(cv){EXP_OPT.cover=cv.dataset.cv==='1';saveExpo();}
+    else{const i=e.target.closest('[data-xo]');if(!i)return;if(i.dataset.xo==='com')document.body.classList.toggle('pvcom',i.checked);else{EXP_OPT[i.dataset.xo]=i.checked;saveExpo();}}
+    if(PG.on){PG.sig='';PG.psig='';PG.map={};pgSchedule();}});})();
 async function openPreview(){
   if(!S.cur||!editor)return;if(PG.on){closePreview();return;}
   PG.on=true;PG.map={};PG.sig='';PG.psig='';document.body.classList.add('pv');
   closePreview.props=document.body.classList.contains('propsOpen');setPropsOpen(true,false);
-  const pn=$('#sec-apercu');
   closePreview.esc=e=>{if(e.key==='Escape'){e.stopPropagation();closePreview();}};document.addEventListener('keydown',closePreview.esc,true);
-  pn.querySelectorAll('[data-xo]').forEach(i=>{const k=i.dataset.xo;i.checked=k==='com'?false:!!EXP_OPT[k];});
-  pn.querySelectorAll('[data-cv]').forEach(i=>{i.checked=(i.dataset.cv==='1')===!!EXP_OPT.cover;});
-  $('#pvX').onclick=closePreview;$('#pvPdf').onclick=()=>{const com=pn.querySelector('[data-xo=com]').checked;closePreview();openExport('pdf');$('#expCom').checked=com;};
-  pn.onchange=e=>{const cv=e.target.closest('[data-cv]');if(cv){EXP_OPT.cover=cv.dataset.cv==='1';saveExpo();PG.sig='';PG.map={};pgSchedule();return;}
-    const i=e.target.closest('[data-xo]');if(!i)return;
-    if(i.dataset.xo==='com')document.body.classList.toggle('pvcom',i.checked);else{EXP_OPT[i.dataset.xo]=i.checked;saveExpo();}
-    PG.psig='';PG.map={};pgSchedule();};
+  if(PG.v&&!PG.v.dom.__pgLoad){PG.v.dom.__pgLoad=1;PG.v.dom.addEventListener('load',()=>pgSchedule(),true);}
   PG.v&&PG.v.dispatch(PG.v.state.tr.setMeta('pg',1));
-  setTimeout(pgSchedule,50);setTimeout(pgSchedule,500);
+  setTimeout(pgSchedule,50);setTimeout(pgSchedule,500);setTimeout(pgSchedule,1500);
 }
 $('#bPreview').onclick=()=>openPreview();
 /* ===================== fenêtre Exporter (PDF ou Word, avec ou sans commentaires) ===================== */
