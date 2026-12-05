@@ -1072,6 +1072,17 @@ function setEdTool(t){
 /* du texte (ou des cases de tableau) est sélectionné */
 function hasSel(){if(editor.getSelectedText())return true;if(editor.isWysiwygMode()){const s=editor.wwEditor.view.state.selection;return !s.empty||s.ranges.length>1;}return false;}
 function setPropsOpen(on,save=true){document.body.classList.toggle('propsOpen',on);if(save)try{localStorage.setItem('atelierDossiers.props',on?'1':'0');}catch(e){}}
+/* titre sur une partie de paragraphe : seul le texte sélectionné change de style, le reste du paragraphe est découpé */
+function headPart(level){
+  try{if(!editor.isWysiwygMode())return false;const v=editor.wwEditor.view,st=v.state,{from,to,empty}=st.selection;if(empty)return false;
+    const $f=st.doc.resolve(from),$t=st.doc.resolve(to);
+    if(!$f.sameParent($t)||!$f.parent.isTextblock||$f.depth!==1||(from<=$f.start()&&to>=$f.end()))return false;
+    const sc=st.schema,type=level?sc.nodes.heading:sc.nodes.paragraph;if(!type)return false;
+    const tr=st.tr;if(to<$f.end())tr.split(to);if(from>$f.start())tr.split(from);
+    const mid=from>$f.start()?from+1:$f.before();
+    tr.setBlockType(mid+1,mid+1,type,level?{level}:null);
+    v.dispatch(tr.scrollIntoView());return true;}catch(e){return false;}
+}
 function edExec(a){
   if(!editor)return;
   switch(a){
@@ -1230,7 +1241,7 @@ function initEdTools(){
     const ch=e.target.closest('[data-ch]');if(ch){const f=document.activeElement;
       if(f&&f.matches('#fTitre,#fSous,#fTags,#fClasseur')){f.setRangeText(ch.dataset.ch,f.selectionStart,f.selectionEnd,'end');f.dispatchEvent(new Event('input'));}else editor.insertText(ch.dataset.ch);return;}
     const l=e.target.closest('[data-l]');if(l){l.dataset.l==='none'?removeList():listClick(l.dataset.l);return;}
-    const h=e.target.closest('[data-h]');if(h){editor.focus();editor.exec('heading',{level:+h.dataset.h});return;}
+    const h=e.target.closest('[data-h]');if(h){editor.focus();if(!headPart(+h.dataset.h))editor.exec('heading',{level:+h.dataset.h});return;}
     const c=e.target.closest('[data-c]');if(c){S.hl=c.dataset.c;tb.querySelectorAll('.hlc').forEach(x=>x.classList.toggle('on',x===c));highlight(false);return;}
     if(e.target.id==='tIns'){editor.focus();editor.exec('addTable',{columnCount:Math.max(1,+$('#tCols').value||3),rowCount:Math.max(1,+$('#tRows').value||3)});setEdTool(null);}
   });
