@@ -1110,9 +1110,9 @@ async function closeTab(i){if(LOADING||!TABS[i])return;if(i!==ACT)await switchTa
   S.pages=[];S.sel.clear();cleanupFiles();SRC=null;
   TABS[i].lazy=null;if(TABS.length>1){TABS.splice(i,1);ACT=Math.min(i,TABS.length-1);await loadTab();}else{TABS[0].name='';TABS[0].st=null;TABS[0].pid=TABS[0].pname=TABS[0].key=undefined;renderPages();renderSheets();}}
 /* ouvrir des fichiers : un onglet par fichier (l'onglet actif est réutilisé s'il est vide) */
-async function openFiles(list,hs){const fs=[...list];if(!fs.length)return;LOADING++;
+async function openFiles(list,hs,together){const fs=[...list];if(!fs.length)return;LOADING++;
   try{for(let k=0;k<fs.length;k++){const f=fs[k];
-    if(S.pages.length||TABS[ACT].lazy){snapTab();TABS.push({name:'',st:null});ACT=TABS.length-1;loadTab();}
+    if((S.pages.length||TABS[ACT].lazy)&&!(together&&k>0)){snapTab();TABS.push({name:'',st:null});ACT=TABS.length-1;loadTab();}
     TABS[ACT].name=f.name;SRC=hs&&hs[k]&&/\.pdf$/i.test(f.name)?hs[k]:null;
     await addFiles([f]);if(!S.pages.length)SRC=null;}}
   finally{LOADING--;renderTabs();}}
@@ -1433,7 +1433,7 @@ async function pptxToPdf(file){
 (function(){const feed=(sel,fs)=>{const i=document.querySelector(sel);if(!i)return;const dt=new DataTransfer();fs.forEach(f=>dt.items.add(f));i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));};
 const ext=f=>((f.name||'').split('.').pop()||'').toLowerCase();const isImg=f=>/^image\//.test(f.type)&&f.type!=='image/svg+xml'||['jpg','jpeg','png','webp','gif','bmp'].includes(ext(f));
 addEventListener('DOMContentLoaded',()=>{if(window.AtelierInbox)AtelierInbox.init({app:'compil',fixedId:'inbox-compil',docId:()=>null,open:async f=>{await openFiles([f]);}});});
-AtelierDrop.init({app:'compil',own:true,accept:f=>ext(f)==='pdf'||f.type==='application/pdf'||isImg(f)||ext(f)==='pptx',take:f=>ext(f)==='pptx',ready:()=>window.__compilReady,open:(fs,hs)=>openFiles(fs,hs)});})();
+AtelierDrop.init({app:'compil',own:true,accept:f=>ext(f)==='pdf'||f.type==='application/pdf'||isImg(f)||ext(f)==='pptx',take:f=>ext(f)==='pptx',ready:()=>window.__compilReady,open:(fs,hs,tog)=>openFiles(fs,hs,tog)});})();
 </script>
 <script src="../lib/help.js"></script>
 <script src="../lib/fs.js"></script>

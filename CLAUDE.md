@@ -24,6 +24,7 @@ Dépôt GitHub `jugaillot/applis`. Hébergement OVH (mutualisé, PHP) : **déplo
 | `cahier/` | Cahier | cahier numérique : pages à imprimer avec repères, photos redressées, feuilletage, planche, recherche, zone → autre appli |
 | `laser/` | Laser | prépare un SVG (Vecto/Paysage) pour le graveur CO2 G-Weike (contrôleur Ruida) : couleur → découper/graver, vitesse, puissance, passes ; exporte un `.rd` (`laser/rd.js`, vérifié avec MeerK40t) à copier sur clé USB |
 | `video/` | Vidéo | montage vidéo simple (< 2 min, réseaux sociaux) : import avec compression (MediaRecorder), plans sur ligne de temps, fondus, vitesse, cadrage, textes, images posées (PNG transparent), sons (une ligne dédiée), export MP4 en temps réel ; vidéos stockées sur le serveur en blobs (`putblob` par morceaux) |
+| `zip/` | Zip | compresser / décompresser ; **« Ouvrir avec… »** envoie le contenu d'un zip vers une autre appli, en **un seul document** (PDF, Photo, Riso : `GROUP` dans `lib/drop.js`) ou **un document par fichier** |
 | `bd/`, `civco/` | BD, Civco | collection de BD ; petit jeu coopératif |
 | `index.html` | Accueil | rubriques Outils / Dessin / Projet / Perso, tuiles avec icône |
 
