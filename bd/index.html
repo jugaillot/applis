@@ -218,7 +218,7 @@ function render(){
  let all=analyse();
  const cnt={rouge:0,vert:0,inconnu:0};all.forEach(a=>cnt[a.cls]++);
  let list=all;
- if(q)list=list.filter(a=>norm(a.s+' '+a.it.map(x=>x[2]+' '+x[4]).join(' ')+' '+(((META||{})[a.s]||{}).auteurs||'')).includes(q));
+ if(q)list=list.filter(a=>norm(a.s+' '+a.it.map(x=>x[2]+' '+x[4]).join(' ')+' '+(AUT[a.s]||'')+' '+(((META||{})[a.s]||{}).auteurs||'')).includes(q));
  if(mode==='manques')list=list.filter(a=>a.miss.length&&!a.abandon);
  const n=list.reduce((t,a)=>t+a.it.length,0);
  $('cnt').innerHTML=`<span>${n} albums · ${list.length} séries</span><span><i class="dot rouge"></i>${cnt.rouge}</span><span><i class="dot vert"></i>${cnt.vert}</span><span><i class="dot" style="background:#fff"></i>${cnt.inconnu}</span>`;
