@@ -111,7 +111,9 @@ function D(){
  const c=Object.keys(ST.coches).filter(k=>ST.coches[k]).map(k=>{const i=k.lastIndexOf('|');const t=+k.slice(i+1);return[k.slice(0,i),t,'Tome '+t+' (coché)','','']});
  const rt=(ST.retraits||[]).slice();
  const ok=x=>{const i=rt.indexOf(JSON.stringify(x));if(i>=0){rt.splice(i,1);return false}return true};
- return BASE.filter(ok).concat(ST.ajouts.filter(ok),c);
+ const out=BASE.filter(ok).concat(ST.ajouts.filter(ok));
+ const dup=x=>out.some(y=>y[0]===x[0]&&(+y[1]===x[1]||(x[1]===1&&(y[1]===null||y[1]===''))));
+ return out.concat(c.filter(x=>!dup(x)));
 }
 const cmpT=(a,b)=>(a[1]??1e9)-(b[1]??1e9)||a[2].localeCompare(b[2],'fr');
 function analyse(){
