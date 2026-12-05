@@ -814,7 +814,7 @@ function plgDialog(idx,focus){
    +'<button type="button" class="btn" id="pgAdd">+ Ajouter une période</button>'
    +'<div class="row2"><button type="button" class="btn" id="pgDel" style="color:#b3261e">Supprimer le planning</button><button type="button" class="btn" id="pgClose">Fermer</button></div></div></div>';
   const pr=$('#props');pr.insertBefore(dlg,pr.querySelector('section'));document.body.classList.remove('amini');document.body.classList.add('propsOpen');
-  dlg.querySelector('h2').onclick=()=>dlg.classList.toggle('closed');dlg.scrollIntoView({block:'nearest'});
+  {let st={};try{st=JSON.parse(localStorage.getItem('atelierDossiers.secs')||'{}');}catch(e){}if(st.planning===false)dlg.classList.add('closed');dlg.querySelector('h2').onclick=()=>{dlg.classList.toggle('closed');try{st=JSON.parse(localStorage.getItem('atelierDossiers.secs')||'{}');st.planning=!dlg.classList.contains('closed');localStorage.setItem('atelierDossiers.secs',JSON.stringify(st));}catch(e){}};}dlg.scrollIntoView({block:'nearest'});
   const q=s=>dlg.querySelector(s),L=q('#pgL');
   const row=x=>{const r=document.createElement('div');r.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center';
     r.innerHTML='<input type="text" placeholder="Intitulé" style="flex:1 1 100%"><input type="date" style="flex:1 1 110px;min-width:0"><input type="date" style="flex:1 1 110px;min-width:0"><button type="button" class="btn" title="Retirer cette période">✕</button>';
@@ -910,7 +910,7 @@ async function openDoc(slug,keepScroll){
   const r=docRec(slug);if(!r||r.deleted){toast('Document introuvable');location.hash='';return;}
   if(window.AtelierRecent)AtelierRecent.addDoc('dossiers',slug,(parseDoc(r.raw).meta.titre)||slug);
   {const ps=$('#secPlg');if(ps)ps.remove();}
-  base=null;S.cur=slug;$('#repo').hidden=true;$('#ed').hidden=false;document.body.classList.add('editing');if(!editor)makeEditor();setTimeout(()=>window.renderPlan&&renderPlan(),50);
+  base=null;S.cur=slug;$('#repo').hidden=true;$('#ed').hidden=false;document.body.classList.add('editing');try{if(localStorage.getItem('atelierDossiers.props')==='1')document.body.classList.add('propsOpen');}catch(e){}if(!editor)makeEditor();setTimeout(()=>window.renderPlan&&renderPlan(),50);
   const {meta,body}=parseDoc(r.raw);
   $('#fTitre').value=meta.titre||'';$('#fSous').value=meta.sous_titre||'';$('#fTypeD').value=meta.type;$('#fClasseur').value=meta.classeur||'';$('#fStatut').value=meta.statut;$('#fTags').value=(meta.etiquettes||[]).join(', ');setCoul(meta.couleur);
   suppress=true;editor.setMarkdown(await toEditorMd(body),false);suppress=false;
@@ -1007,7 +1007,7 @@ try{setOpts(localStorage.getItem('atelierDossiers.options')==='1');}catch(e){set
   // panneau réduit en pictos
   const setMini=(on,save)=>{document.body.classList.toggle('amini',on);$('#asideTg').title=on?'Ouvrir le panneau':'Réduire le panneau';if(save)try{localStorage.setItem('atelierDossiers.mini',on?'1':'0');}catch(e){}};
   try{setMini(localStorage.getItem('atelierDossiers.mini')==='1');}catch(e){}
-  $('#asideTg').onclick=()=>{if(matchMedia('(max-width:900px)').matches){document.body.classList.remove('propsOpen');return;}setMini(!document.body.classList.contains('amini'),true);};
+  $('#asideTg').onclick=()=>{if(matchMedia('(max-width:900px)').matches){setPropsOpen(false);return;}setMini(!document.body.classList.contains('amini'),true);};
   $('#mini').addEventListener('click',e=>{const b=e.target.closest('.mb');if(!b)return;
     if(b.dataset.px){$(b.dataset.px).click();return;}
     setMini(false,true);const sec=document.querySelector(`#props section[data-sec="${b.dataset.open}"]`);if(sec){sec.classList.remove('closed');sec.scrollIntoView({block:'start'});}});
@@ -1031,7 +1031,7 @@ try{setOpts(localStorage.getItem('atelierDossiers.options')==='1');}catch(e){set
   qIn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(!qM.length)qRun();else qGo(qI+(e.shiftKey?-1:1),false);}
     else if(e.key==='Escape'){qIn.value='';qClear();qCnt.textContent='';editor.focus();}});
   $('#qNext').onclick=()=>{if(!qM.length)qRun();else qGo(qI+1,false);};$('#qPrev').onclick=()=>{if(!qM.length)qRun();else qGo(qI-1,false);};
-  const qOpen=()=>{setMini(false,true);document.body.classList.add('propsOpen');const sec=document.querySelector('#props section[data-sec="search"]');if(sec)sec.classList.remove('closed');
+  const qOpen=()=>{setMini(false,true);setPropsOpen(true);const sec=document.querySelector('#props section[data-sec="search"]');if(sec)sec.classList.remove('closed');
     try{const t=editor.getSelectedText();if(t&&t.length<80&&!/\n/.test(t))qIn.value=t;}catch(e){}
     qIn.focus();qIn.select();if(qIn.value)qRun();};
   document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='f'){if(!$('#edBox')||!$('#edBox').offsetParent||!editor)return;e.preventDefault();qOpen();}},true);
@@ -1044,7 +1044,7 @@ try{setOpts(localStorage.getItem('atelierDossiers.options')==='1');}catch(e){set
     const root=editor.isWysiwygMode()?$('#edBox .toastui-editor-ww-container .ProseMirror'):null;
     if(root){const h=[...root.querySelectorAll('h1,h2,h3')][+a.dataset.i];if(h)h.scrollIntoView({behavior:'smooth',block:'start'});}
     else{const md=editor.getMarkdown().split('\n');let n=-1,line=0,inCode=false;for(let i=0;i<md.length;i++){if(/^```/.test(md[i]))inCode=!inCode;if(!inCode&&/^#{1,3}\s/.test(md[i])&&++n===+a.dataset.i){line=i+1;break;}}editor.setSelection([line,1],[line,1]);editor.focus();}
-    if(matchMedia('(max-width:900px)').matches)document.body.classList.remove('propsOpen');});
+    if(matchMedia('(max-width:900px)').matches)setPropsOpen(false);});
 })();
 /* outils de gauche */
 S.edTool=null;
@@ -1059,6 +1059,8 @@ function setEdTool(t){
   if(t==='char')h='<b>Caractères</b><div class="chars">'+[...'→←↑↓↔⇒➜↳•·–—…«»“”’§°×÷±≈≠≤≥²³½¼¾€©®™№✓✗★☐☑ÉÈÊÀÂÇÙÎÔœŒæ'].map(c=>`<button type="button" data-ch="${c}" title="Insérer ${c}">${c}</button>`).join('')+'</div>';
   tb.innerHTML=h;tb.hidden=!h;
 }
+/* panneau de droite ouvert/fermé (téléphone) : état gardé d'un document à l'autre */
+function setPropsOpen(on,save=true){document.body.classList.toggle('propsOpen',on);if(save)try{localStorage.setItem('atelierDossiers.props',on?'1':'0');}catch(e){}}
 function edExec(a){
   if(!editor)return;
   switch(a){
@@ -1070,7 +1072,7 @@ function edExec(a){
       highlight(false,all?'aucun':'com');}else if(!highlight(false,'com'))toast('Sélectionne d’abord le texte à commenter');return;}
     case'link':{const sel=editor.getSelectedText();const u=prompt('Adresse du lien (https://…) :',/^https?:\/\//.test(sel)?sel:'https://');if(!u||u==='https://')return;editor.exec('addLink',{linkUrl:u,linkText:sel||u});return;}
     case'mode':editor.changeMode(editor.isWysiwygMode()?'markdown':'wysiwyg');return;
-    case'props':document.body.classList.toggle('propsOpen');return;
+    case'props':setPropsOpen(!document.body.classList.contains('propsOpen'));return;
     case'undo':case'redo':{try{editor.exec(a);}catch(e){document.execCommand(a);}return;}
     default:try{editor.exec(a);}catch(e){console.warn(a,e);}
   }
