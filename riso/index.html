@@ -1129,7 +1129,7 @@ AtelierDrop.init({app:'riso',together:true,accept:f=>['svg','pdf','ai','json'].i
   const pg=()=>{const [w,h]=pageSize();return {w,h};};
   const org=()=>{const r=cv.getBoundingClientRect(),f=fr.getBoundingClientRect();return {x:r.left-f.left,y:r.top-f.top,k:r.width/pg().w};};
   const view={get zoom(){return org().k;},projectToView([x,y]){const o=org();return {x:o.x+x*o.k,y:o.y+y*o.k};},viewToProject([x,y]){const o=org();return {x:(x-o.x)/o.k,y:(y-o.y)/o.k};}};
-  window.RULES=AtelierRules.init({key:'riso',stage:fr,canvas:cv,frame:fr,view,mount:'#tools .tgrid',unit:'mm',poll:true,page:pg,guides:()=>S.lignes||[],setGuides:l=>{S.lignes=l;},changed:()=>{}});
+  window.RULES=AtelierRules.init({key:'riso',button:'#bPreview',stage:fr,canvas:cv,frame:fr,view,mount:'#tools .tgrid',unit:'mm',poll:true,page:pg,guides:()=>S.lignes||[],setGuides:l=>{S.lignes=l;},changed:()=>{}});
 })();
 AtelierSaveBar.init({app:'riso',save:'#saveProj',exp:'#exportBtn',name:()=>((S.doc&&S.doc.name)||'riso').replace(/[\\/:*?"<>|]+/g,' ').trim()||'riso',busy:m=>busy(m),
   key:()=>S.doc,serverId:()=>S.doc&&S.doc.id,saveServer:()=>saveProject(false),copy:()=>downloadProject(),
