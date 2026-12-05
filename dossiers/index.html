@@ -424,7 +424,7 @@ let pulling=false;
 async function pull(){
   if(!S.cfg){setState('Accès GitHub à configurer',true);return;}
   if(!navigator.onLine){setState('Hors connexion — modifications gardées ici');return;}
-  if(pulling)return;pulling=true;setState('Actualisation…');
+  if(pulling)return;pulling=true;setState('Synchronisation…');
   try{
     await pushAll();
     let tree;try{tree=await gh('GET',repoPath(null,'/git/trees/HEAD?recursive=1'));}catch(e){if(e.status===409||e.status===404){tree={tree:[]};if(e.status===404)throw new Error('Dépôt « '+S.cfg.repo+' » introuvable (ou jeton sans accès)');}else throw e;}
@@ -446,7 +446,7 @@ async function pull(){
       if(S.charte.logo&&files.get(S.charte.logo)){const lb=await gh('GET',repoPath(null,'/git/blobs/'+files.get(S.charte.logo)));const mime=/\.svg$/i.test(S.charte.logo)?'image/svg+xml':/\.png$/i.test(S.charte.logo)?'image/png':'image/jpeg';const blob=new Blob([bytesFromB64(lb.content)],{type:mime});await idb.set('logo',{blob});S.logoUrl=URL.createObjectURL(blob);}
       applyCharteStyle();}
     S.files=files;
-    setState('✓ À jour · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}));
+    setState('✓ Synchronisé · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}));
   }catch(e){console.error(e);setState('⚠ '+(e.message||e),true);}
   finally{pulling=false;renderSide();if(!S.cur)renderRepo();}
 }
@@ -466,7 +466,7 @@ async function pushAll(){
       const sha=await fileSha('charte.json');S.charteSha=await putFile('charte.json',utf8(JSON.stringify(S.charte,null,2)+'\n'),sha,'Dossiers : charte graphique');S.charteDirty=false;await idb.set('charte',{data:S.charte,sha:S.charteSha});}
     // documents
     for(const r of [...S.docs.values()]){
-      if(!r.dirty)continue;setState('Envoi…');
+      if(!r.dirty)continue;setState('Synchronisation…');
       const label=r.deleted?'supprime':r.sha?'modifie':'crée';const title=(parseDoc(r.raw||'').meta.titre)||r.slug;
       try{
         if(r.deleted){if(r.sha)await delFile(r.path,r.sha,`Dossiers : supprime « ${title} »`);S.docs.delete(r.slug);await idb.del('doc:'+r.slug);continue;}
