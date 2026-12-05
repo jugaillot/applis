@@ -13,17 +13,20 @@
    "41": "9791032719640",
    "42": "9791032719657"
   },
-  "maj": "2026-11-08"
+  "maj": "2026-11-08",
+  "auteurs": "Horikoshi, Kōhei ; Kuroda, Yosuke"
  },
  "Sillage": {
   "total": 25,
   "finis": false,
-  "source": "https://www.bedetheque.com/serie-18-BD-Sillage__10000.html"
+  "source": "https://www.bedetheque.com/serie-18-BD-Sillage__10000.html",
+  "auteurs": "Morvan, Jean-David ; Buchet, Philippe"
  },
  "Radiant": {
   "total": 19,
   "finis": false,
-  "source": "https://www.bedetheque.com/serie-38404-BD-Radiant.html"
+  "source": "https://www.bedetheque.com/serie-38404-BD-Radiant.html",
+  "auteurs": "Valente, Tony"
  },
  "Mashle": {
   "total": 18,
@@ -39,7 +42,8 @@
    "16": "9782820346391",
    "17": "9782820346506"
   },
-  "maj": "2026-11-08"
+  "maj": "2026-11-08",
+  "auteurs": "Kômoto, Hajime"
  },
  "L'Atelier des Sorciers": {
   "total": 16,
@@ -50,7 +54,8 @@
    "14": "9791043301773",
    "15": "9791043307751"
   },
-  "maj": "2026-11-08"
+  "maj": "2026-11-08",
+  "auteurs": "Shirahama, Kamome"
  },
  "Undead Unluck": {
   "total": 26,
@@ -76,22 +81,26 @@
    "27": "Future Science"
   },
   "eans": {},
-  "maj": "2026-11-08"
+  "maj": "2026-11-08",
+  "auteurs": "Inagaki, Riichiro ; Boichi"
  },
  "The Promised Neverland": {
   "total": 20,
   "finis": true,
-  "source": "https://www.bedetheque.com/serie-60827-BD-Promised-Neverland__10000.html"
+  "source": "https://www.bedetheque.com/serie-60827-BD-Promised-Neverland__10000.html",
+  "auteurs": "Shirai, Kaiu ; Demizu, Posuka"
  },
  "Valérian": {
   "total": 21,
   "finis": false,
-  "source": "https://www.bedetheque.com/serie-174-BD-Valerian.html"
+  "source": "https://www.bedetheque.com/serie-174-BD-Valerian.html",
+  "auteurs": "Christin, Pierre ; Mézières, Jean-Claude"
  },
  "Gunnm - Last Order - édition originale": {
   "total": 12,
   "finis": true,
-  "source": "https://www.bedetheque.com/serie-64026-BD-Gunnm-Last-Order-Edition-Originale.html"
+  "source": "https://www.bedetheque.com/serie-64026-BD-Gunnm-Last-Order-Edition-Originale.html",
+  "auteurs": "Kishiro, Yukito"
  },
  "Ralph Azham": {
   "total": 12,
@@ -111,8 +120,7 @@
   "eans": {
    "5": "9782811613297"
   },
-  "maj": "2026-11-08",
-  "auteurs": "Hajime Isayama"
+  "maj": "2026-11-08"
  },
  "L'Arabe du Futur": {
   "total": 6,
@@ -344,8 +352,7 @@
    "19": "9782258051119",
    "20": "9782258047808"
   },
-  "maj": "2026-11-08",
-  "auteurs": "Bill Watterson"
+  "maj": "2026-11-08"
  },
  "Demon Slayer": {
   "total": 23,
@@ -405,8 +412,7 @@
    "38": "9782505122470",
    "6": "9782871292715"
   },
-  "maj": "2026-11-08",
-  "auteurs": "Yoshihiro Togashi"
+  "maj": "2026-11-08"
  },
  "Mortelle Adèle": {
   "total": 23,
@@ -437,7 +443,7 @@
    "2": "9782848016924"
   },
   "maj": "2026-11-08",
-  "auteurs": "Mr Tan, Diane Le Feyer, Miss Prickly"
+  "auteurs": "Mr Tan ; Le Feyer, Diane"
  },
  "L'Incal": {
   "total": 6,
@@ -511,8 +517,7 @@
    "7": "9782800153131",
    "8": "9782800157092",
    "9": "9782800160948"
-  },
-  "auteurs": "Fabien Vehlmann, Bruno Gazzotti"
+  }
  },
  "Luuna": {
   "total": 9,
@@ -695,8 +700,7 @@
    "6": "9782916739052",
    "9": "9782916739397",
    "10": "9782916739564"
-  },
-  "auteurs": "Tot, Ancestral Z"
+  }
  },
  "La Caste des Meta-Barons": {
   "total": 8,
@@ -743,13 +747,15 @@
    "17": "9782723492829",
    "18": "9782723497480",
    "19": "9782344002858"
-  }
+  },
+  "auteurs": "Kishiro, Yukito"
  },
  "Gunnm Last Order - Nouvelle Edition": {
   "total": 19,
   "finis": true,
   "source": "https://www.goodreads.com/series/59228",
-  "maj": "2026-11-07"
+  "maj": "2026-11-07",
+  "auteurs": "Kishiro, Yukito"
  },
  "Gunnm - Mars Chronicle": {
   "total": 11,
@@ -1174,8 +1180,7 @@
    "15": "9782723499798",
    "16": "9782723499804",
    "17": "9782723499811"
-  },
-  "auteurs": "Midam, Adam"
+  }
  },
  "Les Contes de l'ère du Cobra": {
   "total": 2,
@@ -1870,8 +1875,7 @@
    "63": "9782505060833",
    "65": "9782505061267",
    "2": "9782871294177"
-  },
-  "auteurs": "Masashi Kishimoto"
+  }
  },
  "Negima! Le Maître Magicien": {
   "total": 38,
@@ -2537,7 +2541,8 @@
   "total": 20,
   "finis": true,
   "source": "https://www.bedetheque.com/serie-6077-BD-Monster-Allergy.html",
-  "maj": "2026-11-07"
+  "maj": "2026-11-07",
+  "auteurs": "Centomo, Katja ; Artibani, Francesco ; Enna, Bruno ; Barbucci, Alessandro ; Rigano, Giovanni ; De Martino, Marcello ; Nardo, Federico ; Urbano, Emilio ; Dalena, Antonello ; Campinoti, Paolo"
  },
  "Le Minuscule Mousquetaire": {
   "total": 3,
@@ -2962,7 +2967,7 @@
    "5": "9782205071801",
    "6": "9782205078046"
   },
-  "auteurs": "Juan Díaz Canalès, Juanjo Guarnido"
+  "auteurs": "Díaz Canalès, Juan ; Guarnido, Juanjo"
  },
  "Halloween": {
   "total": 1,
@@ -3672,7 +3677,7 @@
    "7": "9782731622423",
    "8": "9782723487009"
   },
-  "auteurs": "Alejandro Jodorowsky, François Boucq"
+  "auteurs": "Jodorowsky, Alejandro ; Boucq, François"
  },
  "Kid Paddle": {
   "total": 22,
@@ -3703,7 +3708,8 @@
   "maj": "2026-11-07",
   "titres": {
    "13": "L'arbre de la connaissance"
-  }
+  },
+  "auteurs": "Sfar, Joann"
  },
  "Les Chroniques de la Lune Noire": {
   "total": 23,
@@ -3726,7 +3732,7 @@
    "13": "9782205057751",
    "14": "9782205059601"
   },
-  "auteurs": "Froideval, Olivier Ledroit, Cyril Pontet"
+  "auteurs": "Froideval ; Ledroit, Olivier ; Pontet, Cyril ; Angleraud, Fabrice"
  },
  "Percevan": {
   "total": 18,
@@ -3744,7 +3750,7 @@
   "eans": {
    "12": "9782205052237"
   },
-  "auteurs": "Jean Léturgie, Xavier Fauche, Philippe Luguy"
+  "auteurs": "Léturgie, Jean ; Fauche, Xavier ; Luguy, Philippe"
  },
  "Travis": {
   "total": 18,
@@ -3770,7 +3776,8 @@
   "maj": "2026-11-07",
   "titres": {
    "19": "La Dernière Heure"
-  }
+  },
+  "auteurs": "Sfar, Joann ; Trondheim, Lewis ; Mazan ; Menu, Jean-Christophe ; Andreas ; Blanquet, Stéphane ; Vermot-Desroches, Jean-Emmanuel ; Killoffer ; Bézian, Frédéric ; Gatignol, Bertrand ; Picault, Aude ; Yoann"
  },
  "Donjon Parade": {
   "total": 12,
@@ -3804,8 +3811,7 @@
   "eans": {
    "4": "9782723418409",
    "5": "9782723421362"
-  },
-  "auteurs": "Zep"
+  }
  },
  "Made In Abyss": {
   "total": 14,
@@ -4307,8 +4313,7 @@
   },
   "eans": {
    "3": "9782413094951"
-  },
-  "auteurs": "Lewis Trondheim, Joann Sfar, Grégory Panaccione"
+  }
  },
  "Donjon Antipodes + ": {
   "total": 5,
@@ -4317,8 +4322,7 @@
   "titres": {
    "2": "Le coffre aux âmes",
    "4": "Retour de flamme"
-  },
-  "auteurs": "Lewis Trondheim, Joann Sfar"
+  }
  },
  "Les Aventures de Jérôme Moucherot": {
   "total": 6,
