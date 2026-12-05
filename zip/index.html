@@ -30,6 +30,11 @@ li .s{color:var(--mute);font-size:12px;white-space:nowrap}
 li button{padding:3px 9px}
 .h{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:18px 0 6px;display:flex;align-items:center;gap:8px}
 .muted{color:var(--mute)}
+#tabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 10px}#tabs:empty{display:none}
+#tabs .t{display:flex;align-items:center;gap:6px;padding:5px 6px 5px 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft);cursor:pointer;max-width:240px}
+#tabs .t.on{background:#fff;border-color:var(--acc);font-weight:600}
+#tabs .t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tabs .t button{padding:0 6px;border:0;background:none;color:var(--mute)}
 #msg{margin:10px 0;color:var(--mute)}
 progress{width:100%;height:8px}
 </style>
@@ -41,6 +46,7 @@ progress{width:100%;height:8px}
   <span>Fichiers ordinaires → un .zip ; fichier .zip → son contenu</span><br><br>
   <button id="bFiles" class="pri">Choisir des fichiers…</button> <button id="bDir">Choisir un dossier…</button>
   <input type="file" id="fFiles" multiple hidden><input type="file" id="fDir" webkitdirectory hidden></div>
+<div id="tabs"></div>
 <div id="msg"></div>
 <div id="secZip" hidden>
   <div class="h">À compresser <button id="bClear">Tout retirer</button></div>
@@ -60,7 +66,12 @@ progress{width:100%;height:8px}
 const $=s=>document.querySelector(s);
 const fmt=n=>n<1024?n+' o':n<1048576?(n/1024).toFixed(1)+' Ko':(n/1048576).toFixed(1)+' Mo';
 let ADD=[]; // {path,file}
-let UN=null; // {name, files:{path:Uint8Array}}
+let UN=null; // {name, files:{path:Uint8Array}} : onglet actif
+const TABS=[]; // un onglet par zip ouvert
+function renderTabs(){const t=$('#tabs');t.innerHTML='';if(TABS.length<2&&!(TABS.length&&!UN))return renderTabsOne();TABS.forEach(z=>{const d=document.createElement('div');d.className='t'+(z===UN?' on':'');d.innerHTML='<span></span><button title="Fermer">✕</button>';d.firstChild.textContent=z.name;
+  d.onclick=()=>{UN=z;renderUn();renderTabs();};
+  d.querySelector('button').onclick=e=>{e.stopPropagation();const i=TABS.indexOf(z);TABS.splice(i,1);if(UN===z)UN=TABS[Math.min(i,TABS.length-1)]||null;renderUn();renderTabs();};t.appendChild(d);});}
+function renderTabsOne(){const t=$('#tabs');if(!TABS.length)return;TABS.forEach(z=>{const d=document.createElement('div');d.className='t on';d.innerHTML='<span></span><button title="Fermer">✕</button>';d.firstChild.textContent=z.name;d.querySelector('button').onclick=()=>{TABS.length=0;UN=null;renderUn();renderTabs();};t.appendChild(d);});}
 function msg(t){$('#msg').textContent=t||'';}
 function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);}
 /* demande où enregistrer et sous quel nom (ordinateur) ; sinon téléchargement classique */
@@ -97,14 +108,14 @@ async function take(items){
   for(const it of items){if(it.entry)await readEntry(it.entry,'',files);else files.push({path:it.file.webkitRelativePath||it.file.name,file:it.file});}
   if(!files.length)return;
   // un seul .zip → décompresser
-  if(files.length===1&&/\.zip$/i.test(files[0].path)){return unzipFile(files[0].file);}
+  if(files.every(f=>/\.zip$/i.test(f.path))){for(const f of files)await unzipFile(f.file);return;}
   ADD=ADD.concat(files.filter(f=>!ADD.some(a=>a.path===f.path)));UN=null;renderUn();renderAdd();msg('');
 }
 async function unzipFile(f){
   msg('Lecture de '+f.name+'…');
   try{const buf=new Uint8Array(await f.arrayBuffer());const files=fflate.unzipSync(buf);
     for(const k of Object.keys(files))if(k.endsWith('/'))delete files[k];
-    UN={name:f.name,files};ADD=[];renderAdd();renderUn();msg('');}
+    UN={name:f.name,files};TABS.push(UN);ADD=[];renderAdd();renderUn();renderTabs();msg('');}
   catch(e){msg('Impossible de lire ce fichier : '+(e.message||e)+' (zip protégé par mot de passe, ou autre format que zip ?)');}
 }
 async function makeZip(){
