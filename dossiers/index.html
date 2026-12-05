@@ -933,7 +933,7 @@ async function openDoc(slug,keepScroll){
   const r=docRec(slug);if(!r||r.deleted){toast('Document introuvable');location.hash='';return;}
   if(window.AtelierRecent)AtelierRecent.addDoc('dossiers',slug,(parseDoc(r.raw).meta.titre)||slug);
   {const ps=$('#secPlg');if(ps)ps.remove();}
-  if(comApi)comApi.resetFold();base=null;S.cur=slug;$('#repo').hidden=true;$('#ed').hidden=false;document.body.classList.add('editing');try{if(localStorage.getItem('atelierDossiers.props')==='1')document.body.classList.add('propsOpen');}catch(e){}if(!editor)makeEditor();setTimeout(()=>window.renderPlan&&renderPlan(),50);
+  if(comApi)comApi.resetFold(slug);base=null;S.cur=slug;$('#repo').hidden=true;$('#ed').hidden=false;document.body.classList.add('editing');try{if(localStorage.getItem('atelierDossiers.props')==='1')document.body.classList.add('propsOpen');}catch(e){}if(!editor){makeEditor();if(comApi)comApi.resetFold(slug);}setTimeout(()=>window.renderPlan&&renderPlan(),50);
   const {meta,body}=parseDoc(r.raw);
   $('#fTitre').value=meta.titre||'';$('#fSous').value=meta.sous_titre||'';$('#fTypeD').value=meta.type;$('#fClasseur').value=meta.classeur||'';$('#fStatut').value=meta.statut;$('#fTags').value=(meta.etiquettes||[]).join(', ');setCoul(meta.couleur);
   suppress=true;editor.setMarkdown(await toEditorMd(body),false);suppress=false;
@@ -1402,8 +1402,10 @@ function comPlugin(ctx){
     kids.forEach(k=>{if(k.hid){if(COM_RE.test(ct(k.c)))pend=true;}else{k.com=isCom(k.c)||(pend&&isObj(k.c));pend=false;}});return kids;};
   const mkNode=st=>st.schema.nodes.htmlComment.create(null,st.schema.text('<!--com-->'));
   /* zones repliables : flèche en haut à droite de chaque zone ; repliée, on ne voit que sa première ligne (état gardé tant que le document est ouvert, numéroté par ordre d'apparition) */
-  const folded=new Set();let V=null;
-  const flip=g=>{if(folded.has(g))folded.delete(g);else folded.add(g);if(V)V.dispatch(V.state.tr.setMeta('comFold',1));};
+  const folded=new Set();let V=null,FK='';
+  /* zones repliées : gardées par document d'une ouverture à l'autre */
+  const fsave=()=>{try{if(!FK)return;const a=[...folded];if(a.length)localStorage.setItem(FK,JSON.stringify(a));else localStorage.removeItem(FK);}catch(e){}};
+  const flip=g=>{if(folded.has(g))folded.delete(g);else folded.add(g);fsave();if(V)V.dispatch(V.state.tr.setMeta('comFold',1));};
   /* marqueur laissé seul (son objet a disparu) : on l'enlève */
   const clean=(trs,state)=>{if(!trs.some(t=>t.docChanged))return null;const kids=flags(state.doc),del=[];let pend=[];
     kids.forEach(k=>{if(k.hid){if(COM_RE.test(ct(k.c)))pend.push(k);}else{if(!isObj(k.c))del.push(...pend);pend=[];}});del.push(...pend);
@@ -1418,7 +1420,7 @@ function comPlugin(ctx){
     if(!zone)return null;return state.tr.insert(fresh[0],mkNode(state));};
   const touched=view=>{const {from,to,empty}=view.state.selection,out=[];view.state.doc.forEach((c,off,i)=>{if(!isObj(c))return;const end=off+c.nodeSize;if(empty?(from>off&&from<end):(from<end&&to>off))out.push(i);});return out;};
   const run=(kids,i)=>{let j=i-1;while(j>=0&&kids[j].hid)j--;return kids.slice(j+1,i);};
-  comApi={resetFold(){folded.clear();},isObj,objs:touched,has:(doc,i)=>run(flags(doc),i).some(k=>COM_RE.test(ct(k.c))),
+  comApi={resetFold(slug){folded.clear();FK=slug?'atelierDossiers.fold.'+slug:'';try{(JSON.parse(localStorage.getItem(FK)||'[]')||[]).forEach(g=>folded.add(g));}catch(e){}},isObj,objs:touched,has:(doc,i)=>run(flags(doc),i).some(k=>COM_RE.test(ct(k.c))),
     set(view,idxs,on){const st=view.state,kids=flags(st.doc),tr=st.tr;[...idxs].sort((a,b)=>b-a).forEach(i=>{const r=run(kids,i),cm=r.filter(k=>COM_RE.test(ct(k.c)));
       if(on&&!cm.length)tr.insert(r.length?r[0].off:kids[i].off,mkNode(st));if(!on)cm.reverse().forEach(k=>tr.delete(k.off,k.off+k.c.nodeSize));});if(tr.docChanged)view.dispatch(tr);}};
   return {wysiwygPlugins:[()=>new Plugin({appendTransaction:(trs,old,state)=>keepCom(trs,old,state)||auto(trs,old,state)||clean(trs,state),view(view){V=view;const h=e=>{if(onEnter(view,e)){e.preventDefault();e.stopPropagation();}};view.dom.addEventListener('keydown',h,true);return {destroy(){view.dom.removeEventListener('keydown',h,true);}};},props:{
