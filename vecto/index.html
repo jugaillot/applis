@@ -11,7 +11,7 @@
 <script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/sync.js"></script>
 <script src="../lib/unsaved.js"></script>
 <script src="../lib/tabs.js"></script>
-<script src="../lib/rulers.js"></script>
+<script src="../lib/rulers.js"></script><script src="../lib/optbar.js"></script>
 <script src="../lib/pdf.min.js"></script>
 <style>
 :root{--bg:#f1efea;--panel:#fff;--ink:#1d1d1f;--mute:#77756f;--line:#e3e0d9;--acc:#ff48b0;--soft:#f7f6f2;--board:#d9d6cf}
@@ -238,6 +238,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
     <button class="tool" data-tool="eraser" title="Gomme (E)"><svg viewBox="0 0 24 24"><g transform="rotate(-40 12 11)"><rect x="4" y="7" width="16" height="8" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.6 7H10v8H5.6A1.6 1.6 0 014 13.4V8.6A1.6 1.6 0 015.6 7z" fill="currentColor"/></g><path d="M9 20.5h11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
     <div class="tsep"></div>
     <button class="tool" data-tool="hand" title="Main — déplacer la vue (H ou Espace)"><svg viewBox="0 0 24 24"><path d="M8 12V6a1.5 1.5 0 013 0v5V4.5a1.5 1.5 0 013 0V11V5.5a1.5 1.5 0 013 0V14c0 4-2.5 7-6 7s-5-2-6.5-4.5L3 13a1.5 1.5 0 012.4-1.6L8 14z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
+    <button class="tool" id="bRotTool" type="button" title="Rotation et miroir de la sélection : ouvre la barre d’options en haut"></button>
     <div class="tsep"></div>
     <button class="tool" id="bUndo" title="Annuler (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 010 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,-3)"/></svg></button>
     <button class="tool" id="bRedo" title="Rétablir (Ctrl+Maj+Z)"><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 000 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,-3)"/></svg></button>
@@ -264,10 +265,6 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
     </section>
     <section id="secSel" data-sec="sel">
       <h2><span class="ttl"><span class="tw">▼</span>Transformation</span> <span class="muted" id="selCount"></span></h2>
-      <div class="row" style="margin-top:6px">
-        <button class="btn sm ic" data-cmd="flipH" title="Miroir gauche ↔ droite"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 1.5v21" stroke-dasharray="2.4 2"/><path d="M2.5 6.5L10 12l-7.5 5.5z"/><path d="M21.5 6.5L14 12l7.5 5.5z" fill="currentColor"/></svg></button>
-        <button class="btn sm ic" data-cmd="flipV" title="Miroir haut ↕ bas"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" style="vertical-align:-3px"><path d="M1.5 12h21" stroke-dasharray="2.4 2"/><path d="M6.5 2.5L12 10 17.5 2.5z"/><path d="M6.5 21.5L12 14l5.5 7.5z" fill="currentColor"/></svg></button>
-      </div>
       <div class="row" style="margin-top:6px">
         <button type="button" class="mb" data-cmd="dup" title="Dupliquer (Ctrl+D)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="4" width="11" height="11" rx="1.5"/><rect x="9" y="9" width="11" height="11" rx="1.5" fill="var(--panel,#fff)"/></svg></button>
         <button type="button" class="mb" data-cmd="del" title="Supprimer (Suppr)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10.5 11v5.5M13.5 11v5.5"/></svg></button>
@@ -2558,6 +2555,8 @@ $('#dOk').onclick=()=>{
 document.querySelectorAll('.tool[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 $('#bUndo').onclick=undo;$('#bRedo').onclick=redo;
 document.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>cmd(b.dataset.cmd));
+/* outil Rotation : un seul picto, les détails dans la barre d'options en haut */
+AtelierOptBar.init({button:'#bRotTool',label:'Rotation',items:['rotL','rotR','flipH','flipV'],run:{rotL:()=>cmd('rotL'),rotR:()=>cmd('rotR'),flipH:()=>cmd('flipH'),flipV:()=>cmd('flipV')}});
 document.querySelectorAll('[data-align]').forEach(b=>b.onclick=()=>align(b.dataset.align));
 document.querySelectorAll('[data-geo]').forEach(i=>i.onchange=()=>setGeo(i.dataset.geo,parseFloat(i.value)));
 $('#tFill').onclick=()=>{S.target='fill';$('#tFill').classList.add('on');$('#tStroke').classList.remove('on');};

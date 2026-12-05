@@ -150,7 +150,7 @@ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!window
 /* une erreur au démarrage ne laisse plus une page vide : on l'affiche, avec un moyen de repartir */
 setTimeout(()=>{window.__bootOk=true;},10000);
 window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.message)||'erreur';if(/ResizeObserver loop/.test(m))return;const d=document.getElementById('bootErr')||document.body&&document.body.appendChild(Object.assign(document.createElement('div'),{id:'bootErr'}));if(!d)return;d.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#fff3f0;border:1px solid #e3a59a;border-radius:10px;padding:10px 14px;font:13px system-ui;color:#5a1d12;box-shadow:0 6px 24px rgba(0,0,0,.15)';d.innerHTML='<b>Le démarrage a rencontré un problème</b> : '+String(m).replace(/</g,'&lt;')+'<br><button onclick="location.reload()" style="margin-top:6px">Recharger</button>';});</script>
-<script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/sync.js"></script><link rel="stylesheet" href="../lib/tools.css">
+<script src="../lib/optbar.js"></script><script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/sync.js"></script><link rel="stylesheet" href="../lib/tools.css">
 </head>
 <body>
 <header>
@@ -175,8 +175,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
 <button class="tool" data-tool="sign" title="Signer : clique sur la page à l’endroit voulu (signature dessinée ou importée, mémorisée)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16c2.5-5 4.5-8 5.5-6.5S7 16 9.5 16s3.5-7 5.5-5.5S13.5 15 16 15s3-2 5-2"/><path d="M3 20h18"/></svg></button>
 <button class="tool" data-tool="crop" title="Rogner et niveaux : clique sur une page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14h14"/><path d="M2 6h14v14"/></svg></button>
     <div class="tsep"></div>
-<button class="tool" id="pRotL" title="Pivoter à gauche les pages choisies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.3-5.7"/><path d="M4 3v5h5"/></svg></button>
-<button class="tool" id="pRotR" title="Pivoter à droite les pages choisies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 3v5h-5"/></svg></button>
+<button class="tool" id="bRotTool" type="button" title="Pivoter les pages choisies : ouvre la barre d’options en haut"></button>
 <button class="tool" id="pDup" title="Dupliquer les pages choisies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="11" height="13" rx="1.5"/><rect x="9" y="8" width="11" height="13" rx="1.5" fill="var(--panel,#fff)"/></svg></button>
 <button class="tool" id="pDel" title="Supprimer les pages choisies (Suppr)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10.5 11v5.5M13.5 11v5.5"/></svg></button>
 <button class="tool" id="pBlank" title="Ajouter une page blanche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 11v6M9 14h6"/></svg></button>
@@ -544,7 +543,7 @@ function renderPages(){
 }
 function updateButtons(){
   const has=S.sel.size>0;
-  ['#pRotL','#pRotR','#pDup','#pDel'].forEach(s=>$(s).disabled=!has);
+  ['#bRotTool','#pDup','#pDel'].forEach(s=>$(s).disabled=!has);
   ['#bPdf','#bSave','#bPrint','#bClear','#pAll','#pText','#bFull'].forEach(s=>$(s).disabled=!S.pages.length);
   if(typeof renderTabs==='function')renderTabs();
 }
@@ -1042,8 +1041,8 @@ PG.addEventListener('drop',e=>{
 });
 function selected(){return S.pages.filter(p=>S.sel.has(p.uid));}
 $('#pAll').onclick=()=>{if(S.sel.size===S.pages.length)S.sel.clear();else S.pages.forEach(p=>S.sel.add(p.uid));renderPages();};
-$('#pRotL').onclick=()=>{selected().forEach(p=>p.rot=(p.rot+270)%360);renderPages();renderSheets();};
-$('#pRotR').onclick=()=>{selected().forEach(p=>p.rot=(p.rot+90)%360);renderPages();renderSheets();};
+const rotPages=d=>{selected().forEach(p=>p.rot=(p.rot+d)%360);renderPages();renderSheets();};
+AtelierOptBar.init({button:'#bRotTool',label:'Rotation des pages',before:'#hUndo',beforeParent:true,items:['rotL','rotR'],run:{rotL:()=>rotPages(270),rotR:()=>rotPages(90)}});
 $('#pDup').onclick=()=>{const out=[];const ns=new Set();S.pages.forEach(p=>{out.push(p);if(S.sel.has(p.uid)){const c=Object.assign({},p,{uid:'p'+(uid++)});out.push(c);ns.add(c.uid);}});S.pages=out;S.sel=ns;renderPages();renderSheets();};
 $('#pDel').onclick=()=>{S.pages=S.pages.filter(p=>!S.sel.has(p.uid));S.sel.clear();cleanupFiles();renderPages();renderSheets();};
 $('#pBlank').onclick=()=>{const b=blankPage();const sel=selected();if(sel.length){const i=S.pages.indexOf(sel[sel.length-1]);S.pages.splice(i+1,0,b);}else S.pages.push(b);renderPages();renderSheets();};
