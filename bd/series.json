@@ -71,7 +71,8 @@
    "16": "9782505122715",
    "17": "9782505124023"
   },
-  "maj": "2026-11-08"
+  "maj": "2026-11-08",
+  "auteurs": "Tozuka, Yoshifumi"
  },
  "Dr. Stone": {
   "total": 27,
@@ -105,12 +106,14 @@
  "Ralph Azham": {
   "total": 12,
   "finis": true,
-  "source": "https://www.bedetheque.com/serie-26985-BD-Ralph-Azham.html"
+  "source": "https://www.bedetheque.com/serie-26985-BD-Ralph-Azham.html",
+  "auteurs": "Trondheim, Lewis"
  },
  "Les Eaux de Mortelune": {
   "total": 10,
   "finis": true,
-  "source": "https://www.bedetheque.com/serie-132-BD-Eaux-de-Mortelune.html"
+  "source": "https://www.bedetheque.com/serie-132-BD-Eaux-de-Mortelune.html",
+  "auteurs": "Cothias, Patrick ; Adamov, Philippe"
  },
  "L'Attaque des Titans": {
   "total": 34,
@@ -260,12 +263,14 @@
   "total": 10,
   "finis": false,
   "source": "https://www.bedetheque.com/serie-6-BD-Lanfeust-de-Troy.html",
-  "maj": "2026-12-01"
+  "maj": "2026-12-01",
+  "auteurs": "Arleston, Scotch ; Tarquin, Didier"
  },
  "Lanfeust des Étoiles": {
   "total": 8,
   "finis": true,
-  "source": "https://www.bedetheque.com/serie-1757-BD-Lanfeust-des-Etoiles.html"
+  "source": "https://www.bedetheque.com/serie-1757-BD-Lanfeust-des-Etoiles.html",
+  "auteurs": "Arleston, Scotch ; Tarquin, Didier"
  },
  "Gorn": {
   "total": 11,
@@ -276,7 +281,8 @@
    "10": "Les Yeux de Brume"
   },
   "eans": {},
-  "maj": "2026-11-08"
+  "maj": "2026-11-08",
+  "auteurs": "Oger, Tiburce"
  },
  "Sardine de l'Espace (Bayard)": {
   "total": 10,
@@ -487,7 +493,8 @@
   "total": 12,
   "finis": true,
   "source": "https://www.bedetheque.com/serie-3-BD-.html",
-  "maj": "2026-11-07"
+  "maj": "2026-11-07",
+  "auteurs": "Ayroles, Alain ; Masbou, Jean-Luc"
  },
  "Seuls": {
   "total": 16,
@@ -555,7 +562,8 @@
    "17": "Rêves 2",
    "18": "Ici"
   },
-  "eans": {}
+  "eans": {},
+  "auteurs": "Andreas"
  },
  "Garulfo": {
   "total": 6,
@@ -622,7 +630,8 @@
   },
   "eans": {
    "12": "9782756012636"
-  }
+  },
+  "auteurs": "Cailleteau, Thierry ; Vatine, Olivier ; Tota, Ciro ; Siro ; Hautière, Régis ; Reno ; Duval, Fred"
  },
  "Lou !": {
   "total": 8,
@@ -988,7 +997,8 @@
   "total": 9,
   "finis": true,
   "source": "https://www.bedetheque.com/BD-Monde-d-Arkadi-18974.html",
-  "maj": "2026-11-07"
+  "maj": "2026-11-07",
+  "auteurs": "Caza"
  },
  "Les terres creuses": {
   "total": 3,
@@ -2523,7 +2533,8 @@
   "total": 10,
   "finis": true,
   "source": "https://www.bedetheque.com/serie-136-BD-Nash.html",
-  "maj": "2026-11-07"
+  "maj": "2026-11-07",
+  "auteurs": "Pécau, Jean-Pierre ; Damour"
  },
  "Les Gardiens du Maser": {
   "total": 8,
@@ -4258,7 +4269,8 @@
    "12": "À peu près preux",
    "13": "À hue et à dia",
    "14": "L'être anonyme"
-  }
+  },
+  "auteurs": "Turf"
  },
  "Gabrielle": {
   "total": 1,
@@ -4370,7 +4382,8 @@
   "total": 7,
   "finis": true,
   "source": "https://www.bedetheque.com/serie-56703-BD-Petit-vampire-Rue-de-Sevres.html",
-  "maj": "2026-11-07"
+  "maj": "2026-11-07",
+  "auteurs": "Sfar, Joann"
  },
  "Le Cycle de Cyann - hors série": {
   "total": 1,
