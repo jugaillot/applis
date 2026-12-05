@@ -831,7 +831,7 @@ const photoRotR=()=>{change(st=>{st.rot=(st.rot+90)%360;st.crop={x:1-st.crop.y-s
 const photoFlipH=()=>change(st=>{if(st.rot%180)st.flipV=!st.flipV;else st.flipH=!st.flipH;st.crop.x=1-st.crop.x-st.crop.w;});
 const photoFlipV=()=>change(st=>{if(st.rot%180)st.flipH=!st.flipH;else st.flipV=!st.flipV;st.crop.y=1-st.crop.y-st.crop.h;});
 /* outil Rotation : un seul picto, les détails (90° gauche/droite, miroirs) dans la barre d'options en haut */
-AtelierOptBar.init({button:'#bRotTool',label:'Rotation',before:'#stage',items:['rotL','rotR','flipH','flipV'],run:{rotL:photoRotL,rotR:photoRotR,flipH:photoFlipH,flipV:photoFlipV}});
+AtelierOptBar.init({button:'#bRotTool',label:'Rotation',items:['rotL','rotR','flipH','flipV'],run:{rotL:photoRotL,rotR:photoRotR,flipH:photoFlipH,flipV:photoFlipV}});
 $('#gCropReset').onclick=()=>{change(st=>{st.crop={x:0,y:0,w:1,h:1};st.ratio='free';});syncPanel();};
 /* export */
 $('#xFmt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;change(st=>{st.out.fmt=b.dataset.v;},true);syncPanel();updateExportInfo();});
