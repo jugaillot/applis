@@ -12,7 +12,7 @@ Dépôt GitHub `jugaillot/applis`. Hébergement OVH (mutualisé, PHP) : **déplo
 ## Les applis (une page HTML autonome par dossier)
 | Dossier | Nom affiché | Rôle |
 |---|---|---|
-| `vecto/` | Vecto | dessin vectoriel (Paper.js), vectorisation de photos (potrace en worker), ouverture PDF/AI/SVG |
+| `vecto/` | Vecto | dessin vectoriel (Paper.js), vectorisation de photos (potrace en worker ; case « Vectoriser l'image » décochable pour garder l'image brute), changement de format de page à la main (poignées), ouverture PDF/AI/SVG |
 | `paysage/` | Paysage insulaire | compositions en calques Dessin / Aquarelle pour découpe laser, format par défaut 40 × 50 cm ; même base de code que Vecto |
 | `plan/` | CAD | dessin technique (lignes de commande type AutoCAD : les lettres tapées sont des commandes) |
 | `riso/` | Riso | séparation des couleurs pour risographie (formats A3, A4, A5, 30 × 30 sur A3 avec limite, personnalisé) |
