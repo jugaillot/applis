@@ -192,9 +192,10 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
   <button class="btn" id="bExportOne" title="Exporter une copie (Ctrl+Maj+S)">Exporter cette image</button>
   <button class="btn accent" id="bExportAll">Exporter tout (ZIP)</button>
 </header>
+<input type="file" id="fAddP" accept="image/*,.pdf,.pptx" multiple hidden>
 <main>
   <nav id="tools"><div class="tgrid">
-    <button class="tool acc" id="bAddTool" type="button" title="Ouvrir des images (un nouvel onglet si d’autres sont déjà ouvertes)" onclick="document.getElementById('fIn').click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><div class="tsep"></div>
+    <button class="tool acc" id="bAddTool" type="button" title="Ajouter des images à ce document (la bande d’images de l’onglet en cours)" onclick="document.getElementById('fAddP').click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><div class="tsep"></div>
 <button class="tool" type="button" data-pt="none" title="Sélection : aucun outil (Échap)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 8-6 1.5L10 19z" fill="currentColor" stroke="none"/></svg></button>
 <button class="tool" type="button" data-px="#bCrop" title="Rogner (C)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14h14"/><path d="M2 6h14v14"/></svg></button>
 <button class="tool" type="button" id="bRotTool" title="Rotation et miroir : ouvre la barre d’options en haut"></button>
@@ -1251,6 +1252,7 @@ function pbEnd(ok){
 document.addEventListener('keydown',e=>{if(!PB)return;if(e.key==='Enter'){e.preventDefault();e.stopImmediatePropagation();pbEnd(true);}else if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();pbEnd(false);}},true);
 document.addEventListener('pointerdown',e=>{if(PB&&!e.target.closest('#pasteBox'))pbEnd(true);},true);
 $('#fIn').onchange=e=>{const f=[...e.target.files];e.target.value='';addFiles(f);};
+$('#fAddP').onchange=e=>{const f=[...e.target.files];e.target.value='';addFiles(f,true);};
 window.addEventListener('resize',schedule);
 // un bouton cliqué ne garde pas le focus (sinon Entrée le re-déclenche)
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(b)b.blur();});

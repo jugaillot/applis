@@ -209,7 +209,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
   <span class="muted" id="docName" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
   <button class="btn primary" id="bVecto">Vectoriser une image…</button>
   <label class="btn" title="Photographier un dessin avec l’appareil photo (sur mobile), puis recadrer la zone à vectoriser">📷 Prendre une photo<input type="file" id="phFile" accept="image/*" capture="environment" hidden></label>
-  <label class="btn" title="Ouvrir un dessin vectoriel : SVG, PDF ou AI (Illustrator « compatible PDF »)">Ouvrir SVG / PDF / AI…<input type="file" id="fSvg" accept=".svg,image/svg+xml,.pdf,application/pdf,.ai,.eps" hidden></label>
+  <label class="btn" title="Ouvrir un dessin vectoriel dans un nouveau document : SVG, PDF ou AI (Illustrator « compatible PDF »)">Ouvrir SVG / PDF / AI…<input type="file" id="fSvg" accept=".svg,image/svg+xml,.pdf,application/pdf,.ai,.eps" hidden></label>
   <span class="sp"></span>
   <button class="btn" id="bNew">Nouveau</button>
   <span id="syncBadge"></span>
@@ -223,7 +223,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
 </header>
 <main>
   <nav id="tools"><div class="tgrid">
-    <button class="tool acc" id="bAddTool" type="button" title="Ajouter un dessin : ouvrir ou placer un SVG, PDF ou AI" onclick="document.getElementById('fSvg').click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><div class="tsep"></div>
+    <button class="tool acc" id="bAddTool" type="button" title="Ajouter à ce document : un dessin SVG, PDF ou AI, ou une image à vectoriser" onclick="document.getElementById('fAdd').click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><div class="tsep"></div>
     <button class="tool" data-tool="select" title="Sélection (V)"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L10 19z" fill="currentColor"/></svg></button>
     <button class="tool" data-tool="direct" title="Sélection directe — points (A)"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L10 19z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
     <button class="tool" data-tool="curve" title="Courber — clic sur un point : angle ↔ courbe · glisser depuis un point : tirer ses poignées · glisser un segment : le courber (C)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 19C6 9 10 6 20 5"/><path d="M8 4l-2 6 6-1"/><circle cx="4" cy="19" r="1.6" fill="currentColor"/><circle cx="20" cy="5" r="1.6" fill="currentColor"/></svg></button>
@@ -348,6 +348,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
 #rzBar label{display:flex;flex-direction:row;gap:5px;align-items:center;margin:0;white-space:nowrap}#rzBar input{width:70px}
 </style>
 <style>#vxSide.raw>*:not(.keep){display:none!important}</style>
+<input type="file" id="fAdd" accept=".svg,image/svg+xml,.pdf,application/pdf,.ai,image/*" multiple hidden>
 <dialog id="vxDlg">
   <div class="dh" id="vxTitle">Vectoriser un dessin</div>
   <div id="vxBody">
@@ -2762,7 +2763,8 @@ async function pickPdfPage(pdf){
       if(done)break;}
   });
 }
-async function openPdfFile(file){
+async function openPdfFile(file,opts){
+  const ADD=!!(opts&&opts.add);
   const data=new Uint8Array(await file.arrayBuffer());
   if(String.fromCharCode(...data.slice(0,5))!=='%PDF-')throw new Error('ce fichier n’est pas lisible comme PDF. Pour un fichier Illustrator, enregistre-le en cochant « Créer un fichier compatible PDF ».');
   const pdf=await pdfjsLib.getDocument({data,isEvalSupported:false,fontExtraProperties:true}).promise;
@@ -2777,18 +2779,19 @@ async function openPdfFile(file){
     const tc=await page.getTextContent();
     const name=file.name.replace(/\.[^.]+$/,'')+(pdf.numPages>1?' — page '+n:'');
     // nouveau document (nouvel onglet) au format de la page
-    if(window.AtelierTabs)await AtelierTabs.newTab();else if(!confirm('Ouvrir « '+name+' » à la place du document actuel ?'))return;
-    userLayers().forEach(l=>l.remove());activeLayer=null;
+    if(!ADD){if(window.AtelierTabs)await AtelierTabs.newTab();else if(!confirm('Ouvrir « '+name+' » à la place du document actuel ?'))return;
+    userLayers().forEach(l=>l.remove());activeLayer=null;}
     const W=Math.round((v[2]-v[0])*geo.K*10)/10,H=Math.round((v[3]-v[1])*geo.K*10)/10;
     const f=Object.entries(FORMATS).find(([k,x])=>(Math.abs(x[0]-W)<1&&Math.abs(x[1]-H)<1)||(Math.abs(x[1]-W)<1&&Math.abs(x[0]-H)<1));
-    S.page={w:W,h:H,fmt:f?f[0]:'custom'};S.doc={id:null,name};
+    if(!ADD){S.page={w:W,h:H,fmt:f?f[0]:'custom'};S.doc={id:null,name};}
+    const newLayers=[];
     // un calque par calque Illustrator (dans l'ordre du fichier)
     const layers=new Map();const order=[];
     if(cfg&&cfg.getOrder){try{const walk=a=>{for(const x of a){if(Array.isArray(x))walk(x);else if(x&&x.order)walk(x.order);else if(typeof x==='string')order.push(x);}};walk(cfg.getOrder()||[]);}catch(e){}}
     const keys=[...new Set([...r.shapes.map(x=>x.oc||''),...r.texts.map(x=>x.oc||'')])];
     keys.sort((a,b)=>order.indexOf(b)-order.indexOf(a));
-    keys.reverse().forEach(k=>{const gr=cfg&&k?cfg.getGroup(k):null;const l=newLayer(k?((gr&&gr.name)||k):(keys.length>1?'Sans calque':'Calque 1'));if(gr&&gr.visible===false)l.visible=false;layers.set(k,l);});
-    if(!layers.size)layers.set('',newLayer('Calque 1'));
+    keys.reverse().forEach(k=>{const gr=cfg&&k?cfg.getGroup(k):null;const l=newLayer(ADD?(name+(k?' — '+((gr&&gr.name)||k):'')):(k?((gr&&gr.name)||k):(keys.length>1?'Sans calque':'Calque 1')));newLayers.push(l);if(gr&&gr.visible===false)l.visible=false;layers.set(k,l);});
+    if(!layers.size){const l0=newLayer(ADD?name:'Calque 1');newLayers.push(l0);layers.set('',l0);}
     const lay=k=>layers.get(k||'')||layers.values().next().value;
     const CAP=['butt','round','square'],JOIN=['miter','round','bevel'];
     const per=new Map();
@@ -2809,6 +2812,12 @@ async function openPdfFile(file){
       tx.data.pdfText=true;const l=lay(ref&&ref.oc);if(!per.has(l))per.set(l,[]);per.get(l).push(tx);nT++;}
     for(const [l,arr] of per)l.addChildren(arr);
     activeLayer=[...layers.values()].pop();
+    if(ADD){
+      /* ajouté au document en cours : la page du fichier est centrée sur la page ; tout reste sélectionné */
+      const dx=(S.page.w-W)/2,dy=(S.page.h-H)/2;const its=[];
+      newLayers.forEach(l=>l.children.forEach(c=>{if(dx||dy)moveIt(c,new P.Point(dx,dy));its.push(c);}));
+      renderLayers();setTool('select');setSel(its);commit();
+      $('#hint').textContent=`Ajouté : ${r.shapes.length.toLocaleString('fr-FR')} formes, ${nT} textes`;return;}
     showDoc();drawPage();setSel([]);renderLayers();fitView();resetHistory();commit();setTool('select');
     $('#hint').textContent=`Ouvert : ${r.shapes.length.toLocaleString('fr-FR')} formes, ${nT} textes${layers.size>1?', '+layers.size+' calques':''} · double-clic sur un texte pour le modifier`;
   }finally{busy();}
@@ -2817,6 +2826,15 @@ async function openVectorFile(f){
   const ext=(f.name.split('.').pop()||'').toLowerCase();
   if(ext==='eps'||ext==='ps')return alert('Les fichiers EPS ne peuvent pas être ouverts directement.\n\nDans Illustrator : Fichier › Enregistrer sous… › format PDF (ou AI en cochant « Créer un fichier compatible PDF »), puis ouvre ce fichier ici.');
   if(ext==='pdf'||ext==='ai'||f.type==='application/pdf')return openPdfFile(f);
+  if(window.AtelierTabs&&AtelierTabs.freshTab)await AtelierTabs.freshTab();
+  importSVGText(await f.text(),f.name.replace(/\.[^.]+$/,''));
+}
+/* ajout dans le document en cours (bouton + des outils) */
+async function addToDoc(f){
+  const ext=(f.name.split('.').pop()||'').toLowerCase();
+  if(/^image\//.test(f.type)&&f.type!=='image/svg+xml'||['jpg','jpeg','png','webp','gif','bmp'].includes(ext))return phLoad(f);
+  if(ext==='pdf'||ext==='ai'||f.type==='application/pdf')return openPdfFile(f,{add:true});
+  if(ext==='eps'||ext==='ps')return alert('Les fichiers EPS ne peuvent pas être ouverts directement : enregistre-les en PDF ou AI compatible PDF.');
   importSVGText(await f.text(),f.name.replace(/\.[^.]+$/,''));
 }
 /* double-clic sur un texte : le modifier sur place */
@@ -2836,6 +2854,7 @@ async function openVectorFile(f){
     ed.addEventListener('blur',()=>done(true));
   });
 })();
+$('#fAdd').onchange=async e=>{const fs=[...e.target.files];e.target.value='';for(const f of fs){try{await addToDoc(f);}catch(err){console.error(err);alert('Ajout impossible : '+(err.message||err));}}};
 $('#fSvg').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{await openVectorFile(f);}catch(err){console.error(err);alert('Ouverture impossible : '+(err.message||err));}};
 function blankDoc(){S.guides=[];userLayers().forEach(l=>l.remove());activeLayer=null;newLayer('Calque 1');setSel([]);renderLayers();resetHistory();S.doc={id:null,name:''};showDoc();scheduleAutosave();}
 $('#bNew').onclick=()=>{if(window.AtelierTabs)AtelierTabs.newTab();else if(confirm('Commencer un nouveau document ? Le document actuel sera effacé (pense à l’enregistrer).'))blankDoc();};
