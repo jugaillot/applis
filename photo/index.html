@@ -259,7 +259,8 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
       <div class="seg" id="tSeg"><button data-tool="">Aucun</button><button data-tool="stamp">Tampon</button><button data-tool="fill">Remplir</button><button data-tool="erase">Gomme</button></div>
       <div class="muted" id="tHint">Choisis un outil.</div>
       <div id="tBrush"><div class="sl"><span>Taille</span><b id="vTSize"></b><input type="range" id="tSize" min="2" max="400" step="1"></div>
-      <div class="sl"><span>Dureté du bord</span><b id="vTHard"></b><input type="range" id="tHard" min="0" max="100" step="1"></div></div>
+      <div class="sl"><span>Dureté du bord</span><b id="vTHard"></b><input type="range" id="tHard" min="0" max="100" step="1"></div>
+      <div class="sl" id="tAlphaBox" hidden><span>Opacité</span><b id="vTAlpha"></b><input type="range" id="tAlpha" min="5" max="100" step="1"></div></div>
       <div id="tFillBox"><div class="sl"><span>Tolérance</span><b id="vTTol"></b><input type="range" id="tTol" min="0" max="100" step="1"></div></div>
       <label id="tColBox">Couleur<input type="color" id="tColor"></label>
       <div class="row"><button class="btn sm" id="tUndoLast">Retirer la dernière retouche</button><button class="btn sm" id="tClear">Effacer toutes les retouches</button></div>
@@ -428,6 +429,14 @@ function dab(x,c,op,px,py,R,from){
   x.drawImage(t,0,0,d,d,px-d/2,py-d/2,d,d);
 }
 function strokeSeg(x,c,op,i0,from){
+  /* gomme à opacité réduite : tout le trait est peint d'abord à plein sur un calque, puis posé d'un bloc avec l'opacité (les passages qui se recoupent ne s'additionnent pas) */
+  if(op.t==='erase'&&op.a<100&&from){
+    const m=document.createElement('canvas');m.width=c.width;m.height=c.height;strokeSeg0(m.getContext('2d'),c,op,0,null);
+    x.save();x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='copy';x.drawImage(from,0,0);x.globalCompositeOperation='source-over';x.globalAlpha=Math.max(0.01,op.a/100);x.drawImage(m,0,0);x.restore();return;
+  }
+  strokeSeg0(x,c,op,i0,from);
+}
+function strokeSeg0(x,c,op,i0,from){
   // dessine les points i0.. du trait (avec interpolation)
   const M=Math.max(c.width,c.height),R=Math.max(0.5,op.r*M),step=Math.max(1,R*0.25);
   for(let i=Math.max(0,i0);i<op.pts.length;i++){
@@ -560,7 +569,8 @@ S.vz=1;S.vx=0;S.vy=0;
 const vRes=(kf,dpr)=>Math.min(kf*S.vz*dpr,Math.max(kf*dpr,hiAvail(cur())?1:2));// pas plus fin que nécessaire
 function clampPan(){const st=$('#stage');const w=parseFloat(view.style.width)||0,h=parseFloat(view.style.height)||0;
   const mx=Math.max(0,(w-st.clientWidth)/2+40),my=Math.max(0,(h-st.clientHeight)/2+40);
-  S.vx=Math.max(-mx,Math.min(mx,S.vx));S.vy=Math.max(-my,Math.min(my,S.vy));view.style.left=S.vx+'px';view.style.top=S.vy+'px';}
+  /* barre d'options affichée : l'image peut descendre sous elle pour qu'on puisse travailler sur le haut */const tbr=$('#toolBar'),ex=tbr&&!tbr.hidden?tbr.offsetHeight+24:0;
+  S.vx=Math.max(-mx,Math.min(mx,S.vx));S.vy=Math.max(-my,Math.min(my+ex,S.vy));view.style.left=S.vx+'px';view.style.top=S.vy+'px';}
 function placeOverlays(){clampPan();hiPlace();hiLater();placeCropBox();if(S.perspMode)placePersp();if(typeof placeCloneMk==='function')placeCloneMk();
   const ov=$('#zoneOv');if(ov&&!ov.hidden){ov.style.left=view.offsetLeft+'px';ov.style.top=view.offsetTop+'px';}}
 function setZoom(z,cx,cy){const st=$('#stage').getBoundingClientRect();z=Math.max(.1,Math.min(32,z));const f=z/S.vz;if(f===1)return;
@@ -851,22 +861,23 @@ $('#xSuffix').oninput=e=>change(st=>{st.out.suffix=e.target.value;},true);
 /* =====================================================================
    Outils : tampon, pot de peinture, gomme
    ===================================================================== */
-const TOOL={tool:'',size:60,hard:60,tol:30,fillColor:'#ffffff',eraseColor:'#ffffff',cloneSrc:null,cloneOff:null};
+const TOOL={tool:'',size:60,hard:60,alpha:100,tol:30,fillColor:'#ffffff',eraseColor:'#ffffff',cloneSrc:null,cloneOff:null};
 try{Object.assign(TOOL,JSON.parse(localStorage.getItem('atelierPhoto.outils')||'{}'),{tool:'',cloneSrc:null,cloneOff:null});}catch(e){}
-const saveTool=()=>{try{localStorage.setItem('atelierPhoto.outils',JSON.stringify({size:TOOL.size,hard:TOOL.hard,tol:TOOL.tol,fillColor:TOOL.fillColor,eraseColor:TOOL.eraseColor}));}catch(e){}};
+const saveTool=()=>{try{localStorage.setItem('atelierPhoto.outils',JSON.stringify({size:TOOL.size,hard:TOOL.hard,alpha:TOOL.alpha,tol:TOOL.tol,fillColor:TOOL.fillColor,eraseColor:TOOL.eraseColor}));}catch(e){}};
 const HINTS={'':'Choisis un outil (ou les touches S, G, E).',stamp:'Alt + clic sur la zone à recopier, puis peins là où tu veux la reproduire. [ et ] changent la taille.',fill:'Clique dans une zone : elle se remplit de la couleur choisie. La tolérance règle jusqu’où ça déborde.',erase:'Peins pour recouvrir de blanc (ou de la couleur choisie). [ et ] changent la taille.'};
 function setTool(t){
   TOOL.tool=t||'';if(TOOL.tool&&S.cropMode)toggleCrop(false);
   document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===TOOL.tool&&(TOOL.tool!==''||b.closest('#tSeg'))));
   const st=$('#stage');st.style.touchAction=TOOL.tool?'none':'pan-x pan-y';/* au doigt : l'outil dessine, la page ne défile pas */st.classList.toggle('tooling',TOOL.tool==='stamp'||TOOL.tool==='erase');st.classList.toggle('tool-fill',TOOL.tool==='fill');
-  $('#tHint').textContent=HINTS[TOOL.tool];$('#tBrush').hidden=!(TOOL.tool==='stamp'||TOOL.tool==='erase');$('#tFillBox').hidden=TOOL.tool!=='fill';$('#tColBox').hidden=!(TOOL.tool==='fill'||TOOL.tool==='erase');
+  $('#tHint').textContent=HINTS[TOOL.tool];$('#tBrush').hidden=!(TOOL.tool==='stamp'||TOOL.tool==='erase');$('#tAlphaBox').hidden=TOOL.tool!=='erase';$('#tFillBox').hidden=TOOL.tool!=='fill';$('#tColBox').hidden=!(TOOL.tool==='fill'||TOOL.tool==='erase');
   $('#tColor').value=TOOL.tool==='fill'?TOOL.fillColor:TOOL.eraseColor;
   if(TOOL.tool)$('#dTool').open=true;
   $('#brush').hidden=true;placeCloneMk();
   if(TOOL.tool==='stamp'&&!TOOL.cloneSrc)$('#info').textContent='Tampon : Alt + clic sur la zone à recopier';
 }
-function syncToolPanel(){$('#tSize').value=TOOL.size;$('#vTSize').textContent=TOOL.size+' px';$('#tHard').value=TOOL.hard;$('#vTHard').textContent=TOOL.hard+' %';$('#tTol').value=TOOL.tol;$('#vTTol').textContent=TOOL.tol;}
+function syncToolPanel(){$('#tSize').value=TOOL.size;$('#vTSize').textContent=TOOL.size+' px';$('#tHard').value=TOOL.hard;$('#tAlpha').value=TOOL.alpha;$('#vTAlpha').textContent=TOOL.alpha+' %';$('#vTHard').textContent=TOOL.hard+' %';$('#tTol').value=TOOL.tol;$('#vTTol').textContent=TOOL.tol;}
 $('#tSize').oninput=e=>{TOOL.size=+e.target.value;syncToolPanel();saveTool();};
+$('#tAlpha').oninput=e=>{TOOL.alpha=+e.target.value;syncToolPanel();saveTool();};
 $('#tHard').oninput=e=>{TOOL.hard=+e.target.value;syncToolPanel();saveTool();};
 $('#tTol').oninput=e=>{TOOL.tol=+e.target.value;syncToolPanel();saveTool();};
 $('#tColor').oninput=e=>{if(TOOL.tool==='fill')TOOL.fillColor=e.target.value;else TOOL.eraseColor=e.target.value;saveTool();};
@@ -892,15 +903,17 @@ let stroke=null;
 /* pendant le trait : on peint directement sur l'image affichée (fluide) ; le calcul complet se fait au lâcher */
 function liveStroke(i0){
   if(!stroke)return;hiHide();if(!stroke.live||!S.viewM){schedule();return;}
-  const op=stroke.op,M=S.viewM,W=S.viewSrc[0],H=S.viewSrc[1],x=view.getContext('2d');x.setTransform(1,0,0,1,0,0);
+  let x=view.getContext('2d');const op=stroke.op,M=S.viewM,W=S.viewSrc[0],H=S.viewSrc[1];x.setTransform(1,0,0,1,0,0);
   const sc=Math.sqrt(Math.abs(M.a*M.d-M.b*M.c)),R=Math.max(0.5,op.r*Math.max(W,H)*sc),step=Math.max(1,R*0.25);
   const tp=(u,v)=>{const q=M.transformPoint(new DOMPoint(u*W,v*H));return [q.x,q.y];};
   let opv=op;if(op.t==='stamp'){const a=tp(0,0),b=tp(op.dx,op.dy);opv=Object.assign({},op,{dx:b[0]-a[0],dy:b[1]-a[1]});}
-  const one={width:1,height:1};
+  const one={width:1,height:1},al=op.t==='erase'&&op.a<100;
+  let x0=x;if(al){if(!stroke.vmask){stroke.vmask=document.createElement('canvas');stroke.vmask.width=view.width;stroke.vmask.height=view.height;}x=stroke.vmask.getContext('2d');}
   for(let i=Math.max(0,i0);i<op.pts.length;i++){const [px,py]=tp(op.pts[i][0],op.pts[i][1]);
     if(i===0){dab(x,one,opv,px,py,R,stroke.vfrom);continue;}
     const [qx,qy]=tp(op.pts[i-1][0],op.pts[i-1][1]);const L=Math.hypot(px-qx,py-qy),n=Math.max(1,Math.ceil(L/step));
     for(let k=1;k<=n;k++)dab(x,one,opv,qx+(px-qx)*k/n,qy+(py-qy)*k/n,R,stroke.vfrom);}
+  if(al){x=x0;x.save();x.globalCompositeOperation='copy';x.drawImage(stroke.vfrom,0,0);x.globalCompositeOperation='source-over';x.globalAlpha=Math.max(0.01,op.a/100);x.drawImage(stroke.vmask,0,0);x.restore();}
 }
 $('#stage').addEventListener('pointermove',e=>{
   const br=$('#brush');if(!(TOOL.tool==='stamp'||TOOL.tool==='erase')||S.cropMode||!cur()){br.hidden=true;return;}
@@ -924,14 +937,14 @@ $('#stage').addEventListener('pointerdown',e=>{
   if(TOOL.tool==='fill'){const fo={t:'fill',x:R5(p[0]),y:R5(p[1]),tol:TOOL.tol,color:TOOL.fillColor};if(curZone(it))fo.zone=S.zone;it.st.paint=it.st.paint.concat([fo]);it.pcache=null;schedule();setTimeout(()=>refreshThumb(it),50);return;}
   const M=Math.max(S.viewSrc[0],S.viewSrc[1]);const r=R5(TOOL.size/2/screenPerSrc()/M);
   const op={t:TOOL.tool,r,hard:TOOL.hard,pts:[[R5(p[0]),R5(p[1])]]};
-  if(TOOL.tool==='erase')op.color=TOOL.eraseColor;
+  if(TOOL.tool==='erase'){op.color=TOOL.eraseColor;if(TOOL.alpha<100)op.a=TOOL.alpha;}
   if(curZone(it))op.zone=S.zone;
   if(TOOL.tool==='stamp'){if(!TOOL.cloneOff)TOOL.cloneOff=[TOOL.cloneSrc[0]-p[0],TOOL.cloneSrc[1]-p[1]];op.dx=R5(TOOL.cloneOff[0]);op.dy=R5(TOOL.cloneOff[1]);}
   // dessin direct sur l'aperçu en cache pendant le trait
   const base=paintedPrev(it);const c=base===it.prev?snapshot(it.prev):base;
   it.st.paint=it.st.paint.concat([op]);it.pcache={sig:null,live:true,c,base:it.prev};
-  const from=op.t==='stamp'?snapshot(c):null;strokeSeg(c.getContext('2d'),c,op,0,from);
-  stroke={op,c,from,n:0,raf:0,live:!op.zone&&!it.st.persp&&!S.before};if(stroke.live&&op.t==='stamp')stroke.vfrom=snapshot(view);$('#stage').setPointerCapture(e.pointerId);liveStroke(0);
+  const from=(op.t==='stamp'||(op.t==='erase'&&op.a<100))?snapshot(c):null;strokeSeg(c.getContext('2d'),c,op,0,from);
+  stroke={op,c,from,n:0,raf:0,live:!op.zone&&!it.st.persp&&!S.before};if(stroke.live&&(op.t==='stamp'||(op.t==='erase'&&op.a<100)))stroke.vfrom=snapshot(view);$('#stage').setPointerCapture(e.pointerId);liveStroke(0);
 });
 $('#stage').addEventListener('pointerup',()=>{if(!stroke)return;if(stroke.raf){cancelAnimationFrame(stroke.raf);stroke.raf=0;}if(stroke.live){flushLive();strokeSeg(stroke.c.getContext('2d'),stroke.c,stroke.op,1,stroke.from);}const it=cur();if(it&&it.pcache)it.pcache=stroke.op.zone?null:{sig:JSON.stringify(it.st.paint),c:stroke.c,base:it.prev};schedule();stroke=null;placeCloneMk();const t=it;setTimeout(()=>{refreshThumb(t);},30);});
 
