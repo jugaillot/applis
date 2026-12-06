@@ -354,6 +354,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
       </div>
       <label class="btn keep" style="justify-content:center">Choisir une image…<input type="file" id="vxFile" accept="image/*" hidden></label>
       <label class="chk keep" id="vxDoBox" title="Décoche pour garder l’image telle quelle (photo, aquarelle…) au lieu de la transformer en tracés"><input type="checkbox" id="vxDo" checked> Vectoriser l’image</label>
+      <label class="chk keep" id="vxWhiteBox" hidden title="Remplace les zones transparentes de l’image par du blanc"><input type="checkbox" id="vxWhite"> Fond blanc (image transparente)</label>
       <button class="btn keep" id="vxCrop" type="button" style="justify-content:center;margin-top:6px" title="Ne garder qu’une partie du dessin (et le redresser si c’est une photo de biais)">✂ Choisir une zone du dessin…</button>
       <div id="vxInfo" class="keep">Scan ou photo d'un dessin au trait noir.</div>
       <label class="rng"><span>Seuil (noir / blanc)<b id="vSeuil">50 %</b></span><input type="range" id="vxSeuil" min="1" max="99" value="50"></label>
@@ -2284,7 +2285,7 @@ function vxDraw(){
   const dw=Math.round(VX.w*k),dh=Math.round(VX.h*k);
   box.style.overflow=full?'auto':'hidden';box.style.alignItems=full?'flex-start':'center';box.style.justifyContent=full?'flex-start':'center';
   const place=el=>{if(full){el.style.position='relative';el.style.maxWidth='none';el.style.maxHeight='none';el.style.flex='none';}box.appendChild(el);};
-  if(VX.show==='orig'||VX.raw){const c=document.createElement('canvas');c.width=dw;c.height=dh;c.getContext('2d').drawImage(VX.img,0,0,dw,dh);place(c);vzApply();return;}
+  if(VX.show==='orig'||VX.raw){const c=document.createElement('canvas');c.width=dw;c.height=dh;{const x2=c.getContext('2d');if(VX.white){x2.fillStyle='#fff';x2.fillRect(0,0,dw,dh);}x2.drawImage(VX.img,0,0,dw,dh);}place(c);vzApply();return;}
   if(VX.show==='bitmap'||!VX.shapes){
     const c=document.createElement('canvas');c.width=VX.w;c.height=VX.h;c.style.width=dw+'px';c.style.height=dh+'px';
     const x=c.getContext('2d'),id=x.createImageData(VX.w,VX.h),o=id.data;
@@ -2342,7 +2343,7 @@ async function vxPlaceRaw(){
   const im=VX.img;ensureLayer(true);
   const M=2400,k0=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight));
   const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k0);c.height=Math.round(im.naturalHeight*k0);
-  const png=VX.file&&VX.file.type==='image/png';
+  const png=VX.file&&VX.file.type==='image/png'&&!VX.white;
   const x=c.getContext('2d');if(!png){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);}x.drawImage(im,0,0,c.width,c.height);
   const r=new P.Raster({source:c.toDataURL(png?'image/png':'image/jpeg',0.9),insert:false});
   await new Promise(res=>{if(r.loaded||(r.width&&r.height))res();else r.onLoad=res;});
@@ -2617,7 +2618,8 @@ $('#strokeCap').onchange=e=>{S.cap=e.target.value;if(applyStyle(p=>{p.strokeCap=
 $('#zIn').onclick=()=>zoomAt(1.25);$('#zOut').onclick=()=>zoomAt(0.8);$('#zFit').onclick=fitView;
 $('#bDoc').onclick=openDoc;
 if($('#bVecto'))$('#bVecto').onclick=openVx;
-$('#vxDo').onchange=()=>{VX.raw=!$('#vxDo').checked;$('#vxSide').classList.toggle('raw',VX.raw);$('#vxOk').textContent=VX.raw?'Placer l’image':'Placer dans le document';if(VX.img){if(VX.raw)vxRun();else vxRun();}};
+$('#vxWhite').onchange=()=>{VX.white=$('#vxWhite').checked;if(VX.img)vxRun();};
+$('#vxDo').onchange=()=>{VX.raw=!$('#vxDo').checked;$('#vxWhiteBox').hidden=!VX.raw;$('#vxSide').classList.toggle('raw',VX.raw);$('#vxOk').textContent=VX.raw?'Placer l’image':'Placer dans le document';if(VX.img){if(VX.raw)vxRun();else vxRun();}};
 $('#vxFile').onchange=e=>{const f=e.target.files[0];e.target.value='';vxOpenFile(f);};
 ['vxSeuil','vxFlou','vxFerme','vxTache','vxLiser','vxLisse','vxPrec','vxDef'].forEach(id=>$('#'+id).addEventListener('input',vxSchedule));
 $('#vxInv').onchange=vxSchedule;$('#vxBlanc').onchange=()=>{vxLabels();vxDraw();};$('#vxPts').onchange=vxDraw;$('#vxZoom').onchange=vxDraw;$('#vxFin').onchange=vxSchedule;
