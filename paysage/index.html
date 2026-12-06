@@ -1091,7 +1091,11 @@ function selDrag(e){
     const fx=sx/drag.psx,fy=sy/drag.psy;drag.psx=sx;drag.psy=sy;
     if(drag.pfrom&&!drag.pfrom.equals(from)){/* bascule Alt : on repart proprement */}
     drag.pfrom=from;
-    (drag.items||sel).forEach(s=>xf(s,new P.Matrix().scale(fx,fy,from)));
+    if(txtAll&&!e.modifiers.alt){/* sans Alt : seul le cadre change de largeur, le texte se remet à la ligne en direct */
+      let wx=(h==='tc'||h==='bc'||Math.abs(dx0)<1e-6)?1:(to.x-from.x)/dx0;wx=Math.max(0.02,Math.abs(wx));
+      const f=wx/(drag.pwx||1);drag.pwx=wx;
+      (drag.items||sel).forEach(s=>{xf(s,new P.Matrix().scale(f,1,from));AtelierTextFrame.render(s);});
+    }else (drag.items||sel).forEach(s=>xf(s,new P.Matrix().scale(fx,fy,from)));
     drag.moved=true;drawUI();syncPanel();return;
   }
   if(drag.mode==='rot'){
