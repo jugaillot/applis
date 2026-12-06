@@ -355,6 +355,8 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
       <label class="btn keep" style="justify-content:center">Choisir une image…<input type="file" id="vxFile" accept="image/*" hidden></label>
       <label class="chk keep" id="vxDoBox" title="Décoche pour garder l’image telle quelle (photo, aquarelle…) au lieu de la transformer en tracés"><input type="checkbox" id="vxDo" checked> Vectoriser l’image</label>
       <label class="chk keep" id="vxWhiteBox" hidden title="Remplace les zones transparentes de l’image par du blanc"><input type="checkbox" id="vxWhite"> Fond blanc (image transparente)</label>
+      <label class="chk keep" id="vxTrBox" hidden title="Enlève le fond de l’image (la couleur des bords) et le rend transparent"><input type="checkbox" id="vxTr"> Fond transparent</label>
+      <label class="keep" id="vxTolBox" hidden style="font-size:12px">Tolérance <input type="range" id="vxTol" min="2" max="120" value="40" style="width:110px"></label>
       <button class="btn keep" id="vxCrop" type="button" style="justify-content:center;margin-top:6px" title="Ne garder qu’une partie du dessin (et le redresser si c’est une photo de biais)">✂ Choisir une zone du dessin…</button>
       <div id="vxInfo" class="keep">Scan ou photo d'un dessin au trait noir.</div>
       <label class="rng"><span>Seuil (noir / blanc)<b id="vSeuil">50 %</b></span><input type="range" id="vxSeuil" min="1" max="99" value="50"></label>
@@ -2285,7 +2287,7 @@ function vxDraw(){
   const dw=Math.round(VX.w*k),dh=Math.round(VX.h*k);
   box.style.overflow=full?'auto':'hidden';box.style.alignItems=full?'flex-start':'center';box.style.justifyContent=full?'flex-start':'center';
   const place=el=>{if(full){el.style.position='relative';el.style.maxWidth='none';el.style.maxHeight='none';el.style.flex='none';}box.appendChild(el);};
-  if(VX.show==='orig'||VX.raw){const c=document.createElement('canvas');c.width=dw;c.height=dh;{const x2=c.getContext('2d');if(VX.white){x2.fillStyle='#fff';x2.fillRect(0,0,dw,dh);}x2.drawImage(VX.img,0,0,dw,dh);}place(c);vzApply();return;}
+  if(VX.show==='orig'||VX.raw){const c=document.createElement('canvas');c.width=dw;c.height=dh;{const x2=c.getContext('2d');if(VX.white){x2.fillStyle='#fff';x2.fillRect(0,0,dw,dh);}x2.drawImage(VX.img,0,0,dw,dh);}if(VX.tr&&!VX.white)vxCutBg(c,+$('#vxTol').value||40);place(c);vzApply();return;}
   if(VX.show==='bitmap'||!VX.shapes){
     const c=document.createElement('canvas');c.width=VX.w;c.height=VX.h;c.style.width=dw+'px';c.style.height=dh+'px';
     const x=c.getContext('2d'),id=x.createImageData(VX.w,VX.h),o=id.data;
@@ -2339,12 +2341,24 @@ function vxColors(item){
   if(!out.black){const l=leafPaths(item).find(p=>p.fillColor&&colorHex(p.fillColor)!=='#ffffff');if(l)out.black=colorHex(l.fillColor);}
   return out;
 }
+/* rend transparent le fond relié aux bords (couleur des coins), avec une tolérance */
+function vxCutBg(c,tol){
+  const w=c.width,h=c.height,x=c.getContext('2d'),im=x.getImageData(0,0,w,h),d=im.data;
+  const cs=[[0,0],[w-1,0],[0,h-1],[w-1,h-1]].map(([a,b])=>{const i=(b*w+a)*4;return [d[i],d[i+1],d[i+2],d[i+3]];});
+  const med=k=>cs.map(q=>q[k]).sort((a,b)=>a-b)[2];const bg=[med(0),med(1),med(2)];
+  const near=i=>d[i+3]===0||Math.abs(d[i]-bg[0])+Math.abs(d[i+1]-bg[1])+Math.abs(d[i+2]-bg[2])<=tol*3/2;
+  const seen=new Uint8Array(w*h),st=[];
+  const push=(a,b)=>{if(a<0||b<0||a>=w||b>=h)return;const j=b*w+a;if(seen[j])return;if(!near(j*4))return;seen[j]=1;st.push(j);};
+  for(let a=0;a<w;a++){push(a,0);push(a,h-1);}for(let b=0;b<h;b++){push(0,b);push(w-1,b);}
+  while(st.length){const j=st.pop(),a=j%w,b=(j-a)/w;d[j*4+3]=0;push(a+1,b);push(a-1,b);push(a,b+1);push(a,b-1);}
+  x.putImageData(im,0,0);
+}
 async function vxPlaceRaw(){
   const im=VX.img;ensureLayer(true);
   const M=2400,k0=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight));
   const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k0);c.height=Math.round(im.naturalHeight*k0);
-  const png=VX.file&&VX.file.type==='image/png'&&!VX.white;
-  const x=c.getContext('2d');if(!png){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);}x.drawImage(im,0,0,c.width,c.height);
+  const png=(VX.tr||(VX.file&&VX.file.type==='image/png'))&&!VX.white;
+  const x=c.getContext('2d');if(!png){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);}x.drawImage(im,0,0,c.width,c.height);if(VX.tr&&!VX.white)vxCutBg(c,+$('#vxTol').value||40);
   const r=new P.Raster({source:c.toDataURL(png?'image/png':'image/jpeg',0.9),insert:false});
   await new Promise(res=>{if(r.loaded||(r.width&&r.height))res();else r.onLoad=res;});
   let k;if(VX.place==='dpi'){k=25.4/(+$('#vxDpi').value||300);}
@@ -2618,8 +2632,10 @@ $('#strokeCap').onchange=e=>{S.cap=e.target.value;if(applyStyle(p=>{p.strokeCap=
 $('#zIn').onclick=()=>zoomAt(1.25);$('#zOut').onclick=()=>zoomAt(0.8);$('#zFit').onclick=fitView;
 $('#bDoc').onclick=openDoc;
 if($('#bVecto'))$('#bVecto').onclick=openVx;
-$('#vxWhite').onchange=()=>{VX.white=$('#vxWhite').checked;if(VX.img)vxRun();};
-$('#vxDo').onchange=()=>{VX.raw=!$('#vxDo').checked;$('#vxWhiteBox').hidden=!VX.raw;$('#vxSide').classList.toggle('raw',VX.raw);$('#vxOk').textContent=VX.raw?'Placer l’image':'Placer dans le document';if(VX.img){if(VX.raw)vxRun();else vxRun();}};
+$('#vxWhite').onchange=()=>{VX.white=$('#vxWhite').checked;if(VX.white){VX.tr=false;$('#vxTr').checked=false;$('#vxTolBox').hidden=true;}if(VX.img)vxRun();};
+$('#vxTr').onchange=()=>{VX.tr=$('#vxTr').checked;$('#vxTolBox').hidden=!VX.tr;if(VX.tr){VX.white=false;$('#vxWhite').checked=false;}if(VX.img)vxRun();};
+$('#vxTol').oninput=()=>{if(VX.tr&&VX.img)vxRun();};
+$('#vxDo').onchange=()=>{VX.raw=!$('#vxDo').checked;$('#vxWhiteBox').hidden=!VX.raw;$('#vxTrBox').hidden=!VX.raw;if(!VX.raw)$('#vxTolBox').hidden=true;else $('#vxTolBox').hidden=!VX.tr;$('#vxSide').classList.toggle('raw',VX.raw);$('#vxOk').textContent=VX.raw?'Placer l’image':'Placer dans le document';if(VX.img){if(VX.raw)vxRun();else vxRun();}};
 $('#vxFile').onchange=e=>{const f=e.target.files[0];e.target.value='';vxOpenFile(f);};
 ['vxSeuil','vxFlou','vxFerme','vxTache','vxLiser','vxLisse','vxPrec','vxDef'].forEach(id=>$('#'+id).addEventListener('input',vxSchedule));
 $('#vxInv').onchange=vxSchedule;$('#vxBlanc').onchange=()=>{vxLabels();vxDraw();};$('#vxPts').onchange=vxDraw;$('#vxZoom').onchange=vxDraw;$('#vxFin').onchange=vxSchedule;
