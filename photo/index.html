@@ -1131,6 +1131,8 @@ $('#bExportAll').onclick=()=>exportAll();
 function toggleCrop(on){S.cropMode=on==null?!S.cropMode:on;if(S.cropMode&&TOOL.tool)setTool('');$('#gCropBtn').classList.toggle('on',S.cropMode);$('#gCropBtn').textContent=S.cropMode?'✓ Terminer le rognage':'✂ Rogner';$('#bCrop').classList.toggle('on',S.cropMode);$('#stage').classList.toggle('cropping',S.cropMode);$('#bCrop').textContent=S.cropMode?'✓ Terminer le rognage':'✂ Rogner';if(S.cropMode)$('#dGeo').open=true;schedule();if(!S.cropMode){const it=cur();if(it){refreshThumb(it);renderPresets();}}}
 $('#bCrop').onclick=()=>toggleCrop();
 $('#gCropBtn').onclick=()=>toggleCrop();
+/* double-clic sur « Redresser » = valider le rognage / redressement */
+$('#gStraight').closest('.sl').addEventListener('dblclick',e=>{e.preventDefault();if(S.cropMode)toggleCrop(false);});
 // double-clic dans la fenêtre de rognage : valider
 $('#stage').addEventListener('dblclick',e=>{if(S.cropMode){e.preventDefault();toggleCrop(false);}});
 /* impression */
