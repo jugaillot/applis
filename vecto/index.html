@@ -207,13 +207,12 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
 <header>
   <h1><a href="../">La Suite</a> <span>Vecto</span></h1>
   <span class="muted" id="docName" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
-  <button class="btn primary" id="bVecto">Vectoriser une image…</button>
   <label class="btn" title="Photographier un dessin avec l’appareil photo (sur mobile), puis recadrer la zone à vectoriser">📷 Prendre une photo<input type="file" id="phFile" accept="image/*" capture="environment" hidden></label>
   <label class="btn" title="Ouvrir un dessin vectoriel dans un nouveau document : SVG, PDF ou AI (Illustrator « compatible PDF »)">Ouvrir SVG / PDF / AI…<input type="file" id="fSvg" accept=".svg,image/svg+xml,.pdf,application/pdf,.ai,.eps" hidden></label>
   <span class="sp"></span>
   <button class="btn" id="bNew">Nouveau</button>
   <span id="syncBadge"></span>
-  <button class="btn" id="bOpen" title="Ouvrir un dessin enregistré (chacun dans son onglet)">Ouvrir…</button><input type="file" id="fProj" accept=".json,application/json" hidden>
+<input type="file" id="fProj" accept=".json,application/json" hidden>
   <button class="btn" id="bSave" title="Enregistrer sur le serveur (Ctrl+S) pour le retrouver sur un autre ordinateur">Enregistrer sur le serveur</button>
   <button class="btn" id="bXfer" title="Envoyer ce document vers une autre appli de La Suite (s’ouvre dans un nouvel onglet)">Transférer vers…</button>
   <button class="btn" id="bSvg">Export SVG</button>
@@ -2639,7 +2638,7 @@ $('#strokeW').onchange=e=>{S.strokeW=Math.max(0,parseFloat(e.target.value)||0);i
 $('#strokeCap').onchange=e=>{S.cap=e.target.value;if(applyStyle(p=>{p.strokeCap=S.cap;p.strokeJoin=S.cap==='round'?'round':'miter';}))commit();};
 $('#zIn').onclick=()=>zoomAt(1.25);$('#zOut').onclick=()=>zoomAt(0.8);$('#zFit').onclick=fitView;
 $('#bDoc').onclick=openDoc;
-$('#bVecto').onclick=openVx;
+if($('#bVecto'))$('#bVecto').onclick=openVx;
 $('#vxDo').onchange=()=>{VX.raw=!$('#vxDo').checked;$('#vxSide').classList.toggle('raw',VX.raw);$('#vxOk').textContent=VX.raw?'Placer l’image':'Placer dans le document';if(VX.img){if(VX.raw)vxRun();else vxRun();}};
 $('#vxFile').onchange=e=>{const f=e.target.files[0];e.target.value='';vxOpenFile(f);};
 ['vxSeuil','vxFlou','vxFerme','vxTache','vxLiser','vxLisse','vxPrec','vxDef'].forEach(id=>$('#'+id).addEventListener('input',vxSchedule));
@@ -2830,7 +2829,7 @@ async function openVectorFile(f){
 /* ajout dans le document en cours (bouton + des outils) */
 async function addToDoc(f){
   const ext=(f.name.split('.').pop()||'').toLowerCase();
-  if(/^image\//.test(f.type)&&f.type!=='image/svg+xml'||['jpg','jpeg','png','webp','gif','bmp'].includes(ext))return phLoad(f);
+  if(/^image\//.test(f.type)&&f.type!=='image/svg+xml'||['jpg','jpeg','png','webp','gif','bmp'].includes(ext)){VX.edit=null;vxDialogMode(false);if(!$('#vxDlg').open)$('#vxDlg').showModal();return vxOpenFile(f);}
   if(ext==='pdf'||ext==='ai'||f.type==='application/pdf')return openPdfFile(f,{add:true});
   if(ext==='eps'||ext==='ps')return alert('Les fichiers EPS ne peuvent pas être ouverts directement : enregistre-les en PDF ou AI compatible PDF.');
   importSVGText(await f.text(),f.name.replace(/\.[^.]+$/,''));
@@ -2857,7 +2856,7 @@ $('#fSvg').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
 function blankDoc(){S.guides=[];userLayers().forEach(l=>l.remove());activeLayer=null;newLayer('Calque 1');setSel([]);renderLayers();resetHistory();S.doc={id:null,name:''};showDoc();scheduleAutosave();}
 $('#bNew').onclick=()=>{if(window.AtelierTabs)AtelierTabs.newTab();else if(confirm('Commencer un nouveau document ? Le document actuel sera effacé (pense à l’enregistrer).'))blankDoc();};
 $('#bSave').onclick=()=>saveDoc(false);
-$('#bOpen').onclick=()=>window.AtelierSync?openDocs():$('#fProj').click();
+if($('#bOpen'))$('#bOpen').onclick=()=>window.AtelierSync?openDocs():$('#fProj').click();
 if(window.AtelierSync)$('#syncBadge').appendChild(AtelierSync.badge());
 window.addEventListener('atelier-inks',renderSwatches);
 window.addEventListener('atelier-conflict',e=>{if(e.detail.id!==S.doc.id)return;S.doc={id:e.detail.copyId,name:e.detail.name};showDoc();IDB.set('vecto.autosave',Object.assign({},projectData(),{doc:S.doc}));alert('Ce document a aussi été modifié sur un autre appareil.\nLes deux versions sont gardées : la tienne s’appelle maintenant « '+e.detail.name+' ».');});
