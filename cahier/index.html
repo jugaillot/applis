@@ -188,12 +188,12 @@ header{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollb
 <dialog id="dRec"><div class="h">Transcription par Claude</div><div class="b" style="display:grid;gap:10px">
   <div class="muted" id="recN"></div>
   <button class="btn primary" id="recPdf">Préparer pour Claude (un fichier PDF)</button>
-  <div class="muted" style="margin-top:-6px">Tu déposes ce PDF dans claude.ai, Claude transcrit toutes les pages d’un coup, puis tu colles sa réponse avec « Importer ».</div>
+  <div class="muted" style="margin-top:-6px">Dépose ce PDF dans une conversation Claude, sans rien écrire (la 1re page lui explique quoi faire), puis colle sa réponse avec « Importer les transcriptions ».</div>
   <button class="btn" id="recImp">Importer les transcriptions de Claude (coller le texte)</button>
   <button class="btn" id="recReset" style="color:#b3261e">Remettre toutes les pages à zéro (effacer les textes lus)</button>
 </div><div class="f"><button class="btn" id="recNo">Fermer</button></div></dialog>
 <dialog id="dImp"><div class="h">Importer les transcriptions</div><div class="b">
-  <div class="muted" style="margin-bottom:8px">Colle ici la réponse de Claude (une section « ## Page N » par page, avec Texte :, Titres :, Contacts :).</div>
+  <div class="muted" style="margin-bottom:8px">Colle ici la réponse de Claude (une section « ## Page N » par page, avec Texte :, Titres :, Contacts :). Si la réponse a été coupée (« SUITE : page N »), tu peux coller les morceaux à la suite.</div>
   <textarea id="impT" rows="12" style="width:100%" placeholder="## Page 4&#10;Texte : …&#10;Titres : …&#10;Contacts : Nom ; téléphone ; mail"></textarea>
 </div><div class="f"><button class="btn" id="impNo">Annuler</button><button class="btn primary" id="impOk">Importer</button></div></dialog>
 <dialog id="dCt"><div class="h">Contacts repérés dans le cahier</div><div class="b"><div class="muted" style="margin-bottom:8px">Lus automatiquement sur l’écriture à la main : vérifie et corrige, puis coche ✓ pour garder.</div><div id="ctl"></div></div><div class="f"><button class="btn primary" id="ctOk">Fermer</button></div></dialog>
@@ -524,27 +524,48 @@ $('#bOcr').onclick=()=>{const n=DOC.pages.filter(p=>p.rd!==2).length;$('#recN').
 $('#recNo').onclick=()=>$('#dRec').close();
 $('#recReset').onclick=()=>{if(!confirm('Effacer les textes, titres et contacts lus de TOUTES les pages (les contacts gardés ✓ restent) ? Les images ne changent pas.'))return;
   DOC.pages.forEach(p=>{p.ocr='';p.heads=[];delete p.frames;delete p.rd;});DOC.contacts=(DOC.contacts||[]).filter(c=>c.ok);persist(true);updBtns();refresh();$('#recN').textContent=DOC.pages.length+' page(s) pas encore lue(s).';};
+/* numéros de pages en intervalles : 1-4, 7, 9-12 */
+function rangesOf(a){a=a.slice().sort((x,y)=>x-y);const o=[];for(let i=0;i<a.length;){let j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;o.push(j>i+1?a[i]+'-'+a[j]:a.slice(i,j+1).join(', '));i=j+1;}return o.join(', ');}
+function claudeGuide(doc,nums){
+  const M=18,W=210-2*M;let y=M+4;
+  const para=(t,o={})=>{doc.setFont(o.font||'helvetica',o.bold?'bold':'normal');doc.setFontSize(o.size||10.5);doc.setTextColor.apply(doc,o.col||[20,20,20]);
+    const L=doc.splitTextToSize(t,W-(o.ind||0));L.forEach(l=>{doc.text(l,M+(o.ind||0),y);y+=(o.lh||5.2);});y+=(o.gap==null?2.2:o.gap);};
+  para('MODE D\'EMPLOI POUR CLAUDE',{size:16,bold:true,gap:4});
+  para('Tu es chargé de transcrire des pages manuscrites d\'un cahier. Ne pose aucune question, ne commente pas, ne résume pas : réponds uniquement dans le format ci-dessous, pour TOUTES les pages qui suivent, dans l\'ordre.',{bold:true,gap:4});
+  para('Ce lot contient '+nums.length+' page(s) à transcrire. Numéros : '+rangesOf(nums)+'.');
+  para('Chaque page porte son numéro en rouge en haut à droite (« Page N ») : utilise ce numéro (pas le rang de la page dans le PDF). Cette page de mode d\'emploi n\'est pas à transcrire.',{gap:4});
+  para('Format, pour chaque page :',{bold:true,gap:1.5});
+  ['## Page N','Texte : (transcription fidèle, ligne par ligne, en gardant les retours à la ligne et les retraits des listes ; mots illisibles notés [illisible] ; dessins et schémas notés [croquis : courte description])','Titres : titre 1 | titre 2   (les mots soulignés, encadrés ou écrits en gros ; « aucun » s\'il n\'y en a pas)','Contacts : Nom ; téléphone ; mail   (une ligne par personne, champs vides laissés vides entre les « ; » ; « aucun » s\'il n\'y en a pas)'].forEach(t=>para(t,{font:'courier',size:9.5,ind:4,lh:4.8,gap:1.8}));
+  y+=2;
+  para('Exemple :',{bold:true,gap:1.5});
+  para('## Page 7\nTexte : Réunion du 12 mars\n  - acheter du bois\n  - appeler Marc\nTitres : Réunion du 12 mars\nContacts : Marc Dupont ; 0692 12 34 56 ;',{font:'courier',size:9.5,ind:4,lh:4.8,gap:4});
+  para('Règles :',{bold:true,gap:1.5});
+  ['Ne rien écrire avant le premier « ## Page » ni après la dernière page.','Pas de gras, pas de tableau, pas de bloc de code.','Si la réponse est trop longue pour un seul message, t\'arrêter à la fin d\'une page complète et écrire uniquement « SUITE : page N » (N = prochaine page à transcrire). L\'utilisateur répondra « continue » : reprends alors à cette page, avec le même format.'].forEach(t=>para('- '+t,{ind:2,gap:1.8}));
+}
 $('#recPdf').onclick=async()=>{
   let list=DOC.pages.filter(p=>p.rd!==2);
   if(!list.length){if(!confirm('Toutes les pages ont déjà un texte. Préparer quand même TOUTES les pages ?'))return;list=DOC.pages.slice();}
   busy('Préparation du PDF…');
   try{await new Promise((res,rej)=>{if(window.jspdf)return res();const sc=document.createElement('script');sc.src='../lib/jspdf.umd.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
-    const {jsPDF}=window.jspdf;let doc=null,n=0;
+    const {jsPDF}=window.jspdf;const imgs=[];let n=0;
     for(const p of list){busy('Préparation '+(++n)+' / '+list.length+'…');const b=await GB(blobKey(p));if(!b)continue;
       const bm=await createImageBitmap(b),c=document.createElement('canvas'),k=Math.min(1,1500/Math.max(bm.width,bm.height));c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
-      const W=180,H=W*c.height/c.width;if(!doc)doc=new jsPDF({unit:'mm',format:[W,H],orientation:H>W?'p':'l'});else doc.addPage([W,H],H>W?'p':'l');
-      doc.addImage(c.toDataURL('image/jpeg',0.82),'JPEG',0,0,W,H);doc.setFillColor(255,255,255);doc.rect(W-34,1,33,9,'F');doc.setTextColor(200,30,30);doc.setFontSize(13);doc.text('Page '+pos(p),W-32,7.5);}
-    if(!doc)throw new Error('aucune image');
+      imgs.push({n:pos(p),w:c.width,h:c.height,d:c.toDataURL('image/jpeg',0.82)});}
+    if(!imgs.length)throw new Error('aucune image');
+    /* page 1 : mode d'emploi pour Claude (texte seul) */
+    const doc=new jsPDF({unit:'mm',format:'a4',orientation:'p'});claudeGuide(doc,imgs.map(x=>x.n));
+    for(const m of imgs){const W=180,H=W*m.h/m.w;doc.addPage([W,H],H>W?'p':'l');
+      doc.addImage(m.d,'JPEG',0,0,W,H);doc.setFillColor(255,255,255);doc.rect(W-34,1,33,9,'F');doc.setTextColor(200,30,30);doc.setFontSize(13);doc.setFont('helvetica','normal');doc.text('Page '+m.n,W-32,7.5);}
     const blob=doc.output('blob'),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='cahier-pour-claude.pdf';document.body.appendChild(a);a.click();a.remove();
-    busy();alert('Le PDF « cahier-pour-claude.pdf » est téléchargé ('+list.length+' page(s)). Dépose-le dans claude.ai en écrivant : « Transcris ces pages de mon cahier au format Importer de l’appli ». Colle ensuite la réponse avec « Importer ».');
+    busy();alert('Le PDF « cahier-pour-claude.pdf » est téléchargé ('+imgs.length+' page(s)). Dépose ce PDF dans une conversation Claude, sans rien écrire, puis colle sa réponse avec « Importer les transcriptions ».');
   }catch(e){busy();alert('Préparation impossible : '+(e.message||e));}};
 /* import des transcriptions : ## Page N / Texte : / Titres : a | b / Contacts : nom ; tel ; mail */
 $('#recImp').onclick=()=>{$('#dRec').close();$('#impT').value='';$('#dImp').showModal();};
 $('#impNo').onclick=()=>$('#dImp').close();
 const tidyText=t=>String(t).replace(/\r/g,'').split('\n').map(l=>{const ind=(l.match(/^[ \t]*/)[0]).replace(/\t/g,'  ');return ind+l.trim().replace(/[ \t]+/g,' ');}).join('\n').replace(/\n{3,}/g,'\n\n').trim();
-function parseImport(t){const out=[],parts=t.split(/^\s*#+\s*Page\s+(\d+)\s*$/mi);
+function parseImport(t){t=String(t).replace(/\r/g,'').split('\n').filter(l=>!/^\s*[*_>\s-]*SUITE\s*:/i.test(l)).join('\n');const out=[],parts=t.split(/^\s*#+\s*\**\s*Page\s+(\d+)\s*\**\s*[:.]?\s*$/mi);
   for(let i=1;i<parts.length;i+=2){const o={n:+parts[i],text:'',heads:[],contacts:[]};let cur='';
-    parts[i+1].split('\n').forEach(l=>{const m=l.match(/^\s*(Texte|Titres?|Contacts?)\s*:\s*(.*)$/i);if(m){cur=/^texte/i.test(m[1])?'t':/^titre/i.test(m[1])?'h':'c';const v=m[2].trim();
+    parts[i+1].split('\n').forEach(l=>{const m=l.match(/^\s*\**\s*(Texte|Titres?|Contacts?)\s*\**\s*:\s*\**\s*(.*)$/i);if(m){cur=/^texte/i.test(m[1])?'t':/^titre/i.test(m[1])?'h':'c';const v=m[2].trim();
         if(cur==='t')o.text=v;else if(cur==='c'){if(v&&!/^(aucun|—|-)$/i.test(v))o.contacts.push(v);}else{v.split('|').map(x=>x.trim()).filter(x=>x&&!/^(aucun|—|-)$/i.test(x)).forEach(x=>o.heads.push(x));}}
       else if(!l.trim()){if(cur==='t'&&o.text&&!o.text.endsWith('\n\n'))o.text+='\n';}
       else if(l.trim()){if(cur==='t')o.text+=(o.text?'\n':'')+l.replace(/\s+$/,'');else if(cur==='c'&&!/^(aucun|—|-)$/i.test(l.trim()))o.contacts.push(l.trim().replace(/^[-•*]\s*/,''));else if(cur==='h')l.split('|').map(x=>x.trim().replace(/^[-•*]\s*/,'')).filter(Boolean).forEach(x=>o.heads.push(x));}});
@@ -925,7 +946,7 @@ $('#sidePrev').onclick=()=>go(POS-nStep(),true);$('#sideNext').onclick=()=>go(PO
 if(window.AtelierDrop)AtelierDrop.init({accept:()=>false});
 $('#bXfer').onclick=()=>{const p=LIST[selIdx()];if(!p){alert('Aucune page à transférer.');return;}const nm='cahier-p'+pos(p)+'.jpg';
   AtelierDrop.transfer('cahier',nm,'image/jpeg',async()=>{const b=await GB(blobKey(p));return b?new File([b],nm,{type:'image/jpeg'}):null;});};
-window.__cahier={parseImport,detectPage,openCam,detectMarkers,warp,parseDate,cur:()=>CUR};
+window.__cahier={claudeGuide,rangesOf,parseImport,detectPage,openCam,detectMarkers,warp,parseDate,cur:()=>CUR};
 (async()=>{
   $('#bdg').appendChild(AtelierSync.badge());
   const last=ls.get('cahier.last');let data=null;
