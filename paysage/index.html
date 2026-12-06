@@ -1074,7 +1074,8 @@ function selDrag(e){
   if(drag.mode==='scale'){
     const b=drag.b,h=drag.h;
     const anchor={tl:b.bottomRight,tc:b.bottomCenter,tr:b.bottomLeft,rc:b.leftCenter,br:b.topLeft,bc:b.topCenter,bl:b.topRight,lc:b.rightCenter}[h];
-    const from=e.modifiers.alt?b.center:anchor;
+    const txtAll=AtelierTextFrame.scaling(drag.items||sel,e.modifiers.alt);
+    const from=(e.modifiers.alt&&!txtAll)?b.center:anchor;
     const start={tl:b.topLeft,tc:b.topCenter,tr:b.topRight,rc:b.rightCenter,br:b.bottomRight,bc:b.bottomCenter,bl:b.bottomLeft,lc:b.leftCenter}[h];
     let sx=1,sy=1;
     const dx0=start.x-from.x,dy0=start.y-from.y;
@@ -1082,7 +1083,7 @@ function selDrag(e){
     if(h!=='tc'&&h!=='bc'&&Math.abs(dx0)>1e-6)sx=(to.x-from.x)/dx0;
     if(h!=='lc'&&h!=='rc'&&Math.abs(dy0)>1e-6)sy=(to.y-from.y)/dy0;
     const corner=['tl','tr','bl','br'].includes(h);
-    if(!e.modifiers.shift){
+    if(!e.modifiers.shift||(txtAll&&e.modifiers.alt)){
       if(corner){const s=Math.abs(sx)>Math.abs(sy)?sx:sy;sx=Math.sign(sx||1)*Math.abs(s);sy=Math.sign(sy||1)*Math.abs(s);}
       else if(h==='tc'||h==='bc')sx=Math.abs(sy);else sy=Math.abs(sx);
     }
