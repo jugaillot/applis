@@ -89,9 +89,9 @@ body.amini #mini{display:flex;flex-direction:column;align-items:center;gap:4px}
 #info{margin-left:auto}
 aside{overflow:auto;background:var(--panel);border-left:1px solid var(--line);padding:0 12px 40px}
 details{border-bottom:1px solid var(--line)}
-details>summary{list-style:none;cursor:pointer;padding:11px 0;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);font-weight:600;display:flex;align-items:center;justify-content:space-between}
+details>summary{list-style:none;cursor:pointer;padding:11px 0;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);font-weight:600;display:flex;align-items:center;gap:6px;user-select:none}
 details>summary::-webkit-details-marker{display:none}
-details>summary .grip{font-style:normal;letter-spacing:-2px;margin-right:8px;color:#c9c5bc;cursor:grab}
+details>summary .grip{display:none}
 details.dragging{opacity:.4}
 details.dropBefore{box-shadow:0 -3px 0 var(--acc)}
 details.dropAfter{box-shadow:0 3px 0 var(--acc)}
@@ -105,8 +105,8 @@ details.dropAfter{box-shadow:0 3px 0 var(--acc)}
 #cloneMk{position:absolute;width:18px;height:18px;pointer-events:none;transform:translate(-50%,-50%);border:2px solid var(--acc);border-radius:50%}
 #cloneMk::after{content:"+";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--acc);font-weight:700}
 .tools{display:flex;gap:4px}
-details>summary::after{content:"▸";font-size:12px}
-details[open]>summary::after{content:"▾"}
+details>summary::before{content:"▶";font-size:8px}
+details[open]>summary::before{content:"▼"}
 .sec{padding:0 0 12px;display:flex;flex-direction:column;gap:8px}
 .sl{display:grid;grid-template-columns:1fr 46px;gap:2px 8px;align-items:center;font-size:12px;color:var(--mute)}
 .sl input[type=range]{grid-column:1/3;width:100%;accent-color:var(--acc)}
@@ -1546,8 +1546,8 @@ $('#zoneBan').addEventListener('click',e=>{if(e.target.closest('[data-za=all]'))
   tb.appendChild(gT);tb.appendChild(gC);tb.appendChild(gP);
   gP.querySelector('#pOk').onclick=()=>togglePersp(false);gP.querySelector('#pCancel').onclick=()=>togglePersp(false,true);gP.querySelector('#pNone').onclick=()=>{S.pp=[[0,0],[1,0],[1,1],[0,1]];togglePersp(false);};
   const d=$('#dTool');if(d)d.style.display='none';// la rubrique de droite n'a plus lieu d'être
-  const geo=document.querySelector('details[data-sec="rognage"] summary span');if(geo)geo.innerHTML='<i class="grip">⋮⋮</i>Rotation et miroir';
-  const mini=document.querySelector('#mini [data-open=retouche]');if(mini)mini.remove();const mr=document.querySelector('#mini [data-open=rognage]');if(mr)mr.title='Rotation et miroir';
+  const geo=document.getElementById('dGeo');if(geo)geo.style.display='none';// rogner / redresser sont dans la barre du haut, rotation et miroir dans l'outil Rotation
+  const mini=document.querySelector('#mini [data-open=retouche]');if(mini)mini.remove();const mr=document.querySelector('#mini [data-open=rognage]');if(mr)mr.remove();
   const NAMES={stamp:'Tampon',fill:'Pot de peinture',erase:'Gomme',zrect:'Sélection rectangle',zlasso:'Lasso libre',zwand:'Baguette magique'};
   const gZ=document.createElement('div');gZ.className='tbg';gZ.innerHTML='<b id="zTitle"></b><label id="zTolBox">Tolérance<input type="range" id="zTol" min="1" max="100" value="'+TOOL.wtol+'"><span id="vZTol">'+TOOL.wtol+'</span></label><span class="muted" id="zHint"></span>';tb.appendChild(gZ);
   gZ.querySelector('#zTol').oninput=e=>{TOOL.wtol=+e.target.value;gZ.querySelector('#vZTol').textContent=TOOL.wtol;};
