@@ -262,7 +262,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const PXMM=96/25.4;
 const FORMATS={A3:[297,420],A4:[210,297],A5:[148,210],A6:[105,148],'40x60':[400,600],'30x40':[300,400],DL:[99,210],carre:[210,210]};
-const FONTS=[['Work Sans','sans-serif'],['Inter','sans-serif'],['IBM Plex Sans','sans-serif'],['Space Grotesk','sans-serif'],['Syne','sans-serif'],['Fraunces','serif'],['DM Serif Display','serif'],['Arial','sans-serif'],['Helvetica','sans-serif'],['Georgia','serif'],['Times New Roman','serif'],['Courier New','monospace'],['Impact','sans-serif']];
+const FONTS=[['Work Sans','sans-serif'],['Inter','sans-serif'],['IBM Plex Sans','sans-serif'],['Space Grotesk','sans-serif'],['Syne','sans-serif'],['Fraunces','serif'],['DM Serif Display','serif'],['PT Serif','serif'],['Playfair Display','serif'],['UnifrakturMaguntia','cursive'],['Arial','sans-serif'],['Helvetica','sans-serif'],['Georgia','serif'],['Times New Roman','serif'],['Courier New','monospace'],['Impact','sans-serif']];
 const ffam=n=>{const f=FONTS.find(x=>x[0]===n);return `'${n}',${f?f[1]:'sans-serif'}`;};
 const STYLE_BASE={titre:'Titre',sous:'Sous-titre',texte:'Texte',legende:'Légende'};
 const styleName=k=>(S.doc.styles[k]&&S.doc.styles[k].name)||STYLE_BASE[k]||k;

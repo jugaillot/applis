@@ -108,7 +108,7 @@ header input#name{width:100px}
 }
 body.big #app{grid-template-columns:minmax(0,1fr)}body.big #mbar{display:none}
 </style>
-<link rel="stylesheet" href="../lib/fonts-titres.css">
+<link rel="stylesheet" href="../lib/fonts-titres.css"><link rel="stylesheet" href="../lib/fonts.css">
 <link rel="stylesheet" href="../lib/tools.css">
 </head>
 <body>
@@ -214,11 +214,11 @@ function audioFor(e){
 /* ---------- textes ---------- */
 const FONTS={sans:'system-ui,"Segoe UI",Roboto,Arial,sans-serif',serif:'Georgia,"Times New Roman",serif',gros:'Impact,"Arial Black",sans-serif',manuscrit:'"Segoe Script","Comic Sans MS",cursive',mono:'"Courier New",monospace',
   bebas:'"Bebas Neue",Impact,sans-serif',anton:'Anton,Impact,sans-serif',oswald:'Oswald,"Arial Narrow",sans-serif',archivo:'"Archivo Black","Arial Black",sans-serif',righteous:'Righteous,sans-serif',space:'"Space Grotesk",sans-serif',syne:'Syne,sans-serif',
-  playfair:'"Playfair Display",Georgia,serif',abril:'"Abril Fatface",Georgia,serif',dmserif:'"DM Serif Display",Georgia,serif',fraunces:'Fraunces,Georgia,serif',cinzel:'Cinzel,Georgia,serif',
+  playfair:'"Playfair Display",Georgia,serif',ptserif:'"PT Serif",Georgia,serif',unifraktur:'UnifrakturMaguntia,cursive',abril:'"Abril Fatface",Georgia,serif',dmserif:'"DM Serif Display",Georgia,serif',fraunces:'Fraunces,Georgia,serif',cinzel:'Cinzel,Georgia,serif',
   lobster:'Lobster,cursive',pacifico:'Pacifico,cursive',shrikhand:'Shrikhand,cursive',dancing:'"Dancing Script",cursive',caveat:'Caveat,cursive',marker:'"Permanent Marker",cursive',amatic:'"Amatic SC",cursive',bangers:'Bangers,cursive',special:'"Special Elite","Courier New",monospace',pixel:'"Press Start 2P",monospace'};
 const FONTLIST=[['Simples',[['sans','Simple'],['space','Space Grotesk'],['syne','Syne'],['oswald','Oswald (étroite)'],['righteous','Righteous (arrondie)']]],
   ['Gros titres',[['gros','Impact'],['bebas','Bebas Neue'],['anton','Anton'],['archivo','Archivo Black'],['bangers','Bangers (BD)'],['shrikhand','Shrikhand']]],
-  ['Élégantes',[['serif','Georgia'],['playfair','Playfair Display'],['abril','Abril Fatface'],['dmserif','DM Serif'],['fraunces','Fraunces'],['cinzel','Cinzel (romaine)']]],
+  ['Élégantes',[['serif','Georgia'],['playfair','Playfair Display'],['ptserif','PT Serif'],['unifraktur','UnifrakturMaguntia (gothique)'],['abril','Abril Fatface'],['dmserif','DM Serif'],['fraunces','Fraunces'],['cinzel','Cinzel (romaine)']]],
   ['Manuscrites',[['manuscrit','Script'],['dancing','Dancing Script'],['caveat','Caveat (stylo)'],['marker','Marqueur'],['amatic','Amatic (fine)'],['lobster','Lobster'],['pacifico','Pacifico']]],
   ['Machine',[['mono','Courier'],['special','Machine à écrire'],['pixel','Pixel']]]];
 function ensureFont(tx){const f=(tx.bold?'700 ':'')+'40px '+(FONTS[tx.font]||FONTS.sans);try{if(!document.fonts.check(f,tx.text||'a'))document.fonts.load(f,tx.text||'a').then(()=>req());}catch(e){}}

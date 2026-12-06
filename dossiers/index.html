@@ -355,8 +355,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const STATUTS=[['brouillon','Brouillon'],['en cours','En cours'],['envoyé','Envoyé'],['accepté','Accepté'],['refusé','Refusé'],['archivé','Archivé']];
 const stClass=s=>'st-'+String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,'-');
-const FONTS=['Fraunces','DM Serif Display','Syne','Space Grotesk','Work Sans','IBM Plex Sans','Inter'];
-const FONTFILE={'Fraunces':'fraunces','DM Serif Display':'dm-serif-display','Syne':'syne','Space Grotesk':'space-grotesk','Work Sans':'work-sans','IBM Plex Sans':'ibm-plex-sans','Inter':'inter'};
+const FONTS=['Fraunces','DM Serif Display','PT Serif','Playfair Display','Syne','Space Grotesk','Work Sans','IBM Plex Sans','Inter'];
+const FONTFILE={'Fraunces':'fraunces','DM Serif Display':'dm-serif-display','PT Serif':'pt-serif','Playfair Display':'playfair-display','Syne':'syne','Space Grotesk':'space-grotesk','Work Sans':'work-sans','IBM Plex Sans':'ibm-plex-sans','Inter':'inter'};
 const DEF_CHARTE={nom:'Rdutemps',pied:'',police_titres:'Fraunces',police_texte:'Work Sans',couleur_principale:'#2aa198',couleur_secondaire:'#f2c14e',couleur_texte:'#1d1d1f',taille_texte:10.5,logo:''};
 const S={cfg:null,docs:new Map(),charte:{...DEF_CHARTE},charteSha:null,logoUrl:'',cur:null,filter:{q:'',type:'',stat:'',cl:''},online:navigator.onLine,state:'',editor:null,imgUrl:new Map(),urlPath:new Map()};
 
