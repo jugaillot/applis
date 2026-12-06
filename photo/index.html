@@ -161,6 +161,7 @@ input[type=color]{width:100%;height:28px;border:1px solid var(--line);border-rad
 #zoneOv{position:absolute;pointer-events:none;z-index:4}
 #zoneDraw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6;overflow:visible}
 #stage.zsel{cursor:crosshair}
+body.orig #stage{box-shadow:inset 0 0 0 3px #f28b2b}body.orig aside,body.orig #bar{opacity:.5}
 </style>
 <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
 <meta name="theme-color" content="#1d1d1f">
@@ -206,6 +207,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
 <button class="tool" type="button" data-px="#bar [data-tool=erase]" title="Gomme (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l9-9 6 6-6 6H7z"/><path d="M12 20h9"/><path d="M8 12l6 6"/></svg></button>
     <div class="tsep"></div>
 <button class="tool" type="button" data-hold="before" title="Avant / après : maintenir pour voir l’original (B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M12 5v14"/><path d="M12 5h9v14h-9z" fill="currentColor" fill-opacity=".35" stroke="none"/></svg></button>
+<button class="tool" type="button" id="bOrig" title="Vue de l’original : affiche la photo sans les traitements d’image (réglages, filtres, retouches), même taille et même cadrage. Les réglages sont verrouillés tant que c’est actif."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
 <button class="tool" type="button" data-px="#bLight" title="Fond clair / sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
 <button class="tool" type="button" data-px="#bUndo" title="Annuler (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7L4 12l5 5"/><path d="M4 12h11a5 5 0 0 1 0 10h-2"/></svg></button>
 <button class="tool" type="button" data-px="#bRedo" title="Rétablir (Ctrl+Y)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7l5 5-5 5"/><path d="M20 12H9a5 5 0 0 0 0 10h2"/></svg></button>
@@ -1148,8 +1150,22 @@ async function printCurrent(){
 }
 $('#bPrint').onclick=printCurrent;
 $('#bCopy').onclick=copyCurrent;
-const setBefore=v=>{if(S.before===v)return;S.before=v;$('#bBefore').classList.toggle('on',v);schedule();};
+const setBefore=v=>{v=v||!!S.origLock;if(S.before===v)return;S.before=v;$('#bBefore').classList.toggle('on',v);schedule();};
 $('#bBefore').addEventListener('mousedown',()=>setBefore(true));window.addEventListener('mouseup',()=>setBefore(false));
+/* vue de l'original (bouton œil) : reste affichée jusqu'à un nouveau clic ; les réglages sont verrouillés */
+function setOrig(on){
+  if(on){if(S.cropMode)toggleCrop(false);if(S.perspMode)togglePersp(false,true);try{setTool('');}catch(e){}}
+  S.origLock=!!on;document.body.classList.toggle('orig',!!on);$('#bOrig').classList.toggle('on',!!on);
+  document.querySelector('aside').inert=!!on;$('#bar').inert=!!on;const tb=document.getElementById('toolBar');if(tb&&on)tb.hidden=true;
+  setBefore(!!on);if(!on){S.before=false;}schedule();
+}
+$('#bOrig').onclick=()=>setOrig(!S.origLock);
+/* pendant la vue de l'original : pas d'outil d'édition, pas d'annuler / rétablir */
+document.addEventListener('click',e=>{if(!S.origLock)return;const b=e.target.closest&&e.target.closest('#tools .tool');if(!b)return;
+  const ok=b.id==='bOrig'||b.dataset.hold||b.dataset.px==='#bLight'||b.classList.contains('acc')||/Main|Loupe|Zoom|Déplacer/i.test(b.title||'');
+  if(!ok){e.preventDefault();e.stopPropagation();}},true);
+document.addEventListener('keydown',e=>{if(!S.origLock)return;if(/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||''))return;const k=e.key.toLowerCase();
+  if(((e.ctrlKey||e.metaKey)&&'zy'.includes(k))||(!e.ctrlKey&&!e.metaKey&&!e.altKey&&'cksdgezwlmv'.includes(k)&&k.length===1)){e.preventDefault();e.stopPropagation();}},true);
 $('#bReset').onclick=()=>{const it=cur();if(!it)return;pushHist(it);const out=it.st.out;it.st=DEF();it.st.out=out;syncPanel();schedule();refreshThumb(it);renderPresets();};
 function undo(){const it=cur();if(!it||!it.hist.length)return;it.fut.push(JSON.stringify(it.st));it.st=JSON.parse(it.hist.pop());syncPanel();schedule();}
 function redo(){const it=cur();if(!it||!it.fut.length)return;it.hist.push(JSON.stringify(it.st));it.st=JSON.parse(it.fut.pop());syncPanel();schedule();}
