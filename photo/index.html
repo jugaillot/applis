@@ -1516,17 +1516,22 @@ function drawZoneOv(){
 }
 /* liste des zones (panneau de droite) */
 function renderZones(){
-  const it=cur();const zs=it?(it.st.zones||[]):[];const z=curZone(it);
+  const it=cur();const zs=it?(it.st.zones||[]).filter(q=>q.saved):[];const z=curZone(it);
+  const sec=document.querySelector('details[data-sec=zones]');if(sec)sec.style.display=zs.length?'':'none';
   $('#zoneList').innerHTML=`<div class="zr${!z?' on':''}" data-z=""><div class="zh"><b>Toute l’image</b></div></div>`+zs.map(q=>`<div class="zr${z&&z.id===q.id?' on':''}" data-z="${q.id}"><div class="zh"><b title="Double-clic : renommer">${esc(q.name)}</b><span class="muted">${Object.keys(q.adj||{}).length?Object.keys(q.adj).length+' réglage'+(Object.keys(q.adj).length>1?'s':''):''}</span><button data-za="del" title="Supprimer la zone">✕</button></div>
     <div class="zb"><label><input type="checkbox" data-za="inv"${q.inv?' checked':''}> Inverser (tout sauf la zone)</label><label>Contour progressif<input type="range" min="0" max="100" step="1" data-za="feather" value="${q.feather||0}"></label>
     <div class="row" style="display:flex;flex-direction:row;gap:5px;flex-wrap:wrap;align-items:center"><button class="btn sm" data-za="fill" title="Remplir la zone de cette couleur">Remplir</button><input type="color" style="width:34px;height:26px;padding:0;flex:none" data-zcol value="${TOOL.zfillColor}" title="Couleur de remplissage"><button class="btn sm" data-za="empty" title="Vider la zone (touche Suppr)">Vider</button><select style="width:auto;flex:none" data-zempty title="Vider en blanc ou en transparent"><option value="white"${TOOL.zempty==='white'?' selected':''}>blanc</option><option value="transparent"${TOOL.zempty==='transparent'?' selected':''}>transparent</option></select></div>
     <div class="row" style="display:flex;gap:5px"><button class="btn sm" data-za="reset">Réglages de la zone à zéro</button></div></div></div>`).join('');
   const ban=$('#zoneBan');ban.hidden=!z;if(z)ban.innerHTML=`<span>Réglages appliqués à :</span><b>${esc(z.name)}</b><button class="btn sm" data-za="all">Toute l’image</button>`;
   $('#stage').classList.toggle('zsel',/^z/.test(TOOL.tool||''));
+  if(window.tbSync)tbSync();
 }
 /* remplir (couleur) ou vider (blanc / transparent) la zone choisie */
 function zoneFill(color){const it=cur(),z=curZone(it);if(!it||!z)return;pushHist(it);const op={t:'zfill',zone:z.id};if(color)op.color=color;it.st.paint=(it.st.paint||[]).concat([op]);it.pcache=null;schedule();refreshThumb(it);}
-function setZone(id){S.zone=id||null;syncPanel();renderZones();schedule();}
+/* zones éphémères : une sélection qui n'a servi à rien disparaît ; celle qui a reçu des réglages ou des retouches reste active en coulisse (invisible) */
+const zoneUsed=(it,z)=>Object.keys(z.adj||{}).length>0||(it.st.paint||[]).some(o=>o.zone===z.id);
+function purgeZones(it,keep){if(!it||!it.st.zones)return;it.st.zones=it.st.zones.filter(q=>q.saved||q.id===keep||zoneUsed(it,q));}
+function setZone(id){purgeZones(cur(),id);S.zone=id||null;syncPanel();renderZones();schedule();}
 function zoneChange(fn){const it=cur();if(!it)return;pushHist(it);it.st.zones=it.st.zones||[];fn(it);it.pcache=null;renderZones();schedule();clearTimeout(thT);thT=setTimeout(()=>refreshThumb(it),300);}
 $('#zoneList').addEventListener('click',e=>{const row=e.target.closest('[data-z]');if(!row)return;const a=e.target.closest('[data-za]');const id=row.dataset.z;
   if(a&&a.dataset.za==='del'){zoneChange(it=>{it.st.zones=it.st.zones.filter(q=>q.id!==id);it.st.paint=(it.st.paint||[]).map(o=>o.zone===id?Object.assign({},o,{zone:undefined}):o);});if(S.zone===id)setZone(null);return;}
@@ -1544,8 +1549,8 @@ $('#zoneBan').addEventListener('click',e=>{if(e.target.closest('[data-za=all]'))
   const sp=(e)=>{const r=stage.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
   function addPart(part,e){const it=cur();if(!it)return;const z=curZone(it);
     if(z&&(e.shiftKey||e.altKey)){part.op=e.altKey?'sub':'add';zoneChange(()=>{z.parts=z.parts.concat([part]);});return;}
-    part.op='add';const n=(it.st.zones||[]).length+1;const id='z'+Date.now().toString(36);
-    zoneChange(it=>{it.st.zones=(it.st.zones||[]).concat([{id,name:'Zone '+n,parts:[part],inv:false,feather:0,adj:{}}]);});setZone(id);}
+    part.op='add';const id='z'+Date.now().toString(36);
+    zoneChange(it=>{it.st.zones=(it.st.zones||[]).concat([{id,name:'Sélection',parts:[part],inv:false,feather:0,adj:{}}]);});setZone(id);}
   window.selectWholeImage=e=>addPart({t:'poly',pts:[[0,0],[1,0],[1,1],[0,1]]},{shiftKey:false,altKey:false});
   stage.addEventListener('pointerdown',e=>{
     const t=TOOL.tool;if(!/^z/.test(t||''))return;const it=cur();if(!it||e.button!==0||!S.viewM||S.cropMode)return;
@@ -1565,11 +1570,16 @@ $('#zoneBan').addEventListener('click',e=>{if(e.target.closest('[data-za=all]'))
     const mv=ev=>{if(boxed){let b=sp(ev);if(ev.ctrlKey||ev.metaKey){const d=Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]));b=[a[0]+Math.sign(b[0]-a[0]||1)*d,a[1]+Math.sign(b[1]-a[1]||1)*d];}pts[1]=b;pts.length=2;}else{pts.push(sp(ev));img.push(toImg(ev));}draw();};
     const up=ev=>{stage.removeEventListener('pointermove',mv);stage.removeEventListener('pointerup',up);svg.innerHTML='';
       const r=stage.getBoundingClientRect();const toI=([x,y])=>toImg({clientX:x+r.left,clientY:y+r.top});
-      let poly;if(boxed){if(pts.length<2)return;const bb=pts[1];if(Math.abs(bb[0]-a[0])<3||Math.abs(bb[1]-a[1])<3)return;poly=shape(a,bb).map(toI);}
-      else{if(img.length<3)return;poly=img.filter(Boolean);const step=Math.max(1,Math.floor(poly.length/400));poly=poly.filter((q,i)=>i%step===0);}
+      let poly;if(boxed){if(pts.length<2){clickOut(ev);return;}const bb=pts[1];if(Math.abs(bb[0]-a[0])<3||Math.abs(bb[1]-a[1])<3){clickOut(ev);return;}poly=shape(a,bb).map(toI);}
+      else{if(img.length<3){clickOut(ev);return;}poly=img.filter(Boolean);const step=Math.max(1,Math.floor(poly.length/400));poly=poly.filter((q,i)=>i%step===0);}
       addPart({t:'poly',pts:poly.map(q=>[R5(q[0]),R5(q[1])])},e.shiftKey||e.altKey?e:ev);};
     stage.addEventListener('pointermove',mv);stage.addEventListener('pointerup',up);
   },true);
+  /* simple clic en dehors de la zone choisie : elle disparaît */
+  function clickOut(ev){const it=cur(),z=curZone(it);if(!z||ev.shiftKey||ev.altKey)return;const p=toImg(ev);if(!p)return;
+    const m=zoneMaskSrc(z,it.prev);const x=Math.floor(p[0]*m.width),y=Math.floor(p[1]*m.height);
+    let inside=false;if(x>=0&&y>=0&&x<m.width&&y<m.height)inside=m.getContext('2d').getImageData(x,y,1,1).data[3]>127;
+    if(!inside)setZone(null);}
   /* tracé rectiligne en cours */
   let PP=null;
   function polyDraw(){if(!PP){svg.innerHTML='';return;}const P=PP.pts.concat([PP.cur]);const pl=P.map(q=>q.join(',')).join(' ');
@@ -1608,13 +1618,20 @@ $('#zoneBan').addEventListener('click',e=>{if(e.target.closest('[data-za=all]'))
   const geo=document.getElementById('dGeo');if(geo)geo.style.display='none';// rogner / redresser sont dans la barre du haut, rotation et miroir dans l'outil Rotation
   const mini=document.querySelector('#mini [data-open=retouche]');if(mini)mini.remove();const mr=document.querySelector('#mini [data-open=rognage]');if(mr)mr.remove();
   const NAMES={stamp:'Tampon',fill:'Pot de peinture',erase:'Gomme',zrect:'Sélection rectangle',zlasso:'Lasso libre',zwand:'Baguette magique'};
-  const gZ=document.createElement('div');gZ.className='tbg';gZ.innerHTML='<b id="zTitle"></b><span id="zModes" class="grp"></span><label id="zTolBox">Tolérance<input type="range" id="zTol" min="1" max="100" value="'+TOOL.wtol+'"><span id="vZTol">'+TOOL.wtol+'</span></label><span class="muted" id="zHint"></span>';tb.appendChild(gZ);
+  const gZ=document.createElement('div');gZ.className='tbg';gZ.innerHTML='<b id="zTitle"></b><span id="zModes" class="grp"></span><span id="zCur" class="grp" hidden><label><input type="checkbox" data-zc="inv"> Inverser</label><label>Contour<input type="range" min="0" max="100" step="1" data-zc="feather" style="width:90px"></label><button type="button" class="btn sm" data-zc="fill" title="Remplir la sélection de cette couleur">Remplir</button><input type="color" data-zc="col" style="width:34px;height:26px;padding:0" title="Couleur de remplissage"><button type="button" class="btn sm" data-zc="empty" title="Vider la sélection (touche Suppr)">Vider</button><select data-zc="emptymode" style="width:auto" title="Vider en blanc ou en transparent"><option value="white">blanc</option><option value="transparent">transparent</option></select><button type="button" class="btn sm primary" data-zc="save" title="Garder cette sélection dans le bloc Zones, à droite">💾 Enregistrer la zone</button><button type="button" class="btn sm" data-zc="off" title="Abandonner la sélection">Désélectionner</button></span><label id="zTolBox">Tolérance<input type="range" id="zTol" min="1" max="100" value="'+TOOL.wtol+'"><span id="vZTol">'+TOOL.wtol+'</span></label><span class="muted" id="zHint"></span>';tb.appendChild(gZ);
   gZ.querySelector('#zTol').oninput=e=>{TOOL.wtol=+e.target.value;gZ.querySelector('#vZTol').textContent=TOOL.wtol;};
   const ZM=[['rect','Rectangle','<rect x="4" y="6" width="16" height="12" rx="1"/>'],['ellipse','Ellipse','<ellipse cx="12" cy="12" rx="8" ry="6"/>'],['lasso','Lasso libre','<path d="M5 12c0-4 4-7 8-6s6 4 5 7-5 5-9 4c-2-.5-3 1-2 3"/>'],['poly','Tracé rectiligne (polygone)','<path d="M5 8l8-3 6 6-3 8-9-1z"/>']];
   gZ.querySelector('#zModes').innerHTML=ZM.map(([m,t,d])=>`<button type="button" class="btn sm ic" data-zmode="${m}" title="${t}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${d}</svg></button>`).join('');
   gZ.querySelector('#zModes').addEventListener('click',e=>{const b=e.target.closest('[data-zmode]');if(!b)return;if(window.zonePolyCancel)zonePolyCancel();TOOL.zmode=b.dataset.zmode;saveTool();tbSync();});
+  gZ.addEventListener('click',e=>{const b=e.target.closest('button[data-zc]');if(!b)return;const k=b.dataset.zc,it=cur(),z=curZone(it);if(!z)return;
+    if(k==='fill')zoneFill(TOOL.zfillColor);else if(k==='empty')zoneFill(TOOL.zempty==='white'?'#ffffff':null);else if(k==='off')setZone(null);
+    else if(k==='save'){zoneChange(()=>{const n=(it.st.zones||[]).filter(q=>q.saved).length+1;z.saved=true;z.name='Zone '+n;});const d=document.querySelector('details[data-sec=zones]');if(d)d.open=true;}});
+  gZ.addEventListener('change',e=>{const t=e.target,k=t.dataset&&t.dataset.zc;if(!k)return;const z=curZone(cur());
+    if(k==='inv'&&z)zoneChange(()=>{z.inv=t.checked;});else if(k==='feather'&&z)zoneChange(()=>{z.feather=+t.value;});else if(k==='emptymode'){TOOL.zempty=t.value;saveTool();}});
+  gZ.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.zc==='col'){TOOL.zfillColor=t.value;saveTool();}});
   function tbSync(){const crop=!!S.cropMode,t=TOOL.tool,pm=!!S.perspMode,zt=/^z/.test(t||'');tb.hidden=!(crop||t||pm);gC.hidden=!crop;gP.hidden=!pm;gT.hidden=crop||pm||!t||zt;gZ.hidden=!zt||crop||pm;tT.textContent=NAMES[t]||'';
     if(zt){const sm=t==='zrect'||t==='zlasso',md=TOOL.zmode||'rect';gZ.querySelector('#zTitle').textContent=sm?'Sélection':NAMES[t];gZ.querySelector('#zModes').hidden=!sm;gZ.querySelectorAll('[data-zmode]').forEach(b=>{const on=b.dataset.zmode===md;b.classList.toggle('on',on);b.style.cssText=on?'background:#1d1d1f;color:#fff':'';});
+    {const zc=gZ.querySelector('#zCur'),z=curZone(cur());zc.hidden=!z;if(z){zc.querySelector('[data-zc=inv]').checked=!!z.inv;zc.querySelector('[data-zc=feather]').value=z.feather||0;zc.querySelector('[data-zc=col]').value=TOOL.zfillColor;zc.querySelector('[data-zc=emptymode]').value=TOOL.zempty;zc.querySelector('[data-zc=save]').hidden=!!z.saved;}}
     gZ.querySelector('#zTolBox').hidden=t!=='zwand';gZ.querySelector('#zHint').textContent=sm?(HINTS['z'+md]||''):(HINTS[t]||'');}}
   window.tbSync=tbSync;
   const _st=setTool;setTool=function(x){_st(x);tbSync();};
