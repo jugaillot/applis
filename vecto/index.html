@@ -218,8 +218,6 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
   <button class="btn" id="bXfer" title="Envoyer ce document vers une autre appli de La Suite (s’ouvre dans un nouvel onglet)">Transférer vers…</button>
   <button class="btn" id="bSvg">Export SVG</button>
   <button class="btn" id="bPdf">Export PDF</button>
-  <button class="btn" id="bToPaysage" title="Copie la sélection (ou tout le dessin) et l’ouvre dans Paysage insulaire">Copier vers Paysage →</button>
-  <button class="btn accent" id="bRiso">Envoyer vers Riso →</button>
 </header>
 <main>
   <nav id="tools"><div class="tgrid">
@@ -2867,7 +2865,6 @@ $('#fProj').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
 $('#bSvg').onclick=()=>download(new Blob([buildSVG()],{type:'image/svg+xml'}),`${docFile()}-${stamp()}.svg`);
 $('#bPdf').onclick=exportPDF;
 $('#bPts').onclick=()=>{showPts=!showPts;$('#bPts').classList.toggle('on',showPts);drawPts();};
-$('#bRiso').onclick=sendToRiso;
 /* presse-papiers partagé avec Paysage insulaire */
 /* SVG de la sélection : se colle en vectoriel dans Illustrator, Inkscape, Affinity… */
 function selectionSVG(items){
@@ -2914,7 +2911,7 @@ async function pasteClip(){
 }
 function copyTargets(){return sel.length?sel:allTop();}
 $('#bCopy').onclick=()=>{if(sel.length)clipWrite(sel);};
-$('#bToPaysage').onclick=async()=>{const t=copyTargets();if(!t.length)return alert('Le dessin est vide.');await clipWrite(t);await IDB.set('vecto.autosave',Object.assign({},projectData(),{doc:S.doc}));AtelierNav.go('../paysage/?coller=1');};
+async function copyToPaysage(){const t=copyTargets();if(!t.length)return alert('Le dessin est vide.');await clipWrite(t);await IDB.set('vecto.autosave',Object.assign({},projectData(),{doc:S.doc}));AtelierNav.go('../paysage/?coller=1');}
 
 
 /* ---------- photo : prise de vue, recadrage et redressement ---------- */
@@ -3323,7 +3320,7 @@ AtelierDrop.init({app:'vecto',accept:f=>['svg','pdf','ai','eps','json'].includes
 <script>if(window.AtelierRecent)AtelierRecent.init({app:'vecto',openDocs:()=>openDocs()});</script>
 <script>/* Ctrl+P = bouton Imprimer / Export PDF de l'appli */
 </script>
-<script>$('#bXfer').onclick=()=>AtelierDrop.transfer('vecto','vecto.svg','image/svg+xml',async()=>new File([buildSVG()],`vecto-${stamp()}.svg`,{type:'image/svg+xml'}));</script>
+<script>$('#bXfer').onclick=()=>AtelierDrop.transfer('vecto','vecto.svg','image/svg+xml',async()=>new File([buildSVG()],`vecto-${stamp()}.svg`,{type:'image/svg+xml'}),{special:{paysage:{what:'Copie la sélection (ou tout le dessin) dans une composition',run:copyToPaysage},riso:{what:'Envoie le dessin à séparer par encres, au même format de page',run:sendToRiso}}});</script>
 <script src="../lib/mpanel.js"></script>
 <script src="../lib/colorpop.js"></script><script>AtelierMPanel.init({bp:900,rows:true});</script>
 <script src="../lib/savebar.js"></script><script>

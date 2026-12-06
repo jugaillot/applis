@@ -94,6 +94,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
   <button class="btn" id="bOpen" title="Ouvrir un dessin enregistré (chacun dans son onglet)">Mes dessins</button>
   <button class="btn" id="bSave" title="Enregistrer sur le serveur (Ctrl+S) pour le retrouver sur un autre ordinateur">Enregistrer sur le serveur</button>
   <label class="btn">Ouvrir DXF<input type="file" id="fDxf" accept=".dxf" hidden></label>
+  <button class="btn" id="bXfer" title="Envoyer ce dessin (en PDF) vers une autre appli de La Suite (s’ouvre dans un nouvel onglet)">Transférer vers…</button>
   <button class="btn" id="bDxf">Export DXF</button>
   <button class="btn" id="bSvg">Export SVG</button>
   <button class="btn accent" id="bPdf">Export PDF…</button>
@@ -1349,5 +1350,6 @@ AtelierSaveBar.init({app:'plan',save:'#bSave',exp:'#bPdf',name:()=>(S.meta.name|
   pages:()=>{const o=pdfOpts();return{n:1,W:o.w,H:o.h};},
   formats:[{id:'pdf',label:'PDF…',hint:'à l’échelle, choix du papier',run:()=>openPdfDlg()},{id:'dxf',label:'DXF',hint:'pour AutoCAD, découpe…',run:()=>exportDXF()},{id:'svg',label:'SVG',run:()=>$('#bSvg').onclick()}]});
 </script>
+<script>$('#bXfer').onclick=()=>AtelierDrop.transfer('plan','plan.pdf','application/pdf',async()=>new File([await (await cadPdfDoc(pdfOpts())).output('arraybuffer')],(S.meta.name||'plan')+'.pdf',{type:'application/pdf'}));</script>
 </body>
 </html>

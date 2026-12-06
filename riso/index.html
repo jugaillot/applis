@@ -168,6 +168,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
   <span id="syncBadge"></span>
   <button class="btn" id="openProj" title="Ouvrir un tirage enregistré (chacun dans son onglet)">Mes tirages</button><input type="file" id="projIn" accept=".json,application/json" hidden>
   <button class="btn" id="saveProj" title="Enregistrer sur le serveur (Ctrl+S) pour le retrouver sur un autre ordinateur">Enregistrer sur le serveur</button>
+  <button class="btn" id="bXfer" title="Envoyer ce document (en PDF) vers une autre appli de La Suite (s’ouvre dans un nouvel onglet)">Transférer vers…</button>
   <button class="btn" id="exportBtn">Exporter PDF</button>
   <button class="btn accent" id="printBtn" title="Imprimer une encre sur la riso">Imprimer…</button>
 </header>
@@ -1141,5 +1142,10 @@ AtelierSaveBar.init({app:'riso',save:'#saveProj',exp:'#exportBtn',name:()=>((S.d
   pages:()=>{const[w,h]=pageSize();return{n:Math.max(1,S.layers.length),W:w,H:h};},
   formats:[{id:'pdf',label:'PDF',hint:'une page par encre, ou en couleur',run:()=>exportPDF()}]});
 </script>
+<script>$('#bXfer').onclick=()=>AtelierDrop.transfer('riso','riso.pdf','application/pdf',async()=>{
+  if(!S.layers.some(l=>l.visible&&l.src)){alert('Aucun calque visible à exporter.');return null;}
+  const m=await askExport();if(!m)return null;lastExportMode=m;let cap=null;const orig=AtelierSave.save;AtelierSave.save=async b=>{cap=b;return true;};
+  try{if(m==='couleur')await exportPDFcouleur();else await exportPDFgris();}finally{AtelierSave.save=orig;}
+  return cap?new File([cap],((S.doc&&S.doc.name)||'riso')+'.pdf',{type:'application/pdf'}):null;});</script>
 </body>
 </html>
