@@ -1092,6 +1092,7 @@ syncPaperUI();renderSide();scheduleRender();
     get:()=>({id:S.doc.id,name:S.doc.name,data:buildProject()}),
     set:async t=>{await openProjectData(t.data);S.doc={id:t.id||null,name:t.name||''};showDoc();},
     blank:async()=>{await openProjectData({app:'atelier-riso',v:1,paper:S.paper,guides:S.guides,inks:[],groups:[],layers:[]});S.doc={id:null,name:''};showDoc();},
+    rename:n=>{S.doc.name=n;showDoc();},
     isEmpty:()=>!S.groups.length&&!S.layers.length});
   await fromVecto();
 })();

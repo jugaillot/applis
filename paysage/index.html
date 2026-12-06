@@ -3837,6 +3837,7 @@ window.RULES=AtelierRules.init({key:'paysage',button:'#bPreview',stage:'#stage',
   if(window.AtelierTabs)AtelierTabs.init({app:'paysage',save:()=>saveDoc(false),
     get:()=>({id:S.doc.id,name:S.doc.name,data:projectData()}),
     set:async t=>{loadProject(t.data);S.doc={id:t.id||null,name:t.name||''};showDoc();setTool('select');IDB.set('paysage.autosave',Object.assign({},t.data,{doc:S.doc}));},
+    rename:n=>{S.doc.name=n;showDoc();},
     blank:async()=>{blankDoc();},
     isEmpty:()=>!userLayers().some(l=>l.children.some(c=>!(c.data&&c.data.sys)))});
   if(new URLSearchParams(location.search).get('coller')){history.replaceState(null,'','./');setTimeout(pasteClip,300);}

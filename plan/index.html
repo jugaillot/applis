@@ -1321,6 +1321,7 @@ window.addEventListener('resize',resize);
   if(window.AtelierTabs)AtelierTabs.init({app:'plan',save:()=>saveDoc(false),
     get:()=>({id:S.meta.id,name:S.meta.name,data:projectData()}),
     set:async t=>{loadData(t.data);S.meta={id:t.id||null,name:t.name||''};S.sel.clear();S.undo=[];S.redo=[];showDoc();syncDocProps();refreshPanels();zoomExtents();scheduleAutosave();},
+    rename:n=>{S.meta.name=n;showDoc();},
     blank:async()=>{blankDoc();},
     isEmpty:()=>!S.doc.objs.length});
 })();

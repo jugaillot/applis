@@ -1110,6 +1110,7 @@ $('#bPrint').onclick=exportDoc;$('#xPrint').onclick=exportDoc;
   if(window.AtelierTabs)await AtelierTabs.init({app:'mise',save:()=>saveDoc(false),restore:true,
     get:()=>({id:S.id,name:S.name,data:S.doc}),
     set:async t=>{await loadDoc(t.data,t.id,t.name);},
+    rename:n=>{S.name=n;syncPanels();},
     blank:async()=>{await loadDoc(newDoc(),null,'');},
     isEmpty:()=>!allItems().length});
 })();

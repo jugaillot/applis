@@ -3293,6 +3293,7 @@ window.RULES=AtelierRules.init({key:'vecto',button:'#bPreview',stage:'#stage',ca
   if(window.AtelierTabs)AtelierTabs.init({app:'vecto',save:()=>saveDoc(false),
     get:()=>({id:S.doc.id,name:S.doc.name,data:projectData()}),
     set:async t=>{loadProject(t.data);S.doc={id:t.id||null,name:t.name||''};showDoc();setTool('select');IDB.set('vecto.autosave',Object.assign({},t.data,{doc:S.doc}));},
+    rename:n=>{S.doc.name=n;showDoc();},
     blank:async()=>{blankDoc();},
     isEmpty:()=>!userLayers().some(l=>l.children.some(c=>!(c.data&&c.data.sys)))});
 })();
