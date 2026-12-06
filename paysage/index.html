@@ -636,17 +636,17 @@ function selectable(item){if(S.aquaEdit)return !!item&&item===aquaRaster;if(item
 function setSel(items){if(window.BK&&BK.pending&&!BK.lock){const a=new Set(BK.pending.scope);const same=items&&items.length===a.size&&items.every(i=>a.has(i));if(!same)bkValidate();}
   if(!items||!items.length){if(!(window.BK&&BK.lock))fillCache=null;}sel=(typeof expandLinks==='function'?expandLinks(items):items).filter(i=>i&&i.parent);if(sel.length&&typeof followLayer==='function')followLayer(sel);syncPanel();if(S.tool!=='direct'&&P.project.selectedItems.length)clearDirect();drawUI();if(S.tool==='bucket'&&!(window.BK&&(BK.lock||BK.prep)))bkWarm();}
 function clearDirect(){P.project.getItems({match:p=>p.selected||p.fullySelected}).forEach(p=>{p.selected=false;});}// formes composées comprises (sinon leurs points restent affichés)
-function selBounds(){const T=typeof cmdTargets==='function'?cmdTargets():sel;if(!T.length)return null;let b=T[0].bounds.clone();for(let i=1;i<T.length;i++)b=b.unite(T[i].bounds);return b;}
+function selBounds(){const T=typeof cmdTargets==='function'?cmdTargets():sel;if(!T.length)return null;const bd=t=>AtelierTextFrame.box(t);let b=bd(T[0]).clone();for(let i=1;i<T.length;i++)b=b.unite(bd(T[i]));return b;}
 function allTop(){if(S.aquaEdit)return aquaRaster?[aquaRaster]:[];const out=[];userLayers().forEach(l=>{if(l.visible&&!l.locked)out.push(...l.children.filter(c=>!(c.data&&c.data.sys)&&selectable(c)));});return out;}
 function hitLeaf(point){
   const r=P.project.hitTest(point,{fill:true,stroke:true,segments:false,tolerance:px(4),match:h=>selectable(h.item)});
-  if(!r)return null;let it=r.item;
+  if(!r)return AtelierTextFrame.frameAt(point,g=>selectable(g));let it=r.item;
   if(it.parent instanceof P.CompoundPath)it=it.parent;
   return it;
 }
 function hitTop(point){
   const r=P.project.hitTest(point,{fill:true,stroke:true,segments:false,tolerance:px(5),match:h=>selectable(h.item)});
-  return r?topOf(r.item):null;
+  return r?topOf(r.item):AtelierTextFrame.frameAt(point,g=>selectable(g));
 }
 
 /* ---------- interface de sélection (cadre + poignées) ---------- */
@@ -685,7 +685,8 @@ function handleAt(point){for(const h of handles){if(h.contains(point)||h.bounds.
 const ROT_CUR='url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 14a7 7 0 0 1 12-7" stroke="#fff" stroke-width="4"/><path d="M14 4.5l3.2 2.6-3.6 2" stroke="#fff" stroke-width="4"/><path d="M19 10a7 7 0 0 1-12 7" stroke="#fff" stroke-width="4"/><path d="M10 19.5l-3.2-2.6 3.6-2" stroke="#fff" stroke-width="4"/><path d="M5 14a7 7 0 0 1 12-7" stroke="#000" stroke-width="1.6"/><path d="M14 4.5l3.2 2.6-3.6 2" stroke="#000" stroke-width="1.6"/><path d="M19 10a7 7 0 0 1-12 7" stroke="#000" stroke-width="1.6"/><path d="M10 19.5l-3.2-2.6 3.6-2" stroke="#000" stroke-width="1.6"/></g></svg>')+'") 12 12, alias';
 
 /* ---------- historique ---------- */
-function snapshot(){return withoutRaster(()=>userLayers().map(l=>({name:l.name,role:roleOf(l),visible:l.visible,locked:l.locked,json:l.exportJSON({asString:true})})));}
+function snapshot(){const _h=AtelierTextFrame.hidden();if(_h)_h.visible=true;try{return snapshot0();}finally{if(_h)_h.visible=false;}}
+function snapshot0(){return withoutRaster(()=>userLayers().map(l=>({name:l.name,role:roleOf(l),visible:l.visible,locked:l.locked,json:l.exportJSON({asString:true})})));}
 function restore(snap){
   userLayers().forEach(l=>l.remove());
   let last=null;
@@ -1051,7 +1052,7 @@ function selDown(e,dbl){
   {const lf=hitLeaf(e.point);if(lf&&!sel.includes(topOf(lf))&&inSel(lf)&&!e.modifiers.shift&&!(e.modifiers.control||e.modifiers.meta)&&!dbl){if(e.modifiers.alt){const copies=relink(sel.map(s=>{const c=s.clone();c.insertAbove(s);return c;}));setSel(copies);}drag={mode:'move',start:e.point,last:e.point,moved:false};return;}}
   let hit=hitTop(e.point);
   if(hit&&(e.modifiers.control||e.modifiers.meta)){const lf=hitLeaf(e.point);if(lf)hit=lf;}
-  else if(dbl&&hit instanceof P.Group){
+  else if(dbl&&hit instanceof P.Group&&!AtelierTextFrame.groupOf(hit)){
     const r=P.project.hitTest(e.point,{fill:true,stroke:true,tolerance:px(5),match:x=>selectable(x.item)});
     if(r){const base=sel.length===1&&sel[0] instanceof P.Group&&r.item.isDescendant(sel[0])?sel[0]:hit;let it=r.item;while(it.parent&&it.parent!==base)it=it.parent;if(it.parent===base){setSel([it]);drag={mode:'move',start:e.point,last:e.point,moved:false};return;}}
   }
@@ -1110,7 +1111,7 @@ function selUp(e){
   if(!drag)return;
   if(drag.mode==='marquee'){
     const r=new P.Rectangle(drag.start,e.point);endMarquee();
-    if(r.width>px(2)||r.height>px(2)){const found=allTop().filter(it=>r.intersects(it.bounds)&&(r.contains(it.bounds)||it.intersects&&rectHits(it,r)));setSel(drag.add?Array.from(new Set(sel.concat(found))):found);}
+    if(r.width>px(2)||r.height>px(2)){const found=allTop().filter(it=>AtelierTextFrame.groupOf(it)===it?r.intersects(AtelierTextFrame.box(it)):r.intersects(it.bounds)&&(r.contains(it.bounds)||it.intersects&&rectHits(it,r)));setSel(drag.add?Array.from(new Set(sel.concat(found))):found);}
   }else if(drag.moved||drag.mode==='scale'||drag.mode==='rot'){
     // applique la transformation aux tracés (pas de matrice résiduelle)
     commit();
@@ -2788,6 +2789,7 @@ function buildSVG(){
   }));
   setSel(prevSel);
   body=AtelierTextFrame.fixSVG(body);
+  body=body.replace(/ xmlns:ns\d+="http:\/\/www\.w3\.org\/1999\/xlink"/g,'').replace(/ ns\d+:href=/g,' xlink:href=');
   body=body.replace(/ (font-family|font-weight|font-size|text-anchor|stroke-linejoin|stroke-linecap|stroke-miterlimit|stroke-width)="(none|)"/g,'').replace(/ stroke-dasharray=""/g,'').replace(/ style="mix-blend-mode: normal"/g,'');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}">${body}</svg>`;
 }
