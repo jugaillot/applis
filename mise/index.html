@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>La Suite Mise en page</title>
 <link rel="stylesheet" href="../lib/fonts.css">
-<script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/tabs.js"></script><script src="../lib/sync.js"></script><script src="../lib/rulers.js"></script><script src="../lib/optbar.js"></script><script src="../lib/styles.js"></script>
+<script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/tabs.js"></script><script src="../lib/sync.js"></script><script src="../lib/rulers.js"></script><script src="../lib/pageresize.js"></script><script src="../lib/optbar.js"></script><script src="../lib/styles.js"></script>
 <style>
 :root{--bg:#f1efea;--panel:#fff;--ink:#1d1d1f;--mute:#77756f;--line:#e3e0d9;--acc:#e0533d;--soft:#f7f6f2;--board:#dcd9d2;--sel:#1e88ff}
 *{box-sizing:border-box}
@@ -235,7 +235,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
         <option value="40x60">40 × 60 cm</option><option value="30x40">30 × 40 cm</option><option value="DL">DL — 99 × 210 mm</option><option value="carre">Carré 210 × 210 mm</option><option value="custom">Personnalisé</option>
       </select></label>
       <div class="g2"><label>Largeur (mm)<input type="number" id="dW" min="20" step="1"></label><label>Hauteur (mm)<input type="number" id="dH" min="20" step="1"></label></div>
-      <div class="btns"><button class="btn sm" id="dSwap" title="Passer en portrait / paysage">⇄ Portrait / paysage</button></div>
+      <div class="btns"><button class="btn sm" id="dSwap" title="Passer en portrait / paysage">⇄ Portrait / paysage</button><button class="btn sm" id="dManual" title="Tirer sur les poignées de la page pour la redimensionner">↔ Taille à la main</button></div>
       <label>Marges (mm) : haut, droite, bas, gauche</label>
       <div class="g4"><input type="number" id="dMt" min="0" step="1"><input type="number" id="dMr" min="0" step="1"><input type="number" id="dMb" min="0" step="1"><input type="number" id="dMl" min="0" step="1"></div>
       <div class="g2"><label>Colonnes<input type="number" id="dCols" min="1" max="12" step="1"></label><label>Gouttière (mm)<input type="number" id="dGut" min="0" step="0.5"></label></div>
@@ -933,6 +933,12 @@ $('#pgList').addEventListener('click',e=>{const row=e.target.closest('[data-pg]'
   commit();});
 $('#pgAdd').onclick=()=>{S.doc.pages.push({id:uid(),items:[]});S.page=S.doc.pages.length-1;commit();setTimeout(()=>work.scrollTo({top:(pageTop(S.page)-10)*PXMM*S.zoom,behavior:'smooth'}),50);};
 /* document */
+/* taille de la page à la main (lib/pageresize.js) */
+$('#dManual').onclick=()=>{const zw=$('#zoomWrap');
+  AtelierPageResize.start({stage:zw,size:()=>({w:S.doc.page.w,h:S.doc.page.h}),min:{w:20,h:20},
+    org:()=>{const pg=canvas.querySelector('.pg[data-p="'+S.page+'"]')||canvas.querySelector('.pg');if(!pg)return {x:0,y:0,k:1};const r=pg.getBoundingClientRect(),f=zw.getBoundingClientRect();return {x:r.left-f.left,y:r.top-f.top,k:r.width/S.doc.page.w};},
+    apply:(w,h,l,t)=>{const P=S.doc.page;P.w=w;P.h=h;const f=Object.entries(FORMATS).find(([k,v])=>(v[0]===w&&v[1]===h)||(v[1]===w&&v[0]===h));P.fmt=f?f[0]:'custom';
+      if(l||t)S.doc.pages.forEach(pg=>pg.items.forEach(it=>{it.x+=l;it.y+=t;}));commit();fitPage();}});};
 $('#dFmt').onchange=()=>{const f=FORMATS[$('#dFmt').value];const P=S.doc.page;if(f){const land=P.w>P.h;P.w=land?f[1]:f[0];P.h=land?f[0]:f[1];}P.fmt=$('#dFmt').value;commit();fitPage();};
 $('#dW').onchange=$('#dH').onchange=()=>{const P=S.doc.page;P.w=Math.max(20,+$('#dW').value||P.w);P.h=Math.max(20,+$('#dH').value||P.h);const f=Object.entries(FORMATS).find(([k,v])=>(v[0]===P.w&&v[1]===P.h)||(v[1]===P.w&&v[0]===P.h));P.fmt=f?f[0]:'custom';commit();fitPage();};
 $('#dSwap').onclick=()=>{const P=S.doc.page;[P.w,P.h]=[P.h,P.w];commit();fitPage();};

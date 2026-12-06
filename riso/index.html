@@ -6,7 +6,7 @@
 <title>La Suite Riso</title>
 <script src="../lib/jspdf.umd.min.js"></script>
 <script src="../lib/pdf.min.js"></script>
-<script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/sync.js"></script><script src="../lib/rulers.js"></script>
+<script src="../lib/save.js"></script><script src="../lib/pageresize.js"></script><script src="../lib/recent.js"></script><script src="../lib/sync.js"></script><script src="../lib/rulers.js"></script>
 <script src="../lib/unsaved.js"></script>
 <script src="../lib/tabs.js"></script>
 <style>
@@ -197,6 +197,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
         <label id="pHl" style="display:none">Feuille : hauteur (mm)<input type="number" id="pH" min="50" max="450" step="1"></label>
         <label id="fWl" style="display:none">Final : largeur (mm)<input type="number" id="fW" min="20" max="450" step="1"></label>
         <label id="fHl" style="display:none">Final : hauteur (mm)<input type="number" id="fH" min="20" max="450" step="1"></label>
+        <button type="button" class="btn sm" id="pManual" title="Tirer sur les poignées de la feuille pour la redimensionner">↔ Taille de la feuille à la main</button>
         <label>Sens du format final<select id="pOr"><option value="portrait">Portrait</option><option value="paysage">Paysage</option></select></label>
         <label>Marge (mm)<input type="number" id="gMargin" min="0" step="1"></label>
         <label>Trait haut (mm)<input type="number" id="gTop" min="0" step="1"></label>
@@ -1132,6 +1133,10 @@ AtelierDrop.init({app:'riso',together:true,accept:f=>['svg','pdf','ai','json'].i
   const org=()=>{const r=cv.getBoundingClientRect(),f=fr.getBoundingClientRect();return {x:r.left-f.left,y:r.top-f.top,k:r.width/pg().w};};
   const view={get zoom(){return org().k;},projectToView([x,y]){const o=org();return {x:o.x+x*o.k,y:o.y+y*o.k};},viewToProject([x,y]){const o=org();return {x:(x-o.x)/o.k,y:(y-o.y)/o.k};}};
   window.RULES=AtelierRules.init({key:'riso',button:'#bPreview',stage:fr,canvas:cv,frame:fr,view,mount:'#tools .tgrid',unit:'mm',poll:true,page:pg,guides:()=>S.lignes||[],setGuides:l=>{S.lignes=l;},changed:()=>{}});
+  $('#pManual').onclick=()=>AtelierPageResize.start({stage:fr,size:pg,org,min:{w:50,h:50},max:{w:320,h:450},
+    apply:(w,h,l,t)=>{S.paper.fmt='custom';S.paper.w=Math.round(w);S.paper.h=Math.round(h);
+      if(l||t){S.groups.forEach(g=>{g.cx+=l;g.cy+=t;});if(window.RULES&&RULES.shift)RULES.shift(l,t);}
+      savePrefs();syncPaperUI();scheduleRender();}});
 })();
 AtelierSaveBar.init({app:'riso',save:'#saveProj',exp:'#exportBtn',name:()=>((S.doc&&S.doc.name)||'riso').replace(/[\\/:*?"<>|]+/g,' ').trim()||'riso',busy:m=>busy(m),
   key:()=>S.doc,serverId:()=>S.doc&&S.doc.id,saveServer:()=>saveProject(false),copy:()=>downloadProject(),

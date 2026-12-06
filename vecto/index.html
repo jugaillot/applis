@@ -11,7 +11,7 @@
 <script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/sync.js"></script>
 <script src="../lib/unsaved.js"></script>
 <script src="../lib/tabs.js"></script>
-<script src="../lib/rulers.js"></script><script src="../lib/optbar.js"></script>
+<script src="../lib/rulers.js"></script><script src="../lib/pageresize.js"></script><script src="../lib/optbar.js"></script>
 <script src="../lib/pdf.min.js"></script>
 <style>
 :root{--bg:#f1efea;--panel:#fff;--ink:#1d1d1f;--mute:#77756f;--line:#e3e0d9;--acc:#ff48b0;--soft:#f7f6f2;--board:#d9d6cf}
@@ -339,10 +339,6 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
 </main>
 
 <style>
-#rzBox{position:absolute;border:2px dashed #1e88ff;background:rgba(30,136,255,.06);pointer-events:none;z-index:6;box-sizing:border-box}
-#rzBox .rzh{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;background:#fff;border:2px solid #1e88ff;border-radius:3px;pointer-events:auto;touch-action:none;box-sizing:border-box}
-#rzBar{position:absolute;left:10px;top:8px;z-index:8;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:rgba(255,255,255,.96);border:1px solid var(--line,#ddd);border-radius:8px;padding:5px 10px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
-#rzBar label{display:flex;flex-direction:row;gap:5px;align-items:center;margin:0;white-space:nowrap}#rzBar input{width:70px}
 </style>
 <style>#vxSide.raw>*:not(.keep){display:none!important}</style>
 <input type="file" id="fAdd" accept=".svg,image/svg+xml,.pdf,application/pdf,.ai,image/*" multiple hidden>
@@ -2567,51 +2563,16 @@ $('#dFmt').onchange=()=>{const f=FORMATS[$('#dFmt').value];if(f){const land=+$('
 $('#dW').oninput=$('#dH').oninput=()=>{$('#dFmt').value='custom';};
 $('#dSwap').onclick=()=>{const w=$('#dW').value;$('#dW').value=$('#dH').value;$('#dH').value=w;};
 
-/* ---------- format du document : redimensionner la page à la main (poignées) ---------- */
-const RZ={on:false,l:0,t:0,r:0,b:0,raf:0};
-function rzSize(){return {w:Math.max(10,S.page.w+RZ.l+RZ.r),h:Math.max(10,S.page.h+RZ.t+RZ.b)};}
-function rzLayout(){
-  if(!RZ.on)return;
-  const z=P.view.zoom,a=P.view.projectToView(new P.Point(-RZ.l,-RZ.t)),n=rzSize();
-  const bx=$('#rzBox');bx.style.left=a.x+'px';bx.style.top=a.y+'px';bx.style.width=n.w*z+'px';bx.style.height=n.h*z+'px';
-  const W=$('#rzW'),H=$('#rzH');if(document.activeElement!==W)W.value=Math.round(n.w*10)/10;if(document.activeElement!==H)H.value=Math.round(n.h*10)/10;
-  RZ.raf=requestAnimationFrame(rzLayout);
+/* ---------- format du document : redimensionner la page à la main (lib/pageresize.js) ---------- */
+function startPageResize(){
+  AtelierPageResize.start({stage:$('#stage'),size:()=>({w:S.page.w,h:S.page.h}),
+    org:()=>{const a=P.view.projectToView(new P.Point(0,0));return {x:a.x,y:a.y,k:P.view.zoom};},
+    apply:(w,h,l,t)=>{const f=Object.entries(FORMATS).find(([k,v])=>(v[0]===w&&v[1]===h)||(v[1]===w&&v[0]===h));
+      S.page={w,h,fmt:f?f[0]:'custom'};
+      if(l||t){userLayers().forEach(ly=>ly.children.forEach(c=>moveIt(c,new P.Point(l,t))));if(window.RULES)RULES.shift(l,t);}
+      drawPage();fitView();commit();}});
 }
-function rzStart(){
-  if(RZ.on)return;RZ.on=true;RZ.l=RZ.t=RZ.r=RZ.b=0;
-  const st=$('#stage');
-  const bx=document.createElement('div');bx.id='rzBox';
-  [['n',50,0],['s',50,100],['w',0,50],['e',100,50],['nw',0,0],['ne',100,0],['sw',0,100],['se',100,100]].forEach(([k,x,y])=>{
-    const h=document.createElement('div');h.className='rzh';h.dataset.k=k;h.style.left=x+'%';h.style.top=y+'%';h.style.cursor=(k.length===2?(k==='nw'||k==='se'?'nwse':'nesw'):(k==='n'||k==='s'?'ns':'ew'))+'-resize';
-    h.onpointerdown=e=>{e.preventDefault();h.setPointerCapture(e.pointerId);const x0=e.clientX,y0=e.clientY,o={l:RZ.l,t:RZ.t,r:RZ.r,b:RZ.b},z=P.view.zoom;
-      h.onpointermove=ev=>{const dx=(ev.clientX-x0)/z,dy=(ev.clientY-y0)/z;
-        if(k.includes('e'))RZ.r=Math.max(o.r+dx,10-S.page.w-RZ.l);if(k.includes('s'))RZ.b=Math.max(o.b+dy,10-S.page.h-RZ.t);
-        if(k.includes('w'))RZ.l=Math.max(o.l-dx,10-S.page.w-RZ.r);if(k.includes('n'))RZ.t=Math.max(o.t-dy,10-S.page.h-RZ.b);};
-      h.onpointerup=h.onpointercancel=()=>{h.onpointermove=null;h.onpointerup=null;};};
-    bx.appendChild(h);});
-  st.appendChild(bx);
-  const bar=document.createElement('div');bar.id='rzBar';
-  bar.innerHTML='<b>Taille de la page</b><label>Largeur<input type="number" id="rzW" min="10" step="1"> mm</label><label>Hauteur<input type="number" id="rzH" min="10" step="1"> mm</label><button class="btn sm primary" id="rzOk">✓ Valider</button><button class="btn sm" id="rzNo">Annuler</button><span class="muted">Tire sur les poignées, ou tape les valeurs.</span>';
-  st.appendChild(bar);
-  const set=()=>{const w=Math.max(10,+$('#rzW').value||S.page.w),h=Math.max(10,+$('#rzH').value||S.page.h);RZ.r=w-S.page.w-RZ.l;RZ.b=h-S.page.h-RZ.t;};
-  $('#rzW').oninput=$('#rzH').oninput=set;
-  bar.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();set();rzEnd(true);}if(e.key==='Escape')rzEnd(false);e.stopPropagation();};
-  $('#rzOk').onclick=()=>rzEnd(true);$('#rzNo').onclick=()=>rzEnd(false);
-  rzLayout();
-}
-function rzEnd(ok){
-  if(!RZ.on)return;RZ.on=false;cancelAnimationFrame(RZ.raf);
-  const n=rzSize(),l=RZ.l,t=RZ.t;
-  $('#rzBox').remove();$('#rzBar').remove();
-  if(!ok||(!l&&!t&&n.w===S.page.w&&n.h===S.page.h))return;
-  const w=Math.round(n.w*100)/100,h=Math.round(n.h*100)/100;
-  const f=Object.entries(FORMATS).find(([k,v])=>(v[0]===w&&v[1]===h)||(v[1]===w&&v[0]===h));
-  S.page={w,h,fmt:f?f[0]:'custom'};
-  if(l||t){userLayers().forEach(ly=>ly.children.forEach(c=>moveIt(c,new P.Point(l,t))));if(window.RULES)RULES.shift(l,t);}
-  drawPage();fitView();commit();
-}
-$('#dManual').onclick=()=>{$('#docDlg').close();rzStart();};
-document.addEventListener('keydown',e=>{if(RZ.on&&e.key==='Escape'&&!e.target.closest('#rzBar'))rzEnd(false);});
+$('#dManual').onclick=()=>{$('#docDlg').close();startPageResize();};
 $('#dCancel').onclick=()=>$('#docDlg').close();
 $('#dOk').onclick=()=>{
   const w=Math.max(10,+$('#dW').value||297),h=Math.max(10,+$('#dH').value||420);

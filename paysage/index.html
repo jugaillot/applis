@@ -11,7 +11,7 @@
 <script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/sync.js"></script>
 <script src="../lib/unsaved.js"></script>
 <script src="../lib/tabs.js"></script>
-<script src="../lib/rulers.js"></script><script src="../lib/optbar.js"></script>
+<script src="../lib/rulers.js"></script><script src="../lib/pageresize.js"></script><script src="../lib/optbar.js"></script>
 <script src="../lib/pdf.min.js"></script>
 <style>
 :root{--bg:#f1efea;--panel:#fff;--ink:#1d1d1f;--mute:#77756f;--line:#e3e0d9;--acc:#ff48b0;--soft:#f7f6f2;--board:#d9d6cf}
@@ -430,7 +430,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
       <label>Largeur (mm)<input type="number" id="dW" min="10" step="1"></label>
       <label>Hauteur (mm)<input type="number" id="dH" min="10" step="1"></label>
     </div>
-    <div class="row"><button class="btn sm" id="dSwap">⇄ Portrait / paysage</button></div>
+    <div class="row"><button class="btn sm" id="dSwap">⇄ Portrait / paysage</button><button class="btn sm" id="dManual" title="Tirer sur les poignées de la page pour la redimensionner">↔ Changer la taille à la main…</button></div>
     <label class="chk"><input type="checkbox" id="dCenter" checked> Garder le dessin centré</label>
   </div>
   <div class="df"><button class="btn" id="dCancel">Annuler</button><button class="btn primary" id="dOk">Appliquer</button></div>
@@ -2816,6 +2816,14 @@ function openDoc(){
 $('#dFmt').onchange=()=>{const f=FORMATS[$('#dFmt').value];if(f){const land=+$('#dW').value>+$('#dH').value;$('#dW').value=land?f[1]:f[0];$('#dH').value=land?f[0]:f[1];}};
 $('#dW').oninput=$('#dH').oninput=()=>{$('#dFmt').value='custom';};
 $('#dSwap').onclick=()=>{const w=$('#dW').value;$('#dW').value=$('#dH').value;$('#dH').value=w;};
+/* taille de la page à la main (lib/pageresize.js) */
+$('#dManual').onclick=()=>{$('#docDlg').close();
+  AtelierPageResize.start({stage:$('#stage'),size:()=>({w:S.page.w,h:S.page.h}),
+    org:()=>{const a=P.view.projectToView(new P.Point(0,0));return {x:a.x,y:a.y,k:P.view.zoom};},
+    apply:(w,h,l,t)=>{const f=Object.entries(FORMATS).find(([k,v])=>(v[0]===w&&v[1]===h)||(v[1]===w&&v[0]===h));
+      S.page={w,h,fmt:f?f[0]:'custom'};
+      if(l||t){userLayers().forEach(ly=>ly.children.forEach(c=>moveIt(c,new P.Point(l,t))));if(window.RULES)RULES.shift(l,t);}
+      drawPage();fitView();commit();}});};
 $('#dCancel').onclick=()=>$('#docDlg').close();
 $('#dOk').onclick=()=>{
   const w=Math.max(10,+$('#dW').value||297),h=Math.max(10,+$('#dH').value||420);
