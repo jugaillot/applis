@@ -811,8 +811,9 @@ function plgBuild(d,live,cb){const r=document.createElement('div');r.className='
 /* version tableau (Word) : intitulé, début, fin */
 function plgTable(d){d=plgNorm(d);const t=document.createElement('table'),h=t.createTHead().insertRow();['Période','Début','Fin'].forEach(x=>{const c=document.createElement('th');c.textContent=x;h.appendChild(c);});
   const b=t.createTBody();d.p.forEach(x=>{const r=b.insertRow();[x.t||'(sans titre)',frDate(dayOf(x.a)),frDate(dayOf(x.b))].forEach(s=>{r.insertCell().textContent=s;});});return t;}
-function plgSet(idx,d){const v=editor.wwEditor.view,m=planMarks(v.state.doc)[idx];if(!m)return;
-  const s=v.state.schema;v.dispatch(v.state.tr.replaceWith(m.pos,m.pos+m.node.nodeSize,s.nodes.htmlComment.create(null,s.text(plgText(plgNorm(d))))));}
+function plgSet(idx,d,fromPanel){const v=editor.wwEditor.view,m=planMarks(v.state.doc)[idx];if(!m)return;
+  const s=v.state.schema,nd=plgNorm(d);v.dispatch(v.state.tr.replaceWith(m.pos,m.pos+m.node.nodeSize,s.nodes.htmlComment.create(null,s.text(plgText(nd)))));
+  if(!fromPanel)window.dispatchEvent(new CustomEvent('plg-set',{detail:{idx,d:nd}}));}   /* le panneau de droite se remet à jour (dates déplacées à la souris) */
 const plgIdx=pos=>planMarks(editor.wwEditor.view.state.doc).findIndex(m=>m.pos===pos);
 function plgPlugin(ctx){
   const {Plugin}=ctx.pmState,{Decoration,DecorationSet}=ctx.pmView;
@@ -864,8 +865,17 @@ function plgDialog(idx,focus){
   const row=x=>{const r=document.createElement('div');r.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center';
     r.innerHTML='<input type="text" placeholder="Intitulé" style="flex:1 1 100%"><input type="date" style="flex:1 1 110px;min-width:0"><input type="date" style="flex:1 1 110px;min-width:0"><button type="button" class="btn" title="Retirer cette période">✕</button>';
     const [t,a,b,del]=r.children;t.value=x.t||'';a.value=x.a||'';b.value=x.b||'';del.onclick=()=>{r.remove();apply();};r.oninput=apply;return r;};
-  const read=()=>({g:q('#pgG').checked?1:0,u:q('#pgU').value,a:q('#pgA').value,b:q('#pgB').value,p:[...L.children].map(r=>({t:r.children[0].value,a:r.children[1].value,b:r.children[2].value}))});
-  const apply=()=>{d=plgNorm(read());plgSet(idx,d);if(document.activeElement!==q('#pgA'))q('#pgA').value=d.a;if(document.activeElement!==q('#pgB'))q('#pgB').value=d.b;};
+  const docD=()=>{const m=planMarks(editor.wwEditor.view.state.doc)[idx];return m?m.data:d;};
+  /* un champ de date vide ou en cours de saisie garde la valeur actuelle du document (jamais remis à zéro) */
+  const read=()=>{const c=docD();return{g:q('#pgG').checked?1:0,u:q('#pgU').value,a:q('#pgA').value||c.a,b:q('#pgB').value||c.b,p:[...L.children].map((r,i)=>{const o=c.p[i]||{};return{t:r.children[0].value,a:r.children[1].value||o.a,b:r.children[2].value||o.b};})};};
+  /* remet les champs du panneau d'après le document (sans toucher au champ en cours de saisie) */
+  const refresh=nd=>{d=nd;const ae=document.activeElement;const set=(el,v)=>{if(el!==ae&&el.value!==v)el.value=v;};
+    q('#pgG').checked=!!nd.g;q('#pgU').value=nd.u;set(q('#pgA'),nd.a);set(q('#pgB'),nd.b);
+    if(L.children.length!==nd.p.length){L.replaceChildren();nd.p.forEach(x=>L.appendChild(row(x)));}
+    else nd.p.forEach((x,i)=>{const c=L.children[i].children;set(c[0],x.t);set(c[1],x.a);set(c[2],x.b);});};
+  if(window.__plgSync)window.removeEventListener('plg-set',window.__plgSync);
+  window.__plgSync=e=>{if(!dlg.isConnected){window.removeEventListener('plg-set',window.__plgSync);return;}if(e.detail.idx===idx)refresh(e.detail.d);};window.addEventListener('plg-set',window.__plgSync);
+  const apply=()=>{d=plgNorm(read());plgSet(idx,d,true);if(document.activeElement!==q('#pgA'))q('#pgA').value=d.a;if(document.activeElement!==q('#pgB'))q('#pgB').value=d.b;};
   q('#pgG').checked=!!d.g;q('#pgG').onchange=apply;{const v0=editor.wwEditor.view,ti=()=>{const m=planMarks(editor.wwEditor.view.state.doc)[idx];return m?editor.wwEditor.view.state.doc.resolve(m.pos).index(0):-1;},i0=ti();q('#pgC').checked=i0>=0&&!!comApi&&comApi.has(v0.state.doc,i0);q('#pgC').onchange=()=>{const i=ti();if(i>=0&&comApi)comApi.set(editor.wwEditor.view,[i],q('#pgC').checked);};}q('#pgU').value=d.u;q('#pgA').value=d.a;q('#pgB').value=d.b;d.p.forEach(x=>L.appendChild(row(x)));
   q('#pgU').onchange=()=>{apply();q('#pgA').value=d.a;q('#pgB').value=d.b;};
   q('#pgA').onchange=q('#pgB').onchange=()=>{apply();q('#pgA').value=d.a;q('#pgB').value=d.b;};
