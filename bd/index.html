@@ -251,7 +251,7 @@ function render(){
    h+=`<details class="s" data-s="ed:${esc(e)}"${(q||OPEN.has('ed:'+e))?' open':''}><summary><span>${esc(e)}</span><small>${ss.reduce((t,a)=>t+a.it.length,0)}</small></summary>`+ss.sort((a,b)=>a.s.localeCompare(b.s,'fr')).map(a=>`<details class="s ${a.cls}" data-s="ed:${esc(e)}|${esc(a.s)}"${(q||OPEN.has('ed:'+e+'|'+a.s))?' open':''}><summary><span>${esc(a.s)}</span><small>${info(a)}</small></summary>${head(a)}${listeHtml(a)}${missHtml(a)}</details>`).join('')+`</details>`;
   }
  }
- $('list').innerHTML=h||'<p class="hint">Rien trouvé.</p>'+'<p class="hint" style="text-align:center;font-size:11px">version v263</p>';
+ $('list').innerHTML=h||'<p class="hint">Rien trouvé.</p>'+'<p class="hint" style="text-align:center;font-size:11px">version v264</p>';
  $('dl').innerHTML=all.map(a=>`<option value="${esc(a.s)}">`).join('');
 }
 $('list').addEventListener('click',e=>{
@@ -286,7 +286,7 @@ $('list').addEventListener('change',e=>{
  else if(t.dataset.ms!=null){const v=parseInt(t.value);ST.meta[t.dataset.ms]=Object.assign({},ST.meta[t.dataset.ms],{total:v>0?v:null});persist();render()}
  else if(t.dataset.fs!=null){ST.meta[t.dataset.fs]=Object.assign({},ST.meta[t.dataset.fs],{finis:t.checked});persist();render()}
 });
-$('q').oninput=render;
+$('q').oninput=()=>{if(BS){BS=null;if(history.state&&history.state.bs)history.replaceState({},'')}render()};   /* une nouvelle recherche quitte la série ouverte */
 const setMode=(m,b)=>{mode=m;BS=null;['m1','m2','m5','m3','m4'].forEach(i=>$(i).className=i===b?'on':'');render()};
 $('m1').onclick=()=>setMode('az','m1');$('m2').onclick=()=>setMode('ed','m2');$('m5').onclick=()=>setMode('au','m5');$('m3').onclick=()=>setMode('manques','m3');$('m4').onclick=()=>setMode('stats','m4');
 const showTab=n=>{$('t1').className=n===1?'on':'';$('t2').className=n===2?'on':'';$('v1').hidden=n!==1;$('v2').hidden=n!==2;if(n===1)stop()};
@@ -327,7 +327,9 @@ async function titre(ean){
  const res=await Promise.all(jobs);
  return res.find(Boolean)||null;
 }
+let chkN=0;
 function check(ean){
+ const my=++chkN;
  ean=i10(String(ean).replace(/[^0-9Xx]/g,'').toUpperCase());
  $('man').value=ean;
  const f=D().find(x=>x[3]===ean||(x[3]&&x[3].replace(/\D/g,'')===ean.replace(/\D/g,'')));
@@ -337,6 +339,7 @@ function check(ean){
   return}
  $('res').innerHTML=`<div class="res no"><h3>Pas dans ta collection</h3><span id="inf">Recherche du titre…</span><div id="add"></div></div>`;
  titre(ean).then(tt=>{
+  if(my!==chkN)return;   /* une recherche plus récente a remplacé celle-ci */
   $('inf').innerHTML=tt?esc(tt):'Titre introuvable pour ce code ('+esc(ean)+'). <a href="https://www.bedetheque.com/search/tout?RechTexte='+esc(ean)+'" target="_blank" rel="noopener">Chercher sur Bédéthèque ↗</a> · <a href="https://www.google.com/search?q='+esc(ean)+'" target="_blank" rel="noopener">Google ↗</a>';
   const sg=tt?tt.split(' — ')[0]:'';
   $('add').innerHTML=`<div class="m">Série et tome, pour voir où tu en es et l’ajouter :</div><div class="row"><input id="ns" list="dl" placeholder="Série"><input id="nt" inputmode="numeric" placeholder="Tome" style="max-width:80px"></div><div class="row"><button class="btn" id="chk">Voir la série</button><button class="btn pri" id="addb">Ajouter</button></div><div id="sr"></div>`;
