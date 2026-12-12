@@ -1581,20 +1581,12 @@ ${pub?`body{background:#f4f2ee}.page{max-width:820px;margin:0 auto;background:#f
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${T} — ${esc(c.nom)}</title><style>${css}</style></head><body class="${fiche?'fiche':'dossier'}"><div class="page">${head}<div class="contents">${html}</div>${foot}</div></body></html>`;
 }
 $('#bPdf').onclick=async()=>{
-  /* la fenêtre d'impression s'ouvre tout de suite (clic de l'utilisateur) ; un cadre caché ignorait les marges de la page */
-  let w=null;try{w=window.open('','_blank');}catch(e){}
+  /* la fenêtre d'impression s'ouvre tout de suite (clic de l'utilisateur) ; un cadre caché ignorait les marges de la page, et l'impression de plusieurs exemplaires échouait */
+  const w=AtelierPrint.begin();
   await saveCur();await busy('Mise en page…');
   try{const html=await renderHTML(S.cur,'print');
-    if(w&&!w.closed){w.document.open();w.document.write(html);w.document.close();
-      await new Promise(r=>setTimeout(r,300));try{await w.document.fonts.ready;}catch(e){}
-      await Promise.all([...w.document.images].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r;})));
-      await busy();w.focus();w.onafterprint=()=>setTimeout(()=>{try{w.close();}catch(e){}},300);w.print();return;}
-    const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';document.body.appendChild(f);
-    f.contentDocument.open();f.contentDocument.write(html);f.contentDocument.close();
-    await new Promise(r=>setTimeout(r,200));try{await f.contentDocument.fonts.ready;}catch(e){}
-    await Promise.all([...f.contentDocument.images].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r;})));
-    await busy();f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>f.remove(),60000);
-  }catch(e){try{if(w)w.close();}catch(x){}await busy();alert('Mise en page impossible : '+(e.message||e));}
+    await busy();await AtelierPrint.send(w,html);
+  }catch(e){AtelierPrint.abort(w);await busy();alert('Mise en page impossible : '+(e.message||e));}
 };
 
 /* ===================== aperçu avant export : sans commentaires, pages séparées ===================== */
@@ -1823,7 +1815,7 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLower
 </script>
 <script src="../lib/pptx.js"></script>
 <script src="../lib/unsaved.js"></script>
-<script src="../lib/drop.js"></script>
+<script src="../lib/drop.js"></script><script src="../lib/print.js"></script>
 <script>
 /* glisser un fichier depuis l’ordinateur : il s’ouvre ici, ou dans l’appli qui le lit */
 (function(){const feed=(sel,fs)=>{const i=document.querySelector(sel);if(!i)return;const dt=new DataTransfer();fs.forEach(f=>dt.items.add(f));i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));};

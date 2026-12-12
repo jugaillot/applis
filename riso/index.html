@@ -692,16 +692,14 @@ async function printInk(){
   const vis=S.layers.filter(l=>l.visible&&l.src);if(!vis.length)return alert('Aucun calque visible à imprimer.');
   const order=[];vis.forEach(l=>{if(!order.includes(l.ink))order.push(l.ink);});
   const ink=await askPrintInk(order,lastPrintInk);if(!ink)return;lastPrintInk=ink;
+  const w=AtelierPrint.begin();   /* fenêtre d'impression ouverte tout de suite : l'impression de plusieurs exemplaires marche */
   const[pw,ph]=pageSize(),layers=vis.filter(l=>l.ink===ink),binary=layers.some(l=>l.trame!=='aucune');
   try{
     const cv=await inkPageCanvas(ink,layers);await busy('Ouverture de l’impression…');
     const blob=await new Promise(r=>cv.toBlob(r,binary?'image/png':'image/jpeg',0.95));const url=URL.createObjectURL(blob);
-    let fr=document.getElementById('printFrame');if(fr)fr.remove();
-    fr=document.createElement('iframe');fr.id='printFrame';fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';
-    fr.srcdoc=`<!doctype html><html><head><meta charset="utf-8"><title>Riso — ${esc(getInk(ink).name)}</title><style>@page{size:${pw}mm ${ph}mm;margin:0}html,body{margin:0;padding:0;background:#fff}img{display:block;width:${pw}mm;height:${ph}mm}</style></head><body><img src="${url}"></body></html>`;
-    fr.onload=()=>{const im=fr.contentDocument.querySelector('img');const go=()=>{try{fr.contentWindow.focus();fr.contentWindow.print();}catch(e){alert('Impression impossible : '+(e.message||e));}};if(im.complete)go();else im.onload=go;};
-    document.body.appendChild(fr);
-  }catch(e){console.error(e);alert('Impression impossible : '+(e.message||e));}
+    const html=`<!doctype html><html><head><meta charset="utf-8"><title>Riso — ${esc(getInk(ink).name)}</title><style>@page{size:${pw}mm ${ph}mm;margin:0}html,body{margin:0;padding:0;background:#fff}img{display:block;width:${pw}mm;height:${ph}mm}</style></head><body><img src="${url}"></body></html>`;
+    await busy();await AtelierPrint.send(w,html,{cleanup:()=>URL.revokeObjectURL(url)});
+  }catch(e){console.error(e);AtelierPrint.abort(w);await busy();alert('Impression impossible : '+(e.message||e));}
   await busy();
 }
 
@@ -1108,7 +1106,7 @@ async function fromVecto(){
   await importFile(new File([t.svg],(t.name||'Vecto')+'.svg',{type:'image/svg+xml'}));
 }
 </script>
-<script src="../lib/drop.js"></script>
+<script src="../lib/drop.js"></script><script src="../lib/print.js"></script>
 <script src="../lib/zoom.js"></script>
 <script>
 /* glisser un fichier depuis l’ordinateur : il s’ouvre ici, ou dans l’appli qui le lit */

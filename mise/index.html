@@ -1075,7 +1075,8 @@ async function printDoc(){
     pr.appendChild(pp);});
   S.sel=sel;drawSel();
   await document.fonts.ready;await Promise.all([...pr.querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r;})));
-  const t=document.title;document.title=S.name||'mise-en-page';window.print();document.title=t;setTimeout(()=>{pr.innerHTML='';},1000);
+  const t=document.title;document.title=S.name||'mise-en-page';let cl=0;const clean=()=>{if(cl)return;cl=1;document.title=t;pr.innerHTML='';};   /* on ne vide l'impression qu'une fois la boîte d'impression fermée (plusieurs exemplaires) */
+  window.addEventListener('afterprint',()=>setTimeout(clean,45000),{once:true});setTimeout(clean,30*60000);window.print();
 }
 /* export : on demande le format voulu */
 function chooseFormat(){return new Promise(res=>{const d=document.createElement('dialog');

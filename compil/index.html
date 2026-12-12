@@ -833,7 +833,7 @@ async function printPDF(){
     window.print();
   }catch(e){console.error(e);await busy();alert('Impression impossible : '+(e.message||e));}
   const clean=()=>{const b=$('#printBox');if(b){b.querySelectorAll('img').forEach(im=>URL.revokeObjectURL(im.src));b.remove();}};
-  window.addEventListener('afterprint',()=>setTimeout(clean,500),{once:true});setTimeout(clean,120000);
+  window.addEventListener('afterprint',()=>setTimeout(clean,45000),{once:true});setTimeout(clean,30*60000);   /* gardé jusqu'à la fin : plusieurs exemplaires */
 }
 
 /* ---------- interactions pages ---------- */
