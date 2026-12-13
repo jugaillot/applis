@@ -44,6 +44,20 @@ $id = isset($_GET['id']) ? $_GET['id'] : '';
 
 /* Veille : le serveur va chercher un flux RSS / Atom (le navigateur ne peut pas, les sites l'interdisent).
    Garde-fous : http(s) seulement, adresses privées / locales refusées (même après une redirection), 2 Mo maximum. */
+if ($a === 'trad') {   // traduction en français d'un court texte (titre + résumé d'un article)
+  $q = isset($_POST['q']) ? (string) $_POST['q'] : '';
+  $q = function_exists('mb_substr') ? mb_substr($q, 0, 1500, 'UTF-8') : substr($q, 0, 1500);
+  if (trim($q) === '') out(400, array('error' => 'texte vide'));
+  $ch = curl_init('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=fr&dt=t&q=' . rawurlencode($q));
+  curl_setopt_array($ch, array(CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_FOLLOWLOCATION => false,
+    CURLOPT_USERAGENT => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'));
+  $r = curl_exec($ch); $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+  $j = ($r !== false && $code === 200) ? json_decode($r, true) : null;
+  if (!is_array($j) || !isset($j[0]) || !is_array($j[0])) out(502, array('error' => 'traduction indisponible'));
+  $t = ''; foreach ($j[0] as $seg) { if (is_array($seg) && isset($seg[0])) $t .= $seg[0]; }
+  $lang = isset($j[2]) ? (string) $j[2] : '';
+  out(200, array('ok' => true, 'fr' => $t, 'lang' => $lang));
+}
 if ($a === 'rss') {
   $u = isset($_GET['url']) ? trim($_GET['url']) : '';
   if (!function_exists('curl_init')) out(501, array('error' => 'curl indisponible sur le serveur'));
@@ -64,8 +78,8 @@ if ($a === 'rss') {
     curl_setopt_array($ch, array(
       CURLOPT_FOLLOWLOCATION => false, CURLOPT_TIMEOUT => 12, CURLOPT_CONNECTTIMEOUT => 6,
       CURLOPT_RESOLVE => array($host . ':' . $port . ':' . $ips[0]),   // on se connecte à l'adresse vérifiée
-      CURLOPT_USERAGENT => 'Mozilla/5.0 (compatible; Veille-Rdutemps)', CURLOPT_ENCODING => '',
-      CURLOPT_HTTPHEADER => array('Accept: application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.5'),
+      CURLOPT_USERAGENT => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36', CURLOPT_ENCODING => '',
+      CURLOPT_HTTPHEADER => array('Accept: application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.5', 'Accept-Language: fr,en;q=0.8'),
       CURLOPT_WRITEFUNCTION => function ($c, $d) use (&$buf, &$big) { $buf .= $d; if (strlen($buf) > 2097152) { $big = true; return 0; } return strlen($d); },
     ));
     $ok = curl_exec($ch); $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE); $ct = (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE);

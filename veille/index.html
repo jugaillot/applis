@@ -62,6 +62,13 @@ dialog::backdrop{background:#0006}
 .sg button{border:1px dashed #9ab;background:#fff;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}
 h4{margin:16px 0 4px;font-size:14px;color:#246270}
 .hint{font-size:13px;color:#666;line-height:1.4}
+.card .th{float:right;width:84px;height:64px;object-fit:cover;border-radius:8px;margin:0 0 6px 10px;background:#e8e4d6}
+#aImg{width:100%;max-height:240px;object-fit:cover;border-radius:10px;margin-bottom:10px;background:#e8e4d6}
+#dArt h2{margin:0 0 6px;font-size:21px;line-height:1.3}
+.atxt{font-size:16px;line-height:1.5;margin:10px 0}
+.btn{display:block;text-align:center;text-decoration:none;font-size:16px;padding:11px 12px;border-radius:8px;background:#246270;color:#fff;border:1px solid #246270}
+.btn[hidden]{display:none}
+.btn.alt{background:#fff;color:#246270}
 </style></head><body>
 <header>
   <div class="top"><h1>📰 Veille</h1><span id="bdg"></span><button id="bRef" title="Aller chercher les derniers articles">↻<span class="lb"> Actualiser</span></button><button id="bSrc" title="Mes sources">⚙<span class="lb"> Sources</span></button><a href="../" title="Retour à La Suite">⌂</a></div>
@@ -74,6 +81,13 @@ h4{margin:16px 0 4px;font-size:14px;color:#246270}
 </main>
 
 <div id="toast" hidden></div>
+<dialog id="dArt"><div class="dh"><b id="aSrc"></b><button id="aX" aria-label="Fermer">×</button></div><div class="db">
+  <img id="aImg" alt="" referrerpolicy="no-referrer" hidden>
+  <h2 id="aTit"></h2><div class="meta" id="aMeta"></div>
+  <div id="aTxt" class="atxt"></div>
+  <div class="hint" id="aNote"></div>
+  <div class="f"><a id="aGo" class="btn" target="_blank" rel="noopener">Lire l’article en entier</a><a id="aTr" class="btn alt" target="_blank" rel="noopener" hidden>Lire l’article en entier, traduit en français</a></div>
+</div></dialog>
 <dialog id="dSrc"><div class="dh"><b>Mes sources</b><button id="dClose" aria-label="Fermer">×</button></div><div class="db">
   <div class="hint">Claude ajoute chaque jour des articles dans les thèmes ci-dessous. Tu peux aussi suivre un site directement avec l’adresse de son flux (RSS).</div>
   <h4>Sites suivis</h4><div id="srcList"></div>
@@ -108,7 +122,10 @@ const SUGG=[
  {nom:'Low-tech Magazine',url:'https://solar.lowtechmagazine.com/feeds/all-en.atom.xml',theme:'Design écologique'},
  {nom:'Dezeen',url:'https://www.dezeen.com/feed/',theme:'Design écologique'},
  {nom:'ArchDaily',url:'https://www.archdaily.com/feed',theme:'Design écologique'},
- {nom:'Hyperallergic',url:'https://hyperallergic.com/feed/',theme:'Art et écologie'},
+ {nom:'Hyperallergic',url:'https://hyperallergic.com/rss/',theme:'Art et écologie'},
+ {nom:'Le Média Positif',url:'https://www.lemediapositif.com/feed/',theme:'Bonnes nouvelles'},
+ {nom:'POSITIVR',url:'https://positivr.fr/feed/',theme:'Bonnes nouvelles'},
+ {nom:'Kaizen',url:'https://www.kaizen-magazine.com/feed/',theme:'Bonnes nouvelles'},
  {nom:'Fibershed (teintures et fibres)',url:'https://fibershed.org/feed/',theme:'Art et écologie'}
 ];
 let ST={src:[],lus:{},plus:{},non:{},mute:{}},ART=[],ERR={},VIEW='new',THEME='',LOADED=0;
@@ -124,11 +141,16 @@ function saveState(){
 async function loadState(){
   let s=null;try{s=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
   try{if(window.AtelierSync){const r=await AtelierSync.load('reglages.veille');if(r){const j=typeof r==='string'?JSON.parse(r):r;if(j&&j.src)s=merge(s,j)}}}catch(e){}
-  if(s)ST={src:s.src||[],lus:s.lus||{},plus:s.plus||{},non:s.non||{},mute:s.mute||{}};
+  if(s)ST={src:s.src||[],lus:s.lus||{},plus:s.plus||{},non:s.non||{},mute:s.mute||{},mig:s.mig||0};
+  if((ST.mig||0)<1){   /* une seule fois : lien Hyperallergic corrigé + 3 médias français ajoutés */
+    ST.src.forEach(x=>{if(x.url==='https://hyperallergic.com/feed/')x.url='https://hyperallergic.com/rss/'});
+    SUGG.filter(g=>/Média Positif|POSITIVR|Kaizen/.test(g.nom)).forEach(g=>{if(!ST.src.some(x=>x.url===g.url))ST.src.push({id:'s'+Math.random().toString(36).slice(2,8),nom:g.nom,url:g.url,theme:g.theme,mots:''})});
+    ST.mig=1;saveState();
+  }
 }
 function merge(a,b){   /* local + serveur : on garde tout ce qui a été lu / mis de côté sur l'un ou l'autre */
   if(!a)return b;const ids=new Set(),src=[];[...(b.src||[]),...(a.src||[])].forEach(x=>{if(!ids.has(x.id)){ids.add(x.id);src.push(x)}});
-  return{src,lus:Object.assign({},b.lus,a.lus),plus:Object.assign({},b.plus,a.plus),non:Object.assign({},b.non,a.non),mute:Object.assign({},b.mute,a.mute)};
+  return{mig:Math.max(a.mig||0,b.mig||0),src,lus:Object.assign({},b.lus,a.lus),plus:Object.assign({},b.plus,a.plus),non:Object.assign({},b.non,a.non),mute:Object.assign({},b.mute,a.mute)};
 }
 function loadCache(){try{const c=JSON.parse(localStorage.getItem(LC)||'null');if(c&&Array.isArray(c.items)){ART=c.items;LOADED=c.t||0}}catch(e){}}
 function saveCache(){try{localStorage.setItem(LC,JSON.stringify({t:LOADED,items:ART.slice(0,500)}))}catch(e){}}
@@ -138,6 +160,12 @@ function key(u){return String(u).replace(/^https?:\/\/(www\.)?/,'').replace(/[?#
 function hid(u){let h=5381;const k=key(u);for(let i=0;i<k.length;i++)h=((h<<5)+h+k.charCodeAt(i))|0;return 'a'+(h>>>0).toString(36)}
 function okUrl(u){return /^https?:\/\//i.test(u||'')}
 function plain(h){const d=document.createElement('div');d.innerHTML=String(h||'');d.querySelectorAll('script,style').forEach(x=>x.remove());return(d.textContent||'').replace(/\s+/g,' ').trim()}
+function imgOf(it,html){
+  const ok=u=>u&&okUrl(u)?u:'';
+  for(const n of ['content','thumbnail']){for(const x of it.getElementsByTagNameNS('*',n)){const u=x.getAttribute('url'),t=x.getAttribute('type')||x.getAttribute('medium')||'';if(u&&(!t||/image/i.test(t)||n==='thumbnail'))return ok(u)}}
+  for(const x of it.getElementsByTagNameNS('*','enclosure')){const u=x.getAttribute('url'),t=x.getAttribute('type')||'';if(u&&(/image/i.test(t)||/\.(jpe?g|png|webp|gif)(\?|$)/i.test(u)))return ok(u)}
+  const m=/<img[^>]+src=["']([^"']+)["']/i.exec(html||'');return m?ok(m[1].replace(/&amp;/g,'&')):'';
+}
 function nameOf(el,n){const x=el.getElementsByTagNameNS('*',n)[0];return x?x.textContent:''}
 function parseFeed(txt,src){
   const doc=new DOMParser().parseFromString(txt,'text/xml');
@@ -151,10 +179,11 @@ function parseFeed(txt,src){
     if(!link||!okUrl(link)){const g=nameOf(it,'guid');if(okUrl(g))link=g}
     if(!okUrl(link))continue;
     const titre=plain(nameOf(it,'title'));if(!titre)continue;
-    const resume=plain(nameOf(it,'description')||nameOf(it,'summary')||nameOf(it,'encoded')||nameOf(it,'content')).slice(0,260);
+    const raw=nameOf(it,'description')||nameOf(it,'summary')||nameOf(it,'encoded')||nameOf(it,'content'),full=nameOf(it,'encoded')||nameOf(it,'content')||raw;
+    const resume=plain(raw).slice(0,260),texte=plain(full).slice(0,900),img=imgOf(it,full+raw);
     const d=Date.parse(nameOf(it,'pubDate')||nameOf(it,'published')||nameOf(it,'updated')||nameOf(it,'date'));
     if(mots.length){const t=(titre+' '+resume).toLowerCase();if(!mots.some(m=>t.includes(m)))continue}
-    out.push({id:hid(link),titre,url:link,resume,date:isNaN(d)?Date.now():d,source:src.nom,theme:src.theme||'',via:'rss'});
+    out.push({id:hid(link),titre,url:link,resume,date:isNaN(d)?Date.now():d,source:src.nom,theme:src.theme||'',via:'rss',img,texte});
   }
   return out;
 }
@@ -170,7 +199,7 @@ async function fetchClaude(){
   try{
     const r=await fetch('data/claude.json?'+Date.now(),{credentials:'same-origin',cache:'no-store'});if(!r.ok)return[];
     const j=await r.json();const a=Array.isArray(j)?j:(j.articles||[]);
-    return a.filter(x=>x&&okUrl(x.url)&&x.titre).map(x=>({id:hid(x.url),titre:String(x.titre),url:x.url,resume:String(x.resume||'').slice(0,300),date:Date.parse(x.date)||Date.now(),source:x.source||'',theme:x.theme||'',via:'claude'}));
+    return a.filter(x=>x&&okUrl(x.url)&&x.titre).map(x=>({id:hid(x.url),titre:String(x.titre),url:x.url,resume:String(x.resume||'').slice(0,300),date:Date.parse(x.date)||Date.now(),source:x.source||'',theme:x.theme||'',via:'claude',img:okUrl(x.image)?x.image:''}));
   }catch(e){return[]}
 }
 let busy=false;
@@ -200,14 +229,14 @@ function render(){
   const nErr=Object.keys(ERR).length;
   $('st').innerHTML=(LOADED?'Mis à jour '+ago(LOADED):'Pas encore actualisé')+(ST.src.length?' · '+ST.src.length+' site'+(ST.src.length>1?'s':''):'')+(nErr?' · <a href="#" id="seeErr">'+nErr+' site'+(nErr>1?'s':'')+' en erreur</a>':'')+(VIEW==='new'&&cnt.new?' · <button id="allRead">Tout marquer comme lu</button>':'');
   const l=base.filter(a=>state(a)===VIEW);
-  $('list').innerHTML=l.length?l.map(a=>{const s=state(a);return '<div class="card'+(s==='read'?' lu':'')+'" data-i="'+a.id+'"><div class="meta">'+(a.theme?'<span class="badge">'+esc(a.theme)+'</span>':'')+(a.source?'<span>'+esc(a.source)+'</span>':'')+'<span>· '+ago(a.date)+'</span>'+(a.via==='claude'?'<span class="badge c">choisi par Claude</span>':'')+'</div><h3><a href="'+esc(a.url)+'" target="_blank" rel="noopener">'+esc(a.titre)+'</a></h3>'+(a.resume?'<p>'+esc(a.resume)+'</p>':'')+'<div class="act"><button data-a="later" class="'+(s==='later'?'on':'')+'">★ Plus tard</button><button data-a="read" class="'+(s==='read'?'on':'')+'">✓ Lu</button><button data-a="non" class="no" title="Cacher cet article et ne plus proposer ce genre de sujet">👎 Pas mon sujet</button></div></div>'}).join(''):'<div class="vide">'+(vis.length?{new:'Rien de nouveau à lire. 🎉',later:'Rien mis de côté.',read:'Rien de lu pour l’instant.'}[VIEW]:'Aucun article pour l’instant.<br>Appuie sur « Actualiser » : la veille de Claude arrive chaque jour, et tu peux suivre des sites dans « Sources ».')+'</div>';
+  $('list').innerHTML=l.length?l.map(a=>{const s=state(a);return '<div class="card'+(s==='read'?' lu':'')+'" data-i="'+a.id+'"><div class="meta">'+(a.theme?'<span class="badge">'+esc(a.theme)+'</span>':'')+(a.source?'<span>'+esc(a.source)+'</span>':'')+'<span>· '+ago(a.date)+'</span>'+(a.via==='claude'?'<span class="badge c">choisi par Claude</span>':'')+'</div>'+(a.img?'<img class="th" loading="lazy" referrerpolicy="no-referrer" src="'+esc(a.img)+'" alt="" onerror="this.remove()">':'')+'<h3><a href="'+esc(a.url)+'" target="_blank" rel="noopener">'+esc(a.titre)+'</a></h3>'+(a.resume?'<p>'+esc(a.resume)+'</p>':'')+'<div class="act"><button data-a="later" class="'+(s==='later'?'on':'')+'">★ Plus tard</button><button data-a="read" class="'+(s==='read'?'on':'')+'">✓ Lu</button><button data-a="non" class="no" title="Cacher cet article et ne plus proposer ce genre de sujet">👎 Pas mon sujet</button></div></div>'}).join(''):'<div class="vide">'+(vis.length?{new:'Rien de nouveau à lire. 🎉',later:'Rien mis de côté.',read:'Rien de lu pour l’instant.'}[VIEW]:'Aucun article pour l’instant.<br>Appuie sur « Actualiser » : la veille de Claude arrive chaque jour, et tu peux suivre des sites dans « Sources ».')+'</div>';
 }
 $('themes').onclick=e=>{const b=e.target.closest('button');if(!b)return;THEME=b.dataset.t;render()};
 $('seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;VIEW=b.dataset.v;render()};
 $('list').onclick=e=>{
   const c=e.target.closest('.card');if(!c)return;const id=c.dataset.i;
-  const a=e.target.closest('a');if(a){if(!ST.plus[id]&&!ST.lus[id]){ST.lus[id]=Date.now();saveState();setTimeout(render,300)}return}
-  const b=e.target.closest('button');if(!b)return;
+  const b=e.target.closest('button');
+  if(!b){const x=ART.find(v=>v.id===id);if(x){e.preventDefault();openArt(x)}return}
   if(b.dataset.a==='non'){const a=ART.find(x=>x.id===id);if(a){ST.non[id]={t:Date.now(),titre:a.titre,theme:a.theme||'',source:a.source||''};saveState();render();toast(a);}return}
   if(b.dataset.a==='later'){if(ST.plus[id])delete ST.plus[id];else{ST.plus[id]=Date.now();delete ST.lus[id]}}
   else{if(ST.lus[id])delete ST.lus[id];else{ST.lus[id]=Date.now();delete ST.plus[id]}}
@@ -223,6 +252,40 @@ function toast(a){
   $('tUndo').onclick=()=>{delete ST.non[a.id];saveState();t.hidden=true;render()};
   const m=$('tMute');if(m)m.onclick=()=>{ST.mute[a.source]=Date.now();saveState();t.hidden=true;render()};
 }
+
+/* ---------- fiche article : image + texte en français ---------- */
+const FRW=/\b(le|la|les|des|une|un|est|sont|pour|dans|avec|sur|qui|que|du|au|aux|et|ce|cette|ses|leur|leurs|nous|vous|plus|par)\b/gi;
+const isFr=t=>((t||'').match(FRW)||[]).length>=4;
+const TRC=(()=>{try{return JSON.parse(localStorage.getItem('veille.trad')||'{}')}catch(e){return{}}})();
+function trCache(id,v){TRC[id]=v;const k=Object.keys(TRC);if(k.length>120)delete TRC[k[0]];try{localStorage.setItem('veille.trad',JSON.stringify(TRC))}catch(e){}}
+let CUR=null;
+async function openArt(a){
+  CUR=a;const d=$('dArt');
+  $('aSrc').textContent=a.source||'Article';$('aTit').textContent=a.titre;
+  $('aMeta').innerHTML=(a.theme?'<span class="badge">'+esc(a.theme)+'</span>':'')+'<span>'+ago(a.date)+'</span>';
+  const im=$('aImg');im.hidden=!a.img;im.onerror=()=>{im.hidden=true};if(a.img)im.src=a.img;
+  const base=a.texte||a.resume||'',fr=isFr(a.titre+' '+base);
+  $('aGo').href=a.url;$('aGo').textContent=fr?'Lire l’article en entier':'Lire l’article en entier (original)';
+  const tr=$('aTr');tr.hidden=fr;tr.href='https://translate.google.com/translate?sl=auto&tl=fr&u='+encodeURIComponent(a.url);
+  $('aTxt').textContent=base||'Pas de résumé pour cet article.';$('aNote').textContent='';
+  if(!d.open)d.showModal();
+  if(!ST.plus[a.id]&&!ST.lus[a.id]){ST.lus[a.id]=Date.now();saveState()}
+  if(!fr&&(a.titre+base).trim()){
+    let t=TRC[a.id];
+    if(!t){
+      $('aNote').textContent='Traduction en cours…';
+      try{
+        const r=await fetch('../api.php?a=trad',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'q='+encodeURIComponent(a.titre+'\n\n'+base)});
+        const j=await r.json();if(j&&j.ok){t=j.fr;trCache(a.id,t)}
+      }catch(e){}
+    }
+    if(CUR!==a)return;
+    if(t){const p=t.split(/\n\s*\n/);$('aTit').textContent=(p.shift()||a.titre).trim();$('aTxt').textContent=p.join('\n\n').trim()||base;$('aNote').textContent='Traduit automatiquement en français.'}
+    else $('aNote').textContent='Traduction indisponible pour l’instant : texte original ci-dessus. Le bouton du bas ouvre l’article traduit.';
+  }
+}
+$('aX').onclick=()=>{$('dArt').close();render()};
+$('dArt').addEventListener('close',()=>{CUR=null;render()});
 
 /* ---------- sources ---------- */
 function openSrc(){
