@@ -302,13 +302,15 @@ function lev(a,b){const m=[...Array(a.length+1)].map((_,i)=>[i,...Array(b.length
 function pool(it){return Object.values(ITEMS).filter(x=>x.lvl===it.lvl&&x.id!==it.id)}
 function distract(it,key,n=3){
   const seen=new Set([norm(it[key])]),out=[];
-  for(const x of shuffle(pool(it))){const k=norm(x[key]);if(!seen.has(k)){seen.add(k);out.push(x[key]);if(out.length>=n)break}}
+  const add=list=>{for(const x of shuffle(list)){if(out.length>=n)break;const k=norm(x[key]);if(!seen.has(k)){seen.add(k);out.push(x[key])}}};
+  add(pool(it).filter(x=>x.unit===it.unit));   /* d'abord les mots du même thème */
+  if(out.length<n)add(pool(it));               /* au besoin, le même niveau */
   return out;
 }
 const toks=s=>s.replace(/\s+/g,' ').trim().split(' ');
 function stepsFor(it,p){
   const b=p.srs[it.id]?p.srs[it.id][0]:-1,canOrder=toks(it.ex).length>=4;
-  if(b<0)return[{t:'mcq_en_fr'}];   /* mot nouveau : on devine d'abord, la traduction est dévoilée après la réponse */
+  if(b<0)return[{t:'mcq_en_fr'},{t:'mcq_fr_en',late:true}];   /* mot nouveau : on devine d'abord, la traduction est dévoilée après la réponse */
   if(b<=1)return[{t:'mcq_fr_en'}];
   if(b===2)return[{t:(SR&&Math.random()<.4)?'say':'listen'}];
   if(b===3)return[{t:canOrder?'order':'dictee'}];
@@ -316,7 +318,9 @@ function stepsFor(it,p){
 }
 function startLesson(ids,unitId,titre){
   const p=me();let steps=[];
-  shuffle(ids).forEach(id=>{const it=ITEMS[id];stepsFor(it,p).forEach(s=>steps.push(Object.assign({id},s)))});
+  const late=[];
+  shuffle(ids).forEach(id=>{const it=ITEMS[id];stepsFor(it,p).forEach(s=>(s.late?late:steps).push(Object.assign({id},s)))});
+  steps=steps.concat(shuffle(late));   /* les mots nouveaux reviennent ensuite dans l'autre sens : français → anglais */
   const graded=steps.filter(s=>s.t!=='card').length;
   LS={ids,unitId,titre,steps,i:0,graded,good:0,xp:0,retried:new Set(),first:true};
   setColor(DATA.niveaux[ITEMS[ids[0]].lvl-1].couleur);
@@ -346,7 +350,7 @@ function feedback(s,it,ok,answer){
   $('fbB').textContent='Continuer';$('fbB').onclick=()=>next();
   ok?sOk():sKo();
   const first=!s.retry;
-  if(first){ if(ok){LS.good++;addXp(10)} srsUpdate(it.id,ok) }
+  if(first){ if(ok){LS.good++;addXp(10)} if(!(s.late&&ok))srsUpdate(it.id,ok) }
   /* un mot qui butte revient au moins 5 fois, à des moments différents et sous des formes différentes */
   const nd=LS.need=LS.need||{},cnt=LS.cnt=LS.cnt||{};
   if(!ok)nd[it.id]=5;else if(s.retry&&nd[it.id]>0)nd[it.id]--;
