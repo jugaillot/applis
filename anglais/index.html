@@ -114,6 +114,10 @@ dialog::backdrop{background:#0007}
 .kb{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.kb button{padding:11px 0;font-size:18px;font-weight:700;border:2px solid #d8dfd4;border-bottom-width:4px;border-radius:10px;background:#fff}.kb button:disabled{opacity:.3}
 .mode{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:2px solid #d8dfd4;border-bottom-width:5px;background:#fff;border-radius:14px;padding:12px;margin-bottom:10px;font-size:17px}
 .mode .e{font-size:30px}.mode small{display:block;color:#667;font-size:13px;font-weight:400}
+#gm.duel{padding:0;max-width:none;width:100%;display:grid;grid-template-rows:1fr auto 1fr;height:calc(100dvh - 56px);gap:0;flex:none}
+.half{padding:8px 14px;display:flex;flex-direction:column;gap:8px;justify-content:center;overflow:hidden}.half.top{transform:rotate(180deg)}
+.half .ch button{padding:12px 8px;font-size:17px;text-align:center}
+.mid{background:#fff;padding:8px 12px;display:flex;align-items:center;gap:10px;border-block:1px solid #d8dfd4}
 @keyframes pop{0%{transform:scale(.9)}50%{transform:scale(1.05)}100%{transform:scale(1)}}
 .shake{animation:pop .25s}
 </style></head><body>
@@ -273,7 +277,7 @@ $('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;LV=+b.datase
 $('units').onclick=e=>{const b=e.target.closest('.u');if(!b)return;openModes(DATA.niveaux[LV].units.find(x=>x.id===b.dataset.u))};
 function openModes(u){
   $('mT').textContent=u.emoji+' '+u.titre;
-  $('mB').innerHTML='<button class="mode" data-m="l"><span class="e">📚</span><span><b>Leçon</b><small>Découvrir et retenir les mots, avec étoiles</small></span></button><button class="mode" data-m="p"><span class="e">🔗</span><span><b>Relier les paires</b><small>Associe chaque mot à sa traduction</small></span></button><button class="mode" data-m="h"><span class="e">🔤</span><span><b>Pendu</b><small>Retrouve le mot anglais lettre par lettre</small></span></button><button class="mode" data-m="d"><span class="e">⚔️</span><span><b>Duel entre joueurs</b><small>Les mêmes questions, chacun son tour</small></span></button>';
+  $('mB').innerHTML='<button class="mode" data-m="l"><span class="e">📚</span><span><b>Leçon</b><small>Découvrir et retenir les mots, avec étoiles</small></span></button><button class="mode" data-m="p"><span class="e">🔗</span><span><b>Relier les paires</b><small>Associe chaque mot à sa traduction</small></span></button><button class="mode" data-m="h"><span class="e">🔤</span><span><b>Pendu</b><small>Retrouve le mot anglais lettre par lettre</small></span></button><button class="mode" data-m="d"><span class="e">⚔️</span><span><b>Duel face à face</b><small>À deux, face à face : 5 secondes par mot</small></span></button>';
   $('mB').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;const m=b.dataset.m;
     if(m==='d')return duelSetup(u);
     $('dMode').close();
@@ -289,7 +293,7 @@ function gResult(emo,titre,lignes,again){
   $('res').innerHTML='<div class="big">'+emo+'</div><h1>'+titre+'</h1><div class="xpb">'+lignes+'</div><button id="rOk">Continuer</button>'+(again?'<button class="alt" id="rAg">Rejouer</button>':'');
   show('vRes');$('rOk').onclick=viewHome;if(again)$('rAg').onclick=again;sEnd();
 }
-$('gX').onclick=()=>{if(confirm('Quitter ce jeu ?'))viewHome()};
+const quitG=()=>{if(confirm('Quitter ce jeu ?'))viewHome()};$('gX').onclick=quitG;
 
 /* relier les paires */
 function startPairs(u){
@@ -337,40 +341,57 @@ function startHang(u){
   word();
 }
 
-/* duel entre joueurs */
+/* duel en face à face : deux joueurs en même temps, 5 secondes par mot */
 function duelSetup(u){
-  const cur=DEV.cur;
-  $('mT').textContent='⚔️ Duel · '+u.titre;
-  $('mB').innerHTML='<p style="margin:0 0 10px">Qui joue ? (2 à 4 joueurs, chacun son tour sur le même téléphone)</p>'+ST.players.map(p=>'<label style="display:flex;gap:10px;align-items:center;padding:8px 0;font-size:18px"><input type="checkbox" value="'+p.id+'" '+(p.id===cur?'checked':'')+'>'+avatar(p)+esc(p.nom)+'</label>').join('')+'<button class="go" id="dgo" style="width:100%;margin-top:10px">Lancer le duel</button>';
+  $('mT').textContent='⚔️ Duel face à face · '+u.titre;
+  $('mB').innerHTML='<p style="margin:0 0 10px">Pose le téléphone à plat entre vous : chacun joue sur sa moitié, <b>en même temps</b>, <b>5 secondes</b> par mot. Qui joue ?</p>'+ST.players.map(p=>'<label style="display:flex;gap:10px;align-items:center;padding:8px 0;font-size:18px"><input type="checkbox" value="'+p.id+'" '+(p.id===DEV.cur?'checked':'')+'>'+avatar(p)+esc(p.nom)+'</label>').join('')+'<button class="go" id="dgo" style="width:100%;margin-top:10px">Lancer le duel</button>';
   $('mB').onclick=null;
-  $('dgo').onclick=()=>{const ids=[...$('mB').querySelectorAll('input:checked')].map(x=>x.value);if(ids.length<2||ids.length>4){alert('Choisis entre 2 et 4 joueurs.');return}$('dMode').close();startDuel(u,ids)};
+  $('dgo').onclick=()=>{const ids=[...$('mB').querySelectorAll('input:checked')].map(x=>x.value);if(ids.length!==2){alert('Choisis exactement 2 joueurs.');return}$('dMode').close();startDuel(u,ids)};
 }
 function startDuel(u,ids){
-  const pl=ids.map(id=>ST.players.find(p=>p.id===id)),qs=shuffle(u.items).slice(0,8).map((it,i)=>({it,fwd:i%2===0})),score=pl.map(()=>0);let qi=0,pi=0;
-  gOpen(u,'Duel');
-  function turn(){
-    const p=pl[pi];
-    $('gm').innerHTML='<div class="res" style="padding-top:40px"><div class="sub">Question '+(qi+1)+' / '+qs.length+'</div>'+avatar(p,true)+'<h1>Au tour de '+esc(p.nom)+'</h1><button id="rd">Prêt !</button></div>';
-    $('rd').onclick=ask;
+  const pl=ids.map(id=>ST.players.find(p=>p.id===id)),qs=shuffle(u.items).slice(0,10).map((it,i)=>({it,fwd:i%2===0})),score=[0,0],TIME=5000;let qi=0,tm=null;
+  gOpen(u,'Duel');$('gm').className='duel';
+  const stop=()=>{clearInterval(tm);tm=null};
+  $('gX').onclick=()=>{if(confirm('Quitter le duel ?')){stop();$('gm').className='';$('gX').onclick=quitG;viewHome()}};
+  function intro(){
+    $('gm').className='';
+    $('gm').innerHTML='<div class="res" style="padding-top:30px"><div style="display:flex;gap:18px;align-items:center">'+avatar(pl[0],true)+'<b style="font-size:30px">⚔️</b>'+avatar(pl[1],true)+'</div><h1>'+esc(pl[0].nom)+' contre '+esc(pl[1].nom)+'</h1><div class="sub">Posez le téléphone à plat, un joueur de chaque côté.<br>Même question pour les deux : <b>5 secondes</b> pour répondre.<br>Bonne réponse = 1 point, la plus rapide = 1 point de plus.</div><button id="rd">C’est parti !</button></div>';
+    $('rd').onclick=()=>{$('gm').className='duel';ask()};
+  }
+  function half(k,it,fwd,opts){
+    const p=pl[k];
+    return '<div class="half '+(k===1?'top':'')+'" id="h'+k+'" style="background:'+p.col+'18"><div style="display:flex;align-items:center;gap:8px">'+avatar(p)+'<b>'+esc(p.nom)+'</b><span style="flex:1"></span><b id="sc'+k+'" style="font-size:20px">'+score[k]+'</b></div><div class="q" style="text-align:center;font-size:24px"><small>'+(fwd?'Que veut dire…':'En anglais…')+'</small>'+esc(fwd?it.en:it.fr)+'</div><div class="ch" id="c'+k+'" style="grid-template-columns:1fr 1fr">'+opts.map(o=>'<button>'+esc(o)+'</button>').join('')+'</div></div>';
   }
   function ask(){
-    const {it,fwd}=qs[qi],ans=fwd?it.fr:it.en,opts=shuffle([ans,...distract(it,fwd?'fr':'en')]);
-    $('gm').innerHTML='<div class="sub">'+avatar(pl[pi])+' '+esc(pl[pi].nom)+' · question '+(qi+1)+' / '+qs.length+'</div><div class="q"><small>'+(fwd?'Que veut dire ce mot ?':'Comment dit-on cela en anglais ?')+'</small>'+esc(fwd?it.en:it.fr)+'</div>'+(fwd?'<div class="say"><button class="sbtn" id="a1">🔊</button></div>':'')+'<div class="ch" id="ch"></div><div id="gn"></div>';
-    if(fwd){$('a1').onclick=()=>speak(it.en);speak(it.en)}
-    $('ch').innerHTML=opts.map(o=>'<button>'+esc(o)+'</button>').join('');
-    [...$('ch').children].forEach(b=>b.onclick=()=>{
-      const ok=b.textContent===ans;[...$('ch').children].forEach(x=>{x.disabled=true;if(x.textContent===ans)x.classList.add('ok')});if(!ok)b.classList.add('ko');
-      ok?(score[pi]++,sOk()):sKo();
-      $('gn').innerHTML='<div class="sub" style="margin-top:10px"><b>'+esc(it.en)+'</b> = '+esc(it.fr)+'</div><button class="go" id="gc" style="width:100%">Continuer</button>';
-      $('gc').onclick=()=>{pi++;if(pi>=pl.length){pi=0;qi++}qi>=qs.length?fin():turn()};
-    });
+    const {it,fwd}=qs[qi],ans=fwd?it.fr:it.en,mk=()=>shuffle([ans,...distract(it,fwd?'fr':'en')]);
+    $('gm').innerHTML=half(1,it,fwd,mk())+'<div class="mid"><span style="font-size:13px;color:#667">'+(qi+1)+' / '+qs.length+'</span><div class="bar" style="flex:1;margin:0"><i id="tb" style="width:100%"></i></div></div>'+half(0,it,fwd,mk());
+    if(fwd)speak(it.en);
+    const got=[null,null],t0=Date.now();let over=false;
+    const reveal=()=>{
+      if(over)return;over=true;stop();
+      const first=got.map((g,k)=>g&&g.ok?k:-1).filter(k=>k>=0).sort((a,b)=>got[a].t-got[b].t)[0];
+      [0,1].forEach(k=>{
+        const g=got[k];let pts=0;if(g&&g.ok){pts=1+(k===first?1:0)}score[k]+=pts;
+        [...$('c'+k).children].forEach(b=>{b.disabled=true;if(b.textContent===ans)b.classList.add('ok')});
+        $('sc'+k).textContent=score[k]+(pts?'  (+'+pts+')':'');
+      });
+      (got[0]&&got[0].ok)||(got[1]&&got[1].ok)?sOk():sKo();
+      setTimeout(()=>{qi++;qi>=qs.length?fin():ask()},1400);
+    };
+    [0,1].forEach(k=>[...$('c'+k).children].forEach(b=>b.onclick=()=>{
+      if(got[k]||over)return;const ok=b.textContent===ans;got[k]={ok,t:Date.now()-t0};
+      [...$('c'+k).children].forEach(x=>x.disabled=true);b.classList.add(ok?'ok':'ko');b.disabled=false;
+      if(got[0]&&got[1])reveal();
+    }));
+    tm=setInterval(()=>{const left=Math.max(0,1-(Date.now()-t0)/TIME);$('tb').style.width=left*100+'%';if(left<=0)reveal()},50);
   }
   function fin(){
-    const order=pl.map((p,i)=>({p,s:score[i]})).sort((a,b)=>b.s-a.s),top=order[0].s,winners=order.filter(x=>x.s===top);
-    order.forEach(x=>gxp(x.p,5*x.s));
-    gResult('🏆',winners.length>1?'Égalité !':'Victoire de '+esc(winners[0].p.nom)+' !',order.map((x,i)=>(['🥇','🥈','🥉'][i]||'')+' '+esc(x.p.nom)+' : <b>'+x.s+' / '+qs.length+'</b>').join('<br>')+'<br><small>+5 XP par bonne réponse</small>',()=>startDuel(u,ids));
+    stop();$('gm').className='';$('gX').onclick=quitG;
+    const order=pl.map((p,i)=>({p,s:score[i]})).sort((a,b)=>b.s-a.s),tie=order[0].s===order[1].s;
+    order.forEach(x=>gxp(x.p,3*x.s));
+    gResult('🏆',tie?'Égalité !':'Victoire de '+esc(order[0].p.nom)+' !',order.map((x,i)=>(tie?'🤝':['🥇','🥈'][i])+' '+esc(x.p.nom)+' : <b>'+x.s+' points</b>').join('<br>')+'<br><small>+3 XP par point</small>',()=>startDuel(u,ids));
   }
-  turn();
+  intro();
 }
 $('bRev').onclick=()=>{const p=me(),t=dayNum();const ids=shuffle(Object.keys(p.srs).filter(id=>ITEMS[id]&&p.srs[id][1]<=t&&p.srs[id][0]<5)).slice(0,10);if(ids.length)startLesson(ids,null,'Révision')};
 $('hPl').onclick=viewPick;
