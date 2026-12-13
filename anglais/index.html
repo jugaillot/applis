@@ -240,7 +240,8 @@ function speak(txt,slow){
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 
 /* ---------- vues ---------- */
-function show(id){document.querySelectorAll('.v').forEach(v=>v.classList.toggle('on',v.id===id));window.scrollTo(0,0)}
+let SESS=0;   /* numéro de partie : en quittant un jeu il change, et tout ce qui tournait encore s'arrête */
+function show(id){if(id!=='vGame'){SESS++;try{speechSynthesis.cancel()}catch(e){}}document.querySelectorAll('.v').forEach(v=>v.classList.toggle('on',v.id===id));window.scrollTo(0,0)}
 function setColor(c){document.documentElement.style.setProperty('--c',c);document.documentElement.style.setProperty('--lc',c)}
 function avatar(p,big){return '<span class="av'+(big?' big':'')+'" style="background:'+esc(p.col)+'">'+esc((p.nom||'?').trim().charAt(0).toUpperCase())+'</span>'}
 
@@ -288,7 +289,7 @@ $('mX').onclick=()=>$('dMode').close();
 
 /* ---------- autres jeux ---------- */
 function gxp(p,n){const d=TODAY();p.days[d]=(p.days[d]||0)+n;save()}
-function gOpen(u,t){setColor(DATA.niveaux[+u.id.split('-')[0]-1].couleur);$('gT').textContent=t+' · '+u.emoji+' '+u.titre;show('vGame')}
+function gOpen(u,t){$('gm').className='';$('gX').onclick=quitG;$('gm').onclick=null;setColor(DATA.niveaux[+u.id.split('-')[0]-1].couleur);$('gT').textContent=t+' · '+u.emoji+' '+u.titre;show('vGame')}
 function gResult(emo,titre,lignes,again){
   $('res').innerHTML='<div class="big">'+emo+'</div><h1>'+titre+'</h1><div class="xpb">'+lignes+'</div><button id="rOk">Continuer</button>'+(again?'<button class="alt" id="rAg">Rejouer</button>':'');
   show('vRes');$('rOk').onclick=viewHome;if(again)$('rAg').onclick=again;sEnd();
@@ -298,7 +299,7 @@ const quitG=()=>{if(confirm('Quitter ce jeu ?'))viewHome()};$('gX').onclick=quit
 /* relier les paires */
 function startPairs(u){
   const p=me(),its=shuffle(u.items),rounds=[its.slice(0,5),its.slice(5,10)];let r=0,errs=0,sel=null;
-  gOpen(u,'Paires');
+  gOpen(u,'Paires');const my=++SESS;
   function round(){
     const cur=rounds[r];let left=cur.length;sel=null;
     $('gm').innerHTML='<div class="q"><small>Manche '+(r+1)+' / 2</small>Relie chaque mot à sa traduction</div><div class="pr"><div class="pc" id="pL"></div><div class="pc" id="pR"></div></div><div class="sub" id="pE">Erreurs : '+errs+'</div>';
@@ -309,8 +310,8 @@ function startPairs(u){
       if(b.dataset.s==='L')speak(ITEMS[b.dataset.id].en);
       if(!sel||sel.dataset.s===b.dataset.s){if(sel)sel.classList.remove('on');sel=b;b.classList.add('on');return}
       const a=sel;sel=null;a.classList.remove('on');
-      if(a.dataset.id===b.dataset.id){a.classList.add('ok');b.classList.add('ok');sOk();if(--left===0){r++;setTimeout(r<2?round:fin,350)}}
-      else{errs++;sKo();$('pE').textContent='Erreurs : '+errs;[a,b].forEach(x=>x.classList.add('ko'));setTimeout(()=>[a,b].forEach(x=>x.classList.remove('ko')),450)}
+      if(a.dataset.id===b.dataset.id){a.classList.add('ok');b.classList.add('ok');sOk();if(--left===0){r++;setTimeout(()=>{if(my===SESS)(r<2?round:fin)()},350)}}
+      else{errs++;sKo();$('pE').textContent='Erreurs : '+errs;[a,b].forEach(x=>x.classList.add('ko'));setTimeout(()=>{if(my===SESS)[a,b].forEach(x=>x.classList.remove('ko'))},450)}
     };
   }
   function fin(){const xp=10+(errs===0?10:errs<=3?5:0);gxp(p,xp);gResult(errs===0?'🏆':'🎉','Bien joué '+esc(p.nom)+' !','10 paires reliées<br>'+errs+' erreur'+(errs>1?'s':'')+'<br><b>+'+xp+' XP</b>',()=>startPairs(u))}
@@ -350,9 +351,9 @@ function duelSetup(u){
 }
 function startDuel(u,ids){
   const pl=ids.map(id=>ST.players.find(p=>p.id===id)),qs=shuffle(u.items).slice(0,10).map((it,i)=>({it,fwd:i%2===0})),score=[0,0],TIME=5000;let qi=0,tm=null;
-  gOpen(u,'Duel');$('gm').className='duel';
+  gOpen(u,'Duel');const my=++SESS;$('gm').className='duel';
   const stop=()=>{clearInterval(tm);tm=null};
-  $('gX').onclick=()=>{if(confirm('Quitter le duel ?')){stop();$('gm').className='';$('gX').onclick=quitG;viewHome()}};
+  $('gX').onclick=()=>{if(confirm('Quitter le duel ?')){stop();viewHome()}};
   function intro(){
     $('gm').className='';
     $('gm').innerHTML='<div class="res" style="padding-top:30px"><div style="display:flex;gap:18px;align-items:center">'+avatar(pl[0],true)+'<b style="font-size:30px">⚔️</b>'+avatar(pl[1],true)+'</div><h1>'+esc(pl[0].nom)+' contre '+esc(pl[1].nom)+'</h1><div class="sub">Posez le téléphone à plat, un joueur de chaque côté.<br>Même question pour les deux : <b>5 secondes</b> pour répondre.<br>Bonne réponse = 1 point, la plus rapide = 1 point de plus.</div><button id="rd">C’est parti !</button></div>';
@@ -363,12 +364,13 @@ function startDuel(u,ids){
     return '<div class="half '+(k===1?'top':'')+'" id="h'+k+'" style="background:'+p.col+'18"><div style="display:flex;align-items:center;gap:8px">'+avatar(p)+'<b>'+esc(p.nom)+'</b><span style="flex:1"></span><b id="sc'+k+'" style="font-size:20px">'+score[k]+'</b></div><div class="q" style="text-align:center;font-size:24px"><small>'+(fwd?'Que veut dire…':'En anglais…')+'</small>'+esc(fwd?it.en:it.fr)+'</div><div class="ch" id="c'+k+'" style="grid-template-columns:1fr 1fr">'+opts.map(o=>'<button>'+esc(o)+'</button>').join('')+'</div></div>';
   }
   function ask(){
+    if(my!==SESS)return;
     const {it,fwd}=qs[qi],ans=fwd?it.fr:it.en,mk=()=>shuffle([ans,...distract(it,fwd?'fr':'en')]);
     $('gm').innerHTML=half(1,it,fwd,mk())+'<div class="mid"><span style="font-size:13px;color:#667">'+(qi+1)+' / '+qs.length+'</span><div class="bar" style="flex:1;margin:0"><i id="tb" style="width:100%"></i></div></div>'+half(0,it,fwd,mk());
     if(fwd)speak(it.en);
     const got=[null,null],t0=Date.now();let over=false;
     const reveal=()=>{
-      if(over)return;over=true;stop();
+      if(over||my!==SESS)return;over=true;stop();
       const first=got.map((g,k)=>g&&g.ok?k:-1).filter(k=>k>=0).sort((a,b)=>got[a].t-got[b].t)[0];
       [0,1].forEach(k=>{
         const g=got[k];let pts=0;if(g&&g.ok){pts=1+(k===first?1:0)}score[k]+=pts;
@@ -376,17 +378,17 @@ function startDuel(u,ids){
         $('sc'+k).textContent=score[k]+(pts?'  (+'+pts+')':'');
       });
       (got[0]&&got[0].ok)||(got[1]&&got[1].ok)?sOk():sKo();
-      setTimeout(()=>{qi++;qi>=qs.length?fin():ask()},1400);
+      setTimeout(()=>{if(my!==SESS)return;qi++;qi>=qs.length?fin():ask()},1400);
     };
     [0,1].forEach(k=>[...$('c'+k).children].forEach(b=>b.onclick=()=>{
       if(got[k]||over)return;const ok=b.textContent===ans;got[k]={ok,t:Date.now()-t0};
       [...$('c'+k).children].forEach(x=>x.disabled=true);b.classList.add(ok?'ok':'ko');b.disabled=false;
       if(got[0]&&got[1])reveal();
     }));
-    tm=setInterval(()=>{const left=Math.max(0,1-(Date.now()-t0)/TIME);$('tb').style.width=left*100+'%';if(left<=0)reveal()},50);
+    tm=setInterval(()=>{if(my!==SESS){stop();return}const left=Math.max(0,1-(Date.now()-t0)/TIME);$('tb').style.width=left*100+'%';if(left<=0)reveal()},50);
   }
   function fin(){
-    stop();$('gm').className='';$('gX').onclick=quitG;
+    stop();if(my!==SESS)return;$('gm').className='';$('gX').onclick=quitG;
     const order=pl.map((p,i)=>({p,s:score[i]})).sort((a,b)=>b.s-a.s),tie=order[0].s===order[1].s;
     order.forEach(x=>gxp(x.p,3*x.s));
     gResult('🏆',tie?'Égalité !':'Victoire de '+esc(order[0].p.nom)+' !',order.map((x,i)=>(tie?'🤝':['🥇','🥈'][i])+' '+esc(x.p.nom)+' : <b>'+x.s+' points</b>').join('<br>')+'<br><small>+3 XP par point</small>',()=>startDuel(u,ids));
