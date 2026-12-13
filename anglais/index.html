@@ -111,7 +111,7 @@ dialog::backdrop{background:#0007}
 </style></head><body>
 
 <!-- ======= Qui joue ? ======= -->
-<section class="v" id="vPick"><div class="pk"><h1>🇬🇧 Anglais</h1><p>Qui joue ?</p><div class="pg" id="pg"></div><button class="add" id="pAdd">+ Ajouter un joueur</button></div></section>
+<section class="v" id="vPick"><button class="chip" id="pSet" title="Réglages et installation" style="position:fixed;top:10px;right:10px;background:#2f7d4f;font-size:18px">⚙</button><div class="pk"><h1>🇬🇧 Anglais</h1><p>Qui joue ?</p><div class="pg" id="pg"></div><button class="add" id="pAdd">+ Ajouter un joueur</button></div></section>
 
 <!-- ======= Accueil ======= -->
 <section class="v" id="vHome">
@@ -123,6 +123,7 @@ dialog::backdrop{background:#0007}
     <span class="chip" id="hSt" title="Jours d'affilée"></span>
     <button class="chip" id="hRk" title="Classement">🏆</button>
     <button class="chip" id="hSnd" title="Sons">🔊</button>
+    <button class="chip" id="hSet" title="Réglages et installation">⚙</button>
     <span id="bdg"></span>
   </div></header>
   <main>
@@ -144,6 +145,13 @@ dialog::backdrop{background:#0007}
 <!-- ======= Résultat ======= -->
 <section class="v" id="vRes"><div class="res" id="res"></div></section>
 
+<dialog id="dSet"><div class="dh"><b>⚙ Réglages</b><button id="setX" aria-label="Fermer">×</button></div><div class="db">
+  <h4 style="margin:0 0 6px">📲 Installer l’appli</h4>
+  <div id="inst"></div>
+  <h4 style="margin:18px 0 6px">🔊 Voix</h4>
+  <label style="display:flex;gap:8px;align-items:center;font-size:16px"><input type="checkbox" id="optLent"> Prononciation lente par défaut</label>
+  <label style="display:flex;gap:8px;align-items:center;font-size:16px;margin-top:8px"><input type="checkbox" id="optMute"> Sons coupés</label>
+</div></dialog>
 <dialog id="dRk"><div class="dh"><b>🏆 Classement</b><button id="rkX" aria-label="Fermer">×</button></div><div class="db"><div class="tabs2"><button data-k="w" class="on">Cette semaine</button><button data-k="t">Depuis le début</button></div><div id="rkL"></div></div></dialog>
 
 <script>
@@ -251,6 +259,30 @@ $('units').onclick=e=>{const b=e.target.closest('.u');if(!b)return;const u=DATA.
 $('bRev').onclick=()=>{const p=me(),t=dayNum();const ids=shuffle(Object.keys(p.srs).filter(id=>ITEMS[id]&&p.srs[id][1]<=t&&p.srs[id][0]<5)).slice(0,10);if(ids.length)startLesson(ids,null,'Révision')};
 $('hPl').onclick=viewPick;
 $('hSnd').onclick=$('lSnd').onclick=()=>{DEV.mute=!DEV.mute;save();$('hSnd').textContent=$('lSnd').textContent=DEV.mute?'🔇':'🔊'};
+
+/* ---------- réglages + installation comme appli ---------- */
+let DEFER=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEFER=e});
+window.addEventListener('appinstalled',()=>{DEFER=null;if($('dSet').open)openSet()});
+function openSet(){
+  const std=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(ua),and=/Android/.test(ua),ff=/Firefox/.test(ua);
+  let h;
+  if(std)h='<p style="margin:0">✅ L’appli est déjà installée sur cet appareil.</p>';
+  else if(DEFER)h='<p style="margin:0 0 10px">Installe Anglais sur cet appareil : une icône, et elle s’ouvre en plein écran, comme une vraie appli.</p><button class="go" id="bInst" style="width:100%">📲 Installer l’appli</button>';
+  else if(ios)h='<p style="margin:0">Sur iPhone / iPad : touche <b>Partager</b> (le carré avec la flèche), puis <b>Sur l’écran d’accueil</b>.</p>';
+  else if(and&&ff)h='<p style="margin:0">Dans Firefox : touche le menu <b>⋮</b>, puis <b>Installer</b> (ou <b>Ajouter à l’écran d’accueil</b>).</p>';
+  else if(and)h='<p style="margin:0">Dans Chrome : touche le menu <b>⋮</b>, puis <b>Installer l’application</b> (ou <b>Ajouter à l’écran d’accueil</b>).</p>';
+  else if(ff)h='<p style="margin:0">Firefox sur ordinateur ne permet pas d’installer une appli. Utilise Chrome ou Edge : l’icône d’installation apparaît dans la barre d’adresse.</p>';
+  else h='<p style="margin:0">Dans la barre d’adresse du navigateur, clique sur l’icône <b>Installer</b> (un écran avec une flèche), ou menu <b>⋮</b> puis <b>Installer Anglais</b>. Si rien n’apparaît, recharge la page une fois.</p>';
+  $('inst').innerHTML=h;
+  const b=$('bInst');if(b)b.onclick=async()=>{DEFER.prompt();try{await DEFER.userChoice}catch(e){}DEFER=null;openSet()};
+  $('optLent').checked=!!DEV.lent;$('optMute').checked=!!DEV.mute;
+  if(!$('dSet').open)$('dSet').showModal();
+}
+$('hSet').onclick=$('pSet').onclick=openSet;$('setX').onclick=()=>$('dSet').close();
+$('optLent').onchange=e=>{DEV.lent=e.target.checked;save()};
+$('optMute').onchange=e=>{DEV.mute=e.target.checked;save();$('hSnd').textContent=$('lSnd').textContent=DEV.mute?'🔇':'🔊'};
 
 /* ---------- classement ---------- */
 let RK='w';
