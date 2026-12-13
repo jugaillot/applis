@@ -42,6 +42,43 @@ function prune_versions($vd, $vi) {
 $a = isset($_GET['a']) ? $_GET['a'] : '';
 $id = isset($_GET['id']) ? $_GET['id'] : '';
 
+/* Veille : le serveur va chercher un flux RSS / Atom (le navigateur ne peut pas, les sites l'interdisent).
+   Garde-fous : http(s) seulement, adresses privées / locales refusées (même après une redirection), 2 Mo maximum. */
+if ($a === 'rss') {
+  $u = isset($_GET['url']) ? trim($_GET['url']) : '';
+  if (!function_exists('curl_init')) out(501, array('error' => 'curl indisponible sur le serveur'));
+  $allowLocal = getenv('ATELIER_RSS_LOCAL') === '1';   // pour les tests seulement
+  $body = ''; $ctype = 'text/xml';
+  for ($hop = 0; $hop < 4; $hop++) {
+    $p = parse_url($u);
+    $sch = $p && isset($p['scheme']) ? strtolower($p['scheme']) : '';
+    if (!$p || !isset($p['host']) || ($sch !== 'http' && $sch !== 'https')) out(400, array('error' => 'adresse invalide'));
+    $host = $p['host']; $port = isset($p['port']) ? (int) $p['port'] : ($sch === 'https' ? 443 : 80);
+    $ips = filter_var($host, FILTER_VALIDATE_IP) ? array($host) : @gethostbynamel($host);
+    if (!$ips) out(502, array('error' => 'site introuvable'));
+    foreach ($ips as $ip) {
+      if (!$allowLocal && !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) out(400, array('error' => 'adresse refusée'));
+    }
+    $buf = ''; $big = false;
+    $ch = curl_init($u);
+    curl_setopt_array($ch, array(
+      CURLOPT_FOLLOWLOCATION => false, CURLOPT_TIMEOUT => 12, CURLOPT_CONNECTTIMEOUT => 6,
+      CURLOPT_RESOLVE => array($host . ':' . $port . ':' . $ips[0]),   // on se connecte à l'adresse vérifiée
+      CURLOPT_USERAGENT => 'Mozilla/5.0 (compatible; Veille-Rdutemps)', CURLOPT_ENCODING => '',
+      CURLOPT_HTTPHEADER => array('Accept: application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.5'),
+      CURLOPT_WRITEFUNCTION => function ($c, $d) use (&$buf, &$big) { $buf .= $d; if (strlen($buf) > 2097152) { $big = true; return 0; } return strlen($d); },
+    ));
+    $ok = curl_exec($ch); $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE); $ct = (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
+    $loc = (string) curl_getinfo($ch, CURLINFO_REDIRECT_URL); curl_close($ch);
+    if ($big) out(413, array('error' => 'flux trop gros'));
+    if ($code >= 300 && $code < 400 && $loc !== '') { $u = $loc; continue; }
+    if ($ok === false || $code < 200 || $code >= 300) out(502, array('error' => 'le site ne répond pas (' . $code . ')'));
+    $body = $buf; if ($ct !== '') $ctype = $ct; break;
+  }
+  if ($body === '') out(502, array('error' => 'flux vide'));
+  header('Content-Type: text/xml'); echo $body; exit;   // l'encodage est lu dans le flux lui-même par l'appli
+}
+
 if ($a === 'list') {
   flock($lock, LOCK_SH); $j = idx_read(); flock($lock, LOCK_UN);
   out(200, array('now' => now_ms(), 'docs' => (object) $j['docs'], 'blobs' => (object) $j['blobs']));

@@ -1,0 +1,17 @@
+{
+  "name": "Veille",
+  "short_name": "Veille",
+  "description": "Les derniers articles : découvertes archéologiques, bonnes nouvelles, tiers-lieux…",
+  "lang": "fr",
+  "id": "/veille/",
+  "start_url": "/veille/",
+  "scope": "/veille/",
+  "display": "standalone",
+  "background_color": "#f4f1ea",
+  "theme_color": "#246270",
+  "icons": [
+    {"src": "/icons/veille-icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/icons/veille-icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/icons/veille-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
