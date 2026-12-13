@@ -308,7 +308,7 @@ function distract(it,key,n=3){
 const toks=s=>s.replace(/\s+/g,' ').trim().split(' ');
 function stepsFor(it,p){
   const b=p.srs[it.id]?p.srs[it.id][0]:-1,canOrder=toks(it.ex).length>=4;
-  if(b<0)return[{t:'card'},{t:'mcq_en_fr'}];
+  if(b<0)return[{t:'mcq_en_fr'}];   /* mot nouveau : on devine d'abord, la traduction est dévoilée après la réponse */
   if(b<=1)return[{t:'mcq_fr_en'}];
   if(b===2)return[{t:(SR&&Math.random()<.4)?'say':'listen'}];
   if(b===3)return[{t:canOrder?'order':'dictee'}];
@@ -342,7 +342,7 @@ function next(first){
 function feedback(s,it,ok,answer){
   const fb=$('fb');fb.className=ok?'ok':'ko';fb.style.display='block';
   $('fbT').textContent=ok?['Bravo !','Excellent !','Super !','Parfait !'][Math.floor(Math.random()*4)]:'Pas tout à fait…';
-  $('fbD').innerHTML=(ok?'':'Réponse : <b>'+esc(answer)+'</b><br>')+esc(it.ex)+'<br><i>'+esc(it.exfr)+'</i>';
+  $('fbD').innerHTML=(ok?'':'Réponse : <b>'+esc(answer)+'</b><br>')+'<b>'+esc(it.en)+'</b> = '+esc(it.fr)+'<br>'+esc(it.ex)+'<br><i>'+esc(it.exfr)+'</i>';
   $('fbB').textContent='Continuer';$('fbB').onclick=()=>next();
   ok?sOk():sKo();
   const first=!s.retry;
