@@ -345,12 +345,12 @@ function startHang(u){
 /* duel en face à face : deux joueurs en même temps, 5 secondes par mot */
 function duelSetup(u){
   $('mT').textContent='⚔️ Duel face à face · '+u.titre;
-  $('mB').innerHTML='<p style="margin:0 0 10px">Pose le téléphone à plat entre vous : chacun joue sur sa moitié, <b>en même temps</b>, <b>5 secondes</b> par mot. Qui joue ?</p>'+ST.players.map(p=>'<label style="display:flex;gap:10px;align-items:center;padding:8px 0;font-size:18px"><input type="checkbox" value="'+p.id+'" '+(p.id===DEV.cur?'checked':'')+'>'+avatar(p)+esc(p.nom)+'</label>').join('')+'<button class="go" id="dgo" style="width:100%;margin-top:10px">Lancer le duel</button>';
+  $('mB').innerHTML='<p style="margin:0 0 10px">Pose le téléphone à plat entre vous : chacun joue sur sa moitié, <b>en même temps</b>, <b>5 secondes</b> par mot. Qui joue ?</p>'+ST.players.map(p=>'<label style="display:flex;gap:10px;align-items:center;padding:8px 0;font-size:18px"><input type="checkbox" value="'+p.id+'" '+(p.id===DEV.cur?'checked':'')+'>'+avatar(p)+esc(p.nom)+'</label>').join('')+'<p style="margin:12px 0 4px"><b>Sens des questions</b></p><label style="display:block;padding:5px 0;font-size:17px"><input type="radio" name="dsens" value="mix" checked> 🔀 Mélangé (anglais ⇄ français)</label><label style="display:block;padding:5px 0;font-size:17px"><input type="radio" name="dsens" value="en_fr"> 🇬🇧 → 🇫🇷 Anglais vers français</label><label style="display:block;padding:5px 0;font-size:17px"><input type="radio" name="dsens" value="fr_en"> 🇫🇷 → 🇬🇧 Français vers anglais</label><button class="go" id="dgo" style="width:100%;margin-top:10px">Lancer le duel</button>';
   $('mB').onclick=null;
-  $('dgo').onclick=()=>{const ids=[...$('mB').querySelectorAll('input:checked')].map(x=>x.value);if(ids.length!==2){alert('Choisis exactement 2 joueurs.');return}$('dMode').close();startDuel(u,ids)};
+  $('dgo').onclick=()=>{const ids=[...$('mB').querySelectorAll('input[type=checkbox]:checked')].map(x=>x.value);if(ids.length!==2){alert('Choisis exactement 2 joueurs.');return}const mode=$('mB').querySelector('input[name=dsens]:checked').value;$('dMode').close();startDuel(u,ids,mode)};
 }
-function startDuel(u,ids){
-  const pl=ids.map(id=>ST.players.find(p=>p.id===id)),qs=shuffle(u.items).slice(0,10).map((it,i)=>({it,fwd:i%2===0})),score=[0,0],TIME=5000;let qi=0,tm=null;
+function startDuel(u,ids,mode){mode=mode||'mix';
+  const pl=ids.map(id=>ST.players.find(p=>p.id===id)),qs=shuffle(u.items).slice(0,10).map((it,i)=>({it,fwd:mode==='en_fr'?true:mode==='fr_en'?false:i%2===0})),score=[0,0],TIME=5000;let qi=0,tm=null;
   gOpen(u,'Duel');const my=++SESS;$('gm').className='duel';
   const stop=()=>{clearInterval(tm);tm=null};
   $('gX').onclick=()=>{if(confirm('Quitter le duel ?')){stop();viewHome()}};
@@ -368,7 +368,7 @@ function startDuel(u,ids){
     const {it,fwd}=qs[qi],ans=fwd?it.fr:it.en,mk=()=>shuffle([ans,...distract(it,fwd?'fr':'en')]);
     $('gm').innerHTML=half(1,it,fwd,mk())+'<div class="mid"><span style="font-size:13px;color:#667">'+(qi+1)+' / '+qs.length+'</span><div class="bar" style="flex:1;margin:0"><i id="tb" style="width:100%"></i></div></div>'+half(0,it,fwd,mk());
     if(fwd)speak(it.en);
-    const got=[null,null],t0=Date.now();let over=false;
+    const got=[null,null],t0=Date.now();let over=false,said=false;
     const reveal=()=>{
       if(over||my!==SESS)return;over=true;stop();
       const first=got.map((g,k)=>g&&g.ok?k:-1).filter(k=>k>=0).sort((a,b)=>got[a].t-got[b].t)[0];
@@ -378,10 +378,11 @@ function startDuel(u,ids){
         $('sc'+k).textContent=score[k]+(pts?'  (+'+pts+')':'');
       });
       (got[0]&&got[0].ok)||(got[1]&&got[1].ok)?sOk():sKo();
+      if(!said)setTimeout(()=>speak(it.en),350);   /* on dit toujours le mot anglais à la fin de la question */
       setTimeout(()=>{if(my!==SESS)return;qi++;qi>=qs.length?fin():ask()},1400);
     };
     [0,1].forEach(k=>[...$('c'+k).children].forEach(b=>b.onclick=()=>{
-      if(got[k]||over)return;const ok=b.textContent===ans;got[k]={ok,t:Date.now()-t0};
+      if(got[k]||over)return;const ok=b.textContent===ans;got[k]={ok,t:Date.now()-t0};if(!said){said=true;speak(it.en)}   /* à la touche : le téléphone accepte alors toujours de parler */
       [...$('c'+k).children].forEach(x=>x.disabled=true);b.classList.add(ok?'ok':'ko');b.disabled=false;
       if(got[0]&&got[1])reveal();
     }));
@@ -391,7 +392,7 @@ function startDuel(u,ids){
     stop();if(my!==SESS)return;$('gm').className='';$('gX').onclick=quitG;
     const order=pl.map((p,i)=>({p,s:score[i]})).sort((a,b)=>b.s-a.s),tie=order[0].s===order[1].s;
     order.forEach(x=>gxp(x.p,3*x.s));
-    gResult('🏆',tie?'Égalité !':'Victoire de '+esc(order[0].p.nom)+' !',order.map((x,i)=>(tie?'🤝':['🥇','🥈'][i])+' '+esc(x.p.nom)+' : <b>'+x.s+' points</b>').join('<br>')+'<br><small>+3 XP par point</small>',()=>startDuel(u,ids));
+    gResult('🏆',tie?'Égalité !':'Victoire de '+esc(order[0].p.nom)+' !',order.map((x,i)=>(tie?'🤝':['🥇','🥈'][i])+' '+esc(x.p.nom)+' : <b>'+x.s+' points</b>').join('<br>')+'<br><small>+3 XP par point</small>',()=>startDuel(u,ids,mode));
   }
   intro();
 }
