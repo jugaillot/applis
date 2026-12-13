@@ -220,6 +220,26 @@ function ago(t){const m=Math.round((Date.now()-t)/6e4);if(m<1)return 'à l’ins
 function allThemes(){const s=new Set(THEMES0);ST.src.forEach(x=>x.theme&&s.add(x.theme));ART.forEach(x=>x.theme&&s.add(x.theme));return [...s]}
 function hidden(a){return !!ST.non[a.id]||!!(a.source&&ST.mute[a.source])}
 function state(a){return ST.plus[a.id]?'later':ST.lus[a.id]?'read':'new'}
+/* résumés et titres en français dans la liste (traduits une fois, gardés sur l'appareil) */
+const LTR=(()=>{try{return JSON.parse(localStorage.getItem('veille.ltr')||'{}')}catch(e){return{}}})();
+function ltrSave(){const k=Object.keys(LTR);while(k.length>400)delete LTR[k.shift()];try{localStorage.setItem('veille.ltr',JSON.stringify(LTR))}catch(e){}}
+function fa(a){const t=LTR[a.id];return t?{titre:t[0]||a.titre,resume:t[1]!=null?t[1]:a.resume}:{titre:a.titre,resume:a.resume}}
+const LFAIL=new Set();let LRUN=0;
+function queueTr(list){
+  const todo=list.slice(0,30).filter(a=>!LTR[a.id]&&!LFAIL.has(a.id)&&!isFr(a.titre+' '+(a.resume||'')));
+  const next=async()=>{
+    const a=todo.shift();if(!a){LRUN--;return}
+    try{
+      const j=await (await fetch('../api.php?a=trad',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'q='+encodeURIComponent(a.titre+'\n\n'+(a.resume||''))})).json();
+      if(j&&j.ok){const p=j.fr.split(/\n\s*\n/).map(x=>x.trim());LTR[a.id]=[p.shift()||a.titre,p.join(' ')];ltrSave();
+        const c=document.querySelector('.card[data-i="'+(window.CSS&&CSS.escape?CSS.escape(a.id):a.id)+'"]');
+        if(c){const h=c.querySelector('h3 a'),pp=c.querySelector('p'),f=fa(a);if(h)h.textContent=f.titre;if(pp)pp.textContent=f.resume}}
+      else LFAIL.add(a.id);
+    }catch(e){LFAIL.add(a.id)}
+    next();
+  };
+  while(LRUN<2&&todo.length){LRUN++;next()}
+}
 function render(){
   const vis=ART.filter(a=>!hidden(a)),base=vis.filter(a=>!THEME||a.theme===THEME);
   const cnt={new:0,later:0,read:0};base.forEach(a=>cnt[state(a)]++);
@@ -229,7 +249,8 @@ function render(){
   const nErr=Object.keys(ERR).length;
   $('st').innerHTML=(LOADED?'Mis à jour '+ago(LOADED):'Pas encore actualisé')+(ST.src.length?' · '+ST.src.length+' site'+(ST.src.length>1?'s':''):'')+(nErr?' · <a href="#" id="seeErr">'+nErr+' site'+(nErr>1?'s':'')+' en erreur</a>':'')+(VIEW==='new'&&cnt.new?' · <button id="allRead">Tout marquer comme lu</button>':'');
   const l=base.filter(a=>state(a)===VIEW);
-  $('list').innerHTML=l.length?l.map(a=>{const s=state(a);return '<div class="card'+(s==='read'?' lu':'')+'" data-i="'+a.id+'"><div class="meta">'+(a.theme?'<span class="badge">'+esc(a.theme)+'</span>':'')+(a.source?'<span>'+esc(a.source)+'</span>':'')+'<span>· '+ago(a.date)+'</span>'+(a.via==='claude'?'<span class="badge c">choisi par Claude</span>':'')+'</div>'+(a.img?'<img class="th" loading="lazy" referrerpolicy="no-referrer" src="'+esc(a.img)+'" alt="" onerror="this.remove()">':'')+'<h3><a href="'+esc(a.url)+'" target="_blank" rel="noopener">'+esc(a.titre)+'</a></h3>'+(a.resume?'<p>'+esc(a.resume)+'</p>':'')+'<div class="act"><button data-a="later" class="'+(s==='later'?'on':'')+'">★ Plus tard</button><button data-a="read" class="'+(s==='read'?'on':'')+'">✓ Lu</button><button data-a="non" class="no" title="Cacher cet article et ne plus proposer ce genre de sujet">👎 Pas mon sujet</button></div></div>'}).join(''):'<div class="vide">'+(vis.length?{new:'Rien de nouveau à lire. 🎉',later:'Rien mis de côté.',read:'Rien de lu pour l’instant.'}[VIEW]:'Aucun article pour l’instant.<br>Appuie sur « Actualiser » : la veille de Claude arrive chaque jour, et tu peux suivre des sites dans « Sources ».')+'</div>';
+  $('list').innerHTML=l.length?l.map(a=>{const s=state(a);return '<div class="card'+(s==='read'?' lu':'')+'" data-i="'+a.id+'"><div class="meta">'+(a.theme?'<span class="badge">'+esc(a.theme)+'</span>':'')+(a.source?'<span>'+esc(a.source)+'</span>':'')+'<span>· '+ago(a.date)+'</span>'+(a.via==='claude'?'<span class="badge c">choisi par Claude</span>':'')+'</div>'+(a.img?'<img class="th" loading="lazy" referrerpolicy="no-referrer" src="'+esc(a.img)+'" alt="" onerror="this.remove()">':'')+'<h3><a href="'+esc(a.url)+'" target="_blank" rel="noopener">'+esc(fa(a).titre)+'</a></h3>'+(fa(a).resume?'<p>'+esc(fa(a).resume)+'</p>':'')+'<div class="act"><button data-a="later" class="'+(s==='later'?'on':'')+'">★ Plus tard</button><button data-a="read" class="'+(s==='read'?'on':'')+'">✓ Lu</button><button data-a="non" class="no" title="Cacher cet article et ne plus proposer ce genre de sujet">👎 Pas mon sujet</button></div></div>'}).join(''):'<div class="vide">'+(vis.length?{new:'Rien de nouveau à lire. 🎉',later:'Rien mis de côté.',read:'Rien de lu pour l’instant.'}[VIEW]:'Aucun article pour l’instant.<br>Appuie sur « Actualiser » : la veille de Claude arrive chaque jour, et tu peux suivre des sites dans « Sources ».')+'</div>';
+  queueTr(l);
 }
 $('themes').onclick=e=>{const b=e.target.closest('button');if(!b)return;THEME=b.dataset.t;render()};
 $('seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;VIEW=b.dataset.v;render()};
@@ -261,13 +282,13 @@ function trCache(id,v){TRC[id]=v;const k=Object.keys(TRC);if(k.length>120)delete
 let CUR=null;
 async function openArt(a){
   CUR=a;const d=$('dArt');
-  $('aSrc').textContent=a.source||'Article';$('aTit').textContent=a.titre;
+  $('aSrc').textContent=a.source||'Article';$('aTit').textContent=fa(a).titre;
   $('aMeta').innerHTML=(a.theme?'<span class="badge">'+esc(a.theme)+'</span>':'')+'<span>'+ago(a.date)+'</span>';
   const im=$('aImg');im.hidden=!a.img;im.onerror=()=>{im.hidden=true};if(a.img)im.src=a.img;
-  const base=a.texte||a.resume||'',fr=isFr(a.titre+' '+base);
+  const base=a.texte||a.resume||'',fr=isFr(a.titre+' '+base);const fshow=LTR[a.id]&&!a.texte?LTR[a.id][1]:null;
   $('aGo').href=a.url;$('aGo').textContent=fr?'Ouvrir sur le site d’origine':'Ouvrir sur le site (version originale)';
   const tr=$('aTr');tr.hidden=fr;tr.href='https://translate.google.com/translate?sl=auto&tl=fr&u='+encodeURIComponent(a.url);
-  $('aTxt').textContent=base||'';$('aNote').textContent='';
+  $('aTxt').textContent=fshow||base||'';$('aNote').textContent='';
   if(!d.open)d.showModal();
   if(!ST.plus[a.id]&&!ST.lus[a.id]){ST.lus[a.id]=Date.now();saveState()}
   loadFull(a,fr,base);
@@ -285,7 +306,7 @@ async function loadFull(a,fr,base){
   let bl=null,key='full:'+a.id;
   try{bl=TRC[key]||null}catch(e){}
   if(!bl){
-    try{const j=await (await fetch('../api.php?a=art&url='+encodeURIComponent(a.url),{credentials:'same-origin'})).json();if(j&&j.ok)bl=j.blocks;if(j&&j.img&&!a.img&&CUR===a){a.img=j.img;$('aImg').hidden=false;$('aImg').src=j.img}}catch(e){}
+    try{const j=await (await fetch('../api.php?a=art&url='+encodeURIComponent(a.url),{credentials:'same-origin'})).json();if(j&&j.ok)bl=j.blocks;if(j&&j.img&&CUR===a){a.img=j.img;$('aImg').hidden=false;$('aImg').onerror=()=>{$('aImg').hidden=true};$('aImg').src=j.img}}catch(e){}
   }
   if(CUR!==a)return;
   if(!bl){   /* article impossible à charger ici : on garde le résumé (traduit si besoin) */
