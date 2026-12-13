@@ -123,7 +123,6 @@ const SUGG=[
  {nom:'Dezeen',url:'https://www.dezeen.com/feed/',theme:'Design écologique'},
  {nom:'ArchDaily',url:'https://www.archdaily.com/feed',theme:'Design écologique'},
  {nom:'Hyperallergic',url:'https://hyperallergic.com/rss/',theme:'Art et écologie'},
- {nom:'Le Média Positif',url:'https://www.lemediapositif.com/feed/',theme:'Bonnes nouvelles'},
  {nom:'POSITIVR',url:'https://positivr.fr/feed/',theme:'Bonnes nouvelles'},
  {nom:'Kaizen',url:'https://www.kaizen-magazine.com/feed/',theme:'Bonnes nouvelles'},
  {nom:'Fibershed (teintures et fibres)',url:'https://fibershed.org/feed/',theme:'Art et écologie'}
@@ -144,13 +143,14 @@ async function loadState(){
   if(s)ST={src:s.src||[],lus:s.lus||{},plus:s.plus||{},non:s.non||{},mute:s.mute||{},mig:s.mig||0};
   if((ST.mig||0)<1){   /* une seule fois : lien Hyperallergic corrigé + 3 médias français ajoutés */
     ST.src.forEach(x=>{if(x.url==='https://hyperallergic.com/feed/')x.url='https://hyperallergic.com/rss/'});
-    SUGG.filter(g=>/Média Positif|POSITIVR|Kaizen/.test(g.nom)).forEach(g=>{if(!ST.src.some(x=>x.url===g.url))ST.src.push({id:'s'+Math.random().toString(36).slice(2,8),nom:g.nom,url:g.url,theme:g.theme,mots:''})});
+    SUGG.filter(g=>/POSITIVR|Kaizen/.test(g.nom)).forEach(g=>{if(!ST.src.some(x=>x.url===g.url))ST.src.push({id:'s'+Math.random().toString(36).slice(2,8),nom:g.nom,url:g.url,theme:g.theme,mots:''})});
     ST.mig=1;saveState();
   }
+  if((ST.mig||0)<2){ST.src=ST.src.filter(x=>!/lemediapositif\.com/.test(x.url));ST.mig=2;saveState()}   /* ce média n'a pas de flux */
 }
 function merge(a,b){   /* local + serveur : on garde tout ce qui a été lu / mis de côté sur l'un ou l'autre */
   if(!a)return b;const ids=new Set(),src=[];[...(b.src||[]),...(a.src||[])].forEach(x=>{if(!ids.has(x.id)){ids.add(x.id);src.push(x)}});
-  return{mig:Math.max(a.mig||0,b.mig||0),src,lus:Object.assign({},b.lus,a.lus),plus:Object.assign({},b.plus,a.plus),non:Object.assign({},b.non,a.non),mute:Object.assign({},b.mute,a.mute)};
+  return{mig:Math.min(a.mig||0,b.mig||0),src,lus:Object.assign({},b.lus,a.lus),plus:Object.assign({},b.plus,a.plus),non:Object.assign({},b.non,a.non),mute:Object.assign({},b.mute,a.mute)};
 }
 function loadCache(){try{const c=JSON.parse(localStorage.getItem(LC)||'null');if(c&&Array.isArray(c.items)){ART=c.items;LOADED=c.t||0}}catch(e){}}
 function saveCache(){try{localStorage.setItem(LC,JSON.stringify({t:LOADED,items:ART.slice(0,500)}))}catch(e){}}
@@ -289,7 +289,7 @@ $('dArt').addEventListener('close',()=>{CUR=null;render()});
 
 /* ---------- sources ---------- */
 function openSrc(){
-  $('srcList').innerHTML=ST.src.length?ST.src.map(s=>'<div class="src"><div><b>'+esc(s.nom)+' <span class="badge">'+esc(s.theme||'sans thème')+'</span></b><small>'+esc(s.url)+'</small>'+(s.mots?'<br><small>mots : '+esc(s.mots)+'</small>':'')+(ERR[s.id]?'<br><small class="er">⚠ '+esc(ERR[s.id])+'</small>':'')+'</div><button data-d="'+s.id+'" title="Retirer">🗑</button></div>').join(''):'<div class="hint" style="padding:8px 0">Aucun site pour l’instant : seule la veille de Claude alimente la page.</div>';
+  $('srcList').innerHTML=ST.src.length?ST.src.map(s=>'<div class="src"><div><b>'+esc(s.nom)+' <span class="badge">'+esc(s.theme||'sans thème')+'</span></b><small>'+esc(s.url)+'</small>'+(s.mots?'<br><small>mots : '+esc(s.mots)+'</small>':'')+(ERR[s.id]?'<br><small class="er">⚠ '+esc(/\((403|0)\)/.test(ERR[s.id])?'ce site refuse la lecture automatique (la veille quotidienne de Claude couvre quand même ce média)':/\(410\)/.test(ERR[s.id])?'ce site n’a plus de flux : tu peux le retirer':ERR[s.id])+'</small>':'')+'</div><button data-d="'+s.id+'" title="Retirer">🗑</button></div>').join(''):'<div class="hint" style="padding:8px 0">Aucun site pour l’instant : seule la veille de Claude alimente la page.</div>';
   const mu=Object.keys(ST.mute),nn=Object.keys(ST.non).length;
   $('refus').innerHTML=(mu.length?mu.map(m=>'<div class="src"><div><b>'+esc(m)+'</b><small>source masquée</small></div><button data-um="'+esc(m)+'" title="Rétablir" style="font-size:14px;color:#246270">Rétablir</button></div>').join(''):'')+(nn?'<div class="hint" style="padding:6px 0">'+nn+' sujet'+(nn>1?'s':'')+' écarté'+(nn>1?'s':'')+' (cachés de la liste). <button id="reNon" style="border:0;background:none;color:#246270;text-decoration:underline;cursor:pointer;font-size:13px">Tout rétablir</button></div>':'')||'<div class="hint" style="padding:6px 0">Rien d’écarté pour l’instant.</div>';
   $('thList').innerHTML=allThemes().map(t=>'<option value="'+esc(t)+'">').join('');
