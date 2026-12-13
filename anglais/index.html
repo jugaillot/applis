@@ -49,7 +49,7 @@ main{width:100%;max-width:760px;margin:0 auto;padding:12px 12px 90px}
 .lt{display:flex;align-items:center;gap:10px;padding:10px 12px}
 .lt button{border:0;background:none;font-size:24px;color:#667}
 .lt .bar{flex:1;margin:0;height:14px}
-#ex{flex:1;width:100%;max-width:640px;margin:0 auto;padding:16px 14px 150px;display:flex;flex-direction:column;gap:14px}
+#ex,#gm{flex:1;width:100%;max-width:640px;margin:0 auto;padding:16px 14px 150px;display:flex;flex-direction:column;gap:14px}
 .q{font-size:21px;font-weight:700;line-height:1.3}
 .q small{display:block;font-size:14px;font-weight:400;color:#667;margin-bottom:4px}
 .say{display:flex;gap:8px;align-items:center}
@@ -106,6 +106,14 @@ dialog::backdrop{background:#0007}
 .rk .nm{flex:1;min-width:0}.rk .nm b{display:block}.rk .nm .bar{margin-top:4px}.rk small{color:#667}
 .rk .pos{width:26px;text-align:center;font-size:20px}
 .tabs2{display:flex;margin-bottom:8px}.tabs2 button{flex:1;padding:9px;border:1px solid #cfd7cb;background:#fff}.tabs2 button:first-child{border-radius:10px 0 0 10px}.tabs2 button:last-child{border-radius:0 10px 10px 0;border-left:0}.tabs2 button.on{background:var(--c);color:#fff;border-color:var(--c)}
+.pr{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pc{display:grid;gap:8px;align-content:start}
+.pc button{border:2px solid #d8dfd4;border-bottom-width:4px;background:#fff;border-radius:12px;padding:12px 6px;font-size:17px;line-height:1.2}
+.pc button.on{border-color:var(--lc);background:#eef6f0}.pc button.ok{background:#d9f3dd;border-color:#4caf62;visibility:hidden}.pc button.ko{background:#fde0dc;border-color:#e0675a}
+.hw{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:28px;font-weight:800;letter-spacing:2px;min-height:48px}
+.hw span{min-width:20px;text-align:center;border-bottom:3px solid #b9c4b4}.hw span.sp{border:0;min-width:14px}.hw span.ch{border:0}
+.kb{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.kb button{padding:11px 0;font-size:18px;font-weight:700;border:2px solid #d8dfd4;border-bottom-width:4px;border-radius:10px;background:#fff}.kb button:disabled{opacity:.3}
+.mode{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:2px solid #d8dfd4;border-bottom-width:5px;background:#fff;border-radius:14px;padding:12px;margin-bottom:10px;font-size:17px}
+.mode .e{font-size:30px}.mode small{display:block;color:#667;font-size:13px;font-weight:400}
 @keyframes pop{0%{transform:scale(.9)}50%{transform:scale(1.05)}100%{transform:scale(1)}}
 .shake{animation:pop .25s}
 </style></head><body>
@@ -141,6 +149,13 @@ dialog::backdrop{background:#0007}
   <div id="ex"></div>
   <div id="fb"><div class="in"><b id="fbT"></b><div class="det" id="fbD"></div><button id="fbB">Continuer</button></div></div>
 </section>
+
+<!-- ======= Jeux ======= -->
+<section class="v" id="vGame">
+  <header><div class="lt"><button id="gX" aria-label="Quitter">✕</button><b id="gT" style="flex:1"></b></div></header>
+  <div id="gm"></div>
+</section>
+<dialog id="dMode"><div class="dh"><b id="mT"></b><button id="mX" aria-label="Fermer">×</button></div><div class="db" id="mB"></div></dialog>
 
 <!-- ======= Résultat ======= -->
 <section class="v" id="vRes"><div class="res" id="res"></div></section>
@@ -255,7 +270,108 @@ function viewHome(){
   show('vHome');
 }
 $('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;LV=+b.dataset.i;viewHome()};
-$('units').onclick=e=>{const b=e.target.closest('.u');if(!b)return;const u=DATA.niveaux[LV].units.find(x=>x.id===b.dataset.u);startLesson(u.items.map(i=>i.id),u.id,u.titre)};
+$('units').onclick=e=>{const b=e.target.closest('.u');if(!b)return;openModes(DATA.niveaux[LV].units.find(x=>x.id===b.dataset.u))};
+function openModes(u){
+  $('mT').textContent=u.emoji+' '+u.titre;
+  $('mB').innerHTML='<button class="mode" data-m="l"><span class="e">📚</span><span><b>Leçon</b><small>Découvrir et retenir les mots, avec étoiles</small></span></button><button class="mode" data-m="p"><span class="e">🔗</span><span><b>Relier les paires</b><small>Associe chaque mot à sa traduction</small></span></button><button class="mode" data-m="h"><span class="e">🔤</span><span><b>Pendu</b><small>Retrouve le mot anglais lettre par lettre</small></span></button><button class="mode" data-m="d"><span class="e">⚔️</span><span><b>Duel entre joueurs</b><small>Les mêmes questions, chacun son tour</small></span></button>';
+  $('mB').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;const m=b.dataset.m;
+    if(m==='d')return duelSetup(u);
+    $('dMode').close();
+    if(m==='l')startLesson(u.items.map(i=>i.id),u.id,u.titre);else if(m==='p')startPairs(u);else startHang(u)};
+  $('dMode').showModal();
+}
+$('mX').onclick=()=>$('dMode').close();
+
+/* ---------- autres jeux ---------- */
+function gxp(p,n){const d=TODAY();p.days[d]=(p.days[d]||0)+n;save()}
+function gOpen(u,t){setColor(DATA.niveaux[+u.id.split('-')[0]-1].couleur);$('gT').textContent=t+' · '+u.emoji+' '+u.titre;show('vGame')}
+function gResult(emo,titre,lignes,again){
+  $('res').innerHTML='<div class="big">'+emo+'</div><h1>'+titre+'</h1><div class="xpb">'+lignes+'</div><button id="rOk">Continuer</button>'+(again?'<button class="alt" id="rAg">Rejouer</button>':'');
+  show('vRes');$('rOk').onclick=viewHome;if(again)$('rAg').onclick=again;sEnd();
+}
+$('gX').onclick=()=>{if(confirm('Quitter ce jeu ?'))viewHome()};
+
+/* relier les paires */
+function startPairs(u){
+  const p=me(),its=shuffle(u.items),rounds=[its.slice(0,5),its.slice(5,10)];let r=0,errs=0,sel=null;
+  gOpen(u,'Paires');
+  function round(){
+    const cur=rounds[r];let left=cur.length;sel=null;
+    $('gm').innerHTML='<div class="q"><small>Manche '+(r+1)+' / 2</small>Relie chaque mot à sa traduction</div><div class="pr"><div class="pc" id="pL"></div><div class="pc" id="pR"></div></div><div class="sub" id="pE">Erreurs : '+errs+'</div>';
+    $('pL').innerHTML=shuffle(cur).map(i=>'<button data-s="L" data-id="'+i.id+'">'+esc(i.en)+'</button>').join('');
+    $('pR').innerHTML=shuffle(cur).map(i=>'<button data-s="R" data-id="'+i.id+'">'+esc(i.fr)+'</button>').join('');
+    $('gm').onclick=e=>{
+      const b=e.target.closest('.pc button');if(!b||b.classList.contains('ok'))return;
+      if(b.dataset.s==='L')speak(ITEMS[b.dataset.id].en);
+      if(!sel||sel.dataset.s===b.dataset.s){if(sel)sel.classList.remove('on');sel=b;b.classList.add('on');return}
+      const a=sel;sel=null;a.classList.remove('on');
+      if(a.dataset.id===b.dataset.id){a.classList.add('ok');b.classList.add('ok');sOk();if(--left===0){r++;setTimeout(r<2?round:fin,350)}}
+      else{errs++;sKo();$('pE').textContent='Erreurs : '+errs;[a,b].forEach(x=>x.classList.add('ko'));setTimeout(()=>[a,b].forEach(x=>x.classList.remove('ko')),450)}
+    };
+  }
+  function fin(){const xp=10+(errs===0?10:errs<=3?5:0);gxp(p,xp);gResult(errs===0?'🏆':'🎉','Bien joué '+esc(p.nom)+' !','10 paires reliées<br>'+errs+' erreur'+(errs>1?'s':'')+'<br><b>+'+xp+' XP</b>',()=>startPairs(u))}
+  round();
+}
+
+/* pendu */
+function startHang(u){
+  const p=me(),words=shuffle(u.items.filter(i=>i.en.replace(/[^a-z]/gi,'').length<=18)).slice(0,5);let idx=0,won=0;
+  gOpen(u,'Pendu');
+  function word(){
+    const it=words[idx],w=it.en.toLowerCase();let lives=7;const got=new Set();
+    const done=()=>[...w].every(c=>!/[a-z]/.test(c)||got.has(c));
+    $('gm').innerHTML='<div class="q"><small>Mot '+(idx+1)+' / '+words.length+' · trouve le mot anglais</small>'+esc(it.fr)+'</div><div class="say"><button class="sbtn slow" id="hs">🔊 Indice sonore</button></div><div class="hw" id="hw"></div><div id="hl" style="text-align:center;font-size:20px"></div><div class="kb" id="kb"></div><div id="hr"></div>';
+    $('hs').onclick=()=>speak(it.en);
+    $('kb').innerHTML='abcdefghijklmnopqrstuvwxyz'.split('').map(c=>'<button data-c="'+c+'">'+c.toUpperCase()+'</button>').join('');
+    const draw=()=>{$('hw').innerHTML=[...w].map(c=>c===' '?'<span class="sp"></span>':!/[a-z]/.test(c)?'<span class="ch">'+esc(c)+'</span>':'<span>'+(got.has(c)?c.toUpperCase():'&nbsp;')+'</span>').join('');$('hl').textContent='❤️'.repeat(lives)+'🖤'.repeat(7-lives)};
+    const end=ok=>{
+      [...$('kb').children].forEach(b=>b.disabled=true);if(ok)won++;ok?sOk():sKo();speak(it.en);
+      $('hr').innerHTML='<div class="card3" style="margin:12px 0"><div class="en" style="font-size:26px">'+esc(it.en)+'</div><div>'+esc(it.fr)+'</div><div class="ex">'+esc(it.ex)+'</div></div><button class="go" id="hn" style="width:100%">'+(idx+1<words.length?'Mot suivant':'Terminer')+'</button>';
+      if(!ok){got.clear();[...w].forEach(c=>got.add(c));draw()}
+      $('hn').onclick=()=>{idx++;if(idx<words.length)word();else{const xp=5+won*6;gxp(p,xp);gResult(won>=4?'🏆':won>=2?'👍':'💪','Pendu terminé',won+' mot'+(won>1?'s':'')+' trouvé'+(won>1?'s':'')+' sur '+words.length+'<br><b>+'+xp+' XP</b>',()=>startHang(u))}};
+    };
+    $('kb').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const c=b.dataset.c;b.disabled=true;
+      if(w.includes(c))got.add(c);else lives--;draw();if(done())end(true);else if(lives<=0)end(false)};
+    draw();
+  }
+  word();
+}
+
+/* duel entre joueurs */
+function duelSetup(u){
+  const cur=DEV.cur;
+  $('mT').textContent='⚔️ Duel · '+u.titre;
+  $('mB').innerHTML='<p style="margin:0 0 10px">Qui joue ? (2 à 4 joueurs, chacun son tour sur le même téléphone)</p>'+ST.players.map(p=>'<label style="display:flex;gap:10px;align-items:center;padding:8px 0;font-size:18px"><input type="checkbox" value="'+p.id+'" '+(p.id===cur?'checked':'')+'>'+avatar(p)+esc(p.nom)+'</label>').join('')+'<button class="go" id="dgo" style="width:100%;margin-top:10px">Lancer le duel</button>';
+  $('mB').onclick=null;
+  $('dgo').onclick=()=>{const ids=[...$('mB').querySelectorAll('input:checked')].map(x=>x.value);if(ids.length<2||ids.length>4){alert('Choisis entre 2 et 4 joueurs.');return}$('dMode').close();startDuel(u,ids)};
+}
+function startDuel(u,ids){
+  const pl=ids.map(id=>ST.players.find(p=>p.id===id)),qs=shuffle(u.items).slice(0,8).map((it,i)=>({it,fwd:i%2===0})),score=pl.map(()=>0);let qi=0,pi=0;
+  gOpen(u,'Duel');
+  function turn(){
+    const p=pl[pi];
+    $('gm').innerHTML='<div class="res" style="padding-top:40px"><div class="sub">Question '+(qi+1)+' / '+qs.length+'</div>'+avatar(p,true)+'<h1>Au tour de '+esc(p.nom)+'</h1><button id="rd">Prêt !</button></div>';
+    $('rd').onclick=ask;
+  }
+  function ask(){
+    const {it,fwd}=qs[qi],ans=fwd?it.fr:it.en,opts=shuffle([ans,...distract(it,fwd?'fr':'en')]);
+    $('gm').innerHTML='<div class="sub">'+avatar(pl[pi])+' '+esc(pl[pi].nom)+' · question '+(qi+1)+' / '+qs.length+'</div><div class="q"><small>'+(fwd?'Que veut dire ce mot ?':'Comment dit-on cela en anglais ?')+'</small>'+esc(fwd?it.en:it.fr)+'</div>'+(fwd?'<div class="say"><button class="sbtn" id="a1">🔊</button></div>':'')+'<div class="ch" id="ch"></div><div id="gn"></div>';
+    if(fwd){$('a1').onclick=()=>speak(it.en);speak(it.en)}
+    $('ch').innerHTML=opts.map(o=>'<button>'+esc(o)+'</button>').join('');
+    [...$('ch').children].forEach(b=>b.onclick=()=>{
+      const ok=b.textContent===ans;[...$('ch').children].forEach(x=>{x.disabled=true;if(x.textContent===ans)x.classList.add('ok')});if(!ok)b.classList.add('ko');
+      ok?(score[pi]++,sOk()):sKo();
+      $('gn').innerHTML='<div class="sub" style="margin-top:10px"><b>'+esc(it.en)+'</b> = '+esc(it.fr)+'</div><button class="go" id="gc" style="width:100%">Continuer</button>';
+      $('gc').onclick=()=>{pi++;if(pi>=pl.length){pi=0;qi++}qi>=qs.length?fin():turn()};
+    });
+  }
+  function fin(){
+    const order=pl.map((p,i)=>({p,s:score[i]})).sort((a,b)=>b.s-a.s),top=order[0].s,winners=order.filter(x=>x.s===top);
+    order.forEach(x=>gxp(x.p,5*x.s));
+    gResult('🏆',winners.length>1?'Égalité !':'Victoire de '+esc(winners[0].p.nom)+' !',order.map((x,i)=>(['🥇','🥈','🥉'][i]||'')+' '+esc(x.p.nom)+' : <b>'+x.s+' / '+qs.length+'</b>').join('<br>')+'<br><small>+5 XP par bonne réponse</small>',()=>startDuel(u,ids));
+  }
+  turn();
+}
 $('bRev').onclick=()=>{const p=me(),t=dayNum();const ids=shuffle(Object.keys(p.srs).filter(id=>ITEMS[id]&&p.srs[id][1]<=t&&p.srs[id][0]<5)).slice(0,10);if(ids.length)startLesson(ids,null,'Révision')};
 $('hPl').onclick=viewPick;
 $('hSnd').onclick=$('lSnd').onclick=()=>{DEV.mute=!DEV.mute;save();$('hSnd').textContent=$('lSnd').textContent=DEV.mute?'🔇':'🔊'};
