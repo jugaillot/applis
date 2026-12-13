@@ -42,8 +42,11 @@ main{padding:12px;max-width:760px;margin:auto;padding-bottom:80px}
 .card p{margin:0 0 8px;font-size:14.5px;color:#444;line-height:1.4}
 .act{display:flex;gap:8px}
 .act button{border:1px solid #d6d0bf;background:#fff;border-radius:8px;padding:6px 11px;font-size:14px;cursor:pointer}
+.act button.no{margin-left:auto;color:#8a3a30}
 .act button.on{background:#246270;color:#fff;border-color:#246270}
 .vide{text-align:center;color:#777;padding:40px 14px;font-size:15px;line-height:1.5}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#25252b;color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;z-index:20;box-shadow:0 6px 24px #0006;display:flex;gap:8px;flex-wrap:wrap;align-items:center;max-width:94vw}
+#toast[hidden]{display:none}#toast button{background:#ffffff26;border:0;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}
 dialog{border:0;border-radius:14px;max-width:min(600px,94vw);width:100%;padding:0;box-shadow:0 10px 40px #0005}
 dialog::backdrop{background:#0006}
 .dh{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid #eee}.dh b{flex:1;font-size:17px}
@@ -70,6 +73,7 @@ h4{margin:16px 0 4px;font-size:14px;color:#246270}
   <div id="list"></div>
 </main>
 
+<div id="toast" hidden></div>
 <dialog id="dSrc"><div class="dh"><b>Mes sources</b><button id="dClose" aria-label="Fermer">×</button></div><div class="db">
   <div class="hint">Claude ajoute chaque jour des articles dans les thèmes ci-dessous. Tu peux aussi suivre un site directement avec l’adresse de son flux (RSS).</div>
   <h4>Sites suivis</h4><div id="srcList"></div>
@@ -82,6 +86,7 @@ h4{margin:16px 0 4px;font-size:14px;color:#246270}
     <button id="fAdd">+ Ajouter ce site</button>
   </div>
   <h4>Suggestions (à tester)</h4><div class="sg" id="sug"></div>
+  <h4>Sujets écartés</h4><div id="refus"></div>
   <h4>Thèmes</h4><div class="hint">Les thèmes viennent des sites et de la veille de Claude. Pour en créer un, tape son nom dans « Thème » en ajoutant un site.</div>
 </div></dialog>
 
@@ -89,25 +94,41 @@ h4{margin:16px 0 4px;font-size:14px;color:#246270}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const THEMES0=['Archéologie','Bonnes nouvelles','Tiers-lieux','Design écologique','Art et écologie','Gouvernance partagée'];
-const SUGG=[{nom:'Good News Network',url:'https://www.goodnewsnetwork.org/feed/',theme:'Bonnes nouvelles'},{nom:'Positive News',url:'https://www.positive.news/feed/',theme:'Bonnes nouvelles'},{nom:'HeritageDaily – archéologie',url:'https://www.heritagedaily.com/category/archaeology/feed',theme:'Archéologie'}];
-let ST={src:[],lus:{},plus:{}},ART=[],ERR={},VIEW='new',THEME='',LOADED=0;
+const SUGG=[
+ {nom:'Good News Network',url:'https://www.goodnewsnetwork.org/feed/',theme:'Bonnes nouvelles'},
+ {nom:'Positive News',url:'https://www.positive.news/feed/',theme:'Bonnes nouvelles'},
+ {nom:'Reasons to be Cheerful',url:'https://reasonstobecheerful.world/feed/',theme:'Bonnes nouvelles'},
+ {nom:'Mr Mondialisation',url:'https://mrmondialisation.org/feed/',theme:'Bonnes nouvelles'},
+ {nom:'Reporterre',url:'https://reporterre.net/spip.php?page=backend',theme:'Bonnes nouvelles'},
+ {nom:'HeritageDaily – archéologie',url:'https://www.heritagedaily.com/category/archaeology/feed',theme:'Archéologie'},
+ {nom:'Arkeonews',url:'https://arkeonews.net/feed/',theme:'Archéologie'},
+ {nom:'Makery (labs, art, tiers-lieux)',url:'https://www.makery.info/feed/',theme:'Tiers-lieux'},
+ {nom:'La Coop des Communs',url:'https://coopdescommuns.org/fr/feed/',theme:'Gouvernance partagée'},
+ {nom:'Enlivening Edge (gouvernance)',url:'https://www.enliveningedge.org/feed/',theme:'Gouvernance partagée'},
+ {nom:'Low-tech Magazine',url:'https://solar.lowtechmagazine.com/feeds/all-en.atom.xml',theme:'Design écologique'},
+ {nom:'Dezeen',url:'https://www.dezeen.com/feed/',theme:'Design écologique'},
+ {nom:'ArchDaily',url:'https://www.archdaily.com/feed',theme:'Design écologique'},
+ {nom:'Hyperallergic',url:'https://hyperallergic.com/feed/',theme:'Art et écologie'},
+ {nom:'Fibershed (teintures et fibres)',url:'https://fibershed.org/feed/',theme:'Art et écologie'}
+];
+let ST={src:[],lus:{},plus:{},non:{},mute:{}},ART=[],ERR={},VIEW='new',THEME='',LOADED=0;
 
 /* ---------- données locales + synchro ---------- */
 const LS='veille.state',LC='veille.cache';
 function saveState(){
   const keep=o=>{const k=Object.keys(o);if(k.length>2500){k.sort((a,b)=>o[a]-o[b]).slice(0,k.length-2000).forEach(x=>delete o[x]);}};
-  keep(ST.lus);keep(ST.plus);
+  keep(ST.lus);keep(ST.plus);{const k=Object.keys(ST.non);if(k.length>400)k.sort((a,b)=>ST.non[a].t-ST.non[b].t).slice(0,k.length-300).forEach(x=>delete ST.non[x]);}
   try{localStorage.setItem(LS,JSON.stringify(ST))}catch(e){}
   clearTimeout(saveState.t);saveState.t=setTimeout(()=>{if(window.AtelierSync){try{AtelierSync.save('reglages','reglages.veille','Veille — sources et lectures',ST)}catch(e){}}},800);
 }
 async function loadState(){
   let s=null;try{s=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
   try{if(window.AtelierSync){const r=await AtelierSync.load('reglages.veille');if(r){const j=typeof r==='string'?JSON.parse(r):r;if(j&&j.src)s=merge(s,j)}}}catch(e){}
-  if(s)ST={src:s.src||[],lus:s.lus||{},plus:s.plus||{}};
+  if(s)ST={src:s.src||[],lus:s.lus||{},plus:s.plus||{},non:s.non||{},mute:s.mute||{}};
 }
 function merge(a,b){   /* local + serveur : on garde tout ce qui a été lu / mis de côté sur l'un ou l'autre */
   if(!a)return b;const ids=new Set(),src=[];[...(b.src||[]),...(a.src||[])].forEach(x=>{if(!ids.has(x.id)){ids.add(x.id);src.push(x)}});
-  return{src,lus:Object.assign({},b.lus,a.lus),plus:Object.assign({},b.plus,a.plus)};
+  return{src,lus:Object.assign({},b.lus,a.lus),plus:Object.assign({},b.plus,a.plus),non:Object.assign({},b.non,a.non),mute:Object.assign({},b.mute,a.mute)};
 }
 function loadCache(){try{const c=JSON.parse(localStorage.getItem(LC)||'null');if(c&&Array.isArray(c.items)){ART=c.items;LOADED=c.t||0}}catch(e){}}
 function saveCache(){try{localStorage.setItem(LC,JSON.stringify({t:LOADED,items:ART.slice(0,500)}))}catch(e){}}
@@ -168,17 +189,18 @@ async function refresh(){
 /* ---------- affichage ---------- */
 function ago(t){const m=Math.round((Date.now()-t)/6e4);if(m<1)return 'à l’instant';if(m<60)return 'il y a '+m+' min';const h=Math.round(m/60);if(h<24)return 'il y a '+h+' h';const d=Math.round(h/24);if(d<30)return 'il y a '+d+' j';return new Date(t).toLocaleDateString('fr-FR')}
 function allThemes(){const s=new Set(THEMES0);ST.src.forEach(x=>x.theme&&s.add(x.theme));ART.forEach(x=>x.theme&&s.add(x.theme));return [...s]}
+function hidden(a){return !!ST.non[a.id]||!!(a.source&&ST.mute[a.source])}
 function state(a){return ST.plus[a.id]?'later':ST.lus[a.id]?'read':'new'}
 function render(){
-  const base=ART.filter(a=>!THEME||a.theme===THEME);
+  const vis=ART.filter(a=>!hidden(a)),base=vis.filter(a=>!THEME||a.theme===THEME);
   const cnt={new:0,later:0,read:0};base.forEach(a=>cnt[state(a)]++);
-  const nNew={};ART.forEach(a=>{if(state(a)==='new')nNew[a.theme||'']=(nNew[a.theme||'']||0)+1});
+  const nNew={};vis.forEach(a=>{if(state(a)==='new')nNew[a.theme||'']=(nNew[a.theme||'']||0)+1});
   $('themes').innerHTML='<button data-t="" class="'+(THEME===''?'on':'')+'">Tout</button>'+allThemes().map(t=>'<button data-t="'+esc(t)+'" class="'+(THEME===t?'on':'')+'">'+esc(t)+(nNew[t]?'<small>'+nNew[t]+'</small>':'')+'</button>').join('');
   [...$('seg').children].forEach(b=>{b.classList.toggle('on',b.dataset.v===VIEW);b.textContent={new:'À lire',later:'Plus tard',read:'Lus'}[b.dataset.v]+' ('+cnt[b.dataset.v]+')'});
   const nErr=Object.keys(ERR).length;
   $('st').innerHTML=(LOADED?'Mis à jour '+ago(LOADED):'Pas encore actualisé')+(ST.src.length?' · '+ST.src.length+' site'+(ST.src.length>1?'s':''):'')+(nErr?' · <a href="#" id="seeErr">'+nErr+' site'+(nErr>1?'s':'')+' en erreur</a>':'')+(VIEW==='new'&&cnt.new?' · <button id="allRead">Tout marquer comme lu</button>':'');
   const l=base.filter(a=>state(a)===VIEW);
-  $('list').innerHTML=l.length?l.map(a=>{const s=state(a);return '<div class="card'+(s==='read'?' lu':'')+'" data-i="'+a.id+'"><div class="meta">'+(a.theme?'<span class="badge">'+esc(a.theme)+'</span>':'')+(a.source?'<span>'+esc(a.source)+'</span>':'')+'<span>· '+ago(a.date)+'</span>'+(a.via==='claude'?'<span class="badge c">choisi par Claude</span>':'')+'</div><h3><a href="'+esc(a.url)+'" target="_blank" rel="noopener">'+esc(a.titre)+'</a></h3>'+(a.resume?'<p>'+esc(a.resume)+'</p>':'')+'<div class="act"><button data-a="later" class="'+(s==='later'?'on':'')+'">★ Plus tard</button><button data-a="read" class="'+(s==='read'?'on':'')+'">✓ Lu</button></div></div>'}).join(''):'<div class="vide">'+(ART.length?{new:'Rien de nouveau à lire. 🎉',later:'Rien mis de côté.',read:'Rien de lu pour l’instant.'}[VIEW]:'Aucun article pour l’instant.<br>Appuie sur « Actualiser » : la veille de Claude arrive chaque jour, et tu peux suivre des sites dans « Sources ».')+'</div>';
+  $('list').innerHTML=l.length?l.map(a=>{const s=state(a);return '<div class="card'+(s==='read'?' lu':'')+'" data-i="'+a.id+'"><div class="meta">'+(a.theme?'<span class="badge">'+esc(a.theme)+'</span>':'')+(a.source?'<span>'+esc(a.source)+'</span>':'')+'<span>· '+ago(a.date)+'</span>'+(a.via==='claude'?'<span class="badge c">choisi par Claude</span>':'')+'</div><h3><a href="'+esc(a.url)+'" target="_blank" rel="noopener">'+esc(a.titre)+'</a></h3>'+(a.resume?'<p>'+esc(a.resume)+'</p>':'')+'<div class="act"><button data-a="later" class="'+(s==='later'?'on':'')+'">★ Plus tard</button><button data-a="read" class="'+(s==='read'?'on':'')+'">✓ Lu</button><button data-a="non" class="no" title="Cacher cet article et ne plus proposer ce genre de sujet">👎 Pas mon sujet</button></div></div>'}).join(''):'<div class="vide">'+(vis.length?{new:'Rien de nouveau à lire. 🎉',later:'Rien mis de côté.',read:'Rien de lu pour l’instant.'}[VIEW]:'Aucun article pour l’instant.<br>Appuie sur « Actualiser » : la veille de Claude arrive chaque jour, et tu peux suivre des sites dans « Sources ».')+'</div>';
 }
 $('themes').onclick=e=>{const b=e.target.closest('button');if(!b)return;THEME=b.dataset.t;render()};
 $('seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;VIEW=b.dataset.v;render()};
@@ -186,19 +208,27 @@ $('list').onclick=e=>{
   const c=e.target.closest('.card');if(!c)return;const id=c.dataset.i;
   const a=e.target.closest('a');if(a){if(!ST.plus[id]&&!ST.lus[id]){ST.lus[id]=Date.now();saveState();setTimeout(render,300)}return}
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.a==='non'){const a=ART.find(x=>x.id===id);if(a){ST.non[id]={t:Date.now(),titre:a.titre,theme:a.theme||'',source:a.source||''};saveState();render();toast(a);}return}
   if(b.dataset.a==='later'){if(ST.plus[id])delete ST.plus[id];else{ST.plus[id]=Date.now();delete ST.lus[id]}}
   else{if(ST.lus[id])delete ST.lus[id];else{ST.lus[id]=Date.now();delete ST.plus[id]}}
   saveState();render();
 };
 $('st').onclick=e=>{
-  if(e.target.id==='allRead'){const t=Date.now();ART.filter(a=>(!THEME||a.theme===THEME)&&state(a)==='new').forEach(a=>ST.lus[a.id]=t);saveState();render()}
+  if(e.target.id==='allRead'){const t=Date.now();vis.filter(a=>(!THEME||a.theme===THEME)&&state(a)==='new').forEach(a=>ST.lus[a.id]=t);saveState();render()}
   if(e.target.id==='seeErr'){e.preventDefault();openSrc()}
 };
 $('bRef').onclick=refresh;
+function toast(a){
+  const t=$('toast');t.innerHTML='Sujet écarté. <button id="tUndo">Annuler</button>'+(a.source?' <button id="tMute">Ne plus voir « '+esc(a.source)+' »</button>':'');t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{t.hidden=true},9000);
+  $('tUndo').onclick=()=>{delete ST.non[a.id];saveState();t.hidden=true;render()};
+  const m=$('tMute');if(m)m.onclick=()=>{ST.mute[a.source]=Date.now();saveState();t.hidden=true;render()};
+}
 
 /* ---------- sources ---------- */
 function openSrc(){
   $('srcList').innerHTML=ST.src.length?ST.src.map(s=>'<div class="src"><div><b>'+esc(s.nom)+' <span class="badge">'+esc(s.theme||'sans thème')+'</span></b><small>'+esc(s.url)+'</small>'+(s.mots?'<br><small>mots : '+esc(s.mots)+'</small>':'')+(ERR[s.id]?'<br><small class="er">⚠ '+esc(ERR[s.id])+'</small>':'')+'</div><button data-d="'+s.id+'" title="Retirer">🗑</button></div>').join(''):'<div class="hint" style="padding:8px 0">Aucun site pour l’instant : seule la veille de Claude alimente la page.</div>';
+  const mu=Object.keys(ST.mute),nn=Object.keys(ST.non).length;
+  $('refus').innerHTML=(mu.length?mu.map(m=>'<div class="src"><div><b>'+esc(m)+'</b><small>source masquée</small></div><button data-um="'+esc(m)+'" title="Rétablir" style="font-size:14px;color:#246270">Rétablir</button></div>').join(''):'')+(nn?'<div class="hint" style="padding:6px 0">'+nn+' sujet'+(nn>1?'s':'')+' écarté'+(nn>1?'s':'')+' (cachés de la liste). <button id="reNon" style="border:0;background:none;color:#246270;text-decoration:underline;cursor:pointer;font-size:13px">Tout rétablir</button></div>':'')||'<div class="hint" style="padding:6px 0">Rien d’écarté pour l’instant.</div>';
   $('thList').innerHTML=allThemes().map(t=>'<option value="'+esc(t)+'">').join('');
   $('sug').innerHTML=SUGG.filter(g=>!ST.src.some(s=>s.url===g.url)).map((g,i)=>'<button data-g="'+i+'">+ '+esc(g.nom)+'</button>').join('')||'<span class="hint">Toutes ajoutées.</span>';
   if(!$('dSrc').open)$('dSrc').showModal();
@@ -206,11 +236,12 @@ function openSrc(){
 function addSrc(o){
   if(!o.nom||!okUrl(o.url)){alert('Il faut un nom et une adresse qui commence par https://');return false}
   if(ST.src.some(s=>s.url===o.url)){alert('Ce site est déjà dans la liste.');return false}
-  ST.src.push({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nom:o.nom,url:o.url,theme:o.theme||'',mots:o.mots||''});saveState();openSrc();return true;
+  ST.src.push({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nom:o.nom,url:o.url,theme:o.theme||'',mots:o.mots||''});saveState();openSrc();const ns=ST.src[ST.src.length-1];fetchFeed(ns).then(()=>{},e=>{ERR[ns.id]=e.message||'erreur';openSrc()});return true;
 }
 $('bSrc').onclick=openSrc;$('dClose').onclick=()=>{$('dSrc').close();refresh()};
 $('fAdd').onclick=()=>{if(addSrc({nom:$('fNom').value.trim(),url:$('fUrl').value.trim(),theme:$('fTh').value.trim(),mots:$('fMots').value.trim()}))['fNom','fUrl','fTh','fMots'].forEach(i=>$(i).value='')};
 $('srcList').onclick=e=>{const b=e.target.closest('button[data-d]');if(!b)return;ST.src=ST.src.filter(s=>s.id!==b.dataset.d);saveState();openSrc()};
+$('refus').onclick=e=>{const u=e.target.closest('button[data-um]');if(u){delete ST.mute[u.dataset.um];saveState();openSrc();return}if(e.target.id==='reNon'){ST.non={};saveState();openSrc()}};
 $('sug').onclick=e=>{const b=e.target.closest('button[data-g]');if(!b)return;const g=SUGG.filter(g=>!ST.src.some(s=>s.url===g.url))[+b.dataset.g];if(g)addSrc(g)};
 
 /* ---------- démarrage ---------- */
