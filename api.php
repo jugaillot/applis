@@ -58,7 +58,7 @@ if ($a === 'trad') {   // traduction en français d'un court texte (titre + rés
   $lang = isset($j[2]) ? (string) $j[2] : '';
   out(200, array('ok' => true, 'fr' => $t, 'lang' => $lang));
 }
-if ($a === 'rss') {
+if ($a === 'rss' || $a === 'art') {
   $u = isset($_GET['url']) ? trim($_GET['url']) : '';
   if (!function_exists('curl_init')) out(501, array('error' => 'curl indisponible sur le serveur'));
   $allowLocal = getenv('ATELIER_RSS_LOCAL') === '1';   // pour les tests seulement
@@ -79,7 +79,7 @@ if ($a === 'rss') {
       CURLOPT_FOLLOWLOCATION => false, CURLOPT_TIMEOUT => 12, CURLOPT_CONNECTTIMEOUT => 6,
       CURLOPT_RESOLVE => array($host . ':' . $port . ':' . $ips[0]),   // on se connecte à l'adresse vérifiée
       CURLOPT_USERAGENT => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36', CURLOPT_ENCODING => '',
-      CURLOPT_HTTPHEADER => array('Accept: application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.5', 'Accept-Language: fr,en;q=0.8'),
+      CURLOPT_HTTPHEADER => array($a === 'art' ? 'Accept: text/html,application/xhtml+xml;q=0.9,*/*;q=0.5' : 'Accept: application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.5', 'Accept-Language: fr,en;q=0.8'),
       CURLOPT_WRITEFUNCTION => function ($c, $d) use (&$buf, &$big) { $buf .= $d; if (strlen($buf) > 2097152) { $big = true; return 0; } return strlen($d); },
     ));
     $ok = curl_exec($ch); $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE); $ct = (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
@@ -90,6 +90,37 @@ if ($a === 'rss') {
     $body = $buf; if ($ct !== '') $ctype = $ct; break;
   }
   if ($body === '') out(502, array('error' => 'flux vide'));
+  if ($a === 'art') {   // texte lisible de l'article : paragraphes et intertitres
+    $enc = 'UTF-8';
+    if (preg_match('/charset=([\w-]+)/i', (string) $ctype, $m) || preg_match('/<meta[^>]+charset=["\']?([\w-]+)/i', substr($body, 0, 4096), $m)) $enc = strtoupper($m[1]);
+    if ($enc !== 'UTF-8' && function_exists('mb_convert_encoding')) { $c = @mb_convert_encoding($body, 'UTF-8', $enc); if ($c !== false) $body = $c; }
+    $d = new DOMDocument(); @$d->loadHTML('<?xml encoding="UTF-8">' . $body, LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
+    $img = ''; foreach ($d->getElementsByTagName('meta') as $mt) { if ($mt->getAttribute('property') === 'og:image' && $mt->getAttribute('content') !== '') { $img = $mt->getAttribute('content'); break; } }
+    $kill = array(); foreach (array('script', 'style', 'nav', 'header', 'footer', 'aside', 'form', 'noscript', 'iframe', 'svg', 'button') as $tg) { foreach ($d->getElementsByTagName($tg) as $n) $kill[] = $n; }
+    foreach ($kill as $n) { if ($n->parentNode) $n->parentNode->removeChild($n); }
+    $best = null; $bs = 0;
+    foreach (array('article', 'main', 'div', 'section') as $tg) {
+      foreach ($d->getElementsByTagName($tg) as $n) {
+        $sc = 0; foreach ($n->childNodes as $c) { if ($c->nodeType === 1 && $c->nodeName === 'p') $sc += min(strlen(trim($c->textContent)), 600); }
+        if ($tg === 'article') $sc = (int) ($sc * 1.3);
+        if ($sc > $bs) { $bs = $sc; $best = $n; }
+      }
+    }
+    $blocks = array(); $tot = 0;
+    if ($best) {
+      $xp = new DOMXPath($d);
+      foreach ($xp->query('.//p|.//h2|.//h3|.//h4|.//blockquote|.//li', $best) as $n) {
+        $t = trim(preg_replace('/\s+/u', ' ', $n->textContent));
+        $h = in_array($n->nodeName, array('h2', 'h3', 'h4'), true);
+        if ($t === '' || (!$h && strlen($t) < 30) || ($h && strlen($t) > 160)) continue;
+        if ($n->nodeName === 'li' && strlen($t) < 60) continue;
+        $blocks[] = array('t' => $h ? 'h' : 'p', 'x' => $t); $tot += strlen($t);
+        if ($tot > 24000 || count($blocks) >= 80) break;
+      }
+    }
+    if (count($blocks) < 2) out(422, array('error' => 'article illisible'));
+    out(200, array('ok' => true, 'blocks' => $blocks, 'img' => $img));
+  }
   header('Content-Type: text/xml'); echo $body; exit;   // l'encodage est lu dans le flux lui-même par l'appli
 }
 
