@@ -329,6 +329,8 @@ async function titre(ean){
  if(!r){try{const j=await fetch('../api.php?a=isbn&e='+encodeURIComponent(ean)).then(x=>x.json());if(j&&j.ok&&j.titre)r=j.titre}catch(x){}}   /* le serveur cherche à son tour (certains sites refusent les requêtes du téléphone) */
  return r;
 }
+const cle=s=>norm(s).replace(/[^a-z0-9]+/g,' ').trim();
+function serieEx(n){const k=cle(n);const a=analyse().find(x=>cle(x.s)===k);return a?a.s:n}   /* même série qu'une série déjà dans la collection (majuscules, accents, ponctuation ignorés) */
 let chkN=0;
 function check(ean){
  const my=++chkN;
@@ -346,9 +348,9 @@ function check(ean){
   const sg=tt?tt.split(' — ')[0]:'';
   const pm=sg.match(/^(.*?)\s*[-–:,]?\s*\b(?:tome|t)\.?\s*0*(\d+)/i);   /* « Série - Tome 5 … » : on remplit série et tome */
   $('add').innerHTML=`<div class="m">Série et tome, pour voir où tu en es et l’ajouter :</div><div class="row"><input id="ns" list="dl" placeholder="Série"><input id="nt" inputmode="numeric" placeholder="Tome" style="max-width:80px"></div><div class="row"><button class="btn" id="chk">Voir la série</button><button class="btn pri" id="addb">Ajouter</button></div><div id="sr"></div>`;
-  if(pm&&pm[1].trim()){$('ns').value=pm[1].trim();$('nt').value=pm[2]}
-  $('chk').onclick=()=>{const a=analyse().find(x=>norm(x.s)===norm($('ns').value.trim()));$('sr').innerHTML=a?`<div class="m">${info(a)}${a.miss.length?'. Manque : '+a.miss.join(', '):''}</div>`:'<div class="m">Série inconnue.</div>'};
-  $('addb').onclick=()=>{const s=$('ns').value.trim()||sg,t=parseInt($('nt').value)||null;ST.ajouts.push([s,t,sg||s,ean,'']);persist();render();const a=analyse().find(x=>norm(x.s)===norm(s))||analyse().find(x=>x.s===s);$('res').innerHTML=`<details class="res ok" open><summary style="cursor:pointer;list-style:none"><h3>Ajouté ✓</h3>${esc(s)}${t?' — tome '+t:''}${a?`<div class="m">${info(a)}${a.miss.length?'. Manque : tome'+(a.miss.length>1?'s ':' ')+a.miss.join(', '):''}</div><div class="m"><u>Voir la série ▾</u></div>`:''}</summary>${a?lines(a.it):''}</details>`};
+  if(pm&&pm[1].trim()){$('ns').value=serieEx(pm[1].trim());$('nt').value=pm[2]}
+  $('chk').onclick=()=>{const a=analyse().find(x=>cle(x.s)===cle($('ns').value.trim()));$('sr').innerHTML=a?`<div class="m">${info(a)}${a.miss.length?'. Manque : '+a.miss.join(', '):''}</div>`:'<div class="m">Série inconnue.</div>'};
+  $('addb').onclick=()=>{const s=serieEx($('ns').value.trim()||sg),t=parseInt($('nt').value)||null;ST.ajouts.push([s,t,sg||s,ean,'']);persist();render();const a=analyse().find(x=>x.s===s);$('res').innerHTML=`<details class="res ok" open><summary style="cursor:pointer;list-style:none"><h3>Ajouté ✓</h3>${esc(s)}${t?' — tome '+t:''}${a?`<div class="m">${info(a)}${a.miss.length?'. Manque : tome'+(a.miss.length>1?'s ':' ')+a.miss.join(', '):''}</div><div class="m"><u>Voir la série ▾</u></div>`:''}</summary>${a?lines(a.it):''}</details>`};
  });
 }
 
