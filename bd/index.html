@@ -310,7 +310,8 @@ $('go').onclick=()=>{stop();scan()};
 $('ok').onclick=()=>{const v=$('man').value.replace(/[^0-9Xx]/g,'');if(v)check(v)};
 const i10=e=>{if(e.length!==10)return e;const c='978'+e.slice(0,9);let t=0;for(let i=0;i<12;i++)t+=+c[i]*(i%2?3:1);return c+(10-t%10)%10};
 const i13to10=e=>{if(!/^978\d{10}$/.test(e))return null;const c=e.slice(3,12);let t=0;for(let i=0;i<9;i++)t+=+c[i]*(10-i);const k=(11-t%11)%11;return c+(k==10?'X':k)};
-async function titre(ean){
+let CANDS=[];
+async function titre(ean){ CANDS=[];
  const J=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
  const T=u=>fetch(u).then(r=>r.ok?r.text():null).catch(()=>null);
  const ids=[ean];const t=i13to10(ean);if(t)ids.push(t);
@@ -327,13 +328,13 @@ async function titre(ean){
  jobs.push(T('https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&query='+encodeURIComponent('bib.isbn all "'+ean+'"')+'&recordSchema=dublincore&maximumRecords=1').then(x=>{if(!x)return null;const m=x.match(/<dc:title>([^<]+)<\/dc:title>/);const c=x.match(/<dc:creator>([^<]+)<\/dc:creator>/);return m?m[1].replace(/\s*\[.*?\]\s*/g,' ').trim()+(c?' — '+c[1].replace(/\s*\(.*$/,''):''):null}));
  const res=await Promise.all(jobs);
  let r=res.find(Boolean)||null;
- if(!r){try{const j=await fetch('../api.php?a=isbn&e='+encodeURIComponent(ean)).then(x=>x.json());if(j&&j.ok&&j.titre)r=j.titre}catch(x){}}   /* le serveur cherche à son tour (certains sites refusent les requêtes du téléphone) */
+ if(!r){try{const j=await fetch('../api.php?a=isbn&e='+encodeURIComponent(ean)).then(x=>x.json());if(j&&j.ok&&j.titre){r=j.titre;CANDS=j.titres||[]}}catch(x){}}   /* le serveur cherche à son tour (certains sites refusent les requêtes du téléphone) */
  return r;
 }
 const cle=s=>norm(s).replace(/[^a-z0-9]+/g,' ').trim();
 function serieEx(n){const k=cle(n);const a=analyse().find(x=>cle(x.s)===k);return a?a.s:n}   /* même série qu'une série déjà dans la collection (majuscules, accents, ponctuation ignorés) */
 function albumTitre(t,s){   /* seulement le titre de l'album : sans la série, sans « Tome 5 », sans « T05 » */
- t=(t||'').trim();if(s&&t.toLowerCase().startsWith(s.toLowerCase()))t=t.slice(s.length);
+ t=(t||'').trim().replace(/\s*[-–|·]\s*(?:fnac|amazon(?:\.fr)?|babelio|decitre|bédéthèque|bedetheque|cultura|furet du nord|e\.leclerc|leclerc|ludum(?:\.fr)?)\s*$/i,'');if(s&&t.toLowerCase().startsWith(s.toLowerCase()))t=t.slice(s.length);
  t=t.replace(/^[\s\-–:,]+/,'').replace(/^(?:tome|t)\.?\s*0*\d+\s*[:\-–,]?\s*/i,'').replace(/\s*[-–:,]?\s*\bT\.?\s*0*\d+\s*$/i,'').replace(/^[\s\-–:,]+|[\s\-–:,]+$/g,'');
  return t||s||''}
 let chkN=0;
@@ -352,10 +353,11 @@ function check(ean){
   $('inf').innerHTML=tt?esc(tt):'Titre introuvable pour ce code ('+esc(ean)+'). <a href="https://www.bedetheque.com/search/tout?RechTexte='+esc(ean)+'" target="_blank" rel="noopener">Chercher sur Bédéthèque ↗</a> · <a href="https://www.google.com/search?q='+esc(ean)+'" target="_blank" rel="noopener">Google ↗</a>';
   const sg=tt?tt.split(' — ')[0]:'';
   const pm=sg.match(/^(.*?)\s*[-–:,]?\s*\b(?:tome|t)\.?\s*0*(\d+)/i);   /* « Série - Tome 5 … » : on remplit série et tome */
-  $('add').innerHTML=`<div class="m">Série et tome, pour voir où tu en es et l’ajouter :</div><div class="row"><input id="ns" list="dl" placeholder="Série"><input id="nt" inputmode="numeric" placeholder="Tome" style="max-width:80px"></div><div class="row"><button class="btn" id="chk">Voir la série</button><button class="btn pri" id="addb">Ajouter</button></div><div id="sr"></div>`;
+  $('add').innerHTML=`<div class="m">Série et tome, pour voir où tu en es et l’ajouter :</div><div class="row"><input id="ns" list="dl" placeholder="Série"><input id="nt" inputmode="numeric" placeholder="Tome" style="max-width:80px"></div><div class="row"><input id="na" placeholder="Titre de l’album (ex. Norska)"></div><div class="row"><button class="btn" id="chk">Voir la série</button><button class="btn pri" id="addb">Ajouter</button></div><div id="sr"></div>`;
   if(pm&&pm[1].trim()){$('ns').value=serieEx(pm[1].trim());$('nt').value=pm[2]}
+  if(pm&&pm[1].trim()){const se=$('ns').value;for(const c of [tt].concat(CANDS)){const at=albumTitre(String(c||'').split(' — ')[0],pm[1].trim());if(at&&cle(at)!==cle(se)){$('na').value=at;break}}}   /* le titre de l'album, pas celui de la série */
   $('chk').onclick=()=>{const a=analyse().find(x=>cle(x.s)===cle($('ns').value.trim()));$('sr').innerHTML=a?`<div class="m">${info(a)}${a.miss.length?'. Manque : '+a.miss.join(', '):''}</div>`:'<div class="m">Série inconnue.</div>'};
-  $('addb').onclick=()=>{const s=serieEx($('ns').value.trim()||sg),t=parseInt($('nt').value)||null;ST.ajouts.push([s,t,albumTitre(sg,s)||s,ean,'']);persist();render();const a=analyse().find(x=>x.s===s);$('res').innerHTML=`<details class="res ok" open><summary style="cursor:pointer;list-style:none"><h3>Ajouté ✓</h3>${esc(s)}${t?' — tome '+t:''}${a?`<div class="m">${info(a)}${a.miss.length?'. Manque : tome'+(a.miss.length>1?'s ':' ')+a.miss.join(', '):''}</div><div class="m"><u>Voir la série ▾</u></div>`:''}</summary>${a?lines(a.it):''}</details>`};
+  $('addb').onclick=()=>{const s=serieEx($('ns').value.trim()||sg),t=parseInt($('nt').value)||null;ST.ajouts.push([s,t,($('na').value.trim()||(cle(albumTitre(sg,s))===cle(s)?'':albumTitre(sg,s))||s),ean,'']);persist();render();const a=analyse().find(x=>x.s===s);$('res').innerHTML=`<details class="res ok" open><summary style="cursor:pointer;list-style:none"><h3>Ajouté ✓</h3>${esc(s)}${t?' — tome '+t:''}${a?`<div class="m">${info(a)}${a.miss.length?'. Manque : tome'+(a.miss.length>1?'s ':' ')+a.miss.join(', '):''}</div><div class="m"><u>Voir la série ▾</u></div>`:''}</summary>${a?lines(a.it):''}</details>`};
  });
 }
 

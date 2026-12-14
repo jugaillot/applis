@@ -91,7 +91,8 @@ if ($a === 'isbn') {   // titre d'un livre à partir de son code-barres (sites f
       if (preg_match('/<dc:creator>([^<]+)<\/dc:creator>/', $x, $c)) $titre .= ' — ' . preg_replace('/\s*\(.*$/', '', html_entity_decode($c[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
   }
-  if ($titre === '') {   // dernier recours : ce que montre un moteur de recherche pour ce code
+  $cands = array();
+  if ($titre === '') {   // dernier recours : ce que montre un moteur de recherche pour ce code (on garde plusieurs titres)
     foreach (array('https://html.duckduckgo.com/html/?kl=fr-fr&q=', 'https://www.bing.com/search?setlang=fr&q=') as $mu) {
       $h = $get($mu . rawurlencode($e . ' bd livre'), false);
       if (!$h) continue;
@@ -99,11 +100,16 @@ if ($a === 'isbn') {   // titre d'un livre à partir de son code-barres (sites f
       $xp = new DOMXPath($d);
       foreach ($xp->query('//a[contains(@class,"result__a")]|//li[contains(@class,"b_algo")]//h2') as $n) {
         $t = trim(preg_replace('/\s+/u', ' ', $n->textContent));
-        if ($t !== '' && strlen($t) < 200) { $titre = trim(preg_replace('/\s+[-–|·]\s+(?:[\p{L}0-9.]+\s?){1,3}$/u', '', $t) ?: $t); if (preg_match('/^(?:fnac|amazon|babelio|decitre|bedetheque|bédéthèque|cultura|furet|leclerc)/iu', $titre)) $titre = $t; break 2; }
+        if ($t === '' || strlen($t) >= 200) continue;
+        $c = trim(preg_replace('/\s+[-–|·]\s+(?:[\p{L}0-9.]+\s?){1,3}$/u', '', $t) ?: $t);
+        if (preg_match('/^(?:fnac|amazon|babelio|decitre|bedetheque|bédéthèque|cultura|furet|leclerc)/iu', $c)) $c = $t;
+        if (!in_array($c, $cands, true)) $cands[] = $c;
+        if (count($cands) >= 8) break 2;
       }
     }
+    if ($cands) $titre = $cands[0];
   }
-  out(200, array('ok' => true, 'titre' => $titre !== '' ? $titre : null));
+  out(200, array('ok' => true, 'titre' => $titre !== '' ? $titre : null, 'titres' => $cands));
 }
 if ($a === 'rss' || $a === 'art') {
   $u = isset($_GET['url']) ? trim($_GET['url']) : '';
