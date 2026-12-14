@@ -58,6 +58,53 @@ if ($a === 'trad') {   // traduction en français d'un court texte (titre + rés
   $lang = isset($j[2]) ? (string) $j[2] : '';
   out(200, array('ok' => true, 'fr' => $t, 'lang' => $lang));
 }
+if ($a === 'isbn') {   // titre d'un livre à partir de son code-barres (sites fixes, cherchés depuis le serveur)
+  $e = preg_replace('/[^0-9Xx]/', '', isset($_GET['e']) ? $_GET['e'] : '');
+  if (strlen($e) < 8 || strlen($e) > 14) out(400, array('error' => 'code invalide'));
+  if (!function_exists('curl_init')) out(501, array('error' => 'curl indisponible sur le serveur'));
+  $get = function ($u, $json) {
+    $ch = curl_init($u);
+    curl_setopt_array($ch, array(CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3, CURLOPT_TIMEOUT => 8, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_ENCODING => '',
+      CURLOPT_USERAGENT => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+      CURLOPT_HTTPHEADER => array('Accept-Language: fr-FR,fr;q=0.9,en;q=0.5')));
+    $r = curl_exec($ch); $c = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+    if ($r === false || $c < 200 || $c >= 300) return null;
+    return $json ? json_decode($r, true) : $r;
+  };
+  $titre = '';
+  $g = $get('https://www.googleapis.com/books/v1/volumes?q=isbn:' . $e, true);
+  if (is_array($g) && !empty($g['items'][0]['volumeInfo']['title'])) {
+    $v = $g['items'][0]['volumeInfo'];
+    $titre = $v['title'] . (!empty($v['subtitle']) ? ' – ' . $v['subtitle'] : '') . (!empty($v['authors']) ? ' — ' . implode(', ', $v['authors']) : '');
+  }
+  if ($titre === '') {
+    $o = $get('https://openlibrary.org/api/books?bibkeys=ISBN:' . $e . '&format=json&jscmd=data', true);
+    if (is_array($o) && !empty($o['ISBN:' . $e]['title'])) {
+      $v = $o['ISBN:' . $e]; $au = array(); if (!empty($v['authors'])) foreach ($v['authors'] as $x) $au[] = $x['name'];
+      $titre = $v['title'] . ($au ? ' — ' . implode(', ', $au) : '');
+    }
+  }
+  if ($titre === '') {
+    $x = $get('https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&query=' . rawurlencode('bib.isbn all "' . $e . '"') . '&recordSchema=dublincore&maximumRecords=1', false);
+    if ($x && preg_match('/<dc:title>([^<]+)<\/dc:title>/', $x, $m)) {
+      $titre = trim(preg_replace('/\s*\[.*?\]\s*/', ' ', html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+      if (preg_match('/<dc:creator>([^<]+)<\/dc:creator>/', $x, $c)) $titre .= ' — ' . preg_replace('/\s*\(.*$/', '', html_entity_decode($c[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    }
+  }
+  if ($titre === '') {   // dernier recours : ce que montre un moteur de recherche pour ce code
+    foreach (array('https://html.duckduckgo.com/html/?kl=fr-fr&q=', 'https://www.bing.com/search?setlang=fr&q=') as $mu) {
+      $h = $get($mu . rawurlencode($e . ' bd livre'), false);
+      if (!$h) continue;
+      $d = new DOMDocument(); @$d->loadHTML('<?xml encoding="UTF-8">' . $h, LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
+      $xp = new DOMXPath($d);
+      foreach ($xp->query('//a[contains(@class,"result__a")]|//li[contains(@class,"b_algo")]//h2') as $n) {
+        $t = trim(preg_replace('/\s+/u', ' ', $n->textContent));
+        if ($t !== '' && strlen($t) < 200) { $titre = $t; break 2; }
+      }
+    }
+  }
+  out(200, array('ok' => true, 'titre' => $titre !== '' ? $titre : null));
+}
 if ($a === 'rss' || $a === 'art') {
   $u = isset($_GET['url']) ? trim($_GET['url']) : '';
   if (!function_exists('curl_init')) out(501, array('error' => 'curl indisponible sur le serveur'));

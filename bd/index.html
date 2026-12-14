@@ -325,7 +325,9 @@ async function titre(ean){
  jobs.push(J('https://www.googleapis.com/books/v1/volumes?q='+ean).then(j=>gv(j&&j.items&&j.items[0]&&j.items[0].volumeInfo)));
  jobs.push(T('https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&query='+encodeURIComponent('bib.isbn all "'+ean+'"')+'&recordSchema=dublincore&maximumRecords=1').then(x=>{if(!x)return null;const m=x.match(/<dc:title>([^<]+)<\/dc:title>/);const c=x.match(/<dc:creator>([^<]+)<\/dc:creator>/);return m?m[1].replace(/\s*\[.*?\]\s*/g,' ').trim()+(c?' — '+c[1].replace(/\s*\(.*$/,''):''):null}));
  const res=await Promise.all(jobs);
- return res.find(Boolean)||null;
+ let r=res.find(Boolean)||null;
+ if(!r){try{const j=await fetch('../api.php?a=isbn&e='+encodeURIComponent(ean)).then(x=>x.json());if(j&&j.ok&&j.titre)r=j.titre}catch(x){}}   /* le serveur cherche à son tour (certains sites refusent les requêtes du téléphone) */
+ return r;
 }
 let chkN=0;
 function check(ean){
