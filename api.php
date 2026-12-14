@@ -99,7 +99,7 @@ if ($a === 'isbn') {   // titre d'un livre à partir de son code-barres (sites f
       $xp = new DOMXPath($d);
       foreach ($xp->query('//a[contains(@class,"result__a")]|//li[contains(@class,"b_algo")]//h2') as $n) {
         $t = trim(preg_replace('/\s+/u', ' ', $n->textContent));
-        if ($t !== '' && strlen($t) < 200) { $titre = $t; break 2; }
+        if ($t !== '' && strlen($t) < 200) { $titre = trim(preg_replace('/\s+[-–|·]\s+(?:[\p{L}0-9.]+\s?){1,3}$/u', '', $t) ?: $t); if (preg_match('/^(?:fnac|amazon|babelio|decitre|bedetheque|bédéthèque|cultura|furet|leclerc)/iu', $titre)) $titre = $t; break 2; }
       }
     }
   }

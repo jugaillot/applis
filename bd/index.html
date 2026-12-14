@@ -344,7 +344,9 @@ function check(ean){
   if(my!==chkN)return;   /* une recherche plus récente a remplacé celle-ci */
   $('inf').innerHTML=tt?esc(tt):'Titre introuvable pour ce code ('+esc(ean)+'). <a href="https://www.bedetheque.com/search/tout?RechTexte='+esc(ean)+'" target="_blank" rel="noopener">Chercher sur Bédéthèque ↗</a> · <a href="https://www.google.com/search?q='+esc(ean)+'" target="_blank" rel="noopener">Google ↗</a>';
   const sg=tt?tt.split(' — ')[0]:'';
+  const pm=sg.match(/^(.*?)\s*[-–:,]?\s*\b(?:tome|t)\.?\s*0*(\d+)/i);   /* « Série - Tome 5 … » : on remplit série et tome */
   $('add').innerHTML=`<div class="m">Série et tome, pour voir où tu en es et l’ajouter :</div><div class="row"><input id="ns" list="dl" placeholder="Série"><input id="nt" inputmode="numeric" placeholder="Tome" style="max-width:80px"></div><div class="row"><button class="btn" id="chk">Voir la série</button><button class="btn pri" id="addb">Ajouter</button></div><div id="sr"></div>`;
+  if(pm&&pm[1].trim()){$('ns').value=pm[1].trim();$('nt').value=pm[2]}
   $('chk').onclick=()=>{const a=analyse().find(x=>norm(x.s)===norm($('ns').value.trim()));$('sr').innerHTML=a?`<div class="m">${info(a)}${a.miss.length?'. Manque : '+a.miss.join(', '):''}</div>`:'<div class="m">Série inconnue.</div>'};
   $('addb').onclick=()=>{const s=$('ns').value.trim()||sg,t=parseInt($('nt').value)||null;ST.ajouts.push([s,t,sg||s,ean,'']);persist();$('res').innerHTML='<div class="res ok"><h3>Ajouté ✓</h3>'+esc(s)+(t?' — tome '+t:'')+'</div>';render()};
  });
