@@ -144,7 +144,7 @@ function analyse(){
  }
  return out;
 }
-function lines(items){return items.slice().sort(cmpT).map(x=>`<div class="al"><b>${x[1]??''}</b><span>${esc(x[2])}</span><button class="rm" data-rm="${esc(JSON.stringify(x))}" title="Retirer de la collection" style="margin-left:auto;background:none;border:1px solid #c33;color:#c33;border-radius:6px;padding:2px 8px;font-size:12px">Retirer</button></div>`).join('')}
+function lines(items){return items.slice().sort(cmpT).map(x=>`<div class="al" data-e="${esc(String(x[3]||'').replace(/\D/g,''))}"><b>${x[1]??''}</b>${cv(x[3])}<span>${esc(x[2])}</span><button class="rm" data-rm="${esc(JSON.stringify(x))}" title="Retirer de la collection" style="margin-left:auto;background:none;border:1px solid #c33;color:#c33;border-radius:6px;padding:2px 8px;font-size:12px">Retirer</button></div>`).join('')}
 function isb10(e){if(e.length!==13||e.slice(0,3)!=='978')return '';const b=e.slice(3,12);let t=0;for(let i=0;i<9;i++)t+=(10-i)*+b[i];const c=(11-t%11)%11;return b+(c===10?'X':c)}
 const ALT={"9791038201835":["9782858152346"]};
 function srcs(eans,big){const o=[];for(const e of eans.flatMap(x=>[x].concat(ALT[x]||[]))){if(ST.couv&&ST.couv[e])o.push(ST.couv[e]);o.push(`https://covers.openlibrary.org/b/isbn/${e}-${big?'L':'M'}.jpg?default=false`);const t=isb10(e);if(t)o.push(`https://images-na.ssl-images-amazon.com/images/P/${t}.01.${big?'L':'M'}.jpg`)}return o}
@@ -254,6 +254,7 @@ function render(){
  $('list').innerHTML=h||'<p class="hint">Rien trouvé.</p>'+'<p class="hint" style="text-align:center;font-size:11px">version v264</p>';
  $('dl').innerHTML=all.map(a=>`<option value="${esc(a.s)}">`).join('');
 }
+$('res').addEventListener('click',e=>{const row=e.target.closest('.al[data-e]');if(row&&!e.target.closest('input,button')){const q=row.dataset.e;if(q.length>=10)loadBig(q)}});
 $('list').addEventListener('click',e=>{
  const bk=e.target.closest('[data-bs]');
  if(bk){BS=bk.dataset.bs;history.pushState({bs:BS},'');render();window.scrollTo(0,0);return}
@@ -331,6 +332,10 @@ async function titre(ean){
 }
 const cle=s=>norm(s).replace(/[^a-z0-9]+/g,' ').trim();
 function serieEx(n){const k=cle(n);const a=analyse().find(x=>cle(x.s)===k);return a?a.s:n}   /* même série qu'une série déjà dans la collection (majuscules, accents, ponctuation ignorés) */
+function albumTitre(t,s){   /* seulement le titre de l'album : sans la série, sans « Tome 5 », sans « T05 » */
+ t=(t||'').trim();if(s&&t.toLowerCase().startsWith(s.toLowerCase()))t=t.slice(s.length);
+ t=t.replace(/^[\s\-–:,]+/,'').replace(/^(?:tome|t)\.?\s*0*\d+\s*[:\-–,]?\s*/i,'').replace(/\s*[-–:,]?\s*\bT\.?\s*0*\d+\s*$/i,'').replace(/^[\s\-–:,]+|[\s\-–:,]+$/g,'');
+ return t||s||''}
 let chkN=0;
 function check(ean){
  const my=++chkN;
@@ -350,7 +355,7 @@ function check(ean){
   $('add').innerHTML=`<div class="m">Série et tome, pour voir où tu en es et l’ajouter :</div><div class="row"><input id="ns" list="dl" placeholder="Série"><input id="nt" inputmode="numeric" placeholder="Tome" style="max-width:80px"></div><div class="row"><button class="btn" id="chk">Voir la série</button><button class="btn pri" id="addb">Ajouter</button></div><div id="sr"></div>`;
   if(pm&&pm[1].trim()){$('ns').value=serieEx(pm[1].trim());$('nt').value=pm[2]}
   $('chk').onclick=()=>{const a=analyse().find(x=>cle(x.s)===cle($('ns').value.trim()));$('sr').innerHTML=a?`<div class="m">${info(a)}${a.miss.length?'. Manque : '+a.miss.join(', '):''}</div>`:'<div class="m">Série inconnue.</div>'};
-  $('addb').onclick=()=>{const s=serieEx($('ns').value.trim()||sg),t=parseInt($('nt').value)||null;ST.ajouts.push([s,t,sg||s,ean,'']);persist();render();const a=analyse().find(x=>x.s===s);$('res').innerHTML=`<details class="res ok" open><summary style="cursor:pointer;list-style:none"><h3>Ajouté ✓</h3>${esc(s)}${t?' — tome '+t:''}${a?`<div class="m">${info(a)}${a.miss.length?'. Manque : tome'+(a.miss.length>1?'s ':' ')+a.miss.join(', '):''}</div><div class="m"><u>Voir la série ▾</u></div>`:''}</summary>${a?lines(a.it):''}</details>`};
+  $('addb').onclick=()=>{const s=serieEx($('ns').value.trim()||sg),t=parseInt($('nt').value)||null;ST.ajouts.push([s,t,albumTitre(sg,s)||s,ean,'']);persist();render();const a=analyse().find(x=>x.s===s);$('res').innerHTML=`<details class="res ok" open><summary style="cursor:pointer;list-style:none"><h3>Ajouté ✓</h3>${esc(s)}${t?' — tome '+t:''}${a?`<div class="m">${info(a)}${a.miss.length?'. Manque : tome'+(a.miss.length>1?'s ':' ')+a.miss.join(', '):''}</div><div class="m"><u>Voir la série ▾</u></div>`:''}</summary>${a?lines(a.it):''}</details>`};
  });
 }
 
