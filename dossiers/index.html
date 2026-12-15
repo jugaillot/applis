@@ -266,7 +266,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
         </div>
         <div class="acts">
           <button class="btn sm" id="bPdf" title="Ouvre l’impression : choisis « Enregistrer en PDF »">PDF / Imprimer</button>
-          <button class="btn sm" id="bWord">Word</button><button class="btn sm" id="bPres" title="Présenter ce document en plein écran : chaque titre = une diapo (flèches, Échap pour quitter)">▶ Présenter</button><button class="btn sm" id="bPdfS" title="Une diapo par page, au format de présentation">PDF diaporama</button><select class="selRat btn sm" title="Format des diapos"><option value="16:9">16:9</option><option value="4:3">4:3</option></select>
+          <button class="btn sm" id="bWord">Word</button><button class="btn sm" id="bPdfS" title="Une diapo par page, au format de présentation">PDF diaporama</button><select class="selRat btn sm" title="Format des diapos"><option value="16:9">16:9</option><option value="4:3">4:3</option></select>
           <button class="btn sm" id="bPublish">Lien public…</button>
           <span id="pubBox" hidden><span>Public :</span><a id="pubLink" target="_blank" rel="noopener"></a><button class="btn sm" id="bPubCopy">Copier</button></span>
           <button class="btn sm" id="bAddr" title="Copier l’adresse de ce document dans La Suite">Copier l’adresse</button>
@@ -1052,7 +1052,7 @@ try{setOpts(localStorage.getItem('atelierDossiers.options')==='1');}catch(e){set
   const lab=(t,el)=>{const l=document.createElement('label');l.append(t,el);return l;};
   const D=$('#sec-doc');D.append(lab('Sous-titre',$('#fSous')));
   ['#fStruct','#fClasseur','#fStatut','#fTags','#fCoul'].forEach(id=>D.appendChild($(id).closest('label')));
-  const E=$('#sec-export'),eb=document.createElement('div');eb.className='btns';['#bPdf','#bWord','#bPres','#bPdfS','.selRat','#bPublish','#bAddr'].forEach(id=>eb.appendChild($(id)));E.append(eb,$('#pubBox'));{const sa=$('#sec-apercu');sa.className='';sa.style.cssText='border-top:1px solid #e2e0da;margin-top:8px;padding-top:6px';E.append(sa);const o=document.querySelector('[data-sec=apercu]');if(o)o.remove();}
+  const E=$('#sec-export'),eb=document.createElement('div');eb.className='btns';['#bPdf','#bWord','#bPdfS','.selRat','#bPublish','#bAddr'].forEach(id=>eb.appendChild($(id)));E.append(eb,$('#pubBox'));{const sa=$('#sec-apercu');sa.className='';sa.style.cssText='border-top:1px solid #e2e0da;margin-top:8px;padding-top:6px';E.append(sa);const o=document.querySelector('[data-sec=apercu]');if(o)o.remove();}
   const G=$('#sec-gestion'),gb=document.createElement('div');gb.className='btns';['#bDup','#bHist','#bDel'].forEach(id=>gb.appendChild($(id)));G.appendChild(gb);
   const P=$('#sec-plan');P.innerHTML='<div id="plan"></div>';
   // rubriques pliables (état gardé)

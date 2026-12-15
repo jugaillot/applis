@@ -166,8 +166,16 @@ ${D.cssText}</style></head><body>${D.slides.join('')}</body></html>`;
 
   /* ---------- boutons ---------- */
   function init(){
-    const bp=document.getElementById('bPres'),bs=document.getElementById('bPdfS');if(!bp||!bs)return;
-    bp.onclick=present;bs.onclick=pdf;
+    const bs=document.getElementById('bPdfS');if(!bs)return;
+    if(!document.getElementById('presBtn')){
+      const st=document.createElement('style');
+      st.textContent='#presBtn{position:fixed;top:8px;right:146px;z-index:9000;width:38px;height:38px;border-radius:50%;border:1px solid rgba(0,0,0,.25);background:rgba(255,255,255,.94);color:#222;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;box-shadow:0 1px 6px rgba(0,0,0,.25)}#presBtn:hover{background:#fff}#presBtn svg{width:18px;height:18px}html:not(.has-fs) #presBtn{right:100px}html body>header{padding-right:196px!important}html:not(.has-fs) body>header{padding-right:150px!important}';
+      document.head.appendChild(st);
+      const b=document.createElement('button');b.id='presBtn';b.type='button';b.title='Présenter ce document en plein écran : chaque titre = une diapo (flèches, Échap pour quitter)';b.setAttribute('aria-label','Présenter');
+      b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>';
+      b.onclick=present;document.body.appendChild(b);
+    }
+    bs.onclick=pdf;
     document.querySelectorAll('.selRat').forEach(s=>{s.value=ratio;s.onchange=()=>setRatio(s.value);});
   }
   window.DossiersDiapo={present,pdf,init};
