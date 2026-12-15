@@ -1,1 +1,41 @@
-{"maj":"","articles":[]}
+{
+ "maj": "2026-12-15",
+ "articles": [
+  {
+   "titre": "Un éléphant dépecé il y a 2,6 millions d'années en Éthiopie",
+   "url": "https://archaeology.org/news/2026/12/11/butchered-elephant-carcass-dated-to-2-6-million-years-ago/",
+   "source": "Archaeology Magazine",
+   "theme": "Archéologie",
+   "date": "2026-12-11",
+   "resume": "Sur le site d'Ali Toyta 2, dans la région de l'Afar, des archéologues ont trouvé les restes d'un éléphant portant des traces de découpe, datés de 2,6 millions d'années. Plus de 500 outils de pierre taillée et deux percuteurs gisaient à proximité. Des traces de dents et des excréments d'hyènes montrent que nos lointains ancêtres disputaient la carcasse à d'autres charognards. La pierre employée n'existe pas sur place, ce qui suggère des déplacements répétés et une certaine anticipation.",
+   "image": "https://archaeology.org/wp-content/uploads/2026/12/News-20261211-Ethiopia-Ali-Toyta-Excavation.jpg"
+  },
+  {
+   "titre": "Une tête de cheval en marbre découverte à Apollonia, en Libye",
+   "url": "https://archaeology.org/news/2026/12/10/marble-sculpture-of-horses-head-found-in-libya/",
+   "source": "Archaeology Magazine",
+   "theme": "Archéologie",
+   "date": "2026-12-10",
+   "resume": "Une tempête en Méditerranée a dégagé une partie d'un mur côtier et une sculpture à Apollonia, cité grecque antique de l'est de la Libye fondée au VIIe siècle av. J.-C., dont un tiers est aujourd'hui sous l'eau. Il s'agit d'une tête de cheval en marbre blanc. Sa date de sculpture reste inconnue, tout comme le moment où elle a été réemployée dans le mur. Un responsable local pense qu'elle provient d'une statue équestre ou d'un ensemble plus grand.",
+   "image": "https://archaeology.org/wp-content/uploads/2026/12/News-20261210-Libya-Marble-Horse-Head-Featured.jpg"
+  },
+  {
+   "titre": "Tombe intacte d'un gouverneur égyptien de 3 500 ans près du temple d'Hatchepsout, à Louxor",
+   "url": "https://archaeologymag.com/2026/12/tomb-of-egyptian-governor-near-hatshepsuts-temple/",
+   "source": "Archaeology Mag",
+   "theme": "Archéologie",
+   "date": "2026-12-12",
+   "resume": "Une équipe égyptienne a mis au jour à Deir el-Bahari la tombe intacte de Tetinefer, un haut responsable local. Un puits mène à une salle de mobilier et à la chambre funéraire, où reposait sa momie dans un cercueil abîmé, à côté d'un coffre contenant quatre vases canopes. On y a aussi trouvé un siège de bain en bois rare, une chaise et une table d'offrandes. Les objets doivent rejoindre le Musée égyptien du Caire pour une exposition.",
+   "image": "https://archaeologymag.com/wp-content/uploads/governor-near-hatshepsuts-temple-1.webp"
+  },
+  {
+   "titre": "Des plongeurs repèrent les vestiges immergés d'une ville de l'âge du Bronze au large d'Israël",
+   "url": "https://archaeologymag.com/2026/12/submerged-bronze-age-town-off-the-mediterranean-coast/",
+   "source": "Archaeology Mag",
+   "theme": "Archéologie",
+   "date": "2026-12-13",
+   "resume": "Dans la baie de Neve Yam, des plongeurs ont observé des murs de bâtiments, trois tombes en coffre, dix ancres de pierre et une structure côtière rattachés à Tel Nami, une ville portuaire de l'âge du Bronze. L'élévation du niveau de la mer, d'au moins deux mètres depuis cette époque, a noyé une partie de la ville. Le déplacement du sable a brièvement dégagé les vestiges. Les résultats sont publiés dans la revue Antiquity.",
+   "image": "https://archaeologymag.com/wp-content/uploads/submerged-bronze-age-town-medite-1.webp"
+  }
+ ]
+}
