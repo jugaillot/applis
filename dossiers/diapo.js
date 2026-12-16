@@ -164,6 +164,46 @@ ${D.cssText}</style></head><body>${D.slides.join('')}</body></html>`;
     }catch(e){AtelierPrint.abort(w);await busy();alert('Export impossible : '+(e.message||e));}
   }
 
+  /* ---------- export en images (une par diapo, dans un zip) ---------- */
+  const toData=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ko;r.readAsDataURL(b);});
+  async function inlineImgs(html){
+    const urls=[...new Set([...html.matchAll(/src="(blob:[^"]+)"/g)].map(m=>m[1]))];
+    for(const u of urls){try{const d=await toData(await (await fetch(u)).blob());html=html.split(u).join(d);}catch(e){}}
+    return html;
+  }
+  async function slideToJpg(html,fonts,cssText,W,H){
+    const wrap=document.createElement('div');wrap.setAttribute('xmlns','http://www.w3.org/1999/xhtml');
+    wrap.innerHTML=`<style>${fonts}\n${cssText}\nhtml,body{margin:0}</style>${html}`;
+    const xml=new XMLSerializer().serializeToString(wrap);
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xml}</foreignObject></svg>`;
+    const img=new Image();img.decoding='sync';
+    await new Promise((ok,ko)=>{img.onload=ok;img.onerror=()=>ko(new Error('image impossible'));img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);});
+    const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+    g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(img,0,0,W,H);
+    const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.92));
+    if(!blob)throw new Error('image impossible');
+    return new Uint8Array(await blob.arrayBuffer());
+  }
+  async function images(){
+    if(!S.cur){toast('Ouvre d’abord un document');return;}
+    if(!window.fflate){alert('Export impossible : bibliothèque zip absente');return;}
+    await busy('Création des images…');
+    try{
+      const D=await deck();const fonts=await fontFaceCSS(true);
+      const files={};const n=D.slides.length,w=String(n).length<2?2:String(n).length;
+      for(let i=0;i<n;i++){
+        await busy('Image '+(i+1)+' / '+n+'…');
+        const html=await inlineImgs(D.slides[i]);
+        files['diapo-'+String(i+1).padStart(w,'0')+'.jpg']=await slideToJpg(html,fonts,D.cssText,D.W,D.H);
+      }
+      const zip=window.fflate.zipSync(files,{level:0});
+      const nom=(S.cur||'diaporama').replace(/[^\w\-]+/g,'-');
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([zip],{type:'application/zip'}));a.download=nom+'-diapos.zip';
+      document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);
+      await busy();toast('Images enregistrées : '+n+' diapos dans un zip');
+    }catch(e){await busy();alert('Export impossible : '+(e.message||e));}
+  }
+
   /* ---------- boutons ---------- */
   function init(){
     const bs=document.getElementById('bPdfS');if(!bs)return;
@@ -175,9 +215,9 @@ ${D.cssText}</style></head><body>${D.slides.join('')}</body></html>`;
       b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>';
       b.onclick=present;document.body.appendChild(b);
     }
-    bs.onclick=pdf;
+    bs.onclick=pdf;const bi=document.getElementById('bImgS');if(bi)bi.onclick=images;
     document.querySelectorAll('.selRat').forEach(s=>{s.value=ratio;s.onchange=()=>setRatio(s.value);});
   }
-  window.DossiersDiapo={present,pdf,init};
+  window.DossiersDiapo={present,pdf,images,init};
   init();
 })();
