@@ -339,7 +339,10 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
   <label style="flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)"><input type="radio" name="expF" value="pdf" checked> PDF (ouvre l’impression : « Enregistrer en PDF »)</label>
   <div class="muted" style="font-size:12px;margin:-4px 0 2px 24px">Dans la fenêtre qui s’ouvre : Destination « Enregistrer au format PDF », puis « Plus de paramètres » → Marges « Par défaut », Échelle « Par défaut » (100).</div>
   <label style="flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)"><input type="radio" name="expF" value="word"> Word (.docx)</label>
-  <label style="flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)"><input type="checkbox" id="expCom"> Exporter les commentaires</label>
+  <label style="flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)"><input type="radio" name="expF" value="pdfs"> PDF diaporama (paysage, une diapo par page)</label>
+  <label style="flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)"><input type="radio" name="expF" value="imgs"> Images du diaporama (un JPG par diapo, dans un zip)</label>
+  <div style="margin:-2px 0 2px 24px;font-size:12px;color:var(--muted,#666)">Format des diapos : <select class="selRat" style="font-size:12px"><option value="16:9">16:9</option><option value="4:3">4:3</option></select></div>
+  <label style="flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)"><input type="checkbox" id="expCom"> Exporter les commentaires (PDF et Word)</label>
   <div class="row2"><button class="btn" value="cancel">Annuler</button><button class="btn primary" value="ok">Exporter</button></div>
 </form></dialog>
 
@@ -1681,7 +1684,7 @@ $('#bWord').onclick=async()=>{
 const _doWord=$('#bWord').onclick;
 function openExport(fmt){const d=$('#dExp');d.querySelector('input[name=expF][value='+fmt+']').checked=true;$('#expCom').checked=false;d.showModal();}
 $('#dExp').addEventListener('close',async()=>{const d=$('#dExp');if(d.returnValue!=='ok')return;const fmt=d.querySelector('input[name=expF]:checked').value;EXP_COM=$('#expCom').checked;
-  try{await (fmt==='pdf'?_doPdf:_doWord)();}finally{EXP_COM=false;}});
+  try{if(fmt==='pdfs')await DossiersDiapo.pdf();else if(fmt==='imgs')await DossiersDiapo.images();else await (fmt==='pdf'?_doPdf:_doWord)();}finally{EXP_COM=false;}});
 $('#bPdf').onclick=()=>openExport('pdf');$('#bWord').onclick=()=>openExport('word');$('#bExport').onclick=()=>openExport($('#dExp').querySelector('input[name=expF]:checked').value);
 async function buildDocx(slug){
   const D=window.docx;const r=docRec(slug);const {meta,body}=parseDoc(r.raw);const c=withCoul(S.charte,meta);const tint=h=>{const v=h.replace('#','');return [0,2,4].map(i=>Math.round(255-(255-parseInt(v.substr(i,2),16))*.14).toString(16).padStart(2,'0')).join('').toUpperCase();};const col=h=>h.replace('#','').toUpperCase();
