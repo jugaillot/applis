@@ -1,1 +1,147 @@
-{"maj":"","appels":[]}
+{
+ "maj": "2026-12-18",
+ "appels": [
+  {
+   "titre": "Appels à projets culturels et sportifs 2027",
+   "porteur": "Région Réunion",
+   "url": "https://www.regionreunion.com/appel-a-projets/appel-a-projets-culturel-et-sportifs-2027/",
+   "structures": [
+    "Rdutemps",
+    "La Raffinerie",
+    "Les Rencontres Alternatives"
+   ],
+   "themes": [
+    "Arts visuels",
+    "Culture"
+   ],
+   "type": "Subvention",
+   "montant": "",
+   "date_limite": "2027-01-15",
+   "territoire": "La Réunion",
+   "resume": "Appel annuel de la Région pour soutenir les acteurs culturels (arts visuels, spectacle vivant, patrimoine, etc.). Dossier de subvention par secteur ; un dossier incomplet ou hors délai n'est pas instruit. Une suspension avait été signalée en novembre, la page officielle affiche à nouveau la date."
+  },
+  {
+   "titre": "La France s'engage : concours 2027",
+   "porteur": "Fondation La France s'engage",
+   "url": "https://www.adheo.fr/actualites/juridique/la-france-sengage-lappel-a-projets-2027-bientot-lance/",
+   "structures": [
+    "La Raffinerie",
+    "Les Rencontres Alternatives"
+   ],
+   "themes": [
+    "Innovation sociale",
+    "Écologie"
+   ],
+   "type": "Concours",
+   "montant": "Jusqu'à 300 000 € sur 3 ans",
+   "date_limite": "2027-01-28",
+   "territoire": "France",
+   "resume": "Pour les associations existant depuis au moins 3 ans avec un budget annuel supérieur à 80 000 € et un projet innovant d'intérêt général. Lancement annoncé le 5 janvier 2027 (info d'un article de presse, à confirmer sur le site de la fondation)."
+  },
+  {
+   "titre": "Tilt'Envol : parcours transition écologique pour associations",
+   "porteur": "Mouvement Tilt",
+   "url": "https://www.carenews.com/mouvement-tilt/appels-a-projet/associations-un-parcours-gratuit-et-100-en-ligne-pour-lancer-votre",
+   "structures": [
+    "La Raffinerie",
+    "Les Rencontres Alternatives"
+   ],
+   "themes": [
+    "Écologie",
+    "Accompagnement"
+   ],
+   "type": "Accompagnement",
+   "montant": "Gratuit (pas de subvention)",
+   "date_limite": "2027-01-09",
+   "territoire": "France",
+   "resume": "Parcours gratuit de 6 mois en ligne pour les associations de moins de 20 salariés qui débutent leur transition écologique. Ateliers de 9h à 11h (fuseau horaire à vérifier depuis La Réunion)."
+  },
+  {
+   "titre": "Grand Appel à Projets Talents 2026",
+   "porteur": "Fonds de dotation Talents",
+   "url": "https://www.carenews.com/appels-a-projet/grand-appel-a-projets-talents-2026-cohesion-sociale-sport-amateur-de-haut-niveau-et",
+   "structures": [
+    "La Raffinerie",
+    "Les Rencontres Alternatives"
+   ],
+   "themes": [
+    "Cohésion sociale",
+    "Sport-santé"
+   ],
+   "type": "Mécénat",
+   "montant": "Enveloppe de 22 000 €",
+   "date_limite": "2027-01-15",
+   "territoire": "France",
+   "resume": "Soutien à des projets d'associations loi 1901 éligibles au mécénat, en cohésion sociale, sport amateur ou sport-santé. L'outre-mer n'est pas cité explicitement."
+  },
+  {
+   "titre": "Agir pour les jeunes (15-20 ans)",
+   "porteur": "Fondation AG2R LA MONDIALE",
+   "url": "https://www.carenews.com/ag2r-la-mondiale/appels-a-projet/appel-a-projets-agir-pour-les-jeunes-la-fondation-ag2r-la-mondiale",
+   "structures": [
+    "La Raffinerie",
+    "Les Rencontres Alternatives"
+   ],
+   "themes": [
+    "Jeunesse",
+    "Inclusion"
+   ],
+   "type": "Mécénat",
+   "montant": "",
+   "date_limite": "2026-12-30",
+   "territoire": "France (outre-mer non précisé)",
+   "resume": "Pour les structures d'intérêt général à but non lucratif portant des initiatives de proximité auprès de jeunes de 15 à 20 ans en rupture ou très vulnérables. Échéance le 30 décembre à 18h."
+  },
+  {
+   "titre": "Résidence de création art visuel et photographie",
+   "porteur": "Maison de la Photographie des Landes",
+   "url": "https://cipac.net/annonces/appels/residence-de-creation-art-visuel-et-photographie-01-12-2026",
+   "structures": [
+    "Rdutemps"
+   ],
+   "themes": [
+    "Résidence",
+    "Arts visuels"
+   ],
+   "type": "Résidence",
+   "montant": "Bourse 1 700 € + production jusqu'à 1 500 € + droits d'auteur 1 000 €",
+   "date_limite": "2027-01-10",
+   "territoire": "Landes (France hexagonale)",
+   "resume": "Résidence d'au moins 20 jours entre mars et juillet 2027 pour artistes-auteurs en photographie contemporaine, sans limite d'âge ni de nationalité. Déplacement remboursé jusqu'à 600 € seulement."
+  },
+  {
+   "titre": "Back to Basics",
+   "porteur": "Arteles Creative Center",
+   "url": "https://cipac.net/annonces/appels/back-to-basics-13-11-2026",
+   "structures": [
+    "Rdutemps"
+   ],
+   "themes": [
+    "Résidence",
+    "Arts visuels"
+   ],
+   "type": "Résidence",
+   "montant": "",
+   "date_limite": "2027-01-07",
+   "territoire": "Finlande",
+   "resume": "Résidence d'un mois en juillet, août ou septembre 2027 pour artistes et créateurs, sans frais de candidature ; aucune bourse indiquée et travail en anglais."
+  },
+  {
+   "titre": "Erasmus+ : appel à propositions 2027",
+   "porteur": "Commission européenne",
+   "url": "https://www.banquedesterritoires.fr/erasmus-53-milliards-deuros-pour-lappel-propositions-de-2027",
+   "structures": [
+    "La Raffinerie"
+   ],
+   "themes": [
+    "Mobilité européenne",
+    "Éducation et formation"
+   ],
+   "type": "Programme européen",
+   "montant": "",
+   "date_limite": "",
+   "territoire": "Europe",
+   "resume": "Dernier appel de la programmation 2021-2027, lancé le 18 novembre 2026 (éducation, formation, jeunesse, sport). La date limite n'est pas dans l'article : voir le guide du programme ou l'Agence Erasmus+ France."
+  }
+ ]
+}
