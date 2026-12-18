@@ -53,7 +53,7 @@ main{padding:12px;max-width:760px;margin:auto;padding-bottom:80px}
   <div class="chips th" id="ths"></div>
 </header>
 <main>
-  <div class="seg" id="seg"><button data-v="new" class="on">À regarder</button><button data-v="suivi">Suivis</button><button data-v="depose">Déposés</button><button data-v="ech">Échus / écartés</button></div>
+  <div class="seg" id="seg"><button data-v="new" class="on">À regarder</button><button data-v="suivi">Suivis</button><button data-v="depose">Déposés</button><button data-v="ech">Écartés</button></div>
   <div class="st" id="st"></div>
   <div id="list"></div>
 </main>
@@ -92,7 +92,7 @@ async function load(){
     try{const c=JSON.parse(localStorage.getItem('financement.cache')||'null');if(c){MAJ=c.maj;AP=c.ap}}catch(e2){}
   }
 }
-function state(a){return ST.depose[a.id]?'depose':ST.suivi[a.id]?'suivi':(ST.non[a.id]||echu(a))?'ech':'new'}
+function state(a){return ST.depose[a.id]?'depose':ST.suivi[a.id]?'suivi':ST.non[a.id]?'ech':'new'}
 function fmtDate(a){const l=limite(a);return l==null?'':new Date(l).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}
 function echBadge(a){
   const j=jours(a);
@@ -104,13 +104,13 @@ function echBadge(a){
 function order(x,y){const jx=jours(x),jy=jours(y);if(jx==null&&jy==null)return x.titre.localeCompare(y.titre);if(jx==null)return 1;if(jy==null)return -1;return jx-jy}
 function allThemes(){const s=new Set(THEMES0);AP.forEach(a=>a.themes.forEach(t=>s.add(t)));return [...s]}
 function render(){
-  const base=a=>(!STR||a.structures.includes(STR))&&(!TH||a.themes.includes(TH));
+  const base=a=>!echu(a)&&(!STR||a.structures.includes(STR))&&(!TH||a.themes.includes(TH));
   const cnt={new:0,suivi:0,depose:0,ech:0};AP.filter(base).forEach(a=>cnt[state(a)]++);
   const nS={};AP.forEach(a=>{if(state(a)==='new')a.structures.forEach(s=>nS[s]=(nS[s]||0)+1)});
   $('strs').innerHTML='<button data-s="" class="'+(STR===''?'on':'')+'">Toutes les structures</button>'+STRUCT.map(s=>'<button data-s="'+esc(s)+'" class="'+(STR===s?'on':'')+'">'+esc(s)+(nS[s]?'<small>'+nS[s]+'</small>':'')+'</button>').join('');
   const used=new Set();AP.forEach(a=>a.themes.forEach(t=>used.add(t)));
   $('ths').innerHTML='<button data-t="" class="'+(TH===''?'on':'')+'">Tous les thèmes</button>'+allThemes().filter(t=>used.has(t)||t===TH).map(t=>'<button data-t="'+esc(t)+'" class="'+(TH===t?'on':'')+'">'+esc(t)+'</button>').join('');
-  const lab={new:'À regarder',suivi:'Suivis',depose:'Déposés',ech:'Échus / écartés'};
+  const lab={new:'À regarder',suivi:'Suivis',depose:'Déposés',ech:'Écartés'};
   [...$('seg').children].forEach(b=>{b.classList.toggle('on',b.dataset.v===VIEW);b.textContent=lab[b.dataset.v]+' ('+cnt[b.dataset.v]+')'});
   $('st').textContent=MAJ?'Récapitulatif mis à jour par Claude le '+new Date(MAJ+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})+' · '+AP.length+' appels suivis':'Pas encore de récapitulatif.';
   const l=AP.filter(base).filter(a=>state(a)===VIEW).sort(VIEW==='ech'?(x,y)=>order(y,x):order);
@@ -122,7 +122,7 @@ function render(){
     +(a.resume?'<p>'+esc(a.resume)+'</p>':'')
     +'<div class="meta">'+a.structures.map(x=>'<span class="badge s">'+esc(x)+'</span>').join('')+a.themes.map(x=>'<span>#'+esc(x)+'</span>').join('')+'</div>'
     +'<div class="act"><a href="'+esc(a.url)+'" target="_blank" rel="noopener">Voir l’appel ↗</a><button data-a="suivi" class="'+(s==='suivi'?'on':'')+'">★ À suivre</button><button data-a="depose" class="'+(s==='depose'?'on':'')+'">📨 Déposé</button>'+(ST.non[a.id]?'<button data-a="non" class="no on">↩ Rétablir</button>':'<button data-a="non" class="no">👎 Pas pour nous</button>')+'</div></div>'}).join('')
-    :'<div class="vide">'+(AP.length?{new:'Rien de nouveau à regarder. 🎉',suivi:'Rien mis de côté.',depose:'Aucun dossier déposé noté ici.',ech:'Rien d’échu ni d’écarté.'}[VIEW]:'Aucun appel pour l’instant.<br>Le récapitulatif arrive avec la tâche planifiée de Claude.')+'</div>';
+    :'<div class="vide">'+(AP.length?{new:'Rien de nouveau à regarder. 🎉',suivi:'Rien mis de côté.',depose:'Aucun dossier déposé noté ici.',ech:'Rien d’écarté.'}[VIEW]:'Aucun appel pour l’instant.<br>Le récapitulatif arrive avec la tâche planifiée de Claude.')+'</div>';
 }
 $('strs').onclick=e=>{const b=e.target.closest('button');if(b){STR=b.dataset.s;render()}};
 $('ths').onclick=e=>{const b=e.target.closest('button');if(b){TH=b.dataset.t;render()}};
