@@ -730,6 +730,9 @@ async function buildPDF(){
   return await out.save();
 }
 const stamp=()=>new Date().toISOString().slice(0,10);
+/* nom proposé à l'export : celui du PDF ouvert (même nom), sinon compil + date */
+const tabBase=()=>((typeof TABS!=='undefined'&&TABS[ACT]&&TABS[ACT].name)||'').replace(/\.pdf$/i,'').replace(/[\\/:*?"<>|]+/g,' ').trim();
+const pdfBase=()=>tabBase()||'compil-'+stamp();
 /* pages du PDF converties en images JPEG (dpi, qualité) : pour alléger le fichier */
 async function rasterPdf(bytes,dpi,q){
   const doc=await pdfjsLib.getDocument({data:bytes.slice(0)}).promise;const out=await PDFLib.PDFDocument.create();
@@ -746,7 +749,7 @@ function dl(bytes,name){return AtelierSave.save(new Blob([bytes],{type:'applicat
 async function exportOnePerPage(ctx,bytes0){
   if(!S.pages.length)return;
   try{
-    const bytes=bytes0||await buildPDF();const src=await PDFLib.PDFDocument.load(bytes);const n=src.getPageCount(),w=Math.max(2,String(n).length),base='compil-'+stamp();
+    const bytes=bytes0||await buildPDF();const src=await PDFLib.PDFDocument.load(bytes);const n=src.getPageCount(),w=Math.max(2,String(n).length),base=pdfBase();
     const files=[];
     for(let i=0;i<n;i++){await busy(`Division du PDF — page ${i+1} / ${n}`);
       const d=await PDFLib.PDFDocument.create();const [pg]=await d.copyPages(src,[i]);d.addPage(pg);d.setTitle('Page '+(i+1));d.setProducer('La Suite PDF');
@@ -771,7 +774,7 @@ async function saveSplit(bytes){
   let dir=null;if(window.showDirectoryPicker&&n>1){try{dir=await showDirectoryPicker({mode:'readwrite',id:'compil-split'});}catch(e){if(e.name==='AbortError')return;}}
   for(let i=0;i<n;i++){await busy(`Enregistrement — fichier ${i+1} / ${n}`);
     const d=await PDFLib.PDFDocument.create();const [pg]=await d.copyPages(src,[i]);d.addPage(pg);d.setTitle('Compilation — page '+(i+1));d.setProducer('La Suite PDF');
-    const b=await d.save();const name=`compil-${stamp()}-${String(i+1).padStart(w,'0')}.pdf`;
+    const b=await d.save();const name=`${base}-${String(i+1).padStart(w,'0')}.pdf`;
     if(dir){const fh=await dir.getFileHandle(name,{create:true});const ws=await fh.createWritable();await ws.write(b);await ws.close();}
     else{dl(b,name);await new Promise(r=>setTimeout(r,350));}}
 }
@@ -794,7 +797,7 @@ async function exportPDF(over){
       }
     }
     if(over&&SRC){const w=await SRC.createWritable();await w.write(bytes);await w.close();markClean();toast('« '+SRC.name+' » enregistré.');}
-    else if(S.opt.split){await exportOnePerPage({},bytes);}else dl(bytes,`compil-${stamp()}.pdf`);markClean();
+    else if(S.opt.split){await exportOnePerPage({},bytes);}else dl(bytes,`${pdfBase()}.pdf`);markClean();
   }catch(e){console.error(e);alert('Export impossible : '+(e.message||e));}
   await busy();
   const msgs=[];if(RASTERED)msgs.push(RASTERED+' page'+(RASTERED>1?'s':'')+' de ce PDF n’a pas pu être recopiée telle quelle (fichier un peu abîmé) : '+(RASTERED>1?'elles sont passées':'elle est passée')+' en image haute définition (300 dpi).');if(note)msgs.push(note);
@@ -1632,7 +1635,7 @@ window.__compilReady=claim().then(async ok=>{
 <script src="../lib/colorpop.js"></script><script>AtelierMPanel.init({bp:820,rows:true});</script>
 <script src="../lib/savebar.js"></script>
 <script src="../lib/inbox.js"></script><script>
-AtelierSaveBar.init({noDefault:true,app:'compil',save:'#bSave',exp:'#bPdf',name:()=>'compil',busy:(m)=>busy(m),
+AtelierSaveBar.init({noDefault:true,app:'compil',save:'#bSave',exp:'#bPdf',name:()=>tabBase()||'compil',busy:(m)=>busy(m),
   key:()=>window.__compilKeep?window.__compilKeep.tab:null,
   serverId:()=>window.__compilKeep?window.__compilKeep.pid:null,
   saveServer:async()=>{if(!window.__compilKeep)throw new Error('Le serveur n’est pas disponible.');await window.__compilKeep.keep();},

@@ -2557,6 +2557,7 @@ function buildSVG(){
 function download(blob,name){return AtelierSave.save(blob,name);}
 const stamp=()=>new Date().toISOString().slice(0,10);
 const docFile=()=>((S.doc&&S.doc.name)||'vecto').replace(/[\\/:*?"<>|]+/g,' ').trim()||'vecto';
+const docBase=()=>{const n=docFile();return n==='vecto'?n+'-'+stamp():n};
 async function exportPDF(ret){
   if(!window.jspdf||!window.jspdf.jsPDF)return alert('Bibliothèque PDF non chargée.');
   await busy('Création du PDF vectoriel…');
@@ -2568,7 +2569,7 @@ async function exportPDF(ret){
     await doc.svg(host.firstChild,{x:0,y:0,width:W,height:H});
     host.remove();
     if(ret){await busy();return doc.output('arraybuffer');}
-    AtelierSave.save(doc.output('blob'),`${docFile()}-${stamp()}.pdf`);
+    AtelierSave.save(doc.output('blob'),`${docBase()}.pdf`);
   }catch(e){console.error(e);alert('Export PDF impossible : '+(e.message||e));}
   await busy();
 }
@@ -2858,7 +2859,7 @@ if(window.AtelierSync)$('#syncBadge').appendChild(AtelierSync.badge());
 window.addEventListener('atelier-inks',renderSwatches);
 window.addEventListener('atelier-conflict',e=>{if(e.detail.id!==S.doc.id)return;S.doc={id:e.detail.copyId,name:e.detail.name};showDoc();IDB.set('vecto.autosave',Object.assign({},projectData(),{doc:S.doc}));alert('Ce document a aussi été modifié sur un autre appareil.\nLes deux versions sont gardées : la tienne s’appelle maintenant « '+e.detail.name+' ».');});
 $('#fProj').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{loadProject(JSON.parse(await f.text()));S.doc={id:null,name:f.name.replace(/\.json$/i,'')};showDoc();scheduleAutosave();}catch(err){alert('Ouverture impossible : '+err.message);}};
-$('#bSvg').onclick=()=>download(new Blob([buildSVG()],{type:'image/svg+xml'}),`${docFile()}-${stamp()}.svg`);
+$('#bSvg').onclick=()=>download(new Blob([buildSVG()],{type:'image/svg+xml'}),`${docBase()}.svg`);
 $('#bPdf').onclick=exportPDF;
 $('#bPts').onclick=()=>{showPts=!showPts;$('#bPts').classList.toggle('on',showPts);drawPts();};
 /* presse-papiers partagé avec Paysage insulaire */
@@ -3324,7 +3325,7 @@ AtelierDrop.init({app:'vecto',accept:f=>['svg','pdf','ai','eps','json'].includes
 $('#bSvg').style.display='none';
 AtelierSaveBar.init({app:'vecto',save:'#bSave',exp:'#bPdf',name:docFile,busy:m=>busy(m),
   key:()=>S.doc,serverId:()=>S.doc&&S.doc.id,saveServer:()=>saveDoc(false),
-  copy:()=>download(new Blob([JSON.stringify(projectData())],{type:'application/json'}),`${docFile()}-${stamp()}.json`),
+  copy:()=>download(new Blob([JSON.stringify(projectData())],{type:'application/json'}),`${docBase()}.json`),
   pdf:()=>exportPDF(true),pages:()=>({n:1,W:S.page.w,H:S.page.h}),
   formats:[{id:'pdf',label:'PDF',hint:'vectoriel, page entière',pre:()=>true,run:()=>exportPDF()},{id:'svg',label:'SVG',pre:()=>true,run:()=>$('#bSvg').onclick()}]});
 </script>

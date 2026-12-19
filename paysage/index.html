@@ -2796,6 +2796,7 @@ function buildSVG(){
 function download(blob,name){return AtelierSave.save(blob,name);}
 const stamp=()=>new Date().toISOString().slice(0,10);
 const docFile=()=>((S.doc&&S.doc.name)||'paysage').replace(/[\\/:*?"<>|]+/g,' ').trim()||'paysage';
+const docBase=()=>{const n=docFile();return n==='paysage'?n+'-'+stamp():n};
 async function exportPDF(ret){
   if(!window.jspdf||!window.jspdf.jsPDF)return alert('Bibliothèque PDF non chargée.');
   await busy('Création du PDF vectoriel…');
@@ -2807,7 +2808,7 @@ async function exportPDF(ret){
     await doc.svg(host.firstChild,{x:0,y:0,width:W,height:H});
     host.remove();
     if(ret){await busy();return doc.output('arraybuffer');}
-    AtelierSave.save(doc.output('blob'),`${docFile()}-${stamp()}.pdf`);
+    AtelierSave.save(doc.output('blob'),`${docBase()}.pdf`);
   }catch(e){console.error(e);alert('Export PDF impossible : '+(e.message||e));}
   await busy();
 }
@@ -3870,7 +3871,7 @@ AtelierDrop.init({app:'paysage',accept:f=>['svg','pdf','ai','json'].includes(ext
 $('#bSvg').style.display='none';
 AtelierSaveBar.init({app:'paysage',save:'#bSave',exp:'#bPdf',name:docFile,busy:m=>busy(m),
   key:()=>S.doc,serverId:()=>S.doc&&S.doc.id,saveServer:()=>saveDoc(false),
-  copy:()=>download(new Blob([JSON.stringify(projectData())],{type:'application/json'}),`${docFile()}-${stamp()}.json`),
+  copy:()=>download(new Blob([JSON.stringify(projectData())],{type:'application/json'}),`${docBase()}.json`),
   pdf:()=>exportPDF(true),pages:()=>({n:1,W:S.page.w,H:S.page.h}),
   formats:[{id:'pdf',label:'PDF',hint:'vectoriel, page entière',pre:()=>true,run:()=>exportPDF()},{id:'pdfl',label:'PDF par calque…',hint:'un PDF par calque, pour la découpe',run:()=>$('#pdfDlg').showModal()},{id:'svg',label:'SVG',pre:()=>true,run:()=>$('#bSvg').onclick()}]});
 </script>
