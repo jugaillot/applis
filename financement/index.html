@@ -55,6 +55,7 @@ main{padding:12px;max-width:760px;margin:auto;padding-bottom:80px}
 <main>
   <div class="seg" id="seg"><button data-v="new" class="on">À regarder</button><button data-v="suivi">Suivis</button><button data-v="depose">Déposés</button><button data-v="ech">Écartés</button></div>
   <div class="st" id="st"></div>
+  <div class="st"><button id="bGouts" style="border:0;background:none;color:#8a5a1c;text-decoration:underline;cursor:pointer;font-size:13px;padding:0">Envoyer mes choix à Claude</button> <span id="goutsMsg"></span></div>
   <div id="list"></div>
 </main>
 <script>
@@ -62,17 +63,17 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STRUCT=['Rdutemps','La Raffinerie','Les Rencontres Alternatives'];
 const THEMES0=['Écologie','Social','Handicap','Public précaire','Mixité et inclusion','Culture et arts','Jeunesse','Numérique','Économie circulaire','Tiers-lieux','Vie associative','Santé'];
-let ST={suivi:{},depose:{},non:{}},AP=[],MAJ='',VIEW='new',STR='',TH='';
+let ST={suivi:{},depose:{},non:{},skip:{}},AP=[],MAJ='',VIEW='new',STR='',TH='';
 const LS='financement.state';
 function saveState(){
   try{localStorage.setItem(LS,JSON.stringify(ST))}catch(e){}
   clearTimeout(saveState.t);saveState.t=setTimeout(()=>{if(window.AtelierSync){try{AtelierSync.save('reglages','reglages.financement','Financement — suivi des appels',ST)}catch(e){}}},800);
 }
-function mergeSt(a,b){return{suivi:Object.assign({},b.suivi,a.suivi),depose:Object.assign({},b.depose,a.depose),non:Object.assign({},b.non,a.non)}}
+function mergeSt(a,b){return{suivi:Object.assign({},b.suivi,a.suivi),depose:Object.assign({},b.depose,a.depose),non:Object.assign({},b.non,a.non),skip:Object.assign({},b.skip,a.skip)}}
 async function loadState(){
   let s=null;try{s=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
-  try{if(window.AtelierSync){const r=await AtelierSync.load('reglages.financement');if(r){const j=typeof r==='string'?JSON.parse(r):r;if(j&&(j.suivi||j.depose||j.non))s=s?mergeSt(s,j):j}}}catch(e){}
-  if(s)ST={suivi:s.suivi||{},depose:s.depose||{},non:s.non||{}};
+  try{if(window.AtelierSync){const r=await AtelierSync.load('reglages.financement');if(r){const j=typeof r==='string'?JSON.parse(r):r;if(j&&(j.suivi||j.depose||j.non||j.skip))s=s?mergeSt(s,j):j}}}catch(e){}
+  if(s)ST={suivi:s.suivi||{},depose:s.depose||{},non:s.non||{},skip:s.skip||{}};
 }
 function key(u){return String(u).replace(/^https?:\/\/(www\.)?/,'').replace(/[?#].*$/,'').replace(/\/+$/,'').toLowerCase()}
 function hid(u){let h=5381;const k=key(u);for(let i=0;i<k.length;i++)h=((h<<5)+h+k.charCodeAt(i))|0;return 'f'+(h>>>0).toString(36)}
@@ -92,7 +93,19 @@ async function load(){
     try{const c=JSON.parse(localStorage.getItem('financement.cache')||'null');if(c){MAJ=c.maj;AP=c.ap}}catch(e2){}
   }
 }
-function state(a){return ST.depose[a.id]?'depose':ST.suivi[a.id]?'suivi':ST.non[a.id]?'ech':'new'}
+const STOP=new Set('dans pour avec sans sont leur leurs cette ces plus entre comme appel appels projet projets edition ainsi depuis apres avant selon vers chez tout tous toute toutes aide aides'.split(' '));
+function words(t){return new Set(String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^a-z0-9]+/).filter(w=>w.length>=5&&!STOP.has(w)))}
+const sameP=(x,y)=>String(x||'').trim().toLowerCase()===String(y||'').trim().toLowerCase();
+/* « pas pour moi » = ce type d'appel : même porteur et au moins 2 mots importants du titre en commun */
+function blockedBy(a){
+  if(ST.non[a.id])return a.id;
+  const w=words(a.titre);
+  for(const id in ST.non){const n=ST.non[id];if(!n||typeof n!=='object'||!n.porteur||!sameP(n.porteur,a.porteur))continue;let c=0;words(n.titre).forEach(x=>{if(w.has(x))c++});if(c>=2)return id}
+  return null;
+}
+function skipped(a){const k=ST.skip[a.id];return !!k&&(k.dl||'')===(a.date_limite||'')}
+function why(a){return blockedBy(a)?'non':skipped(a)?'skip':''}
+function state(a){return ST.depose[a.id]?'depose':ST.suivi[a.id]?'suivi':why(a)?'ech':'new'}
 function fmtDate(a){const l=limite(a);return l==null?'':new Date(l).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}
 function echBadge(a){
   const j=jours(a);
@@ -115,13 +128,13 @@ function render(){
   $('st').textContent=MAJ?'Récapitulatif mis à jour par Claude le '+new Date(MAJ+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})+' · '+AP.length+' appels suivis':'Pas encore de récapitulatif.';
   const l=AP.filter(base).filter(a=>state(a)===VIEW).sort(VIEW==='ech'?(x,y)=>order(y,x):order);
   $('list').innerHTML=l.length?l.map(a=>{const s=state(a);
-    return '<div class="card'+(s==='ech'?' ech':'')+'" data-i="'+a.id+'"><div class="meta">'+echBadge(a)+(a.type?'<span class="badge">'+esc(a.type)+'</span>':'')+(a.territoire?'<span class="badge s">'+esc(a.territoire)+'</span>':'')+'</div>'
+    return '<div class="card'+(s==='ech'?' ech':'')+'" data-i="'+a.id+'"><div class="meta">'+echBadge(a)+(s==='ech'?'<span class="badge">'+(why(a)==='non'?'Pas pour moi (ce type d’appel)':'Pas cette fois')+'</span>':'')+(a.type?'<span class="badge">'+esc(a.type)+'</span>':'')+(a.territoire?'<span class="badge s">'+esc(a.territoire)+'</span>':'')+'</div>'
     +'<h3><a href="'+esc(a.url)+'" target="_blank" rel="noopener">'+esc(a.titre)+'</a></h3>'
     +(a.porteur?'<div class="por">'+esc(a.porteur)+'</div>':'')
     +(a.montant?'<div class="mt">💶 <b>'+esc(a.montant)+'</b></div>':'')
     +(a.resume?'<p>'+esc(a.resume)+'</p>':'')
     +'<div class="meta">'+a.structures.map(x=>'<span class="badge s">'+esc(x)+'</span>').join('')+a.themes.map(x=>'<span>#'+esc(x)+'</span>').join('')+'</div>'
-    +'<div class="act"><a href="'+esc(a.url)+'" target="_blank" rel="noopener">Voir l’appel ↗</a><button data-a="suivi" class="'+(s==='suivi'?'on':'')+'">★ À suivre</button><button data-a="depose" class="'+(s==='depose'?'on':'')+'">📨 Déposé</button>'+(ST.non[a.id]?'<button data-a="non" class="no on">↩ Rétablir</button>':'<button data-a="non" class="no">👎 Pas pour nous</button>')+'</div></div>'}).join('')
+    +'<div class="act"><a href="'+esc(a.url)+'" target="_blank" rel="noopener">Voir l’appel ↗</a><button data-a="suivi" class="'+(s==='suivi'?'on':'')+'">★ À suivre</button><button data-a="depose" class="'+(s==='depose'?'on':'')+'">📨 Déposé</button>'+(s==='ech'?'<button data-a="back" class="no on">↩ Rétablir</button>':'<button data-a="skip" title="Retire cet appel de la liste, mais te le reproposera s’il revient">⏭ Pas cette fois</button><button data-a="non" class="no" title="Écarte ce type d’appel : il ne sera plus proposé">👎 Pas pour moi</button>')+'</div></div>'}).join('')
     :'<div class="vide">'+(AP.length?{new:'Rien de nouveau à regarder. 🎉',suivi:'Rien mis de côté.',depose:'Aucun dossier déposé noté ici.',ech:'Rien d’écarté.'}[VIEW]:'Aucun appel pour l’instant.<br>Le récapitulatif arrive avec la tâche planifiée de Claude.')+'</div>';
 }
 $('strs').onclick=e=>{const b=e.target.closest('button');if(b){STR=b.dataset.s;render()}};
@@ -129,10 +142,42 @@ $('ths').onclick=e=>{const b=e.target.closest('button');if(b){TH=b.dataset.t;ren
 $('seg').onclick=e=>{const b=e.target.closest('button');if(b){VIEW=b.dataset.v;render()}};
 $('list').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;const c=b.closest('.card');if(!c)return;const id=c.dataset.i,t=Date.now();
-  if(b.dataset.a==='non'){if(ST.non[id])delete ST.non[id];else{ST.non[id]=t;delete ST.suivi[id];delete ST.depose[id]}}
+  const a=AP.find(x=>x.id===id);
+  if(b.dataset.a==='back'){let k;while(a&&(k=blockedBy(a)))delete ST.non[k];delete ST.skip[id]}
+  else if(b.dataset.a==='skip'){if(a){ST.skip[id]={t:t,dl:a.date_limite||'',titre:a.titre};delete ST.suivi[id];delete ST.depose[id]}}
+  else if(b.dataset.a==='non'){if(a){ST.non[id]={t:t,titre:a.titre,porteur:a.porteur||'',type:a.type||'',themes:a.themes};delete ST.suivi[id];delete ST.depose[id]}}
   else if(b.dataset.a==='suivi'){if(ST.suivi[id])delete ST.suivi[id];else{ST.suivi[id]=t;delete ST.non[id];delete ST.depose[id]}}
   else{if(ST.depose[id])delete ST.depose[id];else{ST.depose[id]=t;delete ST.suivi[id];delete ST.non[id]}}
   saveState();render();
+};
+async function ghCfg(){
+  let c=null;try{if(window.AtelierSync)c=await AtelierSync.load('reglages.github')}catch(e){}
+  if(!c){try{c=JSON.parse(localStorage.getItem('atelierDossiers.github')||'null')}catch(e){}}
+  return c&&c.token?c:null;
+}
+const b64=t=>btoa(unescape(encodeURIComponent(t)));
+function choix(){
+  const ap=id=>AP.find(x=>x.id===id),pick=a=>({titre:a.titre,porteur:a.porteur,type:a.type,themes:a.themes,structures:a.structures});
+  const o=v=>Object.entries(v).sort((x,y)=>(y[1].t||y[1])-(x[1].t||x[1])).slice(0,60);
+  return{maj:new Date().toISOString().slice(0,10),
+    suivis:Object.keys(ST.suivi).map(ap).filter(Boolean).map(pick),
+    deposes:Object.keys(ST.depose).map(ap).filter(Boolean).map(pick),
+    pas_pour_moi:o(ST.non).filter(([k,v])=>v&&typeof v==='object').map(([k,v])=>({titre:v.titre,porteur:v.porteur,type:v.type,themes:v.themes})),
+    pas_cette_fois:o(ST.skip).map(([k,v])=>({titre:v.titre,date_limite:v.dl}))};
+}
+$('bGouts').onclick=async()=>{
+  const msg=$('goutsMsg'),bt=$('bGouts');msg.textContent='';
+  const c=await ghCfg();
+  if(!c){msg.innerHTML='Il faut d’abord l’accès GitHub : <a href="/dossiers/?acces=1" target="_blank">Dossiers → Accès GitHub</a>.';return}
+  bt.disabled=true;msg.textContent='Envoi…';
+  try{
+    const url='https://api.github.com/repos/'+c.owner+'/'+c.repo+'/contents/financement/gouts.json',H={Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+    let sha;const g=await fetch(url,{headers:H,cache:'no-store'});if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error(g.status===401?'jeton refusé':'erreur '+g.status);
+    const r=await fetch(url,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify({message:'Financement : choix de Julien ('+new Date().toISOString().slice(0,10)+')',content:b64(JSON.stringify(choix(),null,1)),sha})});
+    if(!r.ok){let j={};try{j=await r.json()}catch(e){}throw new Error(j.message||('erreur '+r.status))}
+    msg.textContent='✓ Envoyé : le prochain récapitulatif en tiendra compte.';
+  }catch(e){msg.textContent='✗ '+(e.message||e)}
+  bt.disabled=false;
 };
 $('bRef').onclick=async()=>{$('bRef').disabled=true;await load();$('bRef').disabled=false;render()};
 window.addEventListener('atelier-docs',async()=>{await loadState();render()});
