@@ -42,8 +42,12 @@ main{padding:12px;max-width:760px;margin:auto;padding-bottom:80px}
 .card p{margin:0 0 8px;font-size:14.5px;color:#444;line-height:1.4}
 .act{display:flex;gap:8px}
 .act button{border:1px solid #d6d0bf;background:#fff;border-radius:8px;padding:6px 11px;font-size:14px;cursor:pointer}
-.act button.no{margin-left:auto;color:#8a3a30}
+
 .act button.on{background:#246270;color:#fff;border-color:#246270}
+.act button.no{margin-left:auto;color:#8a3a30}
+.act button.st.on{background:#e0a100;border-color:#e0a100;color:#fff}
+.badge.fav{background:#fff1c7;color:#8a6200}
+.card.fv{border-color:#e0a100}
 .vide{text-align:center;color:#777;padding:40px 14px;font-size:15px;line-height:1.5}
 #toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#25252b;color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;z-index:20;box-shadow:0 6px 24px #0006;display:flex;gap:8px;flex-wrap:wrap;align-items:center;max-width:94vw}
 #toast[hidden]{display:none}#toast button{background:#ffffff26;border:0;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}
@@ -75,7 +79,7 @@ h4{margin:16px 0 4px;font-size:14px;color:#246270}
   <div class="themes" id="themes"></div>
 </header>
 <main>
-  <div class="seg" id="seg"><button data-v="new" class="on">À lire</button><button data-v="later">Plus tard</button><button data-v="read">Lus</button></div>
+  <div class="seg" id="seg"><button data-v="new" class="on">À lire</button><button data-v="later">Plus tard</button><button data-v="read">Lus</button><button data-v="non">Écartés</button></div>
   <div class="st" id="st"></div>
   <div id="list"></div>
 </main>
@@ -101,6 +105,9 @@ h4{margin:16px 0 4px;font-size:14px;color:#246270}
   </div>
   <h4>Suggestions (à tester)</h4><div class="sg" id="sug"></div>
   <h4>Sujets écartés</h4><div id="refus"></div>
+  <h4>Mes goûts pour la veille de Claude</h4>
+  <div class="hint">Les articles étoilés et les sujets écartés guident la veille quotidienne de Claude. Appuie sur le bouton après avoir étoilé ou écarté quelques articles (pas besoin de le faire chaque jour).</div>
+  <div class="f"><button id="bGouts">Envoyer mes goûts à Claude</button></div><div class="hint" id="goutsMsg"></div>
   <h4>Thèmes</h4><div class="hint">Les thèmes viennent des sites et de la veille de Claude. Pour en créer un, tape son nom dans « Thème » en ajoutant un site.</div>
 </div></dialog>
 
@@ -127,7 +134,7 @@ const SUGG=[
  {nom:'Kaizen',url:'https://www.kaizen-magazine.com/feed/',theme:'Bonnes nouvelles'},
  {nom:'Fibershed (teintures et fibres)',url:'https://fibershed.org/feed/',theme:'Art et écologie'}
 ];
-let ST={src:[],lus:{},plus:{},non:{},mute:{}},ART=[],ERR={},VIEW='new',THEME='',LOADED=0;
+let ST={src:[],lus:{},plus:{},non:{},mute:{},star:{}},ART=[],ERR={},VIEW='new',THEME='',LOADED=0;
 
 /* ---------- données locales + synchro ---------- */
 const LS='veille.state',LC='veille.cache';
@@ -140,7 +147,7 @@ function saveState(){
 async function loadState(){
   let s=null;try{s=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
   try{if(window.AtelierSync){const r=await AtelierSync.load('reglages.veille');if(r){const j=typeof r==='string'?JSON.parse(r):r;if(j&&j.src)s=merge(s,j)}}}catch(e){}
-  if(s)ST={src:s.src||[],lus:s.lus||{},plus:s.plus||{},non:s.non||{},mute:s.mute||{},mig:s.mig||0};
+  if(s)ST={src:s.src||[],lus:s.lus||{},plus:s.plus||{},non:s.non||{},mute:s.mute||{},star:s.star||{},mig:s.mig||0};
   if((ST.mig||0)<1){   /* une seule fois : lien Hyperallergic corrigé + 3 médias français ajoutés */
     ST.src.forEach(x=>{if(x.url==='https://hyperallergic.com/feed/')x.url='https://hyperallergic.com/rss/'});
     SUGG.filter(g=>/POSITIVR|Kaizen/.test(g.nom)).forEach(g=>{if(!ST.src.some(x=>x.url===g.url))ST.src.push({id:'s'+Math.random().toString(36).slice(2,8),nom:g.nom,url:g.url,theme:g.theme,mots:''})});
@@ -150,7 +157,7 @@ async function loadState(){
 }
 function merge(a,b){   /* local + serveur : on garde tout ce qui a été lu / mis de côté sur l'un ou l'autre */
   if(!a)return b;const ids=new Set(),src=[];[...(b.src||[]),...(a.src||[])].forEach(x=>{if(!ids.has(x.id)){ids.add(x.id);src.push(x)}});
-  return{mig:Math.min(a.mig||0,b.mig||0),src,lus:Object.assign({},b.lus,a.lus),plus:Object.assign({},b.plus,a.plus),non:Object.assign({},b.non,a.non),mute:Object.assign({},b.mute,a.mute)};
+  return{mig:Math.min(a.mig||0,b.mig||0),src,lus:Object.assign({},b.lus,a.lus),plus:Object.assign({},b.plus,a.plus),non:Object.assign({},b.non,a.non),mute:Object.assign({},b.mute,a.mute),star:Object.assign({},b.star,a.star)};
 }
 function loadCache(){try{const c=JSON.parse(localStorage.getItem(LC)||'null');if(c&&Array.isArray(c.items)){ART=c.items;LOADED=c.t||0}}catch(e){}}
 function saveCache(){try{localStorage.setItem(LC,JSON.stringify({t:LOADED,items:ART.slice(0,500)}))}catch(e){}}
@@ -218,6 +225,21 @@ async function refresh(){
 /* ---------- affichage ---------- */
 function ago(t){const m=Math.round((Date.now()-t)/6e4);if(m<1)return 'à l’instant';if(m<60)return 'il y a '+m+' min';const h=Math.round(m/60);if(h<24)return 'il y a '+h+' h';const d=Math.round(h/24);if(d<30)return 'il y a '+d+' j';return new Date(t).toLocaleDateString('fr-FR')}
 function allThemes(){const s=new Set(THEMES0);ST.src.forEach(x=>x.theme&&s.add(x.theme));ART.forEach(x=>x.theme&&s.add(x.theme));return [...s]}
+const STOP=new Set('dans pour avec sans sont leur leurs cette ces plus entre comme aussi mais ainsi depuis après avant selon vers chez tout tous toute toutes elle elles nous vous être avoir fait faire peut peuvent very with from that this have been were their about into over after under between which while where there these those more most other than then them they what when will would could should'.split(' '));
+function words(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^a-z0-9]+/).filter(w=>w.length>=5&&!STOP.has(w))}
+let FAV=null;
+function favProfile(){
+  const p={src:new Set(),th:new Set(),kw:new Set()};
+  Object.entries(ST.star).forEach(([id,v])=>{if(v.source)p.src.add(v.source);if(v.theme)p.th.add(v.theme);words(v.titre).forEach(w=>p.kw.add(w))});
+  FAV=p;return p;
+}
+function tier(a){
+  if(ST.star[a.id])return 3;
+  const p=FAV||favProfile();if(!p.src.size&&!p.th.size)return 0;
+  let sc=0;if(a.source&&p.src.has(a.source))sc+=2;if(a.theme&&p.th.has(a.theme))sc+=1;
+  let n=0;words(a.titre).forEach(w=>{if(p.kw.has(w))n++});sc+=Math.min(3,n);
+  return sc>=4?2:sc>=2?1:0;
+}
 function hidden(a){return !!ST.non[a.id]||!!(a.source&&ST.mute[a.source])}
 function state(a){return ST.plus[a.id]?'later':ST.lus[a.id]?'read':'new'}
 /* résumés et titres en français dans la liste (traduits une fois, gardés sur l'appareil) */
@@ -241,24 +263,41 @@ function queueTr(list){
   while(LRUN<2&&todo.length){LRUN++;next()}
 }
 function render(){
+  FAV=null;favProfile();
   const vis=ART.filter(a=>!hidden(a)),base=vis.filter(a=>!THEME||a.theme===THEME);
-  const cnt={new:0,later:0,read:0};base.forEach(a=>cnt[state(a)]++);
+  const cnt={new:0,later:0,read:0,non:0};base.forEach(a=>cnt[state(a)]++);
+  const nonL=nonList().filter(a=>!THEME||a.theme===THEME);cnt.non=nonL.length;
   const nNew={};vis.forEach(a=>{if(state(a)==='new')nNew[a.theme||'']=(nNew[a.theme||'']||0)+1});
   $('themes').innerHTML='<button data-t="" class="'+(THEME===''?'on':'')+'">Tout</button>'+allThemes().map(t=>'<button data-t="'+esc(t)+'" class="'+(THEME===t?'on':'')+'">'+esc(t)+(nNew[t]?'<small>'+nNew[t]+'</small>':'')+'</button>').join('');
-  [...$('seg').children].forEach(b=>{b.classList.toggle('on',b.dataset.v===VIEW);b.textContent={new:'À lire',later:'Plus tard',read:'Lus'}[b.dataset.v]+' ('+cnt[b.dataset.v]+')'});
+  [...$('seg').children].forEach(b=>{b.classList.toggle('on',b.dataset.v===VIEW);b.textContent={new:'À lire',later:'Plus tard',read:'Lus',non:'Écartés'}[b.dataset.v]+' ('+cnt[b.dataset.v]+')'});
   const nErr=Object.keys(ERR).length;
   $('st').innerHTML=(LOADED?'Mis à jour '+ago(LOADED):'Pas encore actualisé')+(ST.src.length?' · '+ST.src.length+' site'+(ST.src.length>1?'s':''):'')+(nErr?' · <a href="#" id="seeErr">'+nErr+' site'+(nErr>1?'s':'')+' en erreur</a>':'')+(VIEW==='new'&&cnt.new?' · <button id="allRead">Tout marquer comme lu</button>':'');
-  const l=base.filter(a=>state(a)===VIEW);
-  $('list').innerHTML=l.length?l.map(a=>{const s=state(a);return '<div class="card'+(s==='read'?' lu':'')+'" data-i="'+a.id+'"><div class="meta">'+(a.theme?'<span class="badge">'+esc(a.theme)+'</span>':'')+(a.source?'<span>'+esc(a.source)+'</span>':'')+'<span>· '+ago(a.date)+'</span>'+(a.via==='claude'?'<span class="badge c">choisi par Claude</span>':'')+'</div>'+(a.img?'<img class="th" loading="lazy" referrerpolicy="no-referrer" src="'+esc(a.img)+'" alt="" onerror="this.remove()">':'')+'<h3><a href="'+esc(a.url)+'" target="_blank" rel="noopener">'+esc(fa(a).titre)+'</a></h3>'+(fa(a).resume?'<p>'+esc(fa(a).resume)+'</p>':'')+'<div class="act"><button data-a="later" class="'+(s==='later'?'on':'')+'">★ Plus tard</button><button data-a="read" class="'+(s==='read'?'on':'')+'">✓ Lu</button><button data-a="non" class="no" title="Cacher cet article et ne plus proposer ce genre de sujet">👎 Pas mon sujet</button></div></div>'}).join(''):'<div class="vide">'+(vis.length?{new:'Rien de nouveau à lire. 🎉',later:'Rien mis de côté.',read:'Rien de lu pour l’instant.'}[VIEW]:'Aucun article pour l’instant.<br>Appuie sur « Actualiser » : la veille de Claude arrive chaque jour, et tu peux suivre des sites dans « Sources ».')+'</div>';
+  if(VIEW==='non'){renderNon(nonL);return}
+  const l=base.filter(a=>state(a)===VIEW).sort((x,y)=>tier(y)-tier(x)||y.date-x.date);
+  $('list').innerHTML=l.length?l.map(a=>{const s=state(a),tr=tier(a);return '<div class="card'+(s==='read'?' lu':'')+(tr?' fv':'')+'" data-i="'+a.id+'"><div class="meta">'+(a.theme?'<span class="badge">'+esc(a.theme)+'</span>':'')+(a.source?'<span>'+esc(a.source)+'</span>':'')+'<span>· '+ago(a.date)+'</span>'+(ST.star[a.id]?'<span class="badge fav">★ favori</span>':tr?'<span class="badge fav">proche de tes favoris</span>':'')+(a.via==='claude'?'<span class="badge c">choisi par Claude</span>':'')+'</div>'+(a.img?'<img class="th" loading="lazy" referrerpolicy="no-referrer" src="'+esc(a.img)+'" alt="" onerror="this.remove()">':'')+'<h3><a href="'+esc(a.url)+'" target="_blank" rel="noopener">'+esc(fa(a).titre)+'</a></h3>'+(fa(a).resume?'<p>'+esc(fa(a).resume)+'</p>':'')+'<div class="act"><button data-a="star" class="st'+(ST.star[a.id]?' on':'')+'" title="Ce sujet m’intéresse : les articles proches passent en tête">'+(ST.star[a.id]?'★':'☆')+' Intéressant</button><button data-a="later" class="'+(s==='later'?'on':'')+'">🔖 Plus tard</button><button data-a="read" class="'+(s==='read'?'on':'')+'">✓ Lu</button><button data-a="non" class="no" title="Cacher cet article et ne plus proposer ce genre de sujet">👎 Pas mon sujet</button></div></div>'}).join(''):'<div class="vide">'+(vis.length?{new:'Rien de nouveau à lire. 🎉',later:'Rien mis de côté.',read:'Rien de lu pour l’instant.'}[VIEW]:'Aucun article pour l’instant.<br>Appuie sur « Actualiser » : la veille de Claude arrive chaque jour, et tu peux suivre des sites dans « Sources ».')+'</div>';
   queueTr(l);
+}
+function nonList(){
+  const m=new Map(ART.map(a=>[a.id,a]));
+  return Object.keys(ST.non).map(id=>{const n=ST.non[id],a=m.get(id);return Object.assign({id,titre:n.titre,theme:n.theme,source:n.source,url:n.url||'',date:n.t,resume:''},a||{},{_t:n.t})}).sort((x,y)=>y._t-x._t);
+}
+function renderNon(l){
+  const mu=Object.keys(ST.mute);
+  $('list').innerHTML=(mu.length?'<div class="card"><div class="meta"><b>Sites masqués</b></div>'+mu.map(m=>'<div class="src"><div><b>'+esc(m)+'</b></div><button data-um="'+esc(m)+'" style="font-size:14px;color:#246270">Rétablir</button></div>').join('')+'</div>':'')
+  +(l.length?l.map(a=>'<div class="card lu" data-i="'+a.id+'"><div class="meta">'+(a.theme?'<span class="badge">'+esc(a.theme)+'</span>':'')+(a.source?'<span>'+esc(a.source)+'</span>':'')+'<span>· écarté '+ago(a._t)+'</span></div><h3>'+(okUrl(a.url)?'<a href="'+esc(a.url)+'" target="_blank" rel="noopener">'+esc(a.titre)+'</a>':esc(a.titre))+'</h3><div class="act"><button data-a="unnon">↩ Rétablir</button></div></div>').join(''):(mu.length?'':'<div class="vide">Aucun sujet écarté.</div>'))
+  +(l.length>1?'<div class="st"><button id="reNon2">Tout rétablir</button></div>':'');
 }
 $('themes').onclick=e=>{const b=e.target.closest('button');if(!b)return;THEME=b.dataset.t;render()};
 $('seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;VIEW=b.dataset.v;render()};
 $('list').onclick=e=>{
+  const um=e.target.closest('button[data-um]');if(um){delete ST.mute[um.dataset.um];saveState();render();return}
+  if(e.target.id==='reNon2'){ST.non={};saveState();render();return}
   const c=e.target.closest('.card');if(!c)return;const id=c.dataset.i;
   const b=e.target.closest('button');
   if(!b){const x=ART.find(v=>v.id===id);if(x){e.preventDefault();openArt(x)}return}
-  if(b.dataset.a==='non'){const a=ART.find(x=>x.id===id);if(a){ST.non[id]={t:Date.now(),titre:a.titre,theme:a.theme||'',source:a.source||''};saveState();render();toast(a);}return}
+  if(b.dataset.a==='unnon'){delete ST.non[id];saveState();render();return}
+  if(b.dataset.a==='star'){const a=ART.find(x=>x.id===id);if(a){if(ST.star[id])delete ST.star[id];else{ST.star[id]={t:Date.now(),titre:a.titre,theme:a.theme||'',source:a.source||''};delete ST.non[id]}saveState();render()}return}
+  if(b.dataset.a==='non'){const a=ART.find(x=>x.id===id);if(a){ST.non[id]={t:Date.now(),titre:a.titre,theme:a.theme||'',source:a.source||'',url:a.url||''};delete ST.star[id];saveState();render();toast(a);}return}
   if(b.dataset.a==='later'){if(ST.plus[id])delete ST.plus[id];else{ST.plus[id]=Date.now();delete ST.lus[id]}}
   else{if(ST.lus[id])delete ST.lus[id];else{ST.lus[id]=Date.now();delete ST.plus[id]}}
   saveState();render();
@@ -350,6 +389,37 @@ $('fAdd').onclick=()=>{if(addSrc({nom:$('fNom').value.trim(),url:$('fUrl').value
 $('srcList').onclick=e=>{const b=e.target.closest('button[data-d]');if(!b)return;ST.src=ST.src.filter(s=>s.id!==b.dataset.d);saveState();openSrc()};
 $('refus').onclick=e=>{const u=e.target.closest('button[data-um]');if(u){delete ST.mute[u.dataset.um];saveState();openSrc();return}if(e.target.id==='reNon'){ST.non={};saveState();openSrc()}};
 $('sug').onclick=e=>{const b=e.target.closest('button[data-g]');if(!b)return;const g=SUGG.filter(g=>!ST.src.some(s=>s.url===g.url))[+b.dataset.g];if(g)addSrc(g)};
+
+/* ---------- goûts envoyés à Claude (fichier veille/gouts.json du dépôt « dossiers ») ---------- */
+async function ghCfg(){
+  let c=null;try{if(window.AtelierSync)c=await AtelierSync.load('reglages.github')}catch(e){}
+  if(!c){try{c=JSON.parse(localStorage.getItem('atelierDossiers.github')||'null')}catch(e){}}
+  return c&&c.token?c:null;
+}
+function topCount(arr,n){const m={};arr.filter(Boolean).forEach(x=>m[x]=(m[x]||0)+1);return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,n).map(([k,v])=>({nom:k,nb:v}))}
+function goutsDoc(){
+  const st=Object.values(ST.star),no=Object.values(ST.non).sort((a,b)=>b.t-a.t);
+  const kw=(l)=>topCount(l.flatMap(v=>words(v.titre)),25).map(x=>x.nom);
+  return{maj:new Date().toISOString().slice(0,10),
+    favoris:{themes:topCount(st.map(v=>v.theme),10),sources:topCount(st.map(v=>v.source),15),mots:kw(st),articles:st.sort((a,b)=>b.t-a.t).slice(0,40).map(v=>({titre:v.titre,source:v.source,theme:v.theme}))},
+    ecartes:{themes:topCount(no.map(v=>v.theme),10),sources:[...Object.keys(ST.mute),...topCount(no.map(v=>v.source),15).map(x=>x.nom)].filter((x,i,a)=>a.indexOf(x)===i),mots:kw(no),articles:no.slice(0,60).map(v=>({titre:v.titre,source:v.source,theme:v.theme}))}};
+}
+const b64=t=>btoa(unescape(encodeURIComponent(t)));
+$('bGouts').onclick=async()=>{
+  const msg=$('goutsMsg'),bt=$('bGouts');msg.textContent='';
+  const c=await ghCfg();
+  if(!c){msg.innerHTML='Il faut d’abord l’accès GitHub : ouvre <a href="/dossiers/?acces=1" target="_blank">Dossiers → Accès GitHub</a>, puis reviens ici.';return}
+  if(!Object.keys(ST.star).length&&!Object.keys(ST.non).length){msg.textContent='Étoile d’abord quelques articles ou écarte-en quelques-uns.';return}
+  bt.disabled=true;msg.textContent='Envoi…';
+  try{
+    const url='https://api.github.com/repos/'+c.owner+'/'+c.repo+'/contents/veille/gouts.json',H={Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+    let sha;const g=await fetch(url,{headers:H,cache:'no-store'});if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error(g.status===401?'jeton refusé':'erreur '+g.status);
+    const r=await fetch(url,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify({message:'Veille : goûts de Julien ('+new Date().toISOString().slice(0,10)+')',content:b64(JSON.stringify(goutsDoc(),null,1)),sha})});
+    if(!r.ok){let j={};try{j=await r.json()}catch(e){}throw new Error(j.message||('erreur '+r.status))}
+    msg.textContent='✓ Envoyé. La veille de demain matin en tiendra compte.';
+  }catch(e){msg.textContent='✗ '+(e.message||e)}
+  bt.disabled=false;
+};
 
 /* ---------- démarrage ---------- */
 window.addEventListener('atelier-docs',async()=>{await loadState();render()});
