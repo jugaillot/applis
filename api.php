@@ -188,7 +188,32 @@ if ($a === 'rss' || $a === 'art') {
       }
     }
     if (count($blocks) < 2) out(422, array('error' => 'article illisible'));
-    out(200, array('ok' => true, 'blocks' => $blocks, 'img' => $img));
+    // images de l'article (galerie en bas de la page de lecture)
+    $imgs = array();
+    if ($best) {
+      $pu = parse_url($u); $origin = $pu['scheme'] . '://' . $pu['host'] . (isset($pu['port']) ? ':' . $pu['port'] : '');
+      $dirp = isset($pu['path']) ? preg_replace('#/[^/]*$#', '/', $pu['path']) : '/';
+      foreach ($best->getElementsByTagName('img') as $im) {
+        $src = '';
+        $ss = $im->getAttribute('srcset') ?: $im->getAttribute('data-srcset');
+        if ($ss !== '') { $bw = 0; foreach (explode(',', $ss) as $part) { $pp = preg_split('/\s+/', trim($part)); if (!empty($pp[0])) { $w = isset($pp[1]) ? (int) $pp[1] : 0; if ($w >= $bw) { $bw = $w; $src = $pp[0]; } } } }
+        if ($src === '') foreach (array('data-src', 'data-lazy-src', 'data-original', 'src') as $at) { $v = $im->getAttribute($at); if ($v !== '' && strpos($v, 'data:') !== 0) { $src = $v; break; } }
+        if ($src === '' || strpos($src, 'data:') === 0) continue;
+        $w = (int) $im->getAttribute('width'); $h = (int) $im->getAttribute('height');
+        if (($w && $w < 150) || ($h && $h < 100)) continue;
+        if (preg_match('/\.svg(\?|$)|gravatar|avatar|emoji|logo|icon|pixel|spacer|sprite|loading/i', $src)) continue;
+        if (strpos($src, '//') === 0) $src = $pu['scheme'] . ':' . $src;
+        elseif ($src[0] === '/') $src = $origin . $src;
+        elseif (!preg_match('#^https?://#i', $src)) $src = $origin . $dirp . $src;
+        if (!preg_match('#^https?://#i', $src)) continue;
+        $k = preg_replace('/-\d+x\d+(?=\.\w+(\?|$))/', '', preg_replace('/[?#].*$/', '', $src));
+        if (isset($imgs[$k])) continue;
+        $alt = trim(preg_replace('/\s+/u', ' ', $im->getAttribute('alt')));
+        $imgs[$k] = array('u' => $src, 'a' => substr($alt, 0, 160));
+        if (count($imgs) >= 24) break;
+      }
+    }
+    out(200, array('ok' => true, 'blocks' => $blocks, 'img' => $img, 'imgs' => array_values($imgs)));
   }
   header('Content-Type: text/xml'); echo $body; exit;   // l'encodage est lu dans le flux lui-même par l'appli
 }
