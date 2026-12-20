@@ -1,6 +1,41 @@
 {
- "maj": "2026-12-15",
+ "maj": "2026-12-20",
  "articles": [
+  {
+   "titre": "Un bol lucayen vieux de 1 300 ans sauvé d'une grotte immergée aux Caraïbes",
+   "url": "https://archaeology.org/news/2026/12/18/rare-pottery-recovered-in-the-caribbean/",
+   "source": "Archaeology Magazine",
+   "theme": "Archéologie",
+   "date": "2026-12-18",
+   "resume": "Deux plongeurs ont repéré dans une grotte en partie noyée, aux Turks-et-Caïcos, un bol presque entier attribué au peuple lucayan. Les archéologues l'ont sorti dans de l'eau de mer, puis l'ont habitué peu à peu à l'air libre avec des solutions de plus en plus diluées pour éviter qu'il ne se fissure. Le récipient date d'environ 1 300 ans et semble représenter une tortue. Il sera présenté au Musée national du territoire.",
+   "image": "https://archaeology.org/wp-content/uploads/2026/12/News-20261218-Turks-Caicos-Bowl-Featured.jpg"
+  },
+  {
+   "titre": "À Pompéi, des latrines et des fosses d'aisances livrent le quotidien d'une maison",
+   "url": "https://archaeology.org/news/2026/12/18/residential-cesspit-excavated-in-pompeii/",
+   "source": "Archaeology Magazine",
+   "theme": "Archéologie",
+   "date": "2026-12-18",
+   "resume": "Dans la Casa della Regina Carolina, des chercheurs de l'université de Bologne ont trouvé une latrine et deux fosses sous le sol d'une pièce que l'on croyait être une cuisine. Les sédiments, très riches en matière organique, ont été conservés par l'éruption de l'an 79 : on y a déjà reconnu des pépins de figue, des arêtes de poisson, une monnaie, un sceau en bronze et sept flacons de parfum. Ces restes éclairent l'alimentation des habitants et l'usage de ces déchets comme engrais dans les campagnes."
+  },
+  {
+   "titre": "Une première pointe Clovis de 12 000 ans repérée dans le parc national des Arches",
+   "url": "https://earth.com/earth-science/arches-national-park-visitor-first-clovis-point",
+   "source": "Earth.com",
+   "theme": "Archéologie",
+   "date": "2026-12-18",
+   "resume": "Un visiteur du parc des Arches, dans l'Utah, a remarqué un outil de pierre et l'a laissé en place en prévenant les gardes. Les archéologues y ont reconnu une pointe Clovis, la première jamais documentée dans ce parc, vieille de 12 000 à 13 000 ans. Elle est taillée dans un quartzite local, ce qui montre l'usage des ressources de la région. Le parc rappelle que tout objet doit rester sur place, la loi interdisant de le ramasser.",
+   "image": "https://www.earth.com/img/16x9/1600/media-2026/2026/12/11073609/arches-national-park-clovis-point.jpg"
+  },
+  {
+   "titre": "L'eau potable a sauvé 3,8 millions de vies, et d'autres bonnes nouvelles de la semaine",
+   "url": "https://www.goodgoodgood.co/articles/good-news-this-week-december-19-2026",
+   "source": "Good Good Good",
+   "theme": "Bonnes nouvelles",
+   "date": "2026-12-19",
+   "resume": "Ce récapitulatif hebdomadaire rassemble une douzaine de bonnes nouvelles : une nouvelle réserve pour les jaguars au Brésil, une baisse de 18,9 % des émissions de gaz à effet de serre de la Corée du Sud depuis 2018, ou encore la réintroduction d'iguanes en Jamaïque. L'OMS estime aussi que l'eau salubre, les toilettes et le savon ont sauvé 3,8 millions de vies depuis 2000. Pratique pour un tour d'horizon rapide de ce qui avance.",
+   "image": "https://cdn.prod.website-files.com/6ac7f2e22eaacd2873850a17/6b2537fcff7c82ac029a981a_Good-News-This-Week-December-19-2026.jpg"
+  },
   {
    "titre": "Un éléphant dépecé il y a 2,6 millions d'années en Éthiopie",
    "url": "https://archaeology.org/news/2026/12/11/butchered-elephant-carcass-dated-to-2-6-million-years-ago/",
