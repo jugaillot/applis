@@ -124,7 +124,7 @@ h4{margin:16px 0 4px;font-size:14px;color:#246270}
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const THEMES0=['Archéologie','Bonnes nouvelles','Tiers-lieux','Design écologique','Art et écologie','Gouvernance partagée','Techniques d’édition'];
+const THEMES0=['Archéologie','Bonnes nouvelles','Tiers-lieux','Design écologique','Architecture','Cinéma','Art et écologie','Gouvernance partagée','Techniques d’édition'];
 const SUGG=[
  {nom:'Good News Network',url:'https://www.goodnewsnetwork.org/feed/',theme:'Bonnes nouvelles'},
  {nom:'Positive News',url:'https://www.positive.news/feed/',theme:'Bonnes nouvelles'},
@@ -138,7 +138,7 @@ const SUGG=[
  {nom:'Enlivening Edge (gouvernance)',url:'https://www.enliveningedge.org/feed/',theme:'Gouvernance partagée'},
  {nom:'Low-tech Magazine',url:'https://solar.lowtechmagazine.com/feeds/all-en.atom.xml',theme:'Design écologique'},
  {nom:'Dezeen',url:'https://www.dezeen.com/feed/',theme:'Design écologique'},
- {nom:'ArchDaily',url:'https://www.archdaily.com/feed',theme:'Design écologique'},
+ {nom:'ArchDaily',url:'https://www.archdaily.com/feed',theme:'Architecture'},
  {nom:'Hyperallergic',url:'https://hyperallergic.com/rss/',theme:'Art et écologie'},
  {nom:'POSITIVR',url:'https://positivr.fr/feed/',theme:'Bonnes nouvelles'},
  {nom:'Kaizen',url:'https://www.kaizen-magazine.com/feed/',theme:'Bonnes nouvelles'},
@@ -242,7 +242,19 @@ async function refresh(){
 
 /* ---------- affichage ---------- */
 function ago(t){const m=Math.round((Date.now()-t)/6e4);if(m<1)return 'à l’instant';if(m<60)return 'il y a '+m+' min';const h=Math.round(m/60);if(h<24)return 'il y a '+h+' h';const d=Math.round(h/24);if(d<30)return 'il y a '+d+' j';return new Date(t).toLocaleDateString('fr-FR')}
-function allThemes(){const s=new Set(THEMES0);ST.src.forEach(x=>x.theme&&s.add(x.theme));ART.forEach(x=>x.theme&&s.add(x.theme));return [...s]}
+/* « Design écologique » = mobilier et objets : l'architecture et le cinéma vont dans leur propre thème */
+const RX_FILM=/\b(films?|movies?|cinema|documentaires?|documentary|series?|trailer|bande annonce|festival du film)\b/;
+const RX_ARCH=/\b(architect\w*|batiments?|buildings?|maisons?|houses?|homes?|immeubles?|towers?|tours?|urbanis\w*|facades?|renovations?|constructions?|villas?|pavilions?|pavillons?|musees?|museums?|campus|logements?|housing|skyscrapers?|gratte-ciel|ecoles?|schools?|hopitaux|hospitals?|bridges?|ponts?|urban|villes?|cities|city)\b/g;
+const RX_OBJ=/\b(chaises?|chairs?|tables?|lampes?|lamps?|lights?|luminaires?|mobilier|furniture|objets?|objects?|vases?|ceramiques?|ceramics?|textiles?|fauteuils?|canapes?|sofas?|tabourets?|stools?|etageres?|shelves|shelf|bureau|desks?|bols?|bowls?|vaisselle|tableware|meubles?|products?|produits?|bamboo|bambou|rotin|rattan|upcycl\w*|recycl\w*)\b/g;
+function fixTheme(a){
+  if(a.th0===undefined)a.th0=a.theme||'';
+  if(a.th0!=='Design écologique'&&a.th0!=='Architecture'){a.theme=a.th0;return}
+  const t=nrm((a.titre||'')+' '+(a.resume||''));
+  if(RX_FILM.test(t)){a.theme='Cinéma';return}
+  const na=(t.match(RX_ARCH)||[]).length,no=(t.match(RX_OBJ)||[]).length;
+  a.theme=na>no?'Architecture':a.th0==='Architecture'&&!no?'Architecture':'Design écologique';
+}
+function allThemes(){ART.forEach(fixTheme);const s=new Set(THEMES0);ST.src.forEach(x=>x.theme&&s.add(x.theme));ART.forEach(x=>x.theme&&s.add(x.theme));return [...s]}
 const STOP=new Set('dans pour avec sans sont leur leurs cette ces plus entre comme aussi mais ainsi depuis après avant selon vers chez tout tous toute toutes elle elles nous vous être avoir fait faire peut peuvent very with from that this have been were their about into over after under between which while where there these those more most other than then them they what when will would could should'.split(' '));
 function words(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^a-z0-9]+/).filter(w=>w.length>=5&&!STOP.has(w))}
 let FAV=null;
@@ -292,7 +304,7 @@ function queueTr(list){
   while(LRUN<2&&todo.length){LRUN++;next()}
 }
 function render(){
-  FAV=null;favProfile();
+  ART.forEach(fixTheme);FAV=null;favProfile();
   const vis=ART.filter(a=>!hidden(a)),base=vis.filter(a=>!THEME||a.theme===THEME);
   const cnt={new:0,later:0,read:0,non:0};base.forEach(a=>cnt[state(a)]++);
   const nonL=nonList().filter(a=>!THEME||a.theme===THEME);cnt.non=nonL.length;
