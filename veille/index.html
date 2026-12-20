@@ -151,7 +151,7 @@ const SUGG=[
  {nom:'People of Print (riso, zines, édition)',url:'https://www.peopleofprint.com/feed/',theme:'Techniques d’édition'},
  {nom:'Fibershed (teintures et fibres)',url:'https://fibershed.org/feed/',theme:'Art et écologie'}
 ];
-let ST={src:[],lus:{},plus:{},non:{},mute:{},star:{},sujets:{},sj:0},ART=[],ERR={},VIEW='new',THEME='',LOADED=0;
+let ST={src:[],lus:{},plus:{},non:{},mute:{},star:{},sujets:{},sj:0,keep:{}},ART=[],ERR={},VIEW='new',THEME='',LOADED=0;
 
 /* ---------- données locales + synchro ---------- */
 const LS='veille.state',LC='veille.cache';
@@ -164,7 +164,7 @@ function saveState(){
 async function loadState(){
   let s=null;try{s=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
   try{if(window.AtelierSync){const r=await AtelierSync.load('reglages.veille');if(r){const j=typeof r==='string'?JSON.parse(r):r;if(j&&j.src)s=merge(s,j)}}}catch(e){}
-  if(s)ST={src:s.src||[],lus:s.lus||{},plus:s.plus||{},non:s.non||{},mute:s.mute||{},star:s.star||{},sujets:s.sujets||{},sj:s.sj||0,mig:s.mig||0};
+  if(s)ST={src:s.src||[],lus:s.lus||{},plus:s.plus||{},non:s.non||{},mute:s.mute||{},star:s.star||{},sujets:s.sujets||{},sj:s.sj||0,keep:s.keep||{},mig:s.mig||0};
   if(!ST.sj){ST.sj=1;ST.sujets.Potager={t:Date.now(),mots:['potager','jardinage','jardin nourricier','semis']};ST.sujets.Oiseaux={t:Date.now(),mots:['oiseau','ornitho','passereau','rapace','mésange','colibri','hirondelle','perroquet']};saveState()}
   if((ST.mig||0)<1){   /* une seule fois : lien Hyperallergic corrigé + 3 médias français ajoutés */
     ST.src.forEach(x=>{if(x.url==='https://hyperallergic.com/feed/')x.url='https://hyperallergic.com/rss/'});
@@ -175,7 +175,7 @@ async function loadState(){
 }
 function merge(a,b){   /* local + serveur : on garde tout ce qui a été lu / mis de côté sur l'un ou l'autre */
   if(!a)return b;const ids=new Set(),src=[];[...(b.src||[]),...(a.src||[])].forEach(x=>{if(!ids.has(x.id)){ids.add(x.id);src.push(x)}});
-  return{mig:Math.min(a.mig||0,b.mig||0),src,lus:Object.assign({},b.lus,a.lus),plus:Object.assign({},b.plus,a.plus),non:Object.assign({},b.non,a.non),mute:Object.assign({},b.mute,a.mute),star:Object.assign({},b.star,a.star),sujets:Object.assign({},b.sujets,a.sujets),sj:(a.sj||0)||(b.sj||0)};
+  return{mig:Math.min(a.mig||0,b.mig||0),src,lus:Object.assign({},b.lus,a.lus),plus:Object.assign({},b.plus,a.plus),non:Object.assign({},b.non,a.non),mute:Object.assign({},b.mute,a.mute),star:Object.assign({},b.star,a.star),sujets:Object.assign({},b.sujets,a.sujets),keep:Object.assign({},b.keep,a.keep),sj:(a.sj||0)||(b.sj||0)};
 }
 function loadCache(){try{const c=JSON.parse(localStorage.getItem(LC)||'null');if(c&&Array.isArray(c.items)){ART=c.items;LOADED=c.t||0}}catch(e){}}
 function saveCache(){try{localStorage.setItem(LC,JSON.stringify({t:LOADED,items:ART.slice(0,500)}))}catch(e){}}
@@ -253,7 +253,8 @@ function favProfile(){
 }
 const PRIO=['Design écologique','Art et écologie','Techniques d’édition'];   /* thèmes mis en avant (dessin, édition, design écologiques) */
 const prio=a=>PRIO.includes(a.theme);
-function tier(a){const t=tier0(a);return prio(a)?Math.max(t,2):t}
+const actu=a=>a.theme==='Bonnes nouvelles'&&Date.now()-a.date<86400000&&a.date<=Date.now()+3600000;   /* actualité sociétale du jour */
+function tier(a){const t=tier0(a);return actu(a)&&t<3?2.5:prio(a)?Math.max(t,2):t}
 function tier0(a){
   if(ST.star[a.id])return 3;
   const p=FAV||favProfile();if(!p.src.size&&!p.th.size)return 0;
@@ -263,7 +264,12 @@ function tier0(a){
 }
 const nrm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function sujetDe(a){const t=nrm((a.titre||'')+' '+(a.resume||''));for(const k of Object.keys(ST.sujets)){if((ST.sujets[k].mots||[]).some(m=>m&&t.includes(nrm(m))))return k}return ''}
-function hidden(a){return !!ST.non[a.id]||!!(a.source&&ST.mute[a.source])||!!sujetDe(a)}
+const stems=t=>[...new Set(words(t).map(w=>w.slice(0,6)))];
+function sameNon(a){   /* même sujet qu'un article écarté : au moins 2 mots du titre en commun */
+  if(ST.non[a.id]||ST.keep[a.id])return '';const w=new Set(stems(a.titre+' '+(a.resume||'')));
+  for(const id of Object.keys(ST.non)){const m=ST.non[id].mots;if(m&&m.length>=2&&m.filter(x=>w.has(x)).length>=2)return id}return '';
+}
+function hidden(a){return !!ST.non[a.id]||!!(a.source&&ST.mute[a.source])||!!sujetDe(a)||!!sameNon(a)}
 function state(a){return ST.plus[a.id]?'later':ST.lus[a.id]?'read':'new'}
 /* résumés et titres en français dans la liste (traduits une fois, gardés sur l'appareil) */
 const LTR=(()=>{try{return JSON.parse(localStorage.getItem('veille.ltr')||'{}')}catch(e){return{}}})();
@@ -297,18 +303,20 @@ function render(){
   $('st').innerHTML=(LOADED?'Mis à jour '+ago(LOADED):'Pas encore actualisé')+(ST.src.length?' · '+ST.src.length+' site'+(ST.src.length>1?'s':''):'')+(nErr?' · <a href="#" id="seeErr">'+nErr+' site'+(nErr>1?'s':'')+' en erreur</a>':'')+(VIEW==='new'&&cnt.new?' · <button id="allRead">Tout marquer comme lu</button>':'');
   if(VIEW==='non'){renderNon(nonL);return}
   const l=base.filter(a=>state(a)===VIEW).sort((x,y)=>tier(y)-tier(x)||y.date-x.date);
-  $('list').innerHTML=l.length?l.map(a=>{const s=state(a),tr=tier(a);return '<div class="card'+(s==='read'?' lu':'')+(tr?' fv':'')+'" data-i="'+a.id+'"><div class="meta">'+(a.theme?'<span class="badge">'+esc(a.theme)+'</span>':'')+(a.source?'<span>'+esc(a.source)+'</span>':'')+'<span>· '+ago(a.date)+'</span>'+(ST.star[a.id]?'<span class="badge fav">★ favori</span>':tr?'<span class="badge fav">'+(prio(a)&&tier0(a)<2?'🌿 thème à suivre':'proche de tes favoris')+'</span>':'')+(a.via==='claude'?'<span class="badge c">choisi par Claude</span>':'')+'</div>'+(a.img?'<img class="th" loading="lazy" referrerpolicy="no-referrer" src="'+esc(a.img)+'" alt="" onerror="this.remove()">':'')+'<h3><a href="'+esc(a.url)+'" target="_blank" rel="noopener">'+esc(fa(a).titre)+'</a></h3>'+(fa(a).resume?'<p>'+esc(fa(a).resume)+'</p>':'')+'<div class="act"><button data-a="star" class="st'+(ST.star[a.id]?' on':'')+'" title="Ce sujet m’intéresse : les articles proches passent en tête">'+(ST.star[a.id]?'★':'☆')+' Intéressant</button><button data-a="later" class="'+(s==='later'?'on':'')+'">🔖 Plus tard</button><button data-a="read" class="'+(s==='read'?'on':'')+'">✓ Lu</button><button data-a="non" class="no" title="Cacher cet article et ne plus proposer ce genre de sujet">👎 Pas mon sujet</button></div></div>'}).join(''):'<div class="vide">'+(vis.length?{new:'Rien de nouveau à lire. 🎉',later:'Rien mis de côté.',read:'Rien de lu pour l’instant.'}[VIEW]:'Aucun article pour l’instant.<br>Appuie sur « Actualiser » : la veille de Claude arrive chaque jour, et tu peux suivre des sites dans « Sources ».')+'</div>';
+  $('list').innerHTML=l.length?l.map(a=>{const s=state(a),tr=tier(a);return '<div class="card'+(s==='read'?' lu':'')+(tr?' fv':'')+'" data-i="'+a.id+'"><div class="meta">'+(a.theme?'<span class="badge">'+esc(a.theme)+'</span>':'')+(a.source?'<span>'+esc(a.source)+'</span>':'')+'<span>· '+ago(a.date)+'</span>'+(ST.star[a.id]?'<span class="badge fav">★ favori</span>':tr?'<span class="badge fav">'+(actu(a)&&tier0(a)<3?'🔥 actu du jour':prio(a)&&tier0(a)<2?'🌿 thème à suivre':'proche de tes favoris')+'</span>':'')+(a.via==='claude'?'<span class="badge c">choisi par Claude</span>':'')+'</div>'+(a.img?'<img class="th" loading="lazy" referrerpolicy="no-referrer" src="'+esc(a.img)+'" alt="" onerror="this.remove()">':'')+'<h3><a href="'+esc(a.url)+'" target="_blank" rel="noopener">'+esc(fa(a).titre)+'</a></h3>'+(fa(a).resume?'<p>'+esc(fa(a).resume)+'</p>':'')+'<div class="act"><button data-a="star" class="st'+(ST.star[a.id]?' on':'')+'" title="Ce sujet m’intéresse : les articles proches passent en tête">'+(ST.star[a.id]?'★':'☆')+' Intéressant</button><button data-a="later" class="'+(s==='later'?'on':'')+'">🔖 Plus tard</button><button data-a="read" class="'+(s==='read'?'on':'')+'">✓ Lu</button><button data-a="non" class="no" title="Cacher cet article et ne plus proposer ce genre de sujet">👎 Pas mon sujet</button></div></div>'}).join(''):'<div class="vide">'+(vis.length?{new:'Rien de nouveau à lire. 🎉',later:'Rien mis de côté.',read:'Rien de lu pour l’instant.'}[VIEW]:'Aucun article pour l’instant.<br>Appuie sur « Actualiser » : la veille de Claude arrive chaque jour, et tu peux suivre des sites dans « Sources ».')+'</div>';
   queueTr(l);
 }
 function nonList(){
   const m=new Map(ART.map(a=>[a.id,a]));
-  return Object.keys(ST.non).map(id=>{const n=ST.non[id],a=m.get(id);return Object.assign({id,titre:n.titre,theme:n.theme,source:n.source,url:n.url||'',date:n.t,resume:''},a||{},{_t:n.t})}).sort((x,y)=>y._t-x._t);
+  const ex=Object.keys(ST.non).map(id=>{const n=ST.non[id],a=m.get(id);return Object.assign({id,titre:n.titre,theme:n.theme,source:n.source,url:n.url||'',date:n.t,resume:''},a||{},{_t:n.t})});
+  const rel=ART.filter(a=>sameNon(a)).map(a=>({...a,_t:ST.non[sameNon(a)].t,_rel:ST.non[sameNon(a)].titre}));
+  return ex.concat(rel).sort((x,y)=>y._t-x._t);
 }
 function renderNon(l){
   const mu=Object.keys(ST.mute),sj=Object.keys(ST.sujets);
   $('list').innerHTML='<div class="card"><div class="meta"><b>Sujets écartés</b> <span>(les articles qui parlent de ces mots n’apparaissent plus)</span></div>'+sj.map(k=>'<div class="src"><div><b>'+esc(k)+'</b><div class="hint">'+esc((ST.sujets[k].mots||[]).join(', '))+'</div></div><button data-us="'+esc(k)+'" style="font-size:14px;color:#246270">Rétablir</button></div>').join('')+'<div class="src"><input id="sjNew" placeholder="Écarter un sujet : mots séparés par des virgules" style="flex:1;min-width:0;padding:8px;border:1px solid #cfc8b4;border-radius:8px;font:inherit"><button id="sjAdd" style="font-size:14px;color:#246270">Écarter</button></div></div>'
   +(mu.length?'<div class="card"><div class="meta"><b>Sites masqués</b></div>'+mu.map(m=>'<div class="src"><div><b>'+esc(m)+'</b></div><button data-um="'+esc(m)+'" style="font-size:14px;color:#246270">Rétablir</button></div>').join('')+'</div>':'')
-  +(l.length?l.map(a=>'<div class="card lu" data-i="'+a.id+'"><div class="meta">'+(a.theme?'<span class="badge">'+esc(a.theme)+'</span>':'')+(a.source?'<span>'+esc(a.source)+'</span>':'')+'<span>· écarté '+ago(a._t)+'</span></div><h3>'+(okUrl(a.url)?'<a href="'+esc(a.url)+'" target="_blank" rel="noopener">'+esc(a.titre)+'</a>':esc(a.titre))+'</h3><div class="act"><button data-a="unnon">↩ Rétablir</button></div></div>').join(''):'')
+  +(l.length?l.map(a=>'<div class="card lu" data-i="'+a.id+'"><div class="meta">'+(a.theme?'<span class="badge">'+esc(a.theme)+'</span>':'')+(a.source?'<span>'+esc(a.source)+'</span>':'')+'<span>· '+(a._rel?'même sujet que « '+esc(a._rel.slice(0,60))+' »':'écarté '+ago(a._t))+'</span></div><h3>'+(okUrl(a.url)?'<a href="'+esc(a.url)+'" target="_blank" rel="noopener">'+esc(a.titre)+'</a>':esc(a.titre))+'</h3><div class="act"><button data-a="unnon">↩ Rétablir</button></div></div>').join(''):'')
   +(l.length>1?'<div class="st"><button id="reNon2">Tout rétablir</button></div>':'');
 }
 $('themes').onclick=e=>{const b=e.target.closest('button');if(!b)return;THEME=b.dataset.t;render()};
@@ -317,13 +325,13 @@ $('list').onclick=e=>{
   const um=e.target.closest('button[data-um]');if(um){delete ST.mute[um.dataset.um];saveState();render();return}
   const us=e.target.closest('button[data-us]');if(us){delete ST.sujets[us.dataset.us];saveState();render();return}
   if(e.target.id==='sjAdd'){const v=($('sjNew').value||'').split(',').map(x=>x.trim()).filter(Boolean);if(v.length){ST.sujets[v[0][0].toUpperCase()+v[0].slice(1)]={t:Date.now(),mots:v};saveState();render()}return}
-  if(e.target.id==='reNon2'){ST.non={};saveState();render();return}
+  if(e.target.id==='reNon2'){ST.non={};ST.keep={};saveState();render();return}
   const c=e.target.closest('.card');if(!c)return;const id=c.dataset.i;
   const b=e.target.closest('button');
   if(!b){const x=ART.find(v=>v.id===id);if(x){e.preventDefault();openArt(x)}return}
-  if(b.dataset.a==='unnon'){delete ST.non[id];saveState();render();return}
+  if(b.dataset.a==='unnon'){if(ST.non[id])delete ST.non[id];else ST.keep[id]=Date.now();saveState();render();return}
   if(b.dataset.a==='star'){const a=ART.find(x=>x.id===id);if(a){if(ST.star[id])delete ST.star[id];else{ST.star[id]={t:Date.now(),titre:a.titre,theme:a.theme||'',source:a.source||''};delete ST.non[id]}saveState();render()}return}
-  if(b.dataset.a==='non'){const a=ART.find(x=>x.id===id);if(a){ST.non[id]={t:Date.now(),titre:a.titre,theme:a.theme||'',source:a.source||'',url:a.url||''};delete ST.star[id];saveState();render();toast(a);}return}
+  if(b.dataset.a==='non'){const a=ART.find(x=>x.id===id);if(a){ST.non[id]={t:Date.now(),titre:a.titre,theme:a.theme||'',source:a.source||'',url:a.url||'',mots:stems(a.titre).slice(0,6)};delete ST.star[id];delete ST.keep[id];const nb=ART.filter(x=>x.id!==id&&sameNon(x)===id).length;saveState();render();toast(a,nb);}return}
   if(b.dataset.a==='later'){if(ST.plus[id])delete ST.plus[id];else{ST.plus[id]=Date.now();delete ST.lus[id]}}
   else{if(ST.lus[id])delete ST.lus[id];else{ST.lus[id]=Date.now();delete ST.plus[id]}}
   saveState();render();
@@ -333,8 +341,8 @@ $('st').onclick=e=>{
   if(e.target.id==='seeErr'){e.preventDefault();openSrc()}
 };
 $('bRef').onclick=refresh;
-function toast(a){
-  const t=$('toast');t.innerHTML='Sujet écarté. <button id="tUndo">Annuler</button>'+(a.source?' <button id="tMute">Ne plus voir « '+esc(a.source)+' »</button>':'');t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{t.hidden=true},9000);
+function toast(a,nb){
+  const t=$('toast');t.innerHTML='Sujet écarté'+(nb?' ('+nb+' article'+(nb>1?'s':'')+' du même sujet aussi)':'')+'. <button id="tUndo">Annuler</button>'+(a.source?' <button id="tMute">Ne plus voir « '+esc(a.source)+' »</button>':'');t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{t.hidden=true},9000);
   $('tUndo').onclick=()=>{delete ST.non[a.id];saveState();t.hidden=true;render()};
   const m=$('tMute');if(m)m.onclick=()=>{ST.mute[a.source]=Date.now();saveState();t.hidden=true;render()};
 }
