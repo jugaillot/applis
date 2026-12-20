@@ -144,7 +144,7 @@ const SUGG=[
  {nom:'Kaizen',url:'https://www.kaizen-magazine.com/feed/',theme:'Bonnes nouvelles'},
  {nom:'Fibershed (teintures et fibres)',url:'https://fibershed.org/feed/',theme:'Art et écologie'}
 ];
-let ST={src:[],lus:{},plus:{},non:{},mute:{},star:{}},ART=[],ERR={},VIEW='new',THEME='',LOADED=0;
+let ST={src:[],lus:{},plus:{},non:{},mute:{},star:{},sujets:{},sj:0},ART=[],ERR={},VIEW='new',THEME='',LOADED=0;
 
 /* ---------- données locales + synchro ---------- */
 const LS='veille.state',LC='veille.cache';
@@ -157,7 +157,8 @@ function saveState(){
 async function loadState(){
   let s=null;try{s=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
   try{if(window.AtelierSync){const r=await AtelierSync.load('reglages.veille');if(r){const j=typeof r==='string'?JSON.parse(r):r;if(j&&j.src)s=merge(s,j)}}}catch(e){}
-  if(s)ST={src:s.src||[],lus:s.lus||{},plus:s.plus||{},non:s.non||{},mute:s.mute||{},star:s.star||{},mig:s.mig||0};
+  if(s)ST={src:s.src||[],lus:s.lus||{},plus:s.plus||{},non:s.non||{},mute:s.mute||{},star:s.star||{},sujets:s.sujets||{},sj:s.sj||0,mig:s.mig||0};
+  if(!ST.sj){ST.sj=1;ST.sujets.Potager={t:Date.now(),mots:['potager','jardinage','jardin nourricier','semis']};ST.sujets.Oiseaux={t:Date.now(),mots:['oiseau','ornitho','passereau','rapace','mésange','colibri','hirondelle','perroquet']};saveState()}
   if((ST.mig||0)<1){   /* une seule fois : lien Hyperallergic corrigé + 3 médias français ajoutés */
     ST.src.forEach(x=>{if(x.url==='https://hyperallergic.com/feed/')x.url='https://hyperallergic.com/rss/'});
     SUGG.filter(g=>/POSITIVR|Kaizen/.test(g.nom)).forEach(g=>{if(!ST.src.some(x=>x.url===g.url))ST.src.push({id:'s'+Math.random().toString(36).slice(2,8),nom:g.nom,url:g.url,theme:g.theme,mots:''})});
@@ -167,7 +168,7 @@ async function loadState(){
 }
 function merge(a,b){   /* local + serveur : on garde tout ce qui a été lu / mis de côté sur l'un ou l'autre */
   if(!a)return b;const ids=new Set(),src=[];[...(b.src||[]),...(a.src||[])].forEach(x=>{if(!ids.has(x.id)){ids.add(x.id);src.push(x)}});
-  return{mig:Math.min(a.mig||0,b.mig||0),src,lus:Object.assign({},b.lus,a.lus),plus:Object.assign({},b.plus,a.plus),non:Object.assign({},b.non,a.non),mute:Object.assign({},b.mute,a.mute),star:Object.assign({},b.star,a.star)};
+  return{mig:Math.min(a.mig||0,b.mig||0),src,lus:Object.assign({},b.lus,a.lus),plus:Object.assign({},b.plus,a.plus),non:Object.assign({},b.non,a.non),mute:Object.assign({},b.mute,a.mute),star:Object.assign({},b.star,a.star),sujets:Object.assign({},b.sujets,a.sujets),sj:(a.sj||0)||(b.sj||0)};
 }
 function loadCache(){try{const c=JSON.parse(localStorage.getItem(LC)||'null');if(c&&Array.isArray(c.items)){ART=c.items;LOADED=c.t||0}}catch(e){}}
 function saveCache(){try{localStorage.setItem(LC,JSON.stringify({t:LOADED,items:ART.slice(0,500)}))}catch(e){}}
@@ -250,7 +251,9 @@ function tier(a){
   let n=0;words(a.titre).forEach(w=>{if(p.kw.has(w))n++});sc+=Math.min(3,n);
   return sc>=4?2:sc>=2?1:0;
 }
-function hidden(a){return !!ST.non[a.id]||!!(a.source&&ST.mute[a.source])}
+const nrm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function sujetDe(a){const t=nrm((a.titre||'')+' '+(a.resume||''));for(const k of Object.keys(ST.sujets)){if((ST.sujets[k].mots||[]).some(m=>m&&t.includes(nrm(m))))return k}return ''}
+function hidden(a){return !!ST.non[a.id]||!!(a.source&&ST.mute[a.source])||!!sujetDe(a)}
 function state(a){return ST.plus[a.id]?'later':ST.lus[a.id]?'read':'new'}
 /* résumés et titres en français dans la liste (traduits une fois, gardés sur l'appareil) */
 const LTR=(()=>{try{return JSON.parse(localStorage.getItem('veille.ltr')||'{}')}catch(e){return{}}})();
@@ -292,15 +295,18 @@ function nonList(){
   return Object.keys(ST.non).map(id=>{const n=ST.non[id],a=m.get(id);return Object.assign({id,titre:n.titre,theme:n.theme,source:n.source,url:n.url||'',date:n.t,resume:''},a||{},{_t:n.t})}).sort((x,y)=>y._t-x._t);
 }
 function renderNon(l){
-  const mu=Object.keys(ST.mute);
-  $('list').innerHTML=(mu.length?'<div class="card"><div class="meta"><b>Sites masqués</b></div>'+mu.map(m=>'<div class="src"><div><b>'+esc(m)+'</b></div><button data-um="'+esc(m)+'" style="font-size:14px;color:#246270">Rétablir</button></div>').join('')+'</div>':'')
-  +(l.length?l.map(a=>'<div class="card lu" data-i="'+a.id+'"><div class="meta">'+(a.theme?'<span class="badge">'+esc(a.theme)+'</span>':'')+(a.source?'<span>'+esc(a.source)+'</span>':'')+'<span>· écarté '+ago(a._t)+'</span></div><h3>'+(okUrl(a.url)?'<a href="'+esc(a.url)+'" target="_blank" rel="noopener">'+esc(a.titre)+'</a>':esc(a.titre))+'</h3><div class="act"><button data-a="unnon">↩ Rétablir</button></div></div>').join(''):(mu.length?'':'<div class="vide">Aucun sujet écarté.</div>'))
+  const mu=Object.keys(ST.mute),sj=Object.keys(ST.sujets);
+  $('list').innerHTML='<div class="card"><div class="meta"><b>Sujets écartés</b> <span>(les articles qui parlent de ces mots n’apparaissent plus)</span></div>'+sj.map(k=>'<div class="src"><div><b>'+esc(k)+'</b><div class="hint">'+esc((ST.sujets[k].mots||[]).join(', '))+'</div></div><button data-us="'+esc(k)+'" style="font-size:14px;color:#246270">Rétablir</button></div>').join('')+'<div class="src"><input id="sjNew" placeholder="Écarter un sujet : mots séparés par des virgules" style="flex:1;min-width:0;padding:8px;border:1px solid #cfc8b4;border-radius:8px;font:inherit"><button id="sjAdd" style="font-size:14px;color:#246270">Écarter</button></div></div>'
+  +(mu.length?'<div class="card"><div class="meta"><b>Sites masqués</b></div>'+mu.map(m=>'<div class="src"><div><b>'+esc(m)+'</b></div><button data-um="'+esc(m)+'" style="font-size:14px;color:#246270">Rétablir</button></div>').join('')+'</div>':'')
+  +(l.length?l.map(a=>'<div class="card lu" data-i="'+a.id+'"><div class="meta">'+(a.theme?'<span class="badge">'+esc(a.theme)+'</span>':'')+(a.source?'<span>'+esc(a.source)+'</span>':'')+'<span>· écarté '+ago(a._t)+'</span></div><h3>'+(okUrl(a.url)?'<a href="'+esc(a.url)+'" target="_blank" rel="noopener">'+esc(a.titre)+'</a>':esc(a.titre))+'</h3><div class="act"><button data-a="unnon">↩ Rétablir</button></div></div>').join(''):'')
   +(l.length>1?'<div class="st"><button id="reNon2">Tout rétablir</button></div>':'');
 }
 $('themes').onclick=e=>{const b=e.target.closest('button');if(!b)return;THEME=b.dataset.t;render()};
 $('seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;VIEW=b.dataset.v;render()};
 $('list').onclick=e=>{
   const um=e.target.closest('button[data-um]');if(um){delete ST.mute[um.dataset.um];saveState();render();return}
+  const us=e.target.closest('button[data-us]');if(us){delete ST.sujets[us.dataset.us];saveState();render();return}
+  if(e.target.id==='sjAdd'){const v=($('sjNew').value||'').split(',').map(x=>x.trim()).filter(Boolean);if(v.length){ST.sujets[v[0][0].toUpperCase()+v[0].slice(1)]={t:Date.now(),mots:v};saveState();render()}return}
   if(e.target.id==='reNon2'){ST.non={};saveState();render();return}
   const c=e.target.closest('.card');if(!c)return;const id=c.dataset.i;
   const b=e.target.closest('button');
@@ -424,7 +430,7 @@ function goutsDoc(){
   const kw=(l)=>topCount(l.flatMap(v=>words(v.titre)),25).map(x=>x.nom);
   return{maj:new Date().toISOString().slice(0,10),
     favoris:{themes:topCount(st.map(v=>v.theme),10),sources:topCount(st.map(v=>v.source),15),mots:kw(st),articles:st.sort((a,b)=>b.t-a.t).slice(0,40).map(v=>({titre:v.titre,source:v.source,theme:v.theme}))},
-    ecartes:{themes:topCount(no.map(v=>v.theme),10),sources:[...Object.keys(ST.mute),...topCount(no.map(v=>v.source),15).map(x=>x.nom)].filter((x,i,a)=>a.indexOf(x)===i),mots:kw(no),articles:no.slice(0,60).map(v=>({titre:v.titre,source:v.source,theme:v.theme}))}};
+    ecartes:{sujets:Object.keys(ST.sujets).map(k=>({nom:k,mots:ST.sujets[k].mots})),themes:topCount(no.map(v=>v.theme),10),sources:[...Object.keys(ST.mute),...topCount(no.map(v=>v.source),15).map(x=>x.nom)].filter((x,i,a)=>a.indexOf(x)===i),mots:kw(no),articles:no.slice(0,60).map(v=>({titre:v.titre,source:v.source,theme:v.theme}))}};
 }
 const b64=t=>btoa(unescape(encodeURIComponent(t)));
 $('bGouts').onclick=async()=>{
