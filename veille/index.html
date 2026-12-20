@@ -142,6 +142,13 @@ const SUGG=[
  {nom:'Hyperallergic',url:'https://hyperallergic.com/rss/',theme:'Art et écologie'},
  {nom:'POSITIVR',url:'https://positivr.fr/feed/',theme:'Bonnes nouvelles'},
  {nom:'Kaizen',url:'https://www.kaizen-magazine.com/feed/',theme:'Bonnes nouvelles'},
+ {nom:'Inhabitat (design vert)',url:'https://inhabitat.com/feed/',theme:'Design écologique'},
+ {nom:'Designboom',url:'https://www.designboom.com/feed/',theme:'Design écologique'},
+ {nom:'Design Milk',url:'https://design-milk.com/feed/',theme:'Design écologique'},
+ {nom:'WebUrbanist (art et design verts)',url:'https://weburbanist.com/green-art-design-and-technology/feed',theme:'Art et écologie'},
+ {nom:'Colossal (art)',url:'https://www.thisiscolossal.com/feed/',theme:'Art et écologie'},
+ {nom:'Eye on Design (graphisme)',url:'https://eyeondesign.aiga.org/feed/',theme:'Techniques d’édition'},
+ {nom:'People of Print (riso, zines, édition)',url:'https://www.peopleofprint.com/feed/',theme:'Techniques d’édition'},
  {nom:'Fibershed (teintures et fibres)',url:'https://fibershed.org/feed/',theme:'Art et écologie'}
 ];
 let ST={src:[],lus:{},plus:{},non:{},mute:{},star:{},sujets:{},sj:0},ART=[],ERR={},VIEW='new',THEME='',LOADED=0;
@@ -244,7 +251,10 @@ function favProfile(){
   Object.entries(ST.star).forEach(([id,v])=>{if(v.source)p.src.add(v.source);if(v.theme)p.th.add(v.theme);words(v.titre).forEach(w=>p.kw.add(w))});
   FAV=p;return p;
 }
-function tier(a){
+const PRIO=['Design écologique','Art et écologie','Techniques d’édition'];   /* thèmes mis en avant (dessin, édition, design écologiques) */
+const prio=a=>PRIO.includes(a.theme);
+function tier(a){const t=tier0(a);return prio(a)?Math.max(t,2):t}
+function tier0(a){
   if(ST.star[a.id])return 3;
   const p=FAV||favProfile();if(!p.src.size&&!p.th.size)return 0;
   let sc=0;if(a.source&&p.src.has(a.source))sc+=2;if(a.theme&&p.th.has(a.theme))sc+=1;
@@ -287,7 +297,7 @@ function render(){
   $('st').innerHTML=(LOADED?'Mis à jour '+ago(LOADED):'Pas encore actualisé')+(ST.src.length?' · '+ST.src.length+' site'+(ST.src.length>1?'s':''):'')+(nErr?' · <a href="#" id="seeErr">'+nErr+' site'+(nErr>1?'s':'')+' en erreur</a>':'')+(VIEW==='new'&&cnt.new?' · <button id="allRead">Tout marquer comme lu</button>':'');
   if(VIEW==='non'){renderNon(nonL);return}
   const l=base.filter(a=>state(a)===VIEW).sort((x,y)=>tier(y)-tier(x)||y.date-x.date);
-  $('list').innerHTML=l.length?l.map(a=>{const s=state(a),tr=tier(a);return '<div class="card'+(s==='read'?' lu':'')+(tr?' fv':'')+'" data-i="'+a.id+'"><div class="meta">'+(a.theme?'<span class="badge">'+esc(a.theme)+'</span>':'')+(a.source?'<span>'+esc(a.source)+'</span>':'')+'<span>· '+ago(a.date)+'</span>'+(ST.star[a.id]?'<span class="badge fav">★ favori</span>':tr?'<span class="badge fav">proche de tes favoris</span>':'')+(a.via==='claude'?'<span class="badge c">choisi par Claude</span>':'')+'</div>'+(a.img?'<img class="th" loading="lazy" referrerpolicy="no-referrer" src="'+esc(a.img)+'" alt="" onerror="this.remove()">':'')+'<h3><a href="'+esc(a.url)+'" target="_blank" rel="noopener">'+esc(fa(a).titre)+'</a></h3>'+(fa(a).resume?'<p>'+esc(fa(a).resume)+'</p>':'')+'<div class="act"><button data-a="star" class="st'+(ST.star[a.id]?' on':'')+'" title="Ce sujet m’intéresse : les articles proches passent en tête">'+(ST.star[a.id]?'★':'☆')+' Intéressant</button><button data-a="later" class="'+(s==='later'?'on':'')+'">🔖 Plus tard</button><button data-a="read" class="'+(s==='read'?'on':'')+'">✓ Lu</button><button data-a="non" class="no" title="Cacher cet article et ne plus proposer ce genre de sujet">👎 Pas mon sujet</button></div></div>'}).join(''):'<div class="vide">'+(vis.length?{new:'Rien de nouveau à lire. 🎉',later:'Rien mis de côté.',read:'Rien de lu pour l’instant.'}[VIEW]:'Aucun article pour l’instant.<br>Appuie sur « Actualiser » : la veille de Claude arrive chaque jour, et tu peux suivre des sites dans « Sources ».')+'</div>';
+  $('list').innerHTML=l.length?l.map(a=>{const s=state(a),tr=tier(a);return '<div class="card'+(s==='read'?' lu':'')+(tr?' fv':'')+'" data-i="'+a.id+'"><div class="meta">'+(a.theme?'<span class="badge">'+esc(a.theme)+'</span>':'')+(a.source?'<span>'+esc(a.source)+'</span>':'')+'<span>· '+ago(a.date)+'</span>'+(ST.star[a.id]?'<span class="badge fav">★ favori</span>':tr?'<span class="badge fav">'+(prio(a)&&tier0(a)<2?'🌿 thème à suivre':'proche de tes favoris')+'</span>':'')+(a.via==='claude'?'<span class="badge c">choisi par Claude</span>':'')+'</div>'+(a.img?'<img class="th" loading="lazy" referrerpolicy="no-referrer" src="'+esc(a.img)+'" alt="" onerror="this.remove()">':'')+'<h3><a href="'+esc(a.url)+'" target="_blank" rel="noopener">'+esc(fa(a).titre)+'</a></h3>'+(fa(a).resume?'<p>'+esc(fa(a).resume)+'</p>':'')+'<div class="act"><button data-a="star" class="st'+(ST.star[a.id]?' on':'')+'" title="Ce sujet m’intéresse : les articles proches passent en tête">'+(ST.star[a.id]?'★':'☆')+' Intéressant</button><button data-a="later" class="'+(s==='later'?'on':'')+'">🔖 Plus tard</button><button data-a="read" class="'+(s==='read'?'on':'')+'">✓ Lu</button><button data-a="non" class="no" title="Cacher cet article et ne plus proposer ce genre de sujet">👎 Pas mon sujet</button></div></div>'}).join(''):'<div class="vide">'+(vis.length?{new:'Rien de nouveau à lire. 🎉',later:'Rien mis de côté.',read:'Rien de lu pour l’instant.'}[VIEW]:'Aucun article pour l’instant.<br>Appuie sur « Actualiser » : la veille de Claude arrive chaque jour, et tu peux suivre des sites dans « Sources ».')+'</div>';
   queueTr(l);
 }
 function nonList(){
