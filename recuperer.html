@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Récupérer mon travail — La Suite</title>
+<style>
+body{font:15px system-ui,sans-serif;background:#f4f1e8;color:#222;margin:0;padding:18px;max-width:860px;margin:auto}
+h1{font-size:20px}h2{font-size:16px;margin-top:26px}
+.r{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #ddd6c3;border-radius:10px;padding:9px 12px;margin:6px 0}
+.r b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.r small{color:#777;display:block;font-weight:400}
+button{border:0;border-radius:8px;padding:8px 12px;background:#246270;color:#fff;font:600 14px system-ui;cursor:pointer}
+.w{color:#b25a00;font-weight:600}.hint{color:#666}
+</style></head><body>
+<h1>Récupérer mon travail</h1>
+<p class="hint">Cette page lit ce qui est gardé <b>sur cet ordinateur / ce portable</b> par les applis de La Suite (même navigateur que celui où tu travaillais). Rien n'est modifié : tu télécharges une copie de sécurité.</p>
+<div id="out">Lecture…</div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function dump(name){return new Promise(res=>{let r;try{r=indexedDB.open(name)}catch(e){return res(null)}
+ r.onupgradeneeded=()=>{r.transaction.abort()};r.onerror=()=>res(null);
+ r.onsuccess=()=>{const d=r.result;const st=[...d.objectStoreNames];if(!st.length){d.close();return res({})}
+  const out={};let n=st.length;
+  st.forEach(s=>{const o=d.transaction(s).objectStore(s);const k=o.getAllKeys(),v=o.getAll();let ok=0;const fin=()=>{if(++ok<2)return;out[s]=k.result.map((key,i)=>[key,v.result[i]]);if(!--n){d.close();res(out)}};k.onsuccess=fin;v.onsuccess=fin})}})}
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+const safe=t=>String(t||'sans-nom').replace(/[^\w\- àâäéèêëîïôöùûüç]/gi,'_').slice(0,60);
+(async()=>{
+ const A=await dump('atelier'),T=await dump('atelier-onglets'),S=await dump('la-suite-session');
+ let h='';const docs=[];
+ if(A&&A.kv)A.kv.forEach(([k,v])=>{if(String(k).startsWith('doc:')&&v&&v.data&&!String(v.app).startsWith('reglages'))docs.push(v)});
+ docs.sort((a,b)=>(b.updated||0)-(a.updated||0));
+ h+='<h2>Documents gardés sur cet appareil ('+docs.length+')</h2>';
+ h+=docs.length?docs.map((v,i)=>'<div class="r"><b>'+esc(v.name||v.id)+'<small>'+esc(v.app)+' · modifié '+new Date(v.updated||0).toLocaleString('fr-FR')+(v.dirty?' · <span class="w">non envoyé au serveur</span>':'')+(v.deleted?' · <span class="w">marqué supprimé</span>':'')+'</small></b><button data-d="'+i+'">Télécharger</button></div>').join(''):'<p class="hint">Aucun document trouvé dans cette base.</p>';
+ const tabs=[];
+ [['atelier-onglets',T],['la-suite-session',S]].forEach(([n,db])=>{if(db)Object.keys(db).forEach(st=>db[st].forEach(([k,v])=>{let size=0;try{size=JSON.stringify(v).length}catch(e){size=-1}tabs.push({base:n,key:k,v,size})}))});
+ h+='<h2>Travail en cours gardé à la fermeture ('+tabs.length+')</h2><p class="hint">Ce sont les onglets ouverts au moment où tu as quitté ou relancé une appli.</p>';
+ h+=tabs.length?tabs.map((t,i)=>'<div class="r"><b>'+esc(t.base)+' · '+esc(t.key)+'<small>'+(t.size>0?Math.round(t.size/1024)+' Ko':'contenu binaire')+'</small></b><button data-t="'+i+'">Télécharger</button></div>').join(''):'<p class="hint">Rien trouvé.</p>';
+ $('#out').innerHTML=h;
+ $('#out').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.d!=null){const v=docs[+b.dataset.d];dl(safe(v.name)+'.'+(v.app||'doc')+'.json',v.data)}
+  else if(b.dataset.t!=null){const t=tabs[+b.dataset.t];let s;try{s=JSON.stringify(t.v)}catch(x){s=null}if(s==null){alert('Ce contenu ne peut pas être exporté tel quel.');return}dl(safe(t.base+'-'+t.key)+'.json',s)}};
+})().catch(e=>{$('#out').textContent='Lecture impossible : '+(e.message||e)});
+</script></body></html>
