@@ -29,13 +29,18 @@ const safe=t=>String(t||'sans-nom').replace(/[^\w\- àâäéèêëîïôöùûü
  docs.sort((a,b)=>(b.updated||0)-(a.updated||0));
  h+='<h2>Documents gardés sur cet appareil ('+docs.length+')</h2>';
  h+=docs.length?docs.map((v,i)=>'<div class="r"><b>'+esc(v.name||v.id)+'<small>'+esc(v.app)+' · modifié '+new Date(v.updated||0).toLocaleString('fr-FR')+(v.dirty?' · <span class="w">non envoyé au serveur</span>':'')+(v.deleted?' · <span class="w">marqué supprimé</span>':'')+'</small></b><button data-d="'+i+'">Télécharger</button></div>').join(''):'<p class="hint">Aucun document trouvé dans cette base.</p>';
+ const autos=[];
+ if(A&&A.kv)A.kv.forEach(([k,v])=>{k=String(k);if(k.startsWith('doc:')||k.startsWith('blob:')||k.startsWith('vxsrc.')||!v||typeof v!=='object'||v instanceof Blob)return;let size=0;try{size=JSON.stringify(v).length}catch(e){return}if(size>500)autos.push({k,v,size})});
+ h+='<h2>Sauvegardes automatiques ('+autos.length+')</h2><p class="hint">L\u2019état de ton dernier travail, gardé toutes les quelques minutes par chaque appli (dernier travail ouvert).</p>';
+ h+=autos.length?autos.map((a,i)=>'<div class="r"><b>'+esc(a.k)+(a.v.doc&&a.v.doc.name?' — '+esc(a.v.doc.name):'')+'<small>'+Math.round(a.size/1024)+' Ko</small></b><button data-a="'+i+'">Télécharger</button></div>').join(''):'<p class="hint">Rien trouvé.</p>';
  const tabs=[];
  [['atelier-onglets',T],['la-suite-session',S]].forEach(([n,db])=>{if(db)Object.keys(db).forEach(st=>db[st].forEach(([k,v])=>{let size=0;try{size=JSON.stringify(v).length}catch(e){size=-1}tabs.push({base:n,key:k,v,size})}))});
  h+='<h2>Travail en cours gardé à la fermeture ('+tabs.length+')</h2><p class="hint">Ce sont les onglets ouverts au moment où tu as quitté ou relancé une appli.</p>';
  h+=tabs.length?tabs.map((t,i)=>'<div class="r"><b>'+esc(t.base)+' · '+esc(t.key)+'<small>'+(t.size>0?Math.round(t.size/1024)+' Ko':'contenu binaire')+'</small></b><button data-t="'+i+'">Télécharger</button></div>').join(''):'<p class="hint">Rien trouvé.</p>';
  $('#out').innerHTML=h;
  $('#out').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.d!=null){const v=docs[+b.dataset.d];dl(safe(v.name)+'.'+(v.app||'doc')+'.json',v.data)}
+  if(b.dataset.a!=null){const a=autos[+b.dataset.a];dl(safe(a.k+'-'+((a.v.doc&&a.v.doc.name)||''))+'.json',JSON.stringify(a.v))}
+  else if(b.dataset.d!=null){const v=docs[+b.dataset.d];dl(safe(v.name)+'.'+(v.app||'doc')+'.json',v.data)}
   else if(b.dataset.t!=null){const t=tabs[+b.dataset.t];let s;try{s=JSON.stringify(t.v)}catch(x){s=null}if(s==null){alert('Ce contenu ne peut pas être exporté tel quel.');return}dl(safe(t.base+'-'+t.key)+'.json',s)}};
 })().catch(e=>{$('#out').textContent='Lecture impossible : '+(e.message||e)});
 </script></body></html>
