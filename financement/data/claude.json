@@ -1,29 +1,10 @@
 {
- "maj": "2026-12-18",
+ "maj": "2026-12-21",
  "appels": [
-  {
-   "titre": "Appels à projets culturels et sportifs 2027",
-   "porteur": "Région Réunion",
-   "url": "https://www.regionreunion.com/appel-a-projets/appel-a-projets-culturel-et-sportifs-2027/",
-   "structures": [
-    "Rdutemps",
-    "La Raffinerie",
-    "Les Rencontres Alternatives"
-   ],
-   "themes": [
-    "Arts visuels",
-    "Culture"
-   ],
-   "type": "Subvention",
-   "montant": "",
-   "date_limite": "2027-01-15",
-   "territoire": "La Réunion",
-   "resume": "Appel annuel de la Région pour soutenir les acteurs culturels (arts visuels, spectacle vivant, patrimoine, etc.). Dossier de subvention par secteur ; un dossier incomplet ou hors délai n'est pas instruit. Une suspension avait été signalée en novembre, la page officielle affiche à nouveau la date."
-  },
   {
    "titre": "La France s'engage : concours 2027",
    "porteur": "Fondation La France s'engage",
-   "url": "https://www.adheo.fr/actualites/juridique/la-france-sengage-lappel-a-projets-2027-bientot-lance/",
+   "url": "https://www.assistant-juridique.fr/actualites/associations/france_s_engage_appel_projets_2027_association.jsp",
    "structures": [
     "La Raffinerie",
     "Les Rencontres Alternatives"
@@ -33,10 +14,10 @@
     "Écologie"
    ],
    "type": "Concours",
-   "montant": "Jusqu'à 300 000 € sur 3 ans",
+   "montant": "Jusqu'à 300 000 €",
    "date_limite": "2027-01-28",
    "territoire": "France",
-   "resume": "Pour les associations existant depuis au moins 3 ans avec un budget annuel supérieur à 80 000 € et un projet innovant d'intérêt général. Lancement annoncé le 5 janvier 2027 (info d'un article de presse, à confirmer sur le site de la fondation)."
+   "resume": "Ouverture du dépôt le 5 janvier 2027. Associations loi 1901 d'au moins 3 ans et 80 000 € de produits, siège en France ou outre-mer, jamais lauréates ; dotation étalée sur 2028-2030 avec accompagnement."
   },
   {
    "titre": "Tilt'Envol : parcours transition écologique pour associations",
