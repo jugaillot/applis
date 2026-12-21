@@ -265,7 +265,20 @@ function favProfile(){
 }
 const PRIO=['Design écologique','Art et écologie','Techniques d’édition'];   /* thèmes mis en avant (dessin, édition, design écologiques) */
 const prio=a=>PRIO.includes(a.theme);
-const actu=a=>a.theme==='Bonnes nouvelles'&&Date.now()-a.date<86400000&&a.date<=Date.now()+3600000;   /* actualité sociétale du jour */
+/* actualité du jour = un événement de société très récent (pas seulement un article récent) : plusieurs sites en parlent en même temps
+   (au moins 3 mots en commun entre deux articles de sites différents, publiés ces 48 dernières heures), ou article marqué « actu » par Claude */
+let ACTU=new Set();
+const ACTU_TH=new Set(['Bonnes nouvelles','Tiers-lieux','Gouvernance partagée']);
+function calcActu(){
+  ACTU=new Set();const now=Date.now();
+  const L=ART.filter(a=>(a.actu||ACTU_TH.has(a.theme))&&a.date>now-172800000&&a.date<=now+3600000&&!/semaine|hebdo|revue de presse|newsletter|\bles \d+ /i.test(a.titre||'')&&!hidden(a));
+  L.forEach(a=>{if(a.actu)ACTU.add(a.id)});
+  const W=L.map(a=>new Set(stems((a.titre||'')+' '+String(a.resume||'').slice(0,220))));
+  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){
+    if(L[i].source===L[j].source)continue;let c=0;for(const w of W[i])if(W[j].has(w))c++;
+    if(c>=3){ACTU.add(L[i].id);ACTU.add(L[j].id)}}
+}
+const actu=a=>ACTU.has(a.id);
 function tier(a){const t=tier0(a);return actu(a)&&t<3?2.5:prio(a)?Math.max(t,2):t}
 function tier0(a){
   if(ST.star[a.id])return 3;
@@ -304,7 +317,7 @@ function queueTr(list){
   while(LRUN<2&&todo.length){LRUN++;next()}
 }
 function render(){
-  ART.forEach(fixTheme);FAV=null;favProfile();
+  ART.forEach(fixTheme);calcActu();FAV=null;favProfile();
   const vis=ART.filter(a=>!hidden(a)),base=vis.filter(a=>!THEME||a.theme===THEME);
   const cnt={new:0,later:0,read:0,non:0};base.forEach(a=>cnt[state(a)]++);
   const nonL=nonList().filter(a=>!THEME||a.theme===THEME);cnt.non=nonL.length;
