@@ -3075,6 +3075,18 @@ function lassoUp(e){
   $('#hint').textContent=found.length?found.length+' forme'+(found.length>1?'s':'')+' sélectionnée'+(found.length>1?'s':'')+' — glisser pour déplacer · « Détacher en objet » pour en faire un objet à part':(tops.length?'Aucune forme de l’objet sélectionné dans le lasso':'Aucune forme entièrement dans le lasso');
 }
 function inSel(it){while(it){if(sel.includes(it))return true;it=it.parent;}return false;}
+/* retour visuel d'une opération réussie : le cadre des objets clignote en vert + message ✓ au centre en bas de la zone de travail */
+function confirmFlash(items,msg){
+  try{
+    const r=cv.getBoundingClientRect(),host=cv.parentElement,hr=host.getBoundingClientRect(),ox=r.left-hr.left,oy=r.top-hr.top;host.style.position=host.style.position||'relative';
+    items.forEach(it=>{const b=it.bounds,a=P.view.projectToView(b.topLeft),z=P.view.projectToView(b.bottomRight);
+      const d=document.createElement('div');d.style.cssText='position:absolute;pointer-events:none;z-index:50;border:3px solid #2f9e5b;border-radius:4px;background:rgba(47,158,91,.18);left:'+(a.x+ox)+'px;top:'+(a.y+oy)+'px;width:'+Math.abs(z.x-a.x)+'px;height:'+Math.abs(z.y-a.y)+'px;transition:opacity .9s ease-out;opacity:1';
+      host.appendChild(d);setTimeout(()=>{d.style.opacity='0'},60);setTimeout(()=>d.remove(),1100);});
+    const t=document.createElement('div');t.textContent='✓ '+msg;
+    t.style.cssText='position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;pointer-events:none;background:#1d1d1f;color:#fff;padding:9px 16px;border-radius:10px;font:600 14px system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.3);transition:opacity .5s;opacity:1';
+    host.appendChild(t);setTimeout(()=>{t.style.opacity='0'},1800);setTimeout(()=>t.remove(),2400);
+  }catch(e){}
+}
 /* détacher : la sélection sort de son dessin et devient un objet groupé à part, au même endroit */
 function detachSel(){
   if(!sel.length)return;
@@ -3094,6 +3106,7 @@ function detachSel(){
   }
   if(out.length>1){const link=newLink();out.forEach(g=>g.data.link=link);}
   setTool('select');setSel(out);commit();
+  confirmFlash(out,'Détaché : '+out.length+' objet'+(out.length>1?'s':'')+' à part');
   $('#hint').textContent='Détaché : '+out.length+' nouvel objet'+(out.length>1?'s':'')+' (renommé « Morceau »)';
 }
 
