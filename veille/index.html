@@ -99,6 +99,7 @@ h4{margin:16px 0 4px;font-size:14px;color:#246270}
   <div id="aTxt" class="atxt"></div>
   <div id="aGal" hidden></div>
   <div class="hint" id="aNote"></div>
+  <div class="act" id="aAct" style="margin:12px 0"><button data-d="star" class="st">☆ Intéressant</button><button data-d="non" class="no">👎 Pas mon sujet</button></div>
   <div class="f"><a id="aGo" class="btn" target="_blank" rel="noopener">Ouvrir sur le site d’origine</a><a id="aTr" class="btn alt" target="_blank" rel="noopener" hidden>Ouvrir sur le site, traduit en français</a></div>
 </div></dialog>
 <dialog id="dImg"><div class="box"><img id="gImg" alt="" referrerpolicy="no-referrer"></div><div class="cap" id="gCap"></div><button class="x" id="gX" aria-label="Fermer">×</button><button class="pv" id="gP" aria-label="Précédente">‹</button><button class="nx" id="gN" aria-label="Suivante">›</button></dialog>
@@ -379,7 +380,7 @@ const TRC=(()=>{try{return JSON.parse(localStorage.getItem('veille.trad')||'{}')
 function trCache(id,v){TRC[id]=v;const k=Object.keys(TRC);if(k.length>120)delete TRC[k[0]];try{localStorage.setItem('veille.trad',JSON.stringify(TRC))}catch(e){}}
 let CUR=null;
 async function openArt(a){
-  CUR=a;const d=$('dArt');
+  CUR=a;const d=$('dArt');aActSync();
   $('aSrc').textContent=a.source||'Article';$('aTit').textContent=fa(a).titre;
   $('aMeta').innerHTML=(a.theme?'<span class="badge">'+esc(a.theme)+'</span>':'')+'<span>'+ago(a.date)+'</span>';
   const im=$('aImg');im.hidden=!a.img;im.onerror=()=>{im.hidden=true};if(a.img)im.src=a.img;
@@ -438,6 +439,12 @@ async function loadFull(a,fr,base){
     note.textContent='Traduit automatiquement en français.';
   }catch(e){if(CUR===a)note.textContent='Traduction indisponible pour l’instant : texte original ci-dessus. Le bouton du bas ouvre l’article traduit.'}
 }
+function aActSync(){const a=CUR;if(!a)return;const b=$('aAct').querySelector('[data-d=star]');b.classList.toggle('on',!!ST.star[a.id]);b.textContent=(ST.star[a.id]?'★':'☆')+' Intéressant'}
+$('aAct').onclick=e=>{const b=e.target.closest('button');const a=CUR;if(!b||!a)return;
+  const btn={dataset:{a:b.dataset.d}},card={dataset:{i:a.id}};
+  $('list').onclick({target:{id:'',closest:q=>q==='.card'?card:q==='button'?btn:null}});
+  if(b.dataset.d==='non'){$('dArt').close();return}
+  aActSync()};
 $('aX').onclick=()=>{$('dArt').close();render()};
 $('dArt').addEventListener('close',()=>{CUR=null;render()});
 
