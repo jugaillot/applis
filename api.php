@@ -166,11 +166,11 @@ if ($a === 'rss' || $a === 'art') {
       // tant que le bloc parent contient nettement plus de paragraphes que le bloc choisi
       $ptx = function ($n) use ($xp) { $s = 0; foreach ($xp->query('.//p', $n) as $p) $s += min(strlen(trim($p->textContent)), 600); return $s; };
       $cs = $ptx($best);
-      for ($up = 0; $up < 3; $up++) {
+      for ($up = 0; $up < 5; $up++) {
         $par = $best->parentNode;
         if (!$par || $par->nodeType !== 1 || in_array($par->nodeName, array('body', 'html'), true)) break;
         $ps = $ptx($par);
-        if ($ps > $cs * 1.15 && $ps < $cs * 3) { $best = $par; $cs = $ps; } else break;
+        if ($ps > $cs * 1.15 && $ps < $cs * 6) { $best = $par; $cs = $ps; } else break;
       }
       $noise = '/comment|related|similar|share|newsletter|sidebar|widget|menu|breadcrumb|promo|advert|\bads?\b|subscribe|author|social|popular/i';
       foreach ($xp->query('.//p|.//h2|.//h3|.//h4|.//blockquote|.//li', $best) as $n) {
@@ -184,7 +184,7 @@ if ($a === 'rss' || $a === 'art') {
         if ($t === '' || (!$h && strlen($t) < 30) || ($h && strlen($t) > 160)) continue;
         if ($n->nodeName === 'li' && strlen($t) < 60) continue;
         $blocks[] = array('t' => $h ? 'h' : 'p', 'x' => $t); $tot += strlen($t);
-        if ($tot > 24000 || count($blocks) >= 80) break;
+        if ($tot > 40000 || count($blocks) >= 150) break;
       }
     }
     if (count($blocks) < 2) out(422, array('error' => 'article illisible'));
