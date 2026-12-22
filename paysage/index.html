@@ -3385,7 +3385,7 @@ async function copyAsImage(items){
 
 const isSvgText=t=>/^(<\?xml[\s\S]*?)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE[^>]*>\s*)?<svg[\s>]/i.test(t)||/^<svg/i.test(t);
 function pasteImageFile(f0){const t=new Date();const file=new File([f0],'image-collee-'+String(t.getHours()).padStart(2,'0')+'h'+String(t.getMinutes()).padStart(2,'0')+'.'+((f0.type.split('/')[1]||'png').replace('jpeg','jpg')),{type:f0.type});VX.edit=null;vxDialogMode(false);if(!$('#vxDlg').open)$('#vxDlg').showModal();vxOpenFile(file);}
-function pasteSvgText(t){if(S.aquaEdit)exitAquaEdit();try{importSVGText(t,'Collé',{center:true});$('#hint').textContent='Dessin collé : parties blanches dans « Blanc », le reste dans « Couleur » (un seul objet)';return true;}catch(err){alert('Collage impossible : '+err.message);return false;}}
+function pasteSvgText(t,inPlace){if(S.aquaEdit)exitAquaEdit();try{importSVGText(t,'Collé',{center:!inPlace});$('#hint').textContent='Dessin collé : parties blanches dans « Blanc », le reste dans « Couleur » (un seul objet)';return true;}catch(err){alert('Collage impossible : '+err.message);return false;}}
 document.addEventListener('paste',e=>{
   if($('#docDlg').open||$('#impDlg').open||$('#pdfDlg').open)return;
   const tag=document.activeElement&&document.activeElement.tagName;if(/INPUT|SELECT|TEXTAREA/.test(tag)&&document.activeElement.type!=='range')return;
@@ -3402,12 +3402,7 @@ document.addEventListener('paste',e=>{
 let mouseAt=null,pasteAt=null;
 cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const r=cv.getBoundingClientRect();mouseAt=view.viewToProject(new P.Point(e.clientX-r.left,e.clientY-r.top));});
 cv.addEventListener('pointerleave',()=>{mouseAt=null;});
-function pastePoint(strict){
-  if(pasteAt&&Date.now()-pasteAt.t<5000)return pasteAt.p;
-  if(mouseAt)return mouseAt;
-  if(strict)return null;
-  const page=new P.Rectangle(0,0,S.page.w,S.page.h);let c=view.center;if(!page.contains(c))c=page.center;return c;
-}
+function pastePoint(){return view.center;}   /* « Coller » = au milieu de la fenêtre affichée ; « Coller sur place » garde l'endroit d'origine */
 let ctxPt=null;
 const ctxMenu=document.createElement('div');ctxMenu.id='ctxMenu';ctxMenu.hidden=true;document.body.appendChild(ctxMenu);
 function hideCtx(){ctxMenu.hidden=true;}
@@ -3417,7 +3412,7 @@ cv.addEventListener('contextmenu',e=>{
   const r=cv.getBoundingClientRect(),pt=view.viewToProject(new P.Point(e.clientX-r.left,e.clientY-r.top));ctxPt=pt;
   if(!S.aquaEdit){const hit=hitTop(pt);if(hit&&!sel.includes(hit)&&!inSel(hit)){setTool('select');setSel([hit]);}}
   const has=sel.length>0&&!S.aquaEdit;
-  const items=[['copy','Copier en vectoriel (Illustrator, Inkscape…)',has],['copyimg','Copier en image (InDesign, mail…)',has],['cut','Couper',has],['paste','Coller',true],['group','Grouper',has&&sel.length>1],['ungroup','Dégrouper…',has],['detach','Détacher en objet',has],['dup','Dupliquer',has],['del','Supprimer',has],['all','Tout sélectionner',!S.aquaEdit]];
+  const items=[['copy','Copier en vectoriel (Illustrator, Inkscape…)',has],['copyimg','Copier en image (InDesign, mail…)',has],['cut','Couper',has],['paste','Coller',true],['pasteplace','Coller sur place',true],['group','Grouper',has&&sel.length>1],['ungroup','Dégrouper…',has],['detach','Détacher en objet',has],['dup','Dupliquer',has],['del','Supprimer',has],['all','Tout sélectionner',!S.aquaEdit]];
   ctxMenu.innerHTML=items.map(([k,l,on])=>`<button data-k="${k}"${on?'':' disabled'}>${l}</button>`).join('');
   ctxMenu.hidden=false;const w=ctxMenu.offsetWidth,h=ctxMenu.offsetHeight;
   ctxMenu.style.left=Math.min(e.clientX,innerWidth-w-4)+'px';ctxMenu.style.top=Math.min(e.clientY,innerHeight-h-4)+'px';
@@ -3426,13 +3421,13 @@ ctxMenu.addEventListener('click',async e=>{const b=e.target.closest('button');if
   if(k==='copy'){await clipWrite(sel);}
   else if(k==='copyimg')copyAsImage(sel);
   else if(k==='cut'){await clipWrite(sel);cmd('del');}
-  else if(k==='paste'){if(ctxPt)pasteAt={p:ctxPt,t:Date.now()};let done=false;
-    try{const t=(await navigator.clipboard.readText()).trim();if(t&&isSvgText(t)&&t!==lastSvgCopy.trim())done=pasteSvgText(t);}catch(err){}
+  else if(k==='paste'||k==='pasteplace'){const inPlace=k==='pasteplace';let done=false;
+    try{const t=(await navigator.clipboard.readText()).trim();if(t&&isSvgText(t)&&t!==lastSvgCopy.trim())done=pasteSvgText(t,inPlace);}catch(err){}
     if(!done){try{const its=await navigator.clipboard.read();for(const it of its){
-        if(it.types.includes('image/svg+xml')){const t=(await (await it.getType('image/svg+xml')).text()).trim();if(t!==lastSvgCopy.trim()){done=pasteSvgText(t);break;}}
+        if(it.types.includes('image/svg+xml')){const t=(await (await it.getType('image/svg+xml')).text()).trim();if(t!==lastSvgCopy.trim()){done=pasteSvgText(t,inPlace);break;}}
         const ty=it.types.find(t=>/^image\/(png|jpeg|jpg|webp|gif|bmp)$/.test(t));
         if(ty&&!it.types.includes('text/plain')){pasteImageFile(await it.getType(ty));done=true;break;}}}catch(err){}}
-    if(!done)pasteClip();}
+    if(!done)pasteClip(inPlace);}
   else if(k==='group')cmd('group');else if(k==='ungroup')cmd('ungroup');else if(k==='detach')detachSel();else if(k==='dup')cmd('dup');else if(k==='del')cmd('del');else if(k==='all'){setTool('select');setSel(allTop());}});
 document.addEventListener('pointerdown',e=>{if(!ctxMenu.hidden&&!ctxMenu.contains(e.target))hideCtx();},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideCtx();});
@@ -3556,7 +3551,7 @@ async function clipWrite(items){
   $('#hint').textContent=items.length+' objet'+(items.length>1?'s':'')+' copié'+(items.length>1?'s':'')+' — Ctrl+V pour coller ici, dans Vecto, ou en vectoriel dans Illustrator / Inkscape. Pour InDesign : Ctrl+Maj+C (copie en image)';
 }
 let lastPaste=0;
-async function pasteClip(){
+async function pasteClip(inPlace){
   if(S.aquaEdit)exitAquaEdit();
   const d=await IDB.get('pressepapier');
   if(!d||!d.items||!d.items.length){alert('Rien à coller.\n\nDans Vecto : sélectionne ton dessin et clique « Copier » (ou Ctrl+C), puis reviens ici.');return;}
@@ -3571,9 +3566,7 @@ async function pasteClip(){
   if(!live.length){items.forEach(i=>i.remove());alert('Le dessin copié ne contient que des zones blanches.');return;}
   let b=live[0].bounds.clone();live.forEach(i=>b=b.unite(i.bounds));
   const page=new P.Rectangle(0,0,S.page.w,S.page.h);
-  const at=pastePoint(true);
-  if(!at&&d.app===APP&&page.contains(b.center)){if(d.t===lastPaste)live.forEach(i=>moveIt(i,new P.Point(5,5)));}
-  else{const c=at||pastePoint();live.forEach(i=>moveIt(i,c.subtract(b.center)));}
+  if(!inPlace){const c=pastePoint();live.forEach(i=>moveIt(i,c.subtract(b.center)));}
   lastPaste=d.t;
   if(roleOf(activeLayer)==='aqua'&&aquaRaster)aquaRaster.bringToFront();
   let placed=live;
@@ -3582,7 +3575,7 @@ async function pasteClip(){
   setTool('select');setSel(placed);commit();
   $('#hint').textContent=d.app===APP?'Collé':'Collé : parties blanches dans « Blanc », le reste dans « Couleur »';
 }
-$('#bPaste').onclick=pasteClip;
+$('#bPaste').onclick=()=>pasteClip();
 
 /* ---------- PDF par calque ---------- */
 function svgDoc(body){const W=S.page.w,H=S.page.h;return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}">${body}</svg>`;}
