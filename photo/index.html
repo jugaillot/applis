@@ -466,11 +466,35 @@ function applyOp(c,op,from){const x=c.getContext('2d');
   if(op.t==='zfill'){x.save();x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';if(op.color){x.fillStyle=op.color;x.fillRect(0,0,c.width,c.height);}else x.clearRect(0,0,c.width,c.height);x.restore();return;}
   if(op.t==='fill')floodFill(c,op);else strokeSeg(x,c,op,0,from||snapshot(c));}
 function snapshot(c){const t=document.createElement('canvas');t.width=c.width;t.height=c.height;t.getContext('2d').drawImage(c,0,0);return t;}
+/* déformation libre d'un rectangle source (px) vers un quadrilatère (px) : calcul de chaque pixel d'arrivée, lissé */
+function homogQ(a,b){/* matrice 3×3 (h0..h7, h8=1) qui envoie les 4 points a sur les 4 points b */
+  const A=[],B=[];for(let i=0;i<4;i++){const [x,y]=a[i],[u,v]=b[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);B.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);B.push(v);}
+  for(let i=0;i<8;i++){let m=i;for(let r=i+1;r<8;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;[A[i],A[m]]=[A[m],A[i]];[B[i],B[m]]=[B[m],B[i]];
+    const d=A[i][i]||1e-12;for(let r=0;r<8;r++){if(r===i)continue;const f=A[r][i]/d;if(!f)continue;for(let k=i;k<8;k++)A[r][k]-=f*A[i][k];B[r]-=f*B[i];}}
+  return B.map((v,i)=>v/(A[i][i]||1e-12));}
+function warpQuad(cut,sr,q){
+  const W=cut.width,H=cut.height,out=document.createElement('canvas');out.width=W;out.height=H;
+  const [sx,sy,sw,sh]=sr,h=homogQ(q,[[sx,sy],[sx+sw,sy],[sx+sw,sy+sh],[sx,sy+sh]]);/* arrivée → source */
+  let x0=W,y0=H,x1=0,y1=0;q.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);});
+  x0=Math.max(0,Math.floor(x0)-1);y0=Math.max(0,Math.floor(y0)-1);x1=Math.min(W,Math.ceil(x1)+1);y1=Math.min(H,Math.ceil(y1)+1);
+  if(x1<=x0||y1<=y0)return out;
+  const sd=cut.getContext('2d').getImageData(0,0,W,H).data,od=out.getContext('2d').createImageData(x1-x0,y1-y0),o=od.data,ow=x1-x0;
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+    const px=x+.5,py=y+.5,w=h[6]*px+h[7]*py+1;if(Math.abs(w)<1e-9)continue;
+    const u=(h[0]*px+h[1]*py+h[2])/w-.5,v=(h[3]*px+h[4]*py+h[5])/w-.5;
+    if(u<sx-1||u>sx+sw||v<sy-1||v>sy+sh)continue;
+    const ix=Math.floor(u),iy=Math.floor(v),fx=u-ix,fy=v-iy;let r=0,g=0,b=0,a=0;
+    for(let j=0;j<2;j++)for(let i=0;i<2;i++){const xx=ix+i,yy=iy+j;if(xx<0||yy<0||xx>=W||yy>=H)continue;const k=(yy*W+xx)*4,wt=(i?fx:1-fx)*(j?fy:1-fy),al=sd[k+3]*wt;r+=sd[k]*al;g+=sd[k+1]*al;b+=sd[k+2]*al;a+=al;}
+    if(a<=0)continue;const k=((y-y0)*ow+(x-x0))*4;o[k]=r/a;o[k+1]=g/a;o[k+2]=b/a;o[k+3]=a;}
+  out.getContext('2d').putImageData(od,x0,y0);return out;}
 function applyPaint(src,ops,st){
   if(!ops||!ops.length)return src;const c=snapshot(src);
   for(const op of ops){const z=op.zone&&st&&(st.zones||[]).find(q=>q.id===op.zone);
     if(op.t==='warp'){if(!z)continue;/* étirer le contenu de la sélection */
       const cut=snapshot(c),cx=cut.getContext('2d');cx.globalCompositeOperation='destination-in';cx.drawImage(zoneMaskSrc(z,src),0,0,cut.width,cut.height);
+      if(op.q){const W=c.width,H=c.height,xc=c.getContext('2d');/* déformation libre : l'original est remplacé par le résultat */
+        xc.save();xc.globalCompositeOperation='destination-out';xc.drawImage(zoneMaskSrc(z,src),0,0,W,H);xc.restore();
+        xc.drawImage(warpQuad(cut,[op.src[0]*W,op.src[1]*H,op.src[2]*W,op.src[3]*H],op.q.map(p=>[p[0]*W,p[1]*H])),0,0);continue;}
       const x=c.getContext('2d'),W=c.width,H=c.height,m=op.m;x.save();x.imageSmoothingQuality='high';x.setTransform(1,0,0,1,0,0);if(op.a){x.translate(W*op.c[0],H*op.c[1]);x.rotate(op.a);x.translate(-W*op.c[0],-H*op.c[1]);}x.transform(W*m[0],0,0,H*m[1],W*m[2],H*m[3]);x.drawImage(cut,0,0,1,1);x.restore();continue;}
     if(!z){applyOp(c,op,op.t==='stamp'?snapshot(c):null);continue;}
     // retouche limitée à la zone
@@ -1350,6 +1374,7 @@ function placePersp(){
 }
 function togglePersp(on,cancel){
   const it=cur();on=on==null?!S.perspMode:on;if(on&&!it)return;
+  if(on&&!S.perspMode&&!cancel){const z0=curZone(it);if(z0&&(z0.parts||[]).length){stStart();return;}}/* avec une sélection : déformation de la sélection */
   if(on===S.perspMode)return;
   if(on){if(TOOL.tool)setTool('');if(S.cropMode)toggleCrop(false);S.perspMode=true;
     /* après un rognage : la zone de travail reste sur la partie rognée */
@@ -1396,7 +1421,11 @@ function stZoneBox(it,z){/* cadre de la sélection, en coordonnées de l'image (
 function stEnd(ok){
   if(!ST)return;const B=ST;ST=null;S.stMode=false;B.box.remove();B.bar.remove();$('#bStretch').classList.remove('on');if(window.tbSync)tbSync();
   const it=cur();if(!ok||!it){$('#info').textContent='Déformation annulée.';return;}
-  const r={x:B.x,y:B.y,w:B.w,h:B.h},o=B.o;if(!B.a&&Math.abs(r.w-o.w)<1&&Math.abs(r.h-o.h)<1&&Math.abs(r.x-o.x)<1&&Math.abs(r.y-o.y)<1)return;
+  if(B.Q){const nrm=B.Q.map(p=>scrToImg(B.sr.left+p[0],B.sr.top+p[1]));if(nrm.some(p=>!p))return;
+    if(B.Q.every((p,i)=>Math.abs(p[0]-B.Q0[i][0])<1&&Math.abs(p[1]-B.Q0[i][1])<1))return;
+    const rd=v=>Math.round(v*1e6)/1e6;pushHist(it);it.st.paint=(it.st.paint||[]).concat([{t:'warp',zone:B.zone,src:[B.nz.x,B.nz.y,B.nz.w,B.nz.h].map(rd),q:nrm.map(p=>[rd(p[0]),rd(p[1])])}]);
+    it.pcache=null;schedule();setTimeout(()=>refreshThumb(it),60);$('#info').textContent='Sélection déformée.';return;}
+  const r={x:B.x,y:B.y,w:B.w,h:B.h},o=B.o;if(!B.Q&&Math.abs(r.w-o.w)<1&&Math.abs(r.h-o.h)<1&&Math.abs(r.x-o.x)<1&&Math.abs(r.y-o.y)<1)return;
   const kx=r.w/o.w,ky=r.h/o.h;
   if(B.zone){
     /* coordonnées de l'image : ancien cadre → nouveau cadre */
@@ -1420,6 +1449,7 @@ function stStart(){
     nz=stZoneBox(it,z);if(!nz)return;zone=z.id;
     const p0=fromImg([nz.x,nz.y]),p1=fromImg([nz.x+nz.w,nz.y+nz.h]);rect={x:p0[0],y:p0[1],w:p1[0]-p0[0],h:p1[1]-p0[1]};
   }else rect={x:vr.left-sr.left,y:vr.top-sr.top,w:vr.width,h:vr.height};
+  if(zone){stZoneStart(zone,nz,rect,sr,stg);return;}
   const box=document.createElement('div');box.id='stBox';box.innerHTML=['nw','n','ne','e','se','s','sw','w'].concat(zone?['rot']:[]).map(c=>`<i data-c="${c}"></i>`).join('');
   const bar=document.createElement('div');bar.id='stBar';bar.innerHTML=`<span>${zone?'Étirer la sélection':'Étirer toute l’image'} : tire les poignées (Maj : proportions)${zone?' · rond du haut : tourner (Maj : par 15°)':''}</span><button class="btn sm primary" type="button" data-a="ok">Appliquer (Entrée)</button><button class="btn sm" type="button" data-a="no">Annuler (Échap)</button>`;
   stg.appendChild(box);stg.appendChild(bar);
@@ -1440,6 +1470,38 @@ function stStart(){
       if(e2.shiftKey){const r0=s0.w/s0.h;if(c.length===2){const w=x1-x0,h=y1-y0;if(w/h>r0){const h2=w/r0;if(c.includes('n'))y0=y1-h2;else y1=y0+h2;}else{const w2=h*r0;if(c.includes('w'))x0=x1-w2;else x1=x0+w2;}}}
       ST.x=x0;ST.y=y0;ST.w=x1-x0;ST.h=y1-y0;place();};
     const up=()=>{box.removeEventListener('pointermove',mv);box.removeEventListener('pointerup',up);};box.addEventListener('pointermove',mv);box.addEventListener('pointerup',up);});
+}
+/* déformation d'une sélection : 4 coins libres, bords, rond de rotation au-dessus, glisser le cadre pour déplacer */
+function stZoneStart(zone,nz,rect,sr,stg){
+  const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');svg.id='stBox';
+  svg.setAttribute('style','position:absolute;left:0;top:0;width:100%;height:100%;z-index:8;touch-action:none;pointer-events:none;overflow:visible;outline:0;background:none');
+  const Q0=[[rect.x,rect.y],[rect.x+rect.w,rect.y],[rect.x+rect.w,rect.y+rect.h],[rect.x,rect.y+rect.h]];
+  svg.innerHTML='<polygon fill="rgba(240,138,75,.10)" stroke="#f08a4b" stroke-width="1.5" stroke-dasharray="6 4" style="pointer-events:all;cursor:move"></polygon><line stroke="#f08a4b" stroke-width="1.5"></line>'
+    +[0,1,2,3].map(i=>`<rect data-k="c${i}" width="12" height="12" fill="#fff" stroke="#f08a4b" stroke-width="1.5" rx="2" style="pointer-events:all;cursor:crosshair"></rect>`).join('')
+    +[0,1,2,3].map(i=>`<rect data-k="e${i}" width="10" height="10" fill="#fff" stroke="#f08a4b" stroke-width="1.5" rx="2" style="pointer-events:all;cursor:pointer"></rect>`).join('')
+    +'<circle data-k="rot" r="8" fill="#f08a4b" style="pointer-events:all;cursor:grab"></circle>';
+  const bar=document.createElement('div');bar.id='stBar';bar.innerHTML=`<span>Déformer la sélection : coins = déformation libre, côtés = étirer, rond du haut = tourner (Maj : par 15°), glisser le cadre = déplacer</span><button class="btn sm primary" type="button" data-a="ok">Appliquer (Entrée)</button><button class="btn sm" type="button" data-a="no">Annuler (Échap)</button>`;
+  stg.appendChild(svg);stg.appendChild(bar);
+  ST={box:svg,bar,zone,nz,sr,Q:Q0.map(p=>p.slice()),Q0:Q0.map(p=>p.slice())};S.stMode=true;$('#bStretch').classList.add('on');if(window.tbSync)tbSync();
+  const Q=()=>ST.Q,mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  const handle=()=>{const q=Q(),cx=(q[0][0]+q[1][0]+q[2][0]+q[3][0])/4,cy=(q[0][1]+q[1][1]+q[2][1]+q[3][1])/4,m=mid(q[0],q[1]);let dx=m[0]-cx,dy=m[1]-cy;const L=Math.hypot(dx,dy)||1;return{c:[cx,cy],p:[m[0]+dx/L*34,m[1]+dy/L*34],m};};
+  const place=()=>{const q=Q();svg.querySelector('polygon').setAttribute('points',q.map(p=>p.join(',')).join(' '));
+    q.forEach((p,i)=>{const r=svg.querySelector(`[data-k=c${i}]`);r.setAttribute('x',p[0]-6);r.setAttribute('y',p[1]-6);const m=mid(q[i],q[(i+1)%4]),e=svg.querySelector(`[data-k=e${i}]`);e.setAttribute('x',m[0]-5);e.setAttribute('y',m[1]-5);});
+    const h=handle(),ro=svg.querySelector('[data-k=rot]'),ln=svg.querySelector('line');ro.setAttribute('cx',h.p[0]);ro.setAttribute('cy',h.p[1]);ln.setAttribute('x1',h.m[0]);ln.setAttribute('y1',h.m[1]);ln.setAttribute('x2',h.p[0]);ln.setAttribute('y2',h.p[1]);};
+  place();$('#info').textContent='Déformation : tire un coin pour déformer, le rond du haut pour tourner, Entrée pour appliquer.';
+  bar.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a)stEnd(a.dataset.a==='ok');});
+  svg.addEventListener('dblclick',e=>{e.preventDefault();stEnd(true);});
+  svg.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();const t=ev.target;t.setPointerCapture&&t.setPointerCapture(ev.pointerId);
+    const k=t.dataset&&t.dataset.k||'body',P0=Q().map(p=>p.slice()),mx=ev.clientX,my=ev.clientY,cen=handle().c;
+    const a0=Math.atan2(my-(sr.top+cen[1]),mx-(sr.left+cen[0]));
+    const mv=e2=>{const dx=e2.clientX-mx,dy=e2.clientY-my;
+      if(k==='body')ST.Q=P0.map(p=>[p[0]+dx,p[1]+dy]);
+      else if(k[0]==='c'){const i=+k[1];ST.Q=P0.map(p=>p.slice());ST.Q[i]=[P0[i][0]+dx,P0[i][1]+dy];}
+      else if(k[0]==='e'){const i=+k[1],j=(i+1)%4,ex=P0[j][0]-P0[i][0],ey=P0[j][1]-P0[i][1],L=Math.hypot(ex,ey)||1;let nx=ey/L,ny=-ex/L;const d=dx*nx+dy*ny;ST.Q=P0.map(p=>p.slice());[i,j].forEach(n=>{ST.Q[n]=[P0[n][0]+nx*d,P0[n][1]+ny*d];});}
+      else if(k==='rot'){let a=Math.atan2(e2.clientY-(sr.top+cen[1]),e2.clientX-(sr.left+cen[0]))-a0;if(e2.shiftKey)a=Math.round(a/(Math.PI/12))*(Math.PI/12);const co=Math.cos(a),si=Math.sin(a);
+        ST.Q=P0.map(p=>{const x=p[0]-cen[0],y=p[1]-cen[1];return[cen[0]+x*co-y*si,cen[1]+x*si+y*co];});}
+      place();};
+    const up=()=>{svg.removeEventListener('pointermove',mv);svg.removeEventListener('pointerup',up);};svg.addEventListener('pointermove',mv);svg.addEventListener('pointerup',up);});
 }
 $('#bStretch').onclick=()=>stStart();
 (function(){const _tc=toggleCrop;toggleCrop=function(on){if(S.stMode&&(on==null||on))stEnd(false);_tc(on);};
