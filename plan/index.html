@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>La Suite CAD</title>
 <script src="../lib/jspdf.umd.min.js"></script>
-<script src="../lib/svg2pdf.umd.min.js"></script>
+<script src="../lib/svg2pdf.umd.min.js"></script><link rel="stylesheet" href="../lib/fonts.css"><script src="../lib/fontlist.js"></script>
 <script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/sync.js"></script><script src="../lib/rulers.js"></script>
 <script src="../lib/unsaved.js"></script>
 <script src="../lib/tabs.js"></script>
@@ -125,6 +125,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
         <label>Unité<select id="pUnit"><option value="mm">mm</option><option value="cm">cm</option></select></label>
         <label>Décimales<input type="number" id="pDec" min="0" max="4" step="1"></label>
         <label>Pas de grille<input type="number" id="pGrid" min="0.01" step="any"></label>
+        <label>Police des textes<select id="pFont"></select></label>
         <label>Hauteur texte<input type="number" id="pTxt" min="0.01" step="any"></label>
         <label>Texte des cotes<input type="number" id="pDimT" min="0.01" step="any"></label>
         <label>Flèches des cotes<input type="number" id="pDimA" min="0.01" step="any"></label>
@@ -272,7 +273,9 @@ function bbox(o){
   return {x0,y0,x1,y1};
 }
 let measCtx=null;
-function textW(o){if(!measCtx)measCtx=document.createElement('canvas').getContext('2d');measCtx.font='100px Arial, Helvetica, sans-serif';return measCtx.measureText(o.s||'').width/100*o.h;}
+/* police des textes et des cotes du document (liste commune lib/fontlist.js) ; vide = Arial */
+function fontCss(){const n=S.doc&&S.doc.font;return n&&AtelierFontList.CUSTOM[n]||n&&AtelierFontList.FONTS.some(f=>f[0]===n)?AtelierFontList.css(n):'Arial, Helvetica, sans-serif';}
+function textW(o){if(!measCtx)measCtx=document.createElement('canvas').getContext('2d');measCtx.font='100px '+fontCss();return measCtx.measureText(o.s||'').width/100*o.h;}
 function objDist(o,p){
   if(o.t==='text'||o.t==='dim'){const b=bbox(o);if(o.t==='text'){const q=rotP(p,o.p,-(o.rot||0));const w=textW(o);const dx=Math.max(o.p.x-q.x,0,q.x-(o.p.x+w)),dy=Math.max(o.p.y-q.y,0,q.y-(o.p.y+o.h));return Math.hypot(dx,dy);}
     const g=dimGeom(o);return Math.min(segDist(p,g.A2,g.B2).d,segDist(p,o.a,g.A2).d,segDist(p,o.b,g.B2).d,dist(p,g.tp)-S.doc.dimT*0.6);}
@@ -358,7 +361,7 @@ function drawObj(o,col,lw,dash){
 }
 function drawText(p,h,rot,s,col,align){
   const z=S.view.z,px=h*z;if(px<2){const q=toS(p);ctx.fillRect(q.x,q.y-1,Math.max(2,textW({h,s})*z),1);return;}
-  const q=toS(p);ctx.save();ctx.translate(q.x,q.y);ctx.rotate(-rot);ctx.fillStyle=col;ctx.font=`${px}px Arial, Helvetica, sans-serif`;ctx.textAlign=align;ctx.textBaseline='alphabetic';ctx.fillText(s||'',0,0);ctx.restore();
+  const q=toS(p);ctx.save();ctx.translate(q.x,q.y);ctx.rotate(-rot);ctx.fillStyle=col;ctx.font=`${px}px ${fontCss()}`;ctx.textAlign=align;ctx.textBaseline='alphabetic';ctx.fillText(s||'',0,0);ctx.restore();
 }
 let temp=[];   // objets provisoires (aperçu de la commande en cours)
 let winRect=null;
@@ -1026,9 +1029,11 @@ function savePrefs(){try{localStorage.setItem('atelierPlan.prefs',JSON.stringify
 function loadPrefs(){try{const p=JSON.parse(localStorage.getItem('atelierPlan.prefs')||'null');if(p){Object.assign(S.st,p.st||{});Object.assign(S.os,p.os||{});S.light=!!p.light;}}catch(e){}$('#stage').classList.toggle('light',S.light);document.querySelectorAll('[data-os]').forEach(c=>c.checked=!!S.os[c.dataset.os]);syncSt();}
 
 /* propriétés du dessin */
-function syncDocProps(){$('#pUnit').value=S.doc.unit;$('#pDec').value=S.doc.dec;$('#pGrid').value=+fmt(S.doc.grid);$('#pTxt').value=+fmt(S.doc.txt);$('#pDimT').value=+fmt(S.doc.dimT);$('#pDimA').value=+fmt(S.doc.dimA);}
+function syncDocProps(){$('#pFont').value=(S.doc&&S.doc.font)||'';AtelierFontList.load(S.doc&&S.doc.font).then(()=>render());$('#pUnit').value=S.doc.unit;$('#pDec').value=S.doc.dec;$('#pGrid').value=+fmt(S.doc.grid);$('#pTxt').value=+fmt(S.doc.txt);$('#pDimT').value=+fmt(S.doc.dimT);$('#pDimA').value=+fmt(S.doc.dimA);}
 $('#pUnit').onchange=e=>{beginEdit();S.doc.unit=e.target.value;endEdit();syncDocProps();updateMouse(S.mouse.sx,S.mouse.sy);};
 $('#pDec').onchange=e=>{beginEdit();S.doc.dec=Math.max(0,Math.min(4,+e.target.value||0));endEdit();};
+$('#pFont').innerHTML='<option value="">Arial (par défaut)</option>'+AtelierFontList.FONTS.map(([n])=>'<option value="'+n+'" style="font-family:'+AtelierFontList.css(n).replace(/"/g,"'")+'">'+n+'</option>').join('');
+$('#pFont').onchange=async e=>{beginEdit();if(e.target.value)S.doc.font=e.target.value;else delete S.doc.font;endEdit();await AtelierFontList.load(e.target.value);render();};
 [['pGrid','grid'],['pTxt','txt'],['pDimT','dimT'],['pDimA','dimA']].forEach(([id,k])=>$('#'+id).onchange=e=>{const v=parseFloat(e.target.value);if(v>0){beginEdit();S.doc[k]=v*U();endEdit();}});
 
 /* sélection : propriétés */
@@ -1111,7 +1116,7 @@ function openDocs(){
 function download(blob,name){return AtelierSave.save(blob,name);}
 $('#bSave').onclick=()=>saveDoc(false);
 if($('#bOpen'))$('#bOpen').onclick=()=>window.AtelierSync?openDocs():null;
-function blankDoc(){S.doc={unit:S.doc.unit,dec:S.doc.dec,grid:S.doc.grid,txt:S.doc.txt,dimT:S.doc.dimT,dimA:S.doc.dimA,layers:DEF_LAYERS(),cur:'L1',objs:[]};S.meta={id:null,name:''};S.sel.clear();S.undo=[];S.redo=[];showDoc();syncDocProps();refreshPanels();zoomExtents();scheduleAutosave();}
+function blankDoc(){S.doc={unit:S.doc.unit,dec:S.doc.dec,grid:S.doc.grid,txt:S.doc.txt,dimT:S.doc.dimT,dimA:S.doc.dimA,font:S.doc.font,layers:DEF_LAYERS(),cur:'L1',objs:[]};S.meta={id:null,name:''};S.sel.clear();S.undo=[];S.redo=[];showDoc();syncDocProps();refreshPanels();zoomExtents();scheduleAutosave();}
 $('#bNew').onclick=()=>{if(window.AtelierTabs)AtelierTabs.newTab();else if(!S.doc.objs.length||confirm('Nouveau plan ?'))blankDoc();};
 if(window.AtelierSync){$('#syncBadge').appendChild(AtelierSync.badge());window.addEventListener('atelier-conflict',e=>{if(e.detail.id!==S.meta.id)return;S.meta={id:e.detail.copyId,name:e.detail.name};showDoc();alert('Ce plan a aussi été modifié sur un autre appareil.\nLes deux versions sont gardées : la tienne s’appelle maintenant « '+e.detail.name+' ».');});}
 
@@ -1246,7 +1251,7 @@ $('#fDxf').onchange=async e=>{
     const layers=[...names].map((n,i)=>{const L=r.layers[n]||{color:7};return {id:'L'+i+'_'+Date.now().toString(36),name:n,color:aciToHex(L.color),visible:!L.off&&!L.frozen,locked:false};});
     const byName=Object.fromEntries(layers.map(l=>[l.name,l.id]));
     if(!layers.length)layers.push({id:'L0',name:'0',color:'#ffffff',visible:true,locked:false});
-    S.doc={unit:S.doc.unit,dec:S.doc.dec,grid:S.doc.grid,txt:S.doc.txt,dimT:S.doc.dimT,dimA:S.doc.dimA,layers,cur:layers[0].id,objs:r.objs.map(o=>Object.assign(o,{id:nid(),layer:byName[o.layer]||layers[0].id}))};
+    S.doc={unit:S.doc.unit,dec:S.doc.dec,grid:S.doc.grid,txt:S.doc.txt,dimT:S.doc.dimT,dimA:S.doc.dimA,font:S.doc.font,layers,cur:layers[0].id,objs:r.objs.map(o=>Object.assign(o,{id:nid(),layer:byName[o.layer]||layers[0].id}))};
     S.meta={id:null,name:f.name.replace(/\.dxf$/i,'')};S.sel.clear();S.undo=[];S.redo=[];showDoc();syncDocProps();refreshPanels();zoomExtents();scheduleAutosave();
     const sk=Object.entries(r.skipped).map(([t,n])=>n+' '+t).join(', ');
     log(`DXF ouvert : ${r.objs.length} objets, ${layers.length} calques.`+(sk?` Non repris ou approchés : ${sk}.`:''));
@@ -1273,7 +1278,7 @@ function buildSVG(opt){
     case'circle':{const r=o.r/N;return `M${r3(X(o.c.x)+r)} ${r3(Y(o.c.y))}A${r3(r)} ${r3(r)} 0 1 0 ${r3(X(o.c.x)-r)} ${r3(Y(o.c.y))}A${r3(r)} ${r3(r)} 0 1 0 ${r3(X(o.c.x)+r)} ${r3(Y(o.c.y))}`;}
     case'arc':{const s=polar(o.c,o.r,o.a0),e=polar(o.c,o.r,o.a1),sw=sweep(o.a0,o.a1),r=o.r/N;return `M${r3(X(s.x))} ${r3(Y(s.y))}A${r3(r)} ${r3(r)} 0 ${sw>Math.PI?1:0} 0 ${r3(X(e.x))} ${r3(Y(e.y))}`;}
   }return '';};
-  const textEl=(p,h,rot,s,c,anchor)=>`<text x="${r3(X(p.x))}" y="${r3(Y(p.y))}" font-family="Helvetica, Arial, sans-serif" font-size="${r3(h/N)}" fill="${c}" text-anchor="${anchor}" transform="rotate(${r3(-rot*180/Math.PI)} ${r3(X(p.x))} ${r3(Y(p.y))})">${esc(s)}</text>`;
+  const textEl=(p,h,rot,s,c,anchor)=>`<text x="${r3(X(p.x))}" y="${r3(Y(p.y))}" font-family="${fontCss().replace(/"/g,'')}" font-size="${r3(h/N)}" fill="${c}" text-anchor="${anchor}" transform="rotate(${r3(-rot*180/Math.PI)} ${r3(X(p.x))} ${r3(Y(p.y))})">${esc(s)}</text>`;
   for(const o of objs){const c=col(o);
     if(o.t==='text'){body+=textEl(o.p,o.h,o.rot||0,o.s,c,'start');continue;}
     if(o.t==='dim'){for(const b of dimToBasic(o)){if(b.t==='text'){body+=textEl(b.p,b.h,b.rot,b.s,c,'start');}else if(b._solid){body+=`<path d="${pathOf(b)}" fill="${c}" stroke="none"/>`;}else body+=`<path d="${pathOf(b)}" fill="none" stroke="${c}" stroke-width="${opt.lw}" stroke-linecap="round" stroke-linejoin="round"/>`;}continue;}
@@ -1292,6 +1297,7 @@ $('#xCancel').onclick=()=>$('#pdfDlg').close();
 async function cadPdfDoc(o){
     const {svg}=buildSVG(o);
     const doc=new window.jspdf.jsPDF({orientation:o.w>o.h?'landscape':'portrait',unit:'mm',format:[o.w,o.h],compress:true});
+    await AtelierFontList.embedFonts(doc,svg);
     const el=new DOMParser().parseFromString(svg,'image/svg+xml').documentElement;const host=document.createElement('div');host.style.cssText='position:absolute;left:-99999px';host.appendChild(document.importNode(el,true));document.body.appendChild(host);
     await doc.svg(host.firstChild,{x:0,y:0,width:o.w,height:o.h});host.remove();
     doc.text(`Échelle 1:${o.scale}`,o.w-8,o.h-6,{align:'right',baseline:'bottom'});

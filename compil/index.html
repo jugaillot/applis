@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>La Suite PDF</title>
 <script src="../lib/pdf.min.js"></script>
-<script src="../lib/pdf-lib.min.js"></script>
+<script src="../lib/pdf-lib.min.js"></script><link rel="stylesheet" href="../lib/fonts.css"><script src="../lib/fontlist.js"></script>
 <style>
 :root{--bg:#f1efea;--panel:#fff;--ink:#1d1d1f;--mute:#77756f;--line:#e3e0d9;--acc:#ff48b0;--soft:#f7f6f2;--sel:#1e88ff}
 *{box-sizing:border-box}
@@ -191,6 +191,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
     <section id="annSec" hidden>
       <h2 id="annTitle">Texte ajouté</h2>
       <label id="nTxtBox">Texte<textarea id="nTxt" rows="3" style="font:inherit;border:1px solid var(--line);border-radius:6px;padding:5px;resize:vertical"></textarea></label>
+      <label id="nFontBox" style="margin-top:6px">Police<select id="nFont" style="font:inherit"></select></label>
       <div class="g2" style="margin-top:6px"><label><span id="nSizeLab">Taille (pt)</span><input type="number" id="nSize" min="1" step="1"></label><label id="nColBox">Couleur<input type="color" id="nCol" value="#000000" style="height:30px;padding:0"></label></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" id="nSign" type="button">Changer de signature…</button><button class="btn sm" id="nDel" type="button">Supprimer</button></div>
       <div class="muted" style="margin-top:6px" title="Glisse l’élément sur la page (Alt : en faire une copie), tire la poignée du coin pour l’agrandir · double-clic : modifier le texte ou refaire la signature · Suppr : supprimer">Glisser · Alt : copie · coin : taille · double-clic : modifier</div>
@@ -289,6 +290,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
         <div class="muted">Glisse un élément pour le placer, la poignée du coin pour l’agrandir. Il est intégré à la page dans le PDF exporté.</div>
         <div id="aBox" hidden style="display:flex;flex-direction:column;gap:8px">
           <label id="aTxtBox">Texte<textarea id="aTxt" rows="3" style="font:inherit;border:1px solid var(--line);border-radius:6px;padding:5px;resize:vertical"></textarea></label>
+          <label id="aFontBox">Police<select id="aFont" style="font:inherit"></select></label>
           <div class="g2"><label><span id="aSizeLab">Taille (pt)</span><input type="number" id="aSize" min="1" step="1"></label><label id="aColBox">Couleur<input type="color" id="aCol" value="#000000" style="height:30px;padding:0"></label></div>
           <button class="btn sm" id="aDel" type="button">Supprimer cet élément</button>
         </div>
@@ -948,7 +950,7 @@ function edAnnRender(){
   edAnnPanel();
 }
 function edAnnPanel(){const a=ED.asel;$('#aBox').hidden=!a;$('#aBox').style.display=a?'flex':'none';if(!a)return;
-  $('#aTxtBox').hidden=a.type!=='text';$('#aColBox').hidden=a.type!=='text';$('#aSizeLab').textContent=a.type==='text'?'Taille (pt)':'Largeur (mm)';
+  $('#aTxtBox').hidden=a.type!=='text';$('#aFontBox').hidden=a.type!=='text';$('#aFont').value=fontName(a.font);$('#aColBox').hidden=a.type!=='text';$('#aSizeLab').textContent=a.type==='text'?'Taille (pt)':'Largeur (mm)';
   if(document.activeElement!==$('#aTxt'))$('#aTxt').value=a.txt||'';if(document.activeElement!==$('#aSize'))$('#aSize').value=a.type==='text'?Math.round(a.fs*10)/10:Math.round(a.sw/PT);$('#aCol').value=a.col||'#000000';}
 function edAddAnn(a){a.rot=(360-ED.r)%360;ED.ann.push(a);ED.asel=a;edAnnRender();}
 $('#aAddT').onclick=()=>{edAddAnn({type:'text',fx:.5,fy:.5,fs:12,col:'#000000',txt:'Texte'});setTimeout(()=>{$('#aTxt').focus();$('#aTxt').select();},30);};
@@ -1242,8 +1244,15 @@ function sheetAnn(c){const sh=c._sh,ov=c._ov;if(!sh||!ov)return;ov.querySelector
 function refreshAnn(){if(ANSEL&&(!S.pages.includes(ANSEL.p)||!(ANSEL.p.ann||[]).includes(ANSEL.a)))ANSEL=null;document.querySelectorAll('#sheets canvas').forEach(c=>{if(c._sh)sheetAnn(c);});annPanel();}
 let annT=0;function annChanged(){refreshAnn();clearTimeout(annT);annT=setTimeout(()=>renderPages(),250);}
 function annPanel(){const a=ANSEL&&ANSEL.a;$('#annSec').hidden=!a;tbSync();if(!a)return;const t=a.type==='text';
-  $('#annTitle').textContent=t?'Texte ajouté':'Signature';$('#nTxtBox').hidden=!t;$('#nColBox').hidden=!t;$('#nSign').hidden=t;$('#nSizeLab').textContent=t?'Taille (pt)':'Largeur (mm)';
+  $('#annTitle').textContent=t?'Texte ajouté':'Signature';$('#nTxtBox').hidden=!t;$('#nFontBox').hidden=!t;$('#nFont').value=fontName(a.font);$('#nColBox').hidden=!t;$('#nSign').hidden=t;$('#nSizeLab').textContent=t?'Taille (pt)':'Largeur (mm)';
   if(document.activeElement!==$('#nTxt'))$('#nTxt').value=a.txt||'';if(document.activeElement!==$('#nSize'))$('#nSize').value=t?Math.round(a.fs*10)/10:Math.round(a.sw/PT);$('#nCol').value=a.col||'#000000';}
+/* police d'un texte ajouté : liste commune (lib/fontlist.js), '' = Helvetica */
+const FL=window.AtelierFontList;
+['aFont','nFont'].forEach(id=>{$('#'+id).innerHTML='<option value="">Helvetica (par défaut)</option>'+FL.FONTS.map(([n])=>'<option value="'+n+'" style="font-family:'+FL.css(n).replace(/"/g,"'")+'">'+n+'</option>').join('');});
+function fontName(f){const m=/^'([^']+)'/.exec(f||'');return m&&FL.CUSTOM[m[1]]||m&&FL.FONTS.some(x=>x[0]===m[1])?m[1]:'';}
+function setFont(a,n){if(!a)return;if(n)a.font=FL.css(n);else delete a.font;}
+$('#aFont').onchange=async e=>{if(!ED.asel)return;setFont(ED.asel,e.target.value);await FL.load(e.target.value);edAnnRender();};
+$('#nFont').onchange=async e=>{if(!ANSEL)return;setFont(ANSEL.a,e.target.value);await FL.load(e.target.value);annChanged();};
 $('#nTxt').oninput=e=>{if(ANSEL){ANSEL.a.txt=e.target.value;annChanged();}};
 $('#nSize').oninput=e=>{const v=parseFloat(e.target.value);if(!ANSEL||!(v>0))return;if(ANSEL.a.type==='text')ANSEL.a.fs=v;else ANSEL.a.sw=v*PT;annChanged();};
 $('#nCol').oninput=e=>{if(ANSEL){ANSEL.a.col=e.target.value;annChanged();}};
