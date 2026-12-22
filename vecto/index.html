@@ -1753,7 +1753,7 @@ cv.addEventListener('contextmenu',e=>{
   const r=cv.getBoundingClientRect(),pt=view.viewToProject(new P.Point(e.clientX-r.left,e.clientY-r.top));ctxPt=pt;
   const hit=hitTop(pt);if(hit&&!sel.includes(hit)){setTool('select');setSel([hit]);}
   const has=sel.length>0;
-  const items=[['copy','Copier en vectoriel (Illustrator, Inkscape…)',has],['copyimg','Copier en image (InDesign, mail…)',has],['cut','Couper',has],['paste','Coller',true],['pasteplace','Coller sur place',true],['group','Grouper',has&&sel.length>1],['ungroup','Dégrouper…',has],['detach','Détacher en objet',has],['dup','Dupliquer',has],['del','Supprimer',has],['all','Tout sélectionner',true]];
+  const items=[['copy','Copier en vectoriel (Illustrator, Inkscape…)',has],['copyimg','Copier en image (InDesign, mail…)',has],['cut','Couper',has],['paste','Coller',true],['pasteplace','Coller sur place',true],['group','Grouper',has&&sel.length>1],['ungroup','Dégrouper…',has],['detach','Détacher en objet',has],['dup','Dupliquer',has],['xfer','Transférer vers…',has],['del','Supprimer',has],['all','Tout sélectionner',true]];
   ctxMenu.innerHTML=items.map(([k,l,on])=>`<button data-k="${k}"${on?'':' disabled'}>${l}</button>`).join('');
   ctxMenu.hidden=false;const w=ctxMenu.offsetWidth,h=ctxMenu.offsetHeight;
   ctxMenu.style.left=Math.min(e.clientX,innerWidth-w-4)+'px';ctxMenu.style.top=Math.min(e.clientY,innerHeight-h-4)+'px';
@@ -1768,7 +1768,7 @@ ctxMenu.addEventListener('click',async e=>{const b=e.target.closest('button');if
     }catch(err){}
     if(!done){try{const t=(await navigator.clipboard.readText()).trim();if(/^(<\?xml[\s\S]*?)?<svg[\s>]/i.test(t)&&t!==lastSvgCopy.trim()){importSVGText(t,'Collé',{center:!inPlace});done=true;}}catch(err){}}
     if(!done)pasteClip(inPlace);}
-  else if(k==='group')cmd('group');else if(k==='ungroup')cmd('ungroup');else if(k==='detach')detachSel();else if(k==='dup')cmd('dup');else if(k==='del')cmd('del');else if(k==='all'){setTool('select');setSel(allTop());}});
+  else if(k==='group')cmd('group');else if(k==='ungroup')cmd('ungroup');else if(k==='detach')detachSel();else if(k==='xfer')$('#bXfer').click();else if(k==='dup')cmd('dup');else if(k==='del')cmd('del');else if(k==='all'){setTool('select');setSel(allTop());}});
 document.addEventListener('pointerdown',e=>{if(!ctxMenu.hidden&&!ctxMenu.contains(e.target))hideCtx();},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideCtx();});
 window.addEventListener('resize',()=>{resizeView();});
