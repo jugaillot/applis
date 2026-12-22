@@ -76,6 +76,7 @@ body.amini #mini{display:flex;flex-direction:column;align-items:center;gap:4px}
 #stBox{position:absolute;z-index:8;outline:1.5px dashed #f08a4b;cursor:move;touch-action:none;background:rgba(240,138,75,.08)}#stBox i{position:absolute;width:12px;height:12px;background:#fff;border:1.5px solid #f08a4b;border-radius:2px}
 #stBox i[data-c=nw]{left:-7px;top:-7px;cursor:nwse-resize}#stBox i[data-c=ne]{right:-7px;top:-7px;cursor:nesw-resize}#stBox i[data-c=sw]{left:-7px;bottom:-7px;cursor:nesw-resize}#stBox i[data-c=se]{right:-7px;bottom:-7px;cursor:nwse-resize}
 #stBox i[data-c=n]{left:calc(50% - 7px);top:-7px;cursor:ns-resize}#stBox i[data-c=s]{left:calc(50% - 7px);bottom:-7px;cursor:ns-resize}#stBox i[data-c=w]{top:calc(50% - 7px);left:-7px;cursor:ew-resize}#stBox i[data-c=e]{top:calc(50% - 7px);right:-7px;cursor:ew-resize}
+#stBox i[data-c=rot]{left:calc(50% - 8px);top:-34px;width:16px;height:16px;border-radius:50%;cursor:grab;background:#f08a4b}#stBox i[data-c=rot]::after{content:'';position:absolute;left:5.5px;top:14px;width:1.5px;height:20px;background:#f08a4b}
 #stBar{position:absolute;left:50%;transform:translateX(-50%);top:8px;z-index:9;display:flex;gap:6px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:12px}
 #zoomPct{position:absolute;right:10px;bottom:10px;z-index:6;font:600 11px system-ui,sans-serif;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:6px;padding:3px 7px;cursor:pointer}
 #stage.light{background:#e9e7e1}
@@ -470,7 +471,7 @@ function applyPaint(src,ops,st){
   for(const op of ops){const z=op.zone&&st&&(st.zones||[]).find(q=>q.id===op.zone);
     if(op.t==='warp'){if(!z)continue;/* étirer le contenu de la sélection */
       const cut=snapshot(c),cx=cut.getContext('2d');cx.globalCompositeOperation='destination-in';cx.drawImage(zoneMaskSrc(z,src),0,0,cut.width,cut.height);
-      const x=c.getContext('2d'),W=c.width,H=c.height,m=op.m;x.save();x.imageSmoothingQuality='high';x.setTransform(W*m[0],0,0,H*m[1],W*m[2],H*m[3]);x.drawImage(cut,0,0,1,1);x.restore();continue;}
+      const x=c.getContext('2d'),W=c.width,H=c.height,m=op.m;x.save();x.imageSmoothingQuality='high';x.setTransform(1,0,0,1,0,0);if(op.a){x.translate(W*op.c[0],H*op.c[1]);x.rotate(op.a);x.translate(-W*op.c[0],-H*op.c[1]);}x.transform(W*m[0],0,0,H*m[1],W*m[2],H*m[3]);x.drawImage(cut,0,0,1,1);x.restore();continue;}
     if(!z){applyOp(c,op,op.t==='stamp'?snapshot(c):null);continue;}
     // retouche limitée à la zone
     const t=snapshot(c);applyOp(t,op,op.t==='stamp'?snapshot(c):null);const m=zoneMaskSrc(z,src);
@@ -1395,14 +1396,15 @@ function stZoneBox(it,z){/* cadre de la sélection, en coordonnées de l'image (
 function stEnd(ok){
   if(!ST)return;const B=ST;ST=null;S.stMode=false;B.box.remove();B.bar.remove();$('#bStretch').classList.remove('on');if(window.tbSync)tbSync();
   const it=cur();if(!ok||!it){$('#info').textContent='Déformation annulée.';return;}
-  const r={x:B.x,y:B.y,w:B.w,h:B.h},o=B.o;if(Math.abs(r.w-o.w)<1&&Math.abs(r.h-o.h)<1&&Math.abs(r.x-o.x)<1&&Math.abs(r.y-o.y)<1)return;
+  const r={x:B.x,y:B.y,w:B.w,h:B.h},o=B.o;if(!B.a&&Math.abs(r.w-o.w)<1&&Math.abs(r.h-o.h)<1&&Math.abs(r.x-o.x)<1&&Math.abs(r.y-o.y)<1)return;
   const kx=r.w/o.w,ky=r.h/o.h;
   if(B.zone){
     /* coordonnées de l'image : ancien cadre → nouveau cadre */
     const a=scrToImg(B.sr.left+o.x,B.sr.top+o.y),a2=scrToImg(B.sr.left+r.x,B.sr.top+r.y);if(!a||!a2)return;
     const sx=kx,sy=ky;/* l'échelle vaut le rapport des cadres écran, les axes de l'image étant ceux de l'écran */
     const op={t:'warp',zone:B.zone,m:[sx,sy,a2[0]-a[0]*sx,a2[1]-a[1]*sy].map(v=>Math.round(v*1e6)/1e6)};
-    pushHist(it);it.st.paint=(it.st.paint||[]).concat([op]);it.pcache=null;schedule();setTimeout(()=>refreshThumb(it),60);$('#info').textContent='Sélection étirée.';
+    if(B.a){const c=scrToImg(B.sr.left+r.x+r.w/2,B.sr.top+r.y+r.h/2);if(!c)return;op.a=Math.round(B.a*1e6)/1e6;op.c=[Math.round(c[0]*1e6)/1e6,Math.round(c[1]*1e6)/1e6];}
+    pushHist(it);it.st.paint=(it.st.paint||[]).concat([op]);it.pcache=null;schedule();setTimeout(()=>refreshThumb(it),60);$('#info').textContent=B.a?'Sélection déformée et tournée.':'Sélection étirée.';
   }else{
     pushHist(it);const sw=it.st.rot%180;
     it.st.sx=Math.round((it.st.sx||1)*(sw?ky:kx)*1e5)/1e5;it.st.sy=Math.round((it.st.sy||1)*(sw?kx:ky)*1e5)/1e5;
@@ -1418,17 +1420,19 @@ function stStart(){
     nz=stZoneBox(it,z);if(!nz)return;zone=z.id;
     const p0=fromImg([nz.x,nz.y]),p1=fromImg([nz.x+nz.w,nz.y+nz.h]);rect={x:p0[0],y:p0[1],w:p1[0]-p0[0],h:p1[1]-p0[1]};
   }else rect={x:vr.left-sr.left,y:vr.top-sr.top,w:vr.width,h:vr.height};
-  const box=document.createElement('div');box.id='stBox';box.innerHTML=['nw','n','ne','e','se','s','sw','w'].map(c=>`<i data-c="${c}"></i>`).join('');
-  const bar=document.createElement('div');bar.id='stBar';bar.innerHTML=`<span>${zone?'Étirer la sélection':'Étirer toute l’image'} : tire les poignées (Maj : proportions)</span><button class="btn sm primary" type="button" data-a="ok">Appliquer (Entrée)</button><button class="btn sm" type="button" data-a="no">Annuler (Échap)</button>`;
+  const box=document.createElement('div');box.id='stBox';box.innerHTML=['nw','n','ne','e','se','s','sw','w'].concat(zone?['rot']:[]).map(c=>`<i data-c="${c}"></i>`).join('');
+  const bar=document.createElement('div');bar.id='stBar';bar.innerHTML=`<span>${zone?'Étirer la sélection':'Étirer toute l’image'} : tire les poignées (Maj : proportions)${zone?' · rond du haut : tourner (Maj : par 15°)':''}</span><button class="btn sm primary" type="button" data-a="ok">Appliquer (Entrée)</button><button class="btn sm" type="button" data-a="no">Annuler (Échap)</button>`;
   stg.appendChild(box);stg.appendChild(bar);
-  ST={box,bar,zone,nz,sr,o:Object.assign({},rect),x:rect.x,y:rect.y,w:rect.w,h:rect.h};S.stMode=true;$('#bStretch').classList.add('on');if(window.tbSync)tbSync();
-  const place=()=>Object.assign(box.style,{left:ST.x+'px',top:ST.y+'px',width:ST.w+'px',height:ST.h+'px'});place();
+  ST={box,bar,zone,nz,sr,a:0,o:Object.assign({},rect),x:rect.x,y:rect.y,w:rect.w,h:rect.h};S.stMode=true;$('#bStretch').classList.add('on');if(window.tbSync)tbSync();
+  const place=()=>Object.assign(box.style,{left:ST.x+'px',top:ST.y+'px',width:ST.w+'px',height:ST.h+'px',transform:ST.a?`rotate(${ST.a}rad)`:''});place();
   $('#info').textContent=zone?'Déformation : tire une poignée pour étirer la sélection, glisse le cadre pour la déplacer, Entrée pour appliquer.':'Déformation : tire une poignée pour étirer toute l’image, Entrée pour appliquer.';
   bar.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a)stEnd(a.dataset.a==='ok');});
   box.addEventListener('dblclick',e=>{e.preventDefault();stEnd(true);});
   box.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();box.setPointerCapture(ev.pointerId);
     const c=ev.target.dataset&&ev.target.dataset.c,s0={x:ST.x,y:ST.y,w:ST.w,h:ST.h,mx:ev.clientX,my:ev.clientY};
-    const mv=e2=>{const dx=e2.clientX-s0.mx,dy=e2.clientY-s0.my;
+    const mv=e2=>{let dx=e2.clientX-s0.mx,dy=e2.clientY-s0.my;
+      if(c==='rot'){const r=box.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let a=Math.atan2(e2.clientX-cx,-(e2.clientY-cy));if(e2.shiftKey)a=Math.round(a/(Math.PI/12))*(Math.PI/12);ST.a=a;place();return;}
+      if(c&&ST.a){const k=Math.cos(ST.a),n=Math.sin(ST.a);const ox=dx,oy=dy;dx=ox*k+oy*n;dy=-ox*n+oy*k;}
       if(!c){if(zone){ST.x=s0.x+dx;ST.y=s0.y+dy;}place();return;}
       let x0=s0.x,y0=s0.y,x1=s0.x+s0.w,y1=s0.y+s0.h;
       if(c.includes('w'))x0=Math.min(x1-10,x0+dx);if(c.includes('e'))x1=Math.max(x0+10,x1+dx);
