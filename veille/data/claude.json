@@ -1,6 +1,33 @@
 {
- "maj": "2026-12-20",
+ "maj": "2026-12-22",
  "articles": [
+  {
+   "titre": "Égypte : une tombe liée à la famille de Ramsès II mise au jour près de Saqqara",
+   "url": "https://thesun.my/news/world-news/egyptologists-uncover-site-linked-to-ramses-iis-family/",
+   "source": "The Sun (AFP)",
+   "theme": "Archéologie",
+   "date": "2026-12-22",
+   "resume": "Le gouvernement égyptien a annoncé la découverte d'une tombe royale dans la nécropole de Memphis, près de la pyramide à degrés de Djoser. Elle contiendrait les sarcophages du prince héritier Khaemwaset, quatrième fils de Ramsès II, et de sa mère. Celui du prince est un cercueil en granite rose, coloré à l'intérieur comme à l'extérieur. Les fouilles durent depuis plus d'un mois et pourraient encore réserver des surprises.",
+   "image": "https://cms.thesun.my/wp-content/uploads/2026/12/EGYPT-ARCHAEOLOGY-131613.webp"
+  },
+  {
+   "titre": "En Chine, un village de 4 300 ans avec tombes d'élite et sacrifices humains",
+   "url": "https://www.heritagedaily.com/2026/12/4300-year-old-settlement-with-elite-tombs-and-human-sacrifices-uncovered-in-china/160447",
+   "source": "HeritageDaily",
+   "theme": "Archéologie",
+   "date": "2026-12-21",
+   "resume": "Sur le site de Lushanmao, dans le Shaanxi, des fouilles menées de 2019 à 2021 ont révélé de grands bâtiments au sommet des collines et des habitations troglodytes sur les pentes. Une tombe d'élite renferme un homme accompagné de quatre personnes sans doute sacrifiées, datée d'environ 2300 av. J.-C. Une autre contient un bol façonné dans un crâne humain. L'ensemble éclaire l'organisation sociale et les rituels des communautés du plateau de lœss.",
+   "image": "https://www.heritagedaily.com/wp-content/uploads/2026/12/shax.jpg"
+  },
+  {
+   "titre": "Près du Vésuve, une nécropole de 63 tombes vieille de 2 600 ans",
+   "url": "https://www.heritagedaily.com/2026/12/2600-year-old-necropolis-containing-63-graves-uncovered-near-vesuvius/160440",
+   "source": "HeritageDaily",
+   "theme": "Archéologie",
+   "date": "2026-12-21",
+   "resume": "À San Marzano sul Sarno, une fouille préventive a mis au jour une nécropole utilisée du VIIe au milieu du VIe siècle av. J.-C., aux tombes souvent entourées d'enclos en fer à cheval. On y a trouvé un petit char en bronze, de la céramique grecque importée et trois scarabées aux symboles de style égyptien. Une route à ornières du IVe siècle av. J.-C. recouvre ensuite le site, signe d'une occupation durable.",
+   "image": "https://www.heritagedaily.com/wp-content/uploads/2026/12/ia1.jpg"
+  },
   {
    "titre": "Un bol lucayen vieux de 1 300 ans sauvé d'une grotte immergée aux Caraïbes",
    "url": "https://archaeology.org/news/2026/12/18/rare-pottery-recovered-in-the-caribbean/",
