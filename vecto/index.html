@@ -11,7 +11,7 @@
 <script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/sync.js"></script>
 <script src="../lib/unsaved.js"></script>
 <script src="../lib/tabs.js"></script>
-<script src="../lib/rulers.js"></script><link rel="stylesheet" href="../lib/fonts.css"><script src="../lib/pageresize.js"></script><script src="../lib/styles.js"></script><script src="../lib/textframe.js"></script><script src="../lib/optbar.js"></script>
+<script src="../lib/rulers.js"></script><script src="../lib/brush.js"></script><link rel="stylesheet" href="../lib/fonts.css"><script src="../lib/pageresize.js"></script><script src="../lib/styles.js"></script><script src="../lib/textframe.js"></script><script src="../lib/optbar.js"></script>
 <script src="../lib/pdf.min.js"></script>
 <style>
 :root{--bg:#f1efea;--panel:#fff;--ink:#1d1d1f;--mute:#77756f;--line:#e3e0d9;--acc:#ff48b0;--soft:#f7f6f2;--board:#d9d6cf}
@@ -227,6 +227,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
     <div class="tsep"></div>
     <button class="tool" data-tool="pen" title="Plume (P)"><svg viewBox="0 0 24 24"><path d="M3 3l10 3.5 5.5 5.5-6.5 6.5-5.5-5.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 3l7.2 7.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="11.3" cy="11.3" r="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M15.2 21.2l6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     <button class="tool" data-tool="pencil" title="Crayon (N)"><svg viewBox="0 0 24 24"><path d="M4 20c3-1 4-5 7-6s4 2 7-1 1-7 1-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    <button class="tool" data-tool="brush" title="Pinceau : dessiner une forme pleine à l’épaisseur choisie, bouts arrondis (B)"><svg viewBox="0 0 24 24"><path d="M20 3.5c-4 1.2-8.5 5.2-10.3 8.8l2 2c3.6-1.8 7.6-6.3 8.3-10.8z" fill="currentColor"/><path d="M9.2 13.2C6.8 13.4 5.6 15 5.4 17c-.2 1.8-.9 2.7-2.4 3.2 3.2.7 6.6.2 7.8-2.4.5-1.1.3-2.2-.5-2.9z" fill="currentColor"/></svg></button>
     <button class="tool" data-tool="blob" title="Forme libre : dessiner une zone pleine, sans contour (F)"><svg viewBox="0 0 24 24"><path d="M5.5 14.5c-1.6-3.4.6-8 4.6-8.6 3.1-.5 4.4 1.8 6.9 1.6 2.6-.2 3.8 2.6 2.6 5-1.1 2.3-.3 4.6-2.8 5.8-2.9 1.4-4.9-.6-7.4.3-2.3.8-3.2-1.4-3.9-4.1z" fill="currentColor"/></svg></button>
     <button class="tool" data-tool="text" title="Texte : cadre de texte (T)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 6V4.5h14V6M12 4.5v15M9 19.5h6"/></svg></button>
     <button class="tool" data-tool="shape" title="Formes : rectangle, ellipse, rectangle arrondi (M)"><svg viewBox="0 0 24 24"><rect x="3.5" y="10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="15" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
@@ -719,7 +720,7 @@ function renderLayers(){
 /* ---------- barre des réglages de l'outil (en haut de la feuille) ---------- */
 var BK={pending:null,lock:false,timer:0,warm:0};
 const OPT_KEY='atelier.outils'+location.pathname;
-S.opt=Object.assign({gap:20,smooth:2.5,shape:'rect',radius:5,eraser:5},(()=>{try{return JSON.parse(localStorage.getItem(OPT_KEY))||{};}catch(e){return{};}})());
+S.opt=Object.assign({gap:20,smooth:2.5,brush:3,shape:'rect',radius:5,eraser:5},(()=>{try{return JSON.parse(localStorage.getItem(OPT_KEY))||{};}catch(e){return{};}})());
 function saveOpt(){try{localStorage.setItem(OPT_KEY,JSON.stringify(S.opt));}catch(e){}}
 const gapLabel=v=>v>=61?'sans limite':v<=0?'aucune (zones fermées seulement)':'jusqu’à '+v+' mm';
 function renderToolBar(t){
@@ -727,6 +728,7 @@ function renderToolBar(t){
   if(t==='bucket')h=`<b>Pot de peinture</b><label title="Largeur maximale d’une ouverture que le pot referme tout seul (en ligne droite). Plus c’est grand, plus il ferme les zones ouvertes, mais plus il risque de déborder.">Fermeture des ouvertures <input type="range" min="0" max="61" step="1" data-opt="gap" value="${S.opt.gap}"><span data-optv="gap">${gapLabel(S.opt.gap)}</span></label>`+`<button class="btn sm${BK.drawLimit||BK.limit?' on':''}" data-bk="limit" title="Entourer au lasso la zone à remplir : le remplissage ne pourra pas en sortir"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5c-4.4 0-8 2.2-8 5s3.6 5 8 5 8-2.2 8-5-3.6-5-8-5z" stroke-dasharray="3 2.2"/><path d="M8.5 14.3c-.8 1.6-.4 3.3 1 4.2 1.2.8 1 2.3-.2 2.9"/></svg> ${BK.limit?'Zone définie':'Définir la zone'}</button>`+(BK.limit?`<button class="btn sm" data-bk="unlimit" title="Retirer la zone">✕</button>`:'')+(BK.pending?`<button class="btn sm on" data-bk="ok" title="Entrée">✓ Valider</button><button class="btn sm" data-bk="cancel" title="Échap">Annuler</button>`:`<button class="btn sm" data-bk="all" title="Aperçu de toutes les zones encore blanches de la sélection, avec ce réglage">Remplir toutes les zones</button>`);
   if(t==='shape')h=`<b>Formes</b><label>Forme <select data-opt="shape"><option value="rect"${S.opt.shape==='rect'?' selected':''}>Rectangle</option><option value="round"${S.opt.shape==='round'?' selected':''}>Rectangle arrondi</option><option value="ellipse"${S.opt.shape==='ellipse'?' selected':''}>Ellipse</option></select></label>`+(S.opt.shape==='round'?`<label>Rayon des angles <input type="number" data-opt="radius" min="0" step="0.5" value="${S.opt.radius}" style="width:64px"> mm</label>`:'');
   if(t==='eraser')h=`<b>Gomme</b><label title="Largeur de la gomme">Diamètre <input type="range" min="0.5" max="50" step="0.5" data-opt="eraser" value="${S.opt.eraser}"><input type="number" data-opt="eraser" min="0.5" step="0.5" value="${S.opt.eraser}" style="width:62px"> mm</label><span class="muted">${sel.length?'efface dans la sélection':'efface tout ce qui est dessous'}</span>`;
+  if(t==='brush')h=`<b>Pinceau</b><label title="Largeur du trait de pinceau">Épaisseur <input type="range" min="0.3" max="40" step="0.1" data-opt="brush" value="${S.opt.brush}"><input type="number" data-opt="brush" min="0.1" step="0.1" value="${S.opt.brush}" style="width:62px"> mm</label><label title="0 : le trait suit exactement la main ; plus c’est grand, plus il est lissé">Lissage <input type="range" min="0" max="10" step="0.5" data-opt="smooth" value="${S.opt.smooth}"><span data-optv="smooth">${S.opt.smooth}</span></label>`;
   if(t==='pencil'||t==='blob')h=`<b>${t==='blob'?'Forme libre':'Crayon'}</b><label title="0 : le trait suit exactement la main ; plus c’est grand, plus il est lissé (moins de points)">Lissage <input type="range" min="0" max="10" step="0.5" data-opt="smooth" value="${S.opt.smooth}"><span data-optv="smooth">${S.opt.smooth}</span></label>`;
   if(t==='text')h=AtelierTextFrame.barHTML('text');
   tb.innerHTML=h;tb.hidden=!h;
@@ -752,6 +754,7 @@ const HINTS={
   curve:'Clic sur un point : angle ↔ courbe · glisser depuis un point : tirer ses poignées (Alt : un seul côté) · glisser au milieu d’un segment : le courber',
   direct:'Clic sur un tracé : voir ses points · glisser un point ou une poignée · Maj : ajouter des points · double-clic sur un point : angle ↔ courbe · Suppr : effacer les points',
   pen:'Clic : point d’angle · cliquer-glisser : point courbe · clic sur le premier point : fermer · Entrée ou Échap : terminer · sur un tracé sélectionné : clic sur la ligne = ajouter un point, clic sur un point = le supprimer',
+  brush:'Pinceau : dessine à main levée une forme pleine, épaisseur réglable dans la barre du haut',
   blob:'Dessiner à main levée une zone pleine, sans contour, de la couleur du calque actif (lissage dans la barre du haut)',
   pencil:'Dessiner à main levée — le tracé est lissé automatiquement',
   shape:'Glisser pour dessiner (forme choisie dans la barre du haut) · Maj : carré / cercle · Alt : depuis le centre',
@@ -819,6 +822,7 @@ tool.onMouseDown=function(e){
   if(S.tool==='eyedrop')return eyedropDown(e);
   ensureLayer(true);
   if(S.tool==='blob'){pencilPath=new P.Path({opacity:0.5,fillColor:new P.Color((S.pickFill||S.fill||'#000000')),strokeColor:null});pencilPath.add(e.point);return;}
+  if(S.tool==='brush'){pencilPath=new P.Path({opacity:0.6,fillColor:null,strokeColor:new P.Color((S.pickFill||S.fill||'#000000')),strokeWidth:S.opt.brush,strokeCap:'round',strokeJoin:'round'});pencilPath.add(e.point);return;}
   if(S.tool==='pencil'){pencilPath=new P.Path(newPathStyle({fillColor:null,strokeColor:new P.Color(S.stroke||S.fill||'#000000'),strokeWidth:S.strokeW||0.5}));pencilPath.add(e.point);return;}
   if(S.tool==='shape'){drag={mode:'shape',from:e.point};return;}
 };
@@ -832,7 +836,7 @@ tool.onMouseDrag=function(e){
   if(S.tool==='direct')return dirDrag(e);
   if(S.tool==='curve')return curveDrag(e);
   if(S.tool==='pen')return penDragFn(e);
-  if((S.tool==='pencil'||S.tool==='blob')&&pencilPath){pencilPath.add(e.point);return;}
+  if((S.tool==='pencil'||S.tool==='blob'||S.tool==='brush')&&pencilPath){pencilPath.add(e.point);return;}
   if(S.tool==='eraser')return erDrag(e);
   if(S.tool==='bucket'&&BK.limDraw){if(BK.limDraw.lastSegment.point.getDistance(e.point)>px(2))BK.limDraw.add(e.point);return;}
   if(drag&&drag.mode==='shape'){
@@ -860,6 +864,15 @@ tool.onMouseUp=function(e){
   if(S.tool==='bucket'&&BK.limDraw){const d=BK.limDraw;BK.limDraw=null;BK.drawLimit=false;d.remove();if(d.segments.length<3||d.bounds.width<px(5)){renderToolBar(S.tool);return;}const lim=new P.Path({segments:d.segments.map(s=>s.point),closed:true,insert:false});lim.simplify(px(1));bkSetLimit(lim);return;}
   if(S.tool==='bucket'&&bkTap){const t=bkTap;bkTap=null;if(!pinch&&Date.now()-t.t<900&&t.p.getDistance(e.point)<px(12))bucketDown(t.e);return;}
   if(S.tool==='eraser')return erUp(e);
+  if(S.tool==='brush'&&pencilPath){
+    // pinceau : le trait devient une forme pleine, sans contour, de l'épaisseur choisie
+    const p=pencilPath;pencilPath=null;
+    if(S.opt.smooth>0&&p.segments.length>2)p.simplify(px(S.opt.smooth)*0.6);
+    const o=AtelierBrush.outline(P,p,S.opt.brush);
+    if(!o){p.remove();return;}
+    o.fillColor=p.strokeColor;o.strokeColor=null;o.data=p.data;o.insertAbove(p);p.remove();
+    o.name='Pinceau';sel=[o];commit();return;
+  }
   if(S.tool==='blob'&&pencilPath){
     // forme libre : la zone dessinée est fermée et remplie, sans contour
     const p=pencilPath;pencilPath=null;p.opacity=1;
@@ -3192,7 +3205,7 @@ document.addEventListener('keydown',e=>{
   }
   if(k==='+'||k==='='){zoomAt(1.25);return;}
   if(k==='-'){zoomAt(0.8);return;}
-  const map={q:'lasso',v:'select',a:'direct',c:'curve',p:'pen',n:'pencil',m:'shape',l:'shape',h:'hand',k:'bucket',e:'eraser',f:'blob'};
+  const map={q:'lasso',v:'select',a:'direct',c:'curve',p:'pen',n:'pencil',m:'shape',l:'shape',h:'hand',k:'bucket',e:'eraser',f:'blob',b:'brush'};
   if(map[k.toLowerCase()])setTool(map[k.toLowerCase()]);
 });
 document.addEventListener('keyup',e=>{if(e.key===' '){spaceDown=false;cv.style.cursor=S.tool==='hand'?'grab':'default';}});
