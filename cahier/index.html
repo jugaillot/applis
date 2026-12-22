@@ -782,6 +782,7 @@ $('#cCv').addEventListener('pointerdown',e=>{const p=pt(e);let best=-1,bd=1e9;PH
 $('#cCv').addEventListener('pointermove',e=>{if(PH.drag<0)return;const p=pt(e);PH.q[PH.drag]=[Math.max(0,Math.min(PH.img.width,p[0])),Math.max(0,Math.min(PH.img.height,p[1]))];draw();});
 $('#cCv').addEventListener('pointerup',()=>{PH.drag=-1;draw();});$('#cCv').addEventListener('pointercancel',()=>{PH.drag=-1;draw();});
 addEventListener('resize',()=>{if(!$('#crop').hidden)draw();});
+$('#cCv').addEventListener('dblclick',e=>{e.preventDefault();if(!$('#crop').hidden&&PH.img)$('#cOk').click();});/* double-clic = valider le redressement */
 $('#cRot').onclick=()=>{const s=PH.img,c=document.createElement('canvas');c.width=s.height;c.height=s.width;const x=c.getContext('2d');x.translate(c.width,0);x.rotate(Math.PI/2);x.drawImage(s,0,0);
   const H=s.height;PH.q=PH.q.map(([px,py])=>[H-py,px]);PH.q=[PH.q[3],PH.q[0],PH.q[1],PH.q[2]];PH.img=c;draw();};
 $('#cMode').onchange=()=>ls.set('cahier.mode',$('#cMode').value);

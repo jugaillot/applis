@@ -2992,6 +2992,7 @@ function phWarp(){
     for(let ch=0;ch<3;ch++){const top=src[q+ch]+(src[q+4+ch]-src[q+ch])*fx,bot=src[q2+ch]+(src[q2+4+ch]-src[q2+ch])*fx;o[t+ch]=top+(bot-top)*fy;}o[t+3]=255;}}
   ox.putImageData(od,0,0);return out;
 }
+$('#phCv').addEventListener('dblclick',e=>{e.preventDefault();if($('#phDlg').open&&PH.img)$('#phOk').click();});/* double-clic = valider le redressement */
 $('#phOk').onclick=async()=>{
   $('#phDlg').close();await busy('Redressement de la photo…');
   try{const c=phWarp();const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.92));const file=new File([blob],PH.name+'.jpg',{type:'image/jpeg'});

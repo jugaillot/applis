@@ -1153,7 +1153,7 @@ $('#gCropBtn').onclick=()=>toggleCrop();
 /* double-clic sur « Redresser » = valider le rognage / redressement */
 $('#gStraight').closest('.sl').addEventListener('dblclick',e=>{e.preventDefault();if(S.cropMode)toggleCrop(false);});
 // double-clic dans la fenêtre de rognage : valider
-$('#stage').addEventListener('dblclick',e=>{if(S.cropMode){e.preventDefault();toggleCrop(false);}});
+$('#stage').addEventListener('dblclick',e=>{if(S.cropMode){e.preventDefault();toggleCrop(false);}else if(S.perspMode){e.preventDefault();togglePersp(false);}});
 /* impression */
 async function printCurrent(){
   const w=AtelierPrint.begin();   /* fenêtre d'impression ouverte tout de suite (clic) : l'impression de plusieurs exemplaires marche */
