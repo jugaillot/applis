@@ -1928,7 +1928,7 @@ AtelierSaveBar.init({app:'planches',save:'#bSave',exp:'#bPdf',name:docFile,busy:
   key:()=>S.doc,serverId:()=>S.doc&&S.doc.id,saveServer:()=>saveDoc(false),
   copy:()=>download(new Blob([JSON.stringify(projectData())],{type:'application/json'}),`${docBase()}.json`),
   pdf:()=>exportPDF(true),pages:()=>({n:1,W:S.page.w,H:S.page.h}),
-  formats:[{id:'pdf',label:'PDF',hint:'vectoriel, page entière',pre:()=>true,run:()=>exportPDF()},{id:'svg',label:'SVG',pre:()=>true,run:()=>$('#bSvg').onclick()}]});
+  formats:[{id:'pdf',label:'PDF',hint:'vectoriel, page entière',pre:()=>true,run:()=>exportPDF()},{id:'svg',label:'SVG',pre:()=>true,run:()=>$('#bSvg').onclick()},{id:'json',label:'Planche (.json)',hint:'pour le rouvrir exactement tel quel (calques, textes, réglages) avec « Importer »',pre:()=>true,run:()=>download(new Blob([JSON.stringify(projectData())],{type:'application/json'}),`${docBase()}.json`)}]});
 </script>
 </body>
 </html>
