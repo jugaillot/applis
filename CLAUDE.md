@@ -14,6 +14,7 @@ Dépôt GitHub `jugaillot/applis`. Hébergement OVH (mutualisé, PHP) : **déplo
 |---|---|---|
 | `vecto/` | Vecto | dessin vectoriel (Paper.js), vectorisation de photos (potrace en worker ; case « Vectoriser l'image » décochable pour garder l'image brute), changement de format de page à la main (poignées), ouverture PDF/AI/SVG |
 | `paysage/` | Paysage insulaire | compositions en calques Dessin / Aquarelle pour découpe laser, format par défaut 40 × 50 cm ; même base de code que Vecto |
+| `planches/` | Recherches graphiques | planches de recherche à imprimer en riso (copie de Vecto) : **un calque = une encre** (Or métallique et Bleu roi au départ, toutes les encres riso au choix ; tout ce qu'on met dans un calque prend sa couleur, le blanc reste une réserve ; `inkPaint` / `enforceInks`), **20 visuels (4 × 5) ou 6 visuels (2 × 3)** choisis à la création (« Nouveau ») et modifiables dans le panneau Document ; **canevas de règles de fond** (calque système `__canvas`, jamais exporté ni imprimé, caché dans l'aperçu) ; titre « Titre » en bas de page, police OldNewspaperTypes (`lib/fonts/`, intégrée au PDF par `exportPDF`) ; format par défaut A4 |
 | `plan/` | CAD | dessin technique (lignes de commande type AutoCAD : les lettres tapées sont des commandes) |
 | `riso/` | Riso | séparation des couleurs pour risographie (formats A3, A4, A5, 30 × 30 sur A3 avec limite, personnalisé) |
 | `compil/` | PDF | assembler, annoter, modifier le texte d'un PDF, imposer (n par feuille, livret), imprimer, exporter |

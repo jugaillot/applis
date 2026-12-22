@@ -468,7 +468,7 @@ const S={
 'use strict';
 
 function setActive(l){activeLayer=l;}
-function ensureLayer(forDraw){if(!activeLayer||!activeLayer.parent||isSys(activeLayer)){const u=userLayers();activeLayer=u.length?u[u.length-1]:newLayer('Calque 1');}if(forDraw&&(activeLayer.locked||!activeLayer.visible)){activeLayer.locked=false;activeLayer.visible=true;setTimeout(renderLayers,0);}activeLayer.activate();return activeLayer;}
+function ensureLayer(forDraw){if(!activeLayer||!activeLayer.project||isSys(activeLayer)){const u=userLayers();activeLayer=u.length?u[u.length-1]:newLayer('Calque 1');}if(forDraw&&(activeLayer.locked||!activeLayer.visible)){activeLayer.locked=false;activeLayer.visible=true;setTimeout(renderLayers,0);}activeLayer.activate();return activeLayer;}
 
 function drawPage(){
   pageLayer.activate();pageLayer.removeChildren();
