@@ -474,22 +474,11 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
 const $=s=>document.querySelector(s);
 const P=paper;
 const FORMATS={'40x50':[400,500],'40x60':[400,600],A3:[297,420],A4:[210,297],'30x40':[300,400]};
-const DEFAULT_INKS=[
-  {id:'noir',name:'Noir',hex:'#000000'},{id:'gold',name:'Or métallique',hex:'#ac936e'},{id:'bleuroi',name:'Bleu roi',hex:'#3255a4'},
-  {id:'vert',name:'Vert',hex:'#00a95c'},{id:'rosefluo',name:'Rose fluo',hex:'#ff48b0'},{id:'orangefluo',name:'Orange fluo',hex:'#ff7477'},
-  {id:'rouge',name:'Rouge',hex:'#ff665e'},{id:'jaune',name:'Jaune',hex:'#ffe800'},{id:'purple',name:'Purple',hex:'#765ba7'},
-  {id:'burgundy',name:'Burgundy',hex:'#914e72'},{id:'teal',name:'Teal',hex:'#00838a'}
-];
-function loadInks(){try{const a=JSON.parse(localStorage.getItem('atelierRiso.inks')||'null');if(Array.isArray(a)&&a.length)return a;}catch(e){}return DEFAULT_INKS;}
+</script>
+<script src="../lib/vp/01-defaultinks.js"></script>
+<script>
+'use strict';
 
-/* ---------- petite base locale (autosauvegarde + transfert vers Riso) ---------- */
-const IDB={
-  db:null,
-  open(){if(this.db)return Promise.resolve(this.db);return new Promise((res,rej)=>{let r;try{r=indexedDB.open('atelier',1);}catch(e){return rej(e);}r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');};r.onsuccess=()=>{this.db=r.result;res(this.db);};r.onerror=()=>rej(r.error);});},
-  async get(k){try{const d=await this.open();return await new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});}catch(e){return undefined;}},
-  async set(k,v){try{const d=await this.open();await new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error);});return true;}catch(e){return false;}},
-  async del(k){try{const d=await this.open();await new Promise((res)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').delete(k);t.oncomplete=res;t.onerror=res;});}catch(e){}}
-};
 
 /* ---------- état ---------- */
 const S={
@@ -503,34 +492,11 @@ const S={
   doc:{id:null,name:''}
 };
 /* pendant un calcul : message et curseur sablier */
-const ABORT={n:0};const tick=()=>new Promise(r=>setTimeout(r,0));
-function abortErr(){const e=new Error('arrêté');e.abort=true;return e;}
-async function stepCheck(tok){await tick();if(tok!=null&&tok!==ABORT.n)throw abortErr();}
-/* Échap pendant un calcul : tout s'arrête et le document revient à son état d'avant */
-const BUSY={on:false,undo:0,last:null,abort:false};
-function busyRevert(){
-  if(window.BK&&BK.pending)bkCancel();
-  if((S.undo.length>BUSY.undo||BUSY.dirty)&&BUSY.last){restore(BUSY.last);lastSnap=BUSY.last;S.undo.length=BUSY.undo;S.redo=[];setSel([]);renderLayers();scheduleAutosave();}
-  $('#hint').textContent='Arrêté : rien n’a été modifié';
-}
-const busy=msg=>{const b=$('#busy');
-  if(msg){if(!BUSY.on){BUSY.on=true;BUSY.undo=S.undo.length;BUSY.last=lastSnap;BUSY.abort=false;BUSY.dirty=false;}b.textContent=BUSY.abort?'Arrêt…':msg+'   ·   Échap : arrêter';b.hidden=false;}
-  else{b.hidden=true;if(BUSY.on){BUSY.on=false;if(BUSY.abort){BUSY.abort=false;try{busyRevert();}catch(e){console.error(e);}}BUSY.dirty=false;}}
-  document.documentElement.classList.toggle('wait-busy',!!msg);return new Promise(r=>setTimeout(r,30));};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&BUSY.on){e.preventDefault();e.stopImmediatePropagation();BUSY.abort=true;ABORT.n++;$('#busy').textContent='Arrêt…';}},true);
-const f1=v=>Math.round(v*10)/10;
+</script>
+<script src="../lib/vp/02-abort.js"></script>
+<script>
+'use strict';
 
-/* ---------- paper ---------- */
-const cv=$('#cv');
-P.setup(cv);
-const view=P.view;
-const pageLayer=P.project.activeLayer;pageLayer.name='__page';
-let pageRect=null;
-const uiLayer=new P.Layer({name:'__ui'});
-function isSys(l){return l===pageLayer||l===uiLayer||(!!l&&(l.name==='__prev'||l.name==='__pvmask'));}
-function userLayers(){return P.project.layers.filter(l=>!isSys(l));}
-let activeLayer=null;
-function newLayer(name){const l=new P.Layer({name:name||('Calque '+(userLayers().length+1))});l.insertBelow(uiLayer);activeLayer=l;return l;}
 /* calques : « Aquarelle » est un vrai calque, toujours au fond. « Blanc » et « Couleur » ne sont que des couleurs,
    portées par chaque forme, dans un seul calque « Dessin » : c'est l'ordre des objets qui décide de ce qui est devant. */
 const ROLES=[{id:'aqua',name:'Aquarelle'},{id:'couleur',name:'Couleur'},{id:'blanc',name:'Blanc'}];
@@ -595,33 +561,11 @@ function drawPage(){
   ensureLayer();
   $('#docInfo').textContent=`${S.page.w} × ${S.page.h} mm`+(S.page.fmt&&S.page.fmt!=='custom'?` (${S.page.fmt==='30x40'?'30 × 40 cm':S.page.fmt==='40x60'?'40 × 60 cm':S.page.fmt==='40x50'?'40 × 50 cm':S.page.fmt})`:'');
 }
-function fitView(){
-  const vs=view.viewSize;if(!vs.width||!vs.height)return;
-  const z=Math.min((vs.width-60)/S.page.w,(vs.height-60)/S.page.h);
-  view.zoom=Math.max(0.05,z);view.center=new P.Point(S.page.w/2,S.page.h/2);
-  afterView();
-}
-function resizeView(){const r=$('#stage').getBoundingClientRect(),tb=$('#toolBar'),h=0;$('#stage').style.setProperty('--tbh','0px');view.viewSize=new P.Size(Math.max(10,r.width),Math.max(10,r.height-h));afterView();}
-/* la bande des réglages de l'outil réduit la zone de travail au lieu de la recouvrir */
-(function(){let last=-1;const chk=()=>{const tb=$('#toolBar');const h=0;if(h!==last){last=h;try{resizeView();}catch(e){}}};
-  addEventListener('DOMContentLoaded',()=>{const tb=$('#toolBar');if(!tb)return;new ResizeObserver(chk).observe(tb);new MutationObserver(chk).observe(tb,{attributes:true,attributeFilter:['hidden']});});
-  if(document.readyState!=='loading')setTimeout(()=>{const tb=$('#toolBar');if(tb){new ResizeObserver(chk).observe(tb);new MutationObserver(chk).observe(tb,{attributes:true,attributeFilter:['hidden']});}},0);})();
-let showPts=false,ptsRaf=0;
-let penFlash=null;
-function drawPts(){if(ptsRaf)return;ptsRaf=requestAnimationFrame(()=>{ptsRaf=0;_drawPts();});}
-function _drawPts(){
-  const c=$('#pts'),dpr=window.devicePixelRatio||1,r=c.getBoundingClientRect();
-  if(c.width!==Math.round(r.width*dpr)||c.height!==Math.round(r.height*dpr)){c.width=Math.round(r.width*dpr);c.height=Math.round(r.height*dpr);}
-  const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);
-  if(!showPts&&S.tool!=='pen'&&!penFlash)return;
-  x.setTransform(dpr,0,0,dpr,0,0);
-  const vb=view.bounds,s=S.tool==='pen'?6:3;
-  x.fillStyle='#fff';x.strokeStyle='#ff2d9b';x.lineWidth=1;
-  userLayers().forEach(l=>{if(!l.visible)return;l.getItems({class:P.Path,match:p=>p.bounds.intersects(vb)}).forEach(p=>{
-    if(showPts||S.tool==='pen')p.segments.forEach(sg=>{const v=view.projectToView(sg.point);if(v.x<-5||v.y<-5||v.x>r.width+5||v.y>r.height+5)return;x.fillRect(v.x-s/2,v.y-s/2,s,s);x.strokeRect(v.x-s/2,v.y-s/2,s,s);});
-  });});
-  if(penFlash){if(Date.now()-penFlash.t<1800&&S.tool==='pen'){const v=view.projectToView(penFlash.pt);x.beginPath();x.arc(v.x,v.y,6,0,7);x.fillStyle='#ff2d9b';x.fill();x.lineWidth=2;x.strokeStyle='#fff';x.stroke();setTimeout(drawPts,1900);}else penFlash=null;}
-}
+</script>
+<script src="../lib/vp/03-fitview.js"></script>
+<script>
+'use strict';
+
 function afterView(){if(window.RULES)RULES.draw();aquaWinSync();drawPts();$('#zLab').textContent=Math.round(view.zoom/(96/25.4)*100)+' %';drawUI();}
 function zoomAt(f,pt){const z0=view.zoom,z=Math.min(200,Math.max(0.05,z0*f));const p=pt||view.center;const c=view.center;view.zoom=z;view.center=p.add(c.subtract(p).multiply(z0/z));afterView();}
 const px=n=>n/view.zoom;
@@ -640,54 +584,11 @@ function setSel(items){if(window.BK&&BK.pending&&!BK.lock){const a=new Set(BK.pe
 function clearDirect(){P.project.getItems({match:p=>p.selected||p.fullySelected}).forEach(p=>{p.selected=false;});}// formes composées comprises (sinon leurs points restent affichés)
 function selBounds(){const T=typeof cmdTargets==='function'?cmdTargets():sel;if(!T.length)return null;const bd=t=>AtelierTextFrame.box(t);let b=bd(T[0]).clone();for(let i=1;i<T.length;i++)b=b.unite(bd(T[i]));return b;}
 function allTop(){if(S.aquaEdit)return aquaRaster?[aquaRaster]:[];const out=[];userLayers().forEach(l=>{if(l.visible&&!l.locked)out.push(...l.children.filter(c=>!(c.data&&c.data.sys)&&selectable(c)));});return out;}
-function hitLeaf(point){
-  const r=P.project.hitTest(point,{fill:true,stroke:true,segments:false,tolerance:px(4),match:h=>selectable(h.item)});
-  if(!r)return AtelierTextFrame.frameAt(point,g=>selectable(g));let it=r.item;
-  if(it.parent instanceof P.CompoundPath)it=it.parent;
-  return it;
-}
-function hitTop(point){
-  const r=P.project.hitTest(point,{fill:true,stroke:true,segments:false,tolerance:px(5),match:h=>selectable(h.item)});
-  return r?topOf(r.item):AtelierTextFrame.frameAt(point,g=>selectable(g));
-}
+</script>
+<script src="../lib/vp/04-hitleaf.js"></script>
+<script>
+'use strict';
 
-/* ---------- interface de sélection (cadre + poignées) ---------- */
-let handles=[];
-function drawUI(){
-  drawPts();
-  const prev=P.project.activeLayer;
-  uiLayer.removeChildren();uiLayer.activate();
-  handles=[];
-  const tool=S.tool;
-  if((sel.length&&(tool==='select'||tool==='lasso'))||(tool==='direct'&&dirHandlesOn())){
-    const b=selBounds();
-    const frame=new P.Path.Rectangle({rectangle:b,strokeColor:'#1e88ff',strokeWidth:px(1),dashArray:[px(4),px(3)]});
-    frame.data.ui=true;
-    const hs=px(8);
-    const pts={tl:b.topLeft,tc:b.topCenter,tr:b.topRight,rc:b.rightCenter,br:b.bottomRight,bc:b.bottomCenter,bl:b.bottomLeft,lc:b.leftCenter};
-    for(const k in pts){
-      const h=new P.Path.Rectangle({point:pts[k].subtract(hs/2),size:[hs,hs],fillColor:'white',strokeColor:'#1e88ff',strokeWidth:px(1)});
-      h.data={ui:true,handle:k};handles.push(h);
-    }
-    const rp=b.topCenter.subtract(new P.Point(0,px(24)));
-    new P.Path.Line({from:b.topCenter,to:rp,strokeColor:'#1e88ff',strokeWidth:px(1)});
-    const rh=new P.Path.Circle({center:rp,radius:px(5),fillColor:'white',strokeColor:'#1e88ff',strokeWidth:px(1)});
-    rh.data={ui:true,handle:'rot'};handles.push(rh);
-  }
-  if(penPath&&tool==='pen'&&penPath.segments.length){
-    const s=penPath.firstSegment.point;
-    new P.Path.Circle({center:s,radius:px(4),strokeColor:'#1e88ff',strokeWidth:px(1),fillColor:'white'});
-  }
-  if(prev&&prev!==uiLayer)prev.activate();else ensureLayer();
-}
-function handleAt(point){for(const h of handles){if(h.contains(point)||h.bounds.expand(px(4)).contains(point))return h.data.handle;}
-  // juste à l'extérieur d'un coin : rotation (comme Illustrator)
-  if(handles.length){const b=selBounds();if(b&&!b.expand(px(3)).contains(point))for(const c of [b.topLeft,b.topRight,b.bottomLeft,b.bottomRight]){if(point.getDistance(c)<=px(24))return 'rot';}}
-  return null;}
-const ROT_CUR='url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 14a7 7 0 0 1 12-7" stroke="#fff" stroke-width="4"/><path d="M14 4.5l3.2 2.6-3.6 2" stroke="#fff" stroke-width="4"/><path d="M19 10a7 7 0 0 1-12 7" stroke="#fff" stroke-width="4"/><path d="M10 19.5l-3.2-2.6 3.6-2" stroke="#fff" stroke-width="4"/><path d="M5 14a7 7 0 0 1 12-7" stroke="#000" stroke-width="1.6"/><path d="M14 4.5l3.2 2.6-3.6 2" stroke="#000" stroke-width="1.6"/><path d="M19 10a7 7 0 0 1-12 7" stroke="#000" stroke-width="1.6"/><path d="M10 19.5l-3.2-2.6 3.6-2" stroke="#000" stroke-width="1.6"/></g></svg>')+'") 12 12, alias';
-
-/* ---------- historique ---------- */
-function snapshot(){const _h=AtelierTextFrame.hidden();if(_h)_h.visible=true;try{return snapshot0();}finally{if(_h)_h.visible=false;}}
 function snapshot0(){return withoutRaster(()=>userLayers().map(l=>({name:l.name,role:roleOf(l),visible:l.visible,locked:l.locked,json:l.exportJSON({asString:true})})));}
 function restore(snap){
   userLayers().forEach(l=>l.remove());
@@ -909,46 +810,11 @@ const HINTS={
   eyedrop:'Clic sur un objet : reprend sa couleur et son style · si des objets sont sélectionnés, ils reçoivent ce style',
   hand:'Glisser pour déplacer la vue · molette : zoom · clic molette + glisser : déplacer la vue · Ctrl+molette : horizontal · Maj+molette : vertical'
 };
-function setTool(t){
-  if(typeof PV!=='undefined'&&PV)setPreview(false);
-  if(S.rotMode&&typeof setRotMode==='function')setRotMode(false);
-  if(typeof BK!=='undefined'&&BK.pending&&t!=='bucket')bkValidate();
-  if(S.tool==='pen'&&t!=='pen')finishPen();
-  // en quittant la flèche blanche, les éléments pris restent la sélection (la gomme, le pot… n'agissent que sur eux)
-  if(S.tool==='curve'&&t!=='curve')clearDirect();
-  if(S.tool==='direct'&&t!=='direct'){const mv=movableSelection();clearDirect();if(mv.length&&mv.some(i=>!sel.includes(i)))setSel(mv);}
-  S.tool=t;
-  document.querySelectorAll('.tool[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));
-  $('#hint').textContent=HINTS[t]||'';
-  if(t!=='eraser'&&typeof erHover==='function')erHover(null);
-  cv.style.cursor=t==='lasso'?'crosshair':t==='hand'?'grab':(t==='select'||t==='direct')?'default':t==='eyedrop'?'copy':t==='bucket'?bucketCursor():t==='eraser'?'crosshair':'crosshair';
-  renderToolBar(t);
-  if(t!=='bucket'&&window.BK){BK.limit=null;BK.drawLimit=false;if(BK.limDraw){BK.limDraw.remove();BK.limDraw=null;}P.project.layers.filter(l=>l.name==='__prev').forEach(l=>l.removeChildren());}
-  if(t==='bucket'){bkWarm();if(matchMedia('(pointer:coarse)').matches)bkHistory();}
-  drawUI();
-}
+</script>
+<script src="../lib/vp/05-settool.js"></script>
+<script>
+'use strict';
 
-/* position d'un événement souris ou doigt (sur mobile, le doigt n'a pas de clientX direct) */
-function evXY(ev){const t=(ev.touches&&ev.touches[0])||(ev.changedTouches&&ev.changedTouches[0])||ev;return [t.clientX,t.clientY];}
-/* deux doigts : déplacer et zoomer la vue, quel que soit l'outil */
-let pinch=null,bkTap=null;
-cv.addEventListener('touchstart',e=>{if(e.touches.length===2){bkTap=null;const [a,b]=[e.touches[0],e.touches[1]];pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),mx:(a.clientX+b.clientX)/2,my:(a.clientY+b.clientY)/2,c:view.center,z:view.zoom};drag=null;e.preventDefault();}},{passive:false});
-cv.addEventListener('touchmove',e=>{if(!pinch||e.touches.length!==2)return;e.preventDefault();const [a,b]=[e.touches[0],e.touches[1]];
-  const d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),mx=(a.clientX+b.clientX)/2,my=(a.clientY+b.clientY)/2;
-  const z=Math.min(200,Math.max(0.05,pinch.z*d/Math.max(1,pinch.d)));const r=cv.getBoundingClientRect();
-  view.zoom=pinch.z;view.center=pinch.c;const p0=view.viewToProject(new P.Point(pinch.mx-r.left,pinch.my-r.top));
-  view.zoom=z;const p1=view.viewToProject(new P.Point(mx-r.left,my-r.top));view.center=view.center.add(p0.subtract(p1));afterView();},{passive:false});
-cv.addEventListener('touchend',e=>{if(pinch&&e.touches.length<2)pinch=null;});
-const tool=new P.Tool();
-tool.minDistance=0;
-let drag=null,penPath=null,penDrag=null,marquee=null,pencilPath=null,shapePath=null,lastDown={t:0,p:null};
-
-function newPathStyle(o){
-  const st={strokeColor:S.stroke?new P.Color(S.stroke):null,strokeWidth:S.strokeW,strokeCap:S.cap,strokeJoin:'round',fillColor:S.fill?new P.Color(S.fill):null};
-  return Object.assign(st,o||{});
-}
-function drawMarquee(a,b){if(marquee)marquee.remove();uiLayer.activate();marquee=new P.Path.Rectangle({from:a,to:b,strokeColor:'#1e88ff',strokeWidth:px(1),dashArray:[px(3),px(3)],fillColor:new P.Color(0.12,0.53,1,0.06)});ensureLayer();}
-function endMarquee(){if(marquee){marquee.remove();marquee=null;}}
 
 tool.onMouseDown=function(e){
   if(spaceDown&&Date.now()-spaceAt>1500){spaceDown=false;cv.style.cursor=S.tool==='hand'?'grab':'default';}// la touche Espace n'est plus tenue (touche relâchée hors de la page)
@@ -973,87 +839,11 @@ tool.onMouseDown=function(e){
   if(S.tool==='pencil'){pencilPath=new P.Path(newPathStyle({fillColor:null,strokeColor:new P.Color(S.stroke||S.fill||'#000000'),strokeWidth:S.strokeW||0.5}));pencilPath.add(e.point);return;}
   if(S.tool==='shape'){drag={mode:'shape',from:e.point};return;}
 };
-tool.onMouseDrag=function(e){
-  if(S.tool==='text')return AtelierTextFrame.dragMove(e);
-  if(drag&&drag.rotTool)return selDrag(e);
-  if(drag&&drag.mode==='pan'){const z=view.zoom,[cx,cy]=evXY(e.event);if(!isFinite(cx)||!isFinite(cy))return;view.center=drag.c.subtract(new P.Point(cx-drag.start,cy-drag.sy).divide(z));afterView();return;}
-  if(S.tool==='select'||(S.tool==='lasso'&&drag&&['move','scale','rot'].includes(drag.mode)))return selDrag(e);
-  if(S.tool==='lasso')return lassoDrag(e);
-  if(S.tool==='direct'&&drag&&drag.items)return selDrag(e);
-  if(S.tool==='direct')return dirDrag(e);
-  if(S.tool==='curve')return curveDrag(e);
-  if(S.tool==='pen')return penDragFn(e);
-  if((S.tool==='pencil'||S.tool==='blob'||S.tool==='brush')&&pencilPath){pencilPath.add(e.point);return;}
-  if(S.tool==='eraser')return erDrag(e);
-  if(S.tool==='bucket'&&BK.limDraw){if(BK.limDraw.lastSegment.point.getDistance(e.point)>px(2))BK.limDraw.add(e.point);return;}
-  if(drag&&drag.mode==='shape'){
-    if(shapePath)shapePath.remove();
-    let a=drag.from,b=e.point;if(window.RULES){a=RULES.snapPoint(a);b=RULES.snapPoint(b);}let d=b.subtract(a);
-    if(e.modifiers.shift){const m=Math.max(Math.abs(d.x),Math.abs(d.y));d=new P.Point(Math.sign(d.x||1)*m,Math.sign(d.y||1)*m);b=a.add(d);}
-    if(e.modifiers.alt)a=a.subtract(d);
-    const r=new P.Rectangle(a,b);
-    ensureLayer(true);
-    const kind=S.opt.shape||'rect';
-    shapePath=kind==='ellipse'?new P.Path.Ellipse(Object.assign({rectangle:r},newPathStyle())):kind==='round'?new P.Path.Rectangle(Object.assign({rectangle:r,radius:Math.min(Math.max(0,+S.opt.radius||0),r.width/2,r.height/2)},newPathStyle())):new P.Path.Rectangle(Object.assign({rectangle:r},newPathStyle()));
-    if(!S.fill&&!S.stroke){shapePath.strokeColor='#000';shapePath.strokeWidth=S.strokeW||0.5;}
-  }
-};
-tool.onMouseUp=function(e){
-  if(S.tool==='text')return AtelierTextFrame.up(e);
-  if(drag&&drag.rotTool){const T=drag.items;selUp(e);if(S.tool==='direct')T.forEach(i=>{if(i.parent)i.selected=true;});drawUI();syncPanel();cv.style.cursor=ROT_CUR;return;}
-  if(drag&&drag.mode==='pan'){drag=null;cv.style.cursor=S.tool==='hand'?'grab':'default';return;}
-  if(S.tool==='select'||(S.tool==='lasso'&&drag&&['move','scale','rot'].includes(drag.mode)))return selUp(e);
-  if(S.tool==='lasso')return lassoUp(e);
-  if(S.tool==='direct'&&drag&&drag.items){const T=drag.items;selUp(e);T.forEach(i=>{if(i.parent)i.selected=true;});drawUI();return;}
-  if(S.tool==='direct'){const r=dirUp(e);drawUI();return r;}
-  if(S.tool==='curve'){curveUp(e);drawUI();return;}
-  if(S.tool==='pen')return penUp(e);
-  if(S.tool==='bucket'&&BK.limDraw){const d=BK.limDraw;BK.limDraw=null;BK.drawLimit=false;d.remove();if(d.segments.length<3||d.bounds.width<px(5)){renderToolBar(S.tool);return;}const lim=new P.Path({segments:d.segments.map(s=>s.point),closed:true,insert:false});lim.simplify(px(1));bkSetLimit(lim);return;}
-  if(S.tool==='bucket'&&bkTap){const t=bkTap;bkTap=null;if(!pinch&&Date.now()-t.t<900&&t.p.getDistance(e.point)<px(12))bucketDown(t.e);return;}
-  if(S.tool==='eraser')return erUp(e);
-  if(S.tool==='brush'&&pencilPath){
-    // pinceau : le trait devient une forme pleine, sans contour, de l'épaisseur choisie
-    const p=pencilPath;pencilPath=null;
-    if(S.opt.smooth>0&&p.segments.length>2)p.simplify(px(S.opt.smooth)*0.6);
-    const o=AtelierBrush.outline(P,p,S.opt.brush);
-    if(!o){p.remove();return;}
-    o.fillColor=p.strokeColor;o.strokeColor=null;o.data=p.data;o.insertAbove(p);p.remove();
-    o.name='Pinceau';sel=[o];commit();return;
-  }
-  if(S.tool==='blob'&&pencilPath){
-    // forme libre : la zone dessinée est fermée et remplie, sans contour
-    const p=pencilPath;pencilPath=null;p.opacity=1;
-    if(p.segments.length<3){p.remove();return;}
-    p.closed=true;if(S.opt.smooth>0)p.simplify(px(S.opt.smooth));
-    let it=p;try{const r=p.unite(new P.Path({insert:false}),{insert:false});if(r&&Math.abs(r.area)>1e-6){r.fillColor=p.fillColor;r.strokeColor=null;r.data=p.data;r.insertAbove(p);p.remove();it=r;}}catch(err){}
-    if(Math.abs(it.area||0)<px(2)*px(2)){it.remove();return;}
-    it.name='Forme libre';sel=[it];commit();return;
-  }
-  if(S.tool==='pencil'&&pencilPath){
-    if(pencilPath.segments.length<2){pencilPath.remove();pencilPath=null;return;}
-    // revenu au point de départ : le trait se ferme (il reste un trait)
-    if(pencilPath.segments.length>3&&pencilPath.firstSegment.point.getDistance(pencilPath.lastSegment.point)<px(10)){pencilPath.lastSegment.remove();pencilPath.closed=true;}
-    if(S.opt.smooth>0)pencilPath.simplify(px(S.opt.smooth));
-    const it=pencilPath;pencilPath=null;sel=[it];commit();return;
-  }
-  if(drag&&drag.mode==='shape'){drag=null;if(shapePath&&shapePath.bounds.width>px(2)){const it=shapePath;shapePath=null;sel=[it];commit();}else if(shapePath){shapePath.remove();shapePath=null;}}
-};
-function altCopyReady(){return ['select','direct','lasso'].includes(S.tool)&&(sel.length>0||P.project.selectedItems.length>0);}
-let altCur=null;
-document.addEventListener('keydown',e=>{if(e.key==='Alt'&&altCopyReady()&&!/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName||'')){e.preventDefault();if(altCur==null)altCur=cv.style.cursor;cv.style.cursor='copy';}});
-document.addEventListener('keyup',e=>{if(e.key==='Alt'&&altCur!=null){cv.style.cursor=altCur;altCur=null;}});
-addEventListener('blur',()=>{if(altCur!=null){cv.style.cursor=altCur;altCur=null;}});
-tool.onMouseMove=function(e){
-  if(S.tool==='eraser'&&cv.matches(':hover'))erHover(e.point);
-  if(S.rotMode){if(!drag)cv.style.cursor=ROT_CUR;return;}
-  if(e.modifiers.alt&&altCopyReady()){cv.style.cursor='copy';return;}
-  if((S.tool==='select'||S.tool==='lasso'||S.tool==='direct')&&handles.length){const h=handleAt(e.point);cv.style.cursor=h?(h==='rot'?ROT_CUR:({tl:'nwse-resize',br:'nwse-resize',tr:'nesw-resize',bl:'nesw-resize',tc:'ns-resize',bc:'ns-resize',lc:'ew-resize',rc:'ew-resize'})[h]):(S.tool==='lasso'?'crosshair':'default');}
-  if(S.tool==='pen'&&penPath&&penPath.segments.length&&!penDrag){
-    if(penPreview)penPreview.remove();
-    uiLayer.activate();penPreview=new P.Path({segments:[penPath.lastSegment.clone(),new P.Segment(e.point)],strokeColor:'#1e88ff',strokeWidth:px(1),dashArray:[px(3),px(3)]});ensureLayer();
-  }
-};
-let penPreview=null;
+</script>
+<script src="../lib/vp/06-altcopyready.js"></script>
+<script>
+'use strict';
+
 
 /* --- sélection --- */
 function selDown(e,dbl){
@@ -1081,210 +871,11 @@ function selDown(e,dbl){
     drag={mode:'marquee',start:e.point,add:e.modifiers.shift};
   }
 }
-function selDrag(e){
-  if(!drag)return;
-  if(drag.mode==='move'){if(!drag.b0){drag.b0=selBounds();drag.off=new P.Point(0,0);}let o=e.point.subtract(drag.start);if(window.RULES)o=o.add(RULES.snapMove(drag.b0,o));const d=o.subtract(drag.off);sel.forEach(s=>moveIt(s,d));drag.off=o;drag.moved=true;drawUI();syncPanel();return;}
-  if(drag.mode==='marquee'){drawMarquee(drag.start,e.point);return;}
-  if(drag.mode==='scale'){
-    const b=drag.b,h=drag.h;
-    const anchor={tl:b.bottomRight,tc:b.bottomCenter,tr:b.bottomLeft,rc:b.leftCenter,br:b.topLeft,bc:b.topCenter,bl:b.topRight,lc:b.rightCenter}[h];
-    const txtAll=AtelierTextFrame.scaling(drag.items||sel,e.modifiers.alt);
-    const from=(e.modifiers.alt&&!txtAll)?b.center:anchor;
-    const start={tl:b.topLeft,tc:b.topCenter,tr:b.topRight,rc:b.rightCenter,br:b.bottomRight,bc:b.bottomCenter,bl:b.bottomLeft,lc:b.leftCenter}[h];
-    let sx=1,sy=1;
-    const dx0=start.x-from.x,dy0=start.y-from.y;
-    const to=window.RULES?RULES.snapPoint(e.point,h!=='tc'&&h!=='bc',h!=='lc'&&h!=='rc'):e.point;
-    if(h!=='tc'&&h!=='bc'&&Math.abs(dx0)>1e-6)sx=(to.x-from.x)/dx0;
-    if(h!=='lc'&&h!=='rc'&&Math.abs(dy0)>1e-6)sy=(to.y-from.y)/dy0;
-    const corner=['tl','tr','bl','br'].includes(h);
-    if(!e.modifiers.shift||(txtAll&&e.modifiers.alt)){
-      if(corner){const s=Math.abs(sx)>Math.abs(sy)?sx:sy;sx=Math.sign(sx||1)*Math.abs(s);sy=Math.sign(sy||1)*Math.abs(s);}
-      else if(h==='tc'||h==='bc')sx=Math.abs(sy);else sy=Math.abs(sx);
-    }
-    if(Math.abs(sx)<0.001)sx=0.001*Math.sign(sx||1);if(Math.abs(sy)<0.001)sy=0.001*Math.sign(sy||1);
-    const fx=sx/drag.psx,fy=sy/drag.psy;drag.psx=sx;drag.psy=sy;
-    if(drag.pfrom&&!drag.pfrom.equals(from)){/* bascule Alt : on repart proprement */}
-    drag.pfrom=from;
-    if(txtAll&&!e.modifiers.alt){/* sans Alt : seul le cadre change de largeur, le texte se remet à la ligne en direct */
-      let wx=(h==='tc'||h==='bc'||Math.abs(dx0)<1e-6)?1:(to.x-from.x)/dx0;wx=Math.max(0.02,Math.abs(wx));
-      const f=wx/(drag.pwx||1);drag.pwx=wx;
-      (drag.items||sel).forEach(s=>{xf(s,new P.Matrix().scale(f,1,from));AtelierTextFrame.render(s);});
-    }else (drag.items||sel).forEach(s=>xf(s,new P.Matrix().scale(fx,fy,from)));
-    drag.moved=true;drawUI();syncPanel();return;
-  }
-  if(drag.mode==='rot'){
-    const c=drag.center;
-    let a=e.point.subtract(c).angle-drag.start.subtract(c).angle;
-    if(e.modifiers.shift)a=Math.round(a/15)*15;
-    const da=a-drag.pa;drag.pa=a;
-    (drag.items||sel).forEach(s=>xf(s,new P.Matrix().rotate(da,c)));
-    drag.moved=true;drawUI();syncPanel();
-  }
-}
-function selUp(e){
-  if(!drag)return;
-  if(drag.mode==='marquee'){
-    const r=new P.Rectangle(drag.start,e.point);endMarquee();
-    if(r.width>px(2)||r.height>px(2)){const found=allTop().filter(it=>AtelierTextFrame.groupOf(it)===it?r.intersects(AtelierTextFrame.box(it)):r.intersects(it.bounds)&&(r.contains(it.bounds)||it.intersects&&rectHits(it,r)));setSel(drag.add?Array.from(new Set(sel.concat(found))):found);}
-  }else if(drag.moved||drag.mode==='scale'||drag.mode==='rot'){
-    // applique la transformation aux tracés (pas de matrice résiduelle)
-    commit();
-  }else if(e.modifiers.alt){commit();}
-  drag=null;
-}
-function rectHits(it,r){
-  if(r.contains(it.bounds))return true;
-  const box=new P.Path.Rectangle({rectangle:r,insert:false});
-  const leafs=leafPaths(it);
-  for(const p of leafs){if(p.intersects&&p.intersects(box))return true;if(p.contains&&p.contains(r.center))return true;if(r.contains(p.bounds))return true;}
-  return false;
-}
+</script>
+<script src="../lib/vp/07-seldrag.js"></script>
+<script>
+'use strict';
 
-/* --- sélection directe --- */
-let dirPath=null;
-/* flèche blanche : poignées (taille / rotation) autour des éléments pris entiers, quand aucun point n'est pris */
-/* points pris à la flèche blanche sur une partie seulement d'un tracé (sinon null) */
-function dirPartialSegs(){const segs=selectedSegs();if(!segs.length)return null;const ps=new Set(segs.map(x=>x.path));for(const p of ps){if(p.segments.some(x=>!x.selected))return segs;}return null;}
-function dirHandlesOn(){if(S.tool!=='direct')return false;if(drag&&drag.items)return true;return !drag&&movableSelection().length>0&&!dirPartialSegs();}
-/* flèche blanche : un point, une poignée ou un trait d'une forme DÉJÀ sélectionnée est prioritaire sur une autre forme proche (même au-dessus) */
-function isSelItem(it){return !!(it&&(it.selected||(it.children&&it.children.some(k=>k.selected))));}
-function selFirstHit(pt,tol){
-  return P.project.hitTest(pt,{segments:true,handles:true,stroke:true,tolerance:tol,match:h=>selectable(h.item)&&(h.item instanceof P.Path||h.item instanceof P.CompoundPath)&&isSelItem(h.item)})||null;
-}
-function dirDown(e,dbl){
-  if(dirHandlesOn()&&handles.length){const h=handleAt(e.point);if(h){const T=movableSelection(),b=selBounds();drag={mode:h==='rot'?'rot':'scale',h,b,start:e.point,center:b.center,psx:1,psy:1,pa:0,items:T};return;}}
-  const r=selFirstHit(e.point,px(6))||P.project.hitTest(e.point,{segments:true,handles:true,fill:true,stroke:true,tolerance:px(6),match:h=>selectable(h.item)&&(h.item instanceof P.Path||h.item instanceof P.CompoundPath)});
-  // forme composée (remplissage, dessin vectorisé) : on prend le contour qui entoure le clic
-  if(r&&r.item instanceof P.CompoundPath){const cp=r.item;let c=r.location&&r.location.path;
-    if(!c){const inn=cp.children.filter(k=>k.contains(e.point)).sort((a,b)=>Math.abs(a.area)-Math.abs(b.area));c=inn[0]||cp.children.slice().sort((a,b)=>a.getNearestPoint(e.point).getDistance(e.point)-b.getNearestPoint(e.point).getDistance(e.point))[0];}
-    if(c){r.item=c;if(r.segment&&r.segment.path!==c)r.type='fill';}}
-  if(r&&(r.type==='segment'||r.type==='handle-in'||r.type==='handle-out')&&r.item.selected){
-    const seg=r.segment;
-    if(dbl&&r.type==='segment'){
-      if(seg.handleIn.isZero()&&seg.handleOut.isZero())seg.smooth({type:'catmull-rom'});else{seg.handleIn=null;seg.handleOut=null;}
-      commit();return;
-    }
-    if(r.type==='segment'){
-      if(!seg.selected){if(!e.modifiers.shift)P.project.selectedItems.forEach(it=>{if(it instanceof P.Path)it.segments.forEach(s=>s.selected=false);});seg.selected=true;}
-      else if(e.modifiers.shift){seg.selected=false;return;}
-      drag={mode:'pts',last:e.point,moved:false};
-    }else drag={mode:'handle',seg,which:r.type==='handle-in'?'handleIn':'handleOut',moved:false};
-    return;
-  }
-  if(r){
-    const p=r.item;
-    if(!e.modifiers.shift)clearDirect();
-    p.selected=true;followLayer([p]);syncPanel();drawUI();
-    if(e.modifiers.alt){const items=movableSelection();const copies=items.map(it=>{const c=it.clone();c.insertAbove(it);return c;});items.forEach(it=>{it.selected=false;if(it.children)it.children.forEach(k=>{k.selected=false;});});copies.forEach(c=>{c.selected=true;});drag={mode:'pathmove',last:e.point,moved:false,copied:true};return;}
-    if(r.type==='stroke'&&dbl&&r.location){p.divideAt(r.location);commit();}
-    drag={mode:'pathmove',last:e.point,moved:false,path:p};
-    return;
-  }
-  if(!e.modifiers.shift)clearDirect();
-  drag={mode:'marquee',start:e.point};
-}
-/* outil Courber : transformer un point anguleux en point courbe (et inversement), tirer ses poignées, courber un segment */
-function curveHit(pt){const r=P.project.hitTest(pt,{segments:true,curves:true,stroke:true,tolerance:px(7),match:h=>selectable(h.item)&&(h.item instanceof P.Path||h.item instanceof P.CompoundPath)&&isSelItem(h.item)})||P.project.hitTest(pt,{segments:true,curves:true,stroke:true,fill:true,tolerance:px(7),match:h=>selectable(h.item)&&(h.item instanceof P.Path||h.item instanceof P.CompoundPath)});
-  if(r&&r.item instanceof P.CompoundPath){const c=(r.location&&r.location.path)||(r.segment&&r.segment.path);if(c)r.item=c;}return r;}
-function curveDown(e){
-  const r=curveHit(e.point);if(!r){clearDirect();drawUI();drag=null;return;}
-  const p=r.item;if(!p.selected){clearDirect();p.selected=true;p.segments.forEach(s=>s.selected=false);followLayer([p]);syncPanel();}
-  if(r.type==='segment'){const s=r.segment;drag={mode:'cpt',seg:s,start:e.point,hi:s.handleIn.clone(),ho:s.handleOut.clone(),moved:false};return;}
-  if((r.type==='stroke'||r.type==='curve')&&r.location&&r.location.curve){const c=r.location.curve,t=r.location.time;
-    drag={mode:'cseg',curve:c,t:Math.min(0.9,Math.max(0.1,t)),start:e.point,h1:c.segment1.handleOut.clone(),h2:c.segment2.handleIn.clone(),moved:false};return;}
-  drag=null;drawUI();
-}
-function curveDrag(e){
-  if(!drag)return;const d=e.point.subtract(drag.start);if(!drag.moved&&d.length<px(3))return;drag.moved=true;
-  if(drag.mode==='cpt'){const s=drag.seg,v=e.point.subtract(s.point);// on tire la poignée de sortie, l'autre suit en face (Alt : seulement celle-ci)
-    s.handleOut=v;if(!e.modifiers.alt)s.handleIn=v.multiply(-1);}
-  else if(drag.mode==='cseg'){const t=drag.t,k=3*t*(1-t),D=d.divide(k);// le point saisi suit la souris, les extrémités ne bougent pas
-    drag.curve.segment1.handleOut=drag.h1.add(D);drag.curve.segment2.handleIn=drag.h2.add(D);}
-  drawUI();
-}
-function curveUp(e){
-  if(!drag)return;const g=drag;drag=null;
-  if(g.mode==='cpt'&&!g.moved){const s=g.seg;if(s.handleIn.isZero()&&s.handleOut.isZero())s.smooth({type:'catmull-rom'});else{s.handleIn=null;s.handleOut=null;}commit();return;}
-  if(g.moved)commit();
-}
-function selectedSegs(){const out=[];P.project.getItems({class:P.Path,match:p=>p.selected&&selectable(p)}).forEach(p=>p.segments.forEach(s=>{if(s.selected)out.push(s);}));return out;}
-function dirDrag(e){
-  if(!drag)return;
-  if(drag.mode==='pts'){const d=e.point.subtract(drag.last);selectedSegs().forEach(s=>s.point=s.point.add(d));drag.last=e.point;drag.moved=true;return;}
-  if(drag.mode==='handle'){
-    const s=drag.seg,pt=e.point.subtract(s.point);
-    s[drag.which]=pt;
-    if(!e.modifiers.alt){const other=drag.which==='handleIn'?'handleOut':'handleIn';const len=s[other].length;if(len>0)s[other]=pt.normalize(-len);}
-    drag.moved=true;return;
-  }
-  if(drag.mode==='pathmove'){const d=e.point.subtract(drag.last);[...new Set(P.project.getItems({class:P.Path,match:p=>p.selected&&selectable(p)}).map(p=>drag.copied&&p.parent instanceof P.CompoundPath?p.parent:p))].forEach(p=>p.position=p.position.add(d));drag.last=e.point;drag.moved=true;return;}
-  if(drag.mode==='marquee'){drawMarquee(drag.start,e.point);}
-}
-function dirUp(e){
-  if(!drag)return;
-  if(drag.mode==='marquee'){
-    const r=new P.Rectangle(drag.start,e.point);endMarquee();
-    if(r.width>px(2)||r.height>px(2)){
-      P.project.getItems({class:P.Path,match:p=>selectable(p)&&p.bounds.intersects(r)}).forEach(p=>{let any=false;p.segments.forEach(s=>{if(r.contains(s.point)){any=true;}});if(any){p.selected=true;p.segments.forEach(s=>s.selected=r.contains(s.point));}});
-    }
-    syncPanel();drawUI();
-  }else if(drag.moved)commit();
-  drag=null;
-}
-function deleteSegs(){
-  const segs=selectedSegs();if(!segs.length)return false;
-  const paths=new Set(segs.map(s=>s.path));
-  segs.forEach(s=>s.remove());
-  paths.forEach(p=>{if(p.segments.length<2){const par=p.parent;p.remove();if(par instanceof P.CompoundPath&&!par.children.length)par.remove();}});
-  commit();return true;
-}
-
-/* --- plume --- */
-/* plume sur un tracé sélectionné : clic sur la ligne = ajoute un point, clic sur un point = le supprime */
-function penEditPts(e){
-  if(penPath||e.modifiers.shift)return false;const tol=px(7);let best=null;
-  sel.filter(it=>it&&it.parent).forEach(it=>leafPaths(it).forEach(p=>{if(!(p instanceof P.Path))return;const loc=p.getNearestLocation(e.point);if(!loc)return;const d=loc.point.getDistance(e.point);if(d<=tol&&(!best||d<best.d))best={p,loc,d};}));
-  if(!best)return false;const {p,loc}=best;
-  const seg=p.segments.find(s=>s.point.getDistance(e.point)<=tol);
-  if(seg){if(p.segments.length<=2)return true;seg.remove();commit();return true;}
-  p.divideAt(loc);penFlash={pt:loc.point.clone(),t:Date.now()};commit();drawPts();return true;
-}
-function penDown(e){
-  if(penEditPts(e))return;
-  ensureLayer(true);
-  if(penPath&&penPath.segments.length>1&&e.point.getDistance(penPath.firstSegment.point)<px(7)){penPath.closed=true;finishPen();return;}
-  if(!penPath){penPath=new P.Path(newPathStyle());if(!S.fill&&!S.stroke){penPath.strokeColor='#000';penPath.strokeWidth=S.strokeW||0.5;}if(S.fill&&!S.stroke){penPath.strokeColor=new P.Color(S.fill);penPath.strokeWidth=S.strokeW||0.5;penPath.data.penFill=S.fill;penPath.fillColor=null;}}
-  penPath.add(e.point);penDrag=penPath.lastSegment;drawUI();
-}
-function penDragFn(e){if(!penDrag)return;const d=e.point.subtract(penDrag.point);penDrag.handleOut=d;penDrag.handleIn=d.multiply(-1);}
-function penUp(){penDrag=null;}
-function finishPen(){
-  if(penPreview){penPreview.remove();penPreview=null;}
-  if(!penPath)return;
-  const p=penPath;penPath=null;penDrag=null;
-  if(p.segments.length<2){p.remove();drawUI();return;}
-  // un tracé fermé à la plume reste un trait (pour en faire une zone : le pot de peinture)
-  delete p.data.penFill;
-  sel=[p];commit();
-}
-
-/* ---------- pipette ---------- */
-function styleOf(it){const l=leafPaths(it)[0]||it;return{fill:colorHex(l.fillColor),stroke:colorHex(l.strokeColor),strokeW:l.strokeWidth,cap:l.strokeCap,join:l.strokeJoin,opacity:l.opacity};}
-function eyedropDown(e){
-  const src=hitLeaf(e.point);if(!src){$('#hint').textContent='Rien sous la pipette.';return;}
-  const st=styleOf(src);
-  S.fill=st.fill;S.stroke=st.stroke;if(st.strokeW!=null)S.strokeW=f1(st.strokeW*100)/100;if(st.cap)S.cap=st.cap;
-  const targets=sel.filter(s=>s!==src&&s.parent);
-  if(targets.length){
-    targets.forEach(t=>leafPaths(t).forEach(p=>{p.fillColor=st.fill?new P.Color(st.fill):null;p.strokeColor=st.stroke?new P.Color(st.stroke):null;p.strokeWidth=st.strokeW||0;if(st.cap)p.strokeCap=st.cap;if(st.join)p.strokeJoin=st.join;p.opacity=st.opacity??1;}));
-    commit();
-  }
-  syncChips();
-}
-
-/* ---------- pot de peinture ---------- */
-let bucketWorker=null,bucketId=0;
-function isClosedFill(it){if(!it)return false;if(it instanceof P.CompoundPath)return true;return it instanceof P.Path&&it.closed;}
 async function bucketDown(e){
   if(BK.pending)bkValidate();
   const col=roleColor(activeRole);// la couleur du calque actif
@@ -1306,293 +897,20 @@ async function bucketDown(e){
   await bkStart('one',e.point);
 }
 /* distance (en pixels) au plus proche pixel « marqué » : chanfrein 3-4, deux passes */
-function chamfer(src,w,h){
-  const n=w*h,d=new Float32Array(n),INF=1e9,a=1,b=1.4142;
-  for(let i=0;i<n;i++)d[i]=src[i]?0:INF;
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;let v=d[i];if(!v)continue;
-    if(x>0&&d[i-1]+a<v)v=d[i-1]+a;if(y>0){if(d[i-w]+a<v)v=d[i-w]+a;if(x>0&&d[i-w-1]+b<v)v=d[i-w-1]+b;if(x<w-1&&d[i-w+1]+b<v)v=d[i-w+1]+b;}d[i]=v;}
-  for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const i=y*w+x;let v=d[i];if(!v)continue;
-    if(x<w-1&&d[i+1]+a<v)v=d[i+1]+a;if(y<h-1){if(d[i+w]+a<v)v=d[i+w]+a;if(x<w-1&&d[i+w+1]+b<v)v=d[i+w+1]+b;if(x>0&&d[i+w-1]+b<v)v=d[i+w-1]+b;}d[i]=v;}
-  return d;
-}
-/* tout ce qui est hors de l'enveloppe des traits (contour extérieur du dessin) */
-function outsideHull(bar,cw,ch){
-  const pts=[];
-  for(let y=0;y<ch;y++){let a=-1,b=-1;for(let x=0;x<cw;x++)if(bar[y*cw+x]){if(a<0)a=x;b=x;}if(a>=0){pts.push([a,y]);if(b!==a)pts.push([b,y]);}}
-  if(pts.length<3)return null;
-  pts.sort((p,q)=>p[0]-q[0]||p[1]-q[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
-  const lo=[],up=[];for(const q of pts){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q);}
-  for(let i=pts.length-1;i>=0;i--){const q=pts[i];while(up.length>1&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q);}
-  const hull=lo.slice(0,-1).concat(up.slice(0,-1));if(hull.length<3)return null;
-  const c=document.createElement('canvas');c.width=cw;c.height=ch;const x=c.getContext('2d');x.fillStyle='#000';
-  x.beginPath();hull.forEach((q,i)=>i?x.lineTo(q[0]+.5,q[1]+.5):x.moveTo(q[0]+.5,q[1]+.5));x.closePath();x.fill();
-  const d=x.getImageData(0,0,cw,ch).data,out=new Uint8Array(cw*ch);for(let p=0;p<cw*ch;p++)out[p]=d[p*4+3]<128?1:0;return out;
-}
-/* mémoire du rendu de la sélection : les remplissages suivants dans le même objet sont immédiats ; oubliée quand on désélectionne */
-var fillCache=null;
-function ipath(it){const r=[];while(it&&it.parent){r.unshift(it.index);it=it.parent;}r.unshift(userLayers().indexOf(it));return r;}
-function fromPath(r){let it=userLayers()[r[0]];for(let i=1;i<r.length&&it;i++)it=it.children&&it.children[r[i]];return it||null;}
-function scopeKey(scope){return scope.map(c=>ipath(c).join('.')+':'+[c.strokeBounds.x,c.strokeBounds.y,c.strokeBounds.width,c.strokeBounds.height].map(v=>Math.round(v*100)).join(',')).join('|');}
-/* enveloppe convexe de points [x,y] → masque (1 = dedans) */
-function hullMask(pts,cw,ch){
-  if(pts.length<3)return null;
-  pts=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
-  const lo=[],up=[];for(const q of pts){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q);}
-  for(let i=pts.length-1;i>=0;i--){const q=pts[i];while(up.length>1&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q);}
-  const hull=lo.slice(0,-1).concat(up.slice(0,-1));if(hull.length<3)return null;
-  const c=document.createElement('canvas');c.width=cw;c.height=ch;const x=c.getContext('2d');x.fillStyle='#000';x.strokeStyle='#000';x.lineWidth=2;
-  x.beginPath();hull.forEach((q,i)=>i?x.lineTo(q[0]+.5,q[1]+.5):x.moveTo(q[0]+.5,q[1]+.5));x.closePath();x.fill();x.stroke();
-  const d=x.getImageData(0,0,cw,ch).data,n=cw*ch,m=new Uint8Array(n);for(let p=0;p<n;p++)m[p]=d[p*4+3]>=128?1:0;m.hull=hull;return m;
-}
-/* ---------- pot : contours mémorisés, aperçu provisoire, « Remplir toutes les zones » ---------- */
-let prevLayer=null;
+</script>
+<script src="../lib/vp/08-chamfer.js"></script>
+<script>
+'use strict';
+
 function bkLayer(){if(!prevLayer||!P.project.layers.includes(prevLayer)){prevLayer=P.project.layers.find(l=>l.name==='__prev')||null;}if(!prevLayer){prevLayer=new P.Layer({name:'__prev'});prevLayer.insertBelow(uiLayer);if(activeLayer)activeLayer.activate();}
   /* l'aperçu doit rester AU-DESSUS du dessin : annuler, rouvrir ou recréer des calques insèrent des calques par-dessus lui */
   if(prevLayer.nextSibling!==uiLayer){const al=activeLayer;prevLayer.insertBelow(uiLayer);if(al)al.activate();}
   prevLayer.visible=true;prevLayer.opacity=1;return prevLayer;}
-function bkClearPreview(){if(prevLayer)prevLayer.children.filter(c=>!(c.data&&c.data.limit)).forEach(c=>c.remove());}
-/* ---------- pot : limiter le remplissage à une zone entourée au lasso ---------- */
-function bkLimitMask(C){
-  if(!BK.limit)return null;
-  const c=document.createElement('canvas');c.width=C.cw;c.height=C.ch;const x=c.getContext('2d');
-  x.setTransform(C.ppm,0,0,C.ppm,-C.ox*C.ppm,-C.oy*C.ppm);x.fillStyle='#000';
-  const segs=BK.limit.segments;x.beginPath();segs.forEach((s,i)=>i?x.lineTo(s.point.x,s.point.y):x.moveTo(s.point.x,s.point.y));x.closePath();x.fill();
-  const d=x.getImageData(0,0,C.cw,C.ch).data,m=new Uint8Array(C.n);for(let p=0;p<C.n;p++)m[p]=d[p*4+3]>=128?0:1;return m;// 1 = dehors
-}
-/* les traits du calcul = l'objet + les zones déjà remplies + (s'il y en a une) le dehors de la limite */
-function bkApplyLimit(C){
-  if(!C||!C.bar0)return;const n=C.n,b=new Uint8Array(C.bar0);
-  (C.marks||[]).forEach(m=>{for(let p=0;p<n;p++)if(m.mask[p])b[p]=1;});
-  const out=bkLimitMask(C);if(out)for(let p=0;p<n;p++)if(out[p])b[p]=1;
-  C.bar=b;C.dist=null;C.skel=null;C.barB=null;C.distB=null;C.limitKey=BK.limit?BK.limitKey:null;
-}
-function bkShowLimit(){
-  const L=bkLayer();L.children.filter(c=>c.data&&c.data.limit).forEach(c=>c.remove());
-  if(BK.limit){const s=BK.limit.clone({insert:false});s.fillColor=null;s.strokeColor=new P.Color('#e8457a');s.strokeWidth=px(1.5);s.dashArray=[px(6),px(4)];s.data={sys:true,limit:true};L.addChild(s);}
-  P.view.update();
-}
-function bkSetLimit(path){
-  BK.limit=path;BK.limitKey=path?('L'+Date.now()):null;
-  if(fillCache)bkApplyLimit(fillCache);
-  bkShowLimit();renderToolBar(S.tool);
-  if(BK.pending)bkSchedule();
-  $('#hint').textContent=path?'Le remplissage ne sortira pas de la zone entourée (en pointillés roses) · ✕ dans la barre : retirer la limite':'Limite retirée';
-}
+</script>
+<script src="../lib/vp/09-bkclearpreview.js"></script>
+<script>
+'use strict';
 
-function bkGap(){return S.opt.gap>=61?Infinity:Math.max(0,S.opt.gap);}
-/* rendu de la sélection en pixels (traits = tout ce qui n'est pas le fond blanc), gardé tant que l'objet reste sélectionné */
-async function bkPrepare(scope){
-  const key=scopeKey(scope);
-  if(fillCache&&fillCache.key===key)return fillCache;
-  if(BK.prep&&BK.prep.key===key)return BK.prep.p;
-  const p=bkPrepare2(scope,key);BK.prep={key,p};
-  try{return await p;}finally{if(BK.prep&&BK.prep.p===p)BK.prep=null;}
-}
-async function bkPrepare2(scope,key){
-  BK.lock=true;
-  try{
-    const W=S.page.w,H=S.page.h,solo=true;
-      // zone de travail : la sélection (ou tout le dessin) et un peu autour
-      let A=new P.Rectangle(0,0,W,H);
-      {A=null;scope.forEach(c=>{A=A?A.unite(c.strokeBounds):c.strokeBounds.clone();});}
-      A=A.expand(40);
-      const ox=A.x,oy=A.y,AW=A.width,AH=A.height;
-      const ppm=Math.min(10,Math.sqrt((matchMedia('(pointer:coarse)').matches?3e6:5e6)/(AW*AH)));
-      const cw=Math.round(AW*ppm),ch=Math.round(AH*ppm),n=cw*ch;
-      // rendu direct des formes en pixels (bien plus rapide que de passer par un SVG, surtout sur téléphone)
-      const c=document.createElement('canvas');c.width=cw;c.height=ch;const x=c.getContext('2d',{willReadFrequently:true});
-      x.fillStyle='#fff';x.fillRect(0,0,cw,ch);
-      const items=scope.slice();
-      userLayers().forEach(l=>{if(!l.visible)return;l.getItems({match:it=>it.name==='Remplissage'&&!(it.data&&it.data.sys)}).forEach(it=>{if(!scope.some(s=>s===it||s.isAncestor(it))&&it.bounds.intersects(A))items.push(it);});});
-      // une zone déjà remplie, même en blanc, compte comme remplie : le blanc est rendu en noir le temps du calcul
-      const recol=[];items.forEach(it=>leafPaths(it).forEach(p=>{const f=p.fillColor&&colorHex(p.fillColor)==='#ffffff',st=p.strokeColor&&colorHex(p.strokeColor)==='#ffffff';if(f||st){recol.push([p,p.fillColor,p.strokeColor]);if(f)p.fillColor=new P.Color('#000000');if(st)p.strokeColor=new P.Color('#000000');}}));
-      try{
-        const tok=ABORT.n;let kk=0;
-        for(const it of items){if(++kk%20===0)await stepCheck(tok);if(!it.visible||!it.parent)continue;let r;try{r=it.rasterize({resolution:ppm*72,insert:false});}catch(err){continue;}
-          if(!r||!r.canvas||!r.width)continue;const rb=r.bounds;x.drawImage(r.canvas,(rb.x-ox)*ppm,(rb.y-oy)*ppm,rb.width*ppm,rb.height*ppm);}
-      }finally{recol.forEach(([p,f,st])=>{p.fillColor=f;p.strokeColor=st;});}
-      const d=x.getImageData(0,0,cw,ch).data;
-      // les traits : tout ce qui n'est pas le fond blanc
-      const bar=new Uint8Array(n);for(let i=0;i<n;i++){const j=i*4;bar[i]=(765-d[j]-d[j+1]-d[j+2])>30?1:0;}
-      const C={key,ox,oy,ppm,cw,ch,n,bar,bar0:new Uint8Array(bar),marks:[],dist:null};if(BK.limit)bkApplyLimit(C);
-      fillCache=C;
-
-    return C;
-  }finally{BK.lock=false;}
-}
-function bkFloodFn(C){const {n,cw,ch}=C;return (ok,seed)=>{const mask=new Uint8Array(n),stack=new Int32Array(n);let sp=0,touches=false,count=0;mask[seed]=1;stack[sp++]=seed;
-      while(sp){const p=stack[--sp];count++;const px_=p%cw,py_=(p-px_)/cw;if(px_===0||py_===0||px_===cw-1||py_===ch-1)touches=true;
-        if(px_>0&&!mask[p-1]&&ok(p-1)){mask[p-1]=1;stack[sp++]=p-1;}if(px_<cw-1&&!mask[p+1]&&ok(p+1)){mask[p+1]=1;stack[sp++]=p+1;}
-        if(py_>0&&!mask[p-cw]&&ok(p-cw)){mask[p-cw]=1;stack[sp++]=p-cw;}if(py_<ch-1&&!mask[p+cw]&&ok(p+cw)){mask[p+cw]=1;stack[sp++]=p+cw;}}
-      return {mask,leak:touches,count};};}
-/* ---------- prolonger les bouts de traits : chaque trait qui s'arrête est prolongé jusqu'au trait le plus proche devant lui
-   (dans la limite du réglage) — ferme les zones ouvertes même étroites, comme la détection des écarts d'Illustrator ---------- */
-function skeletonize(bar,cw,ch){
-  const n=cw*ch,im=new Uint8Array(n);let list=[];
-  for(let p=0;p<n;p++)if(bar[p]){const x=p%cw,y=(p-x)/cw;if(x>0&&y>0&&x<cw-1&&y<ch-1){im[p]=1;list.push(p);}}
-  list=Int32Array.from(list);const del=new Int32Array(list.length);
-  for(let it=0;it<400;it++){let changed=false;
-    for(let step=0;step<2;step++){let nd=0;
-      for(let k=0;k<list.length;k++){const p=list[k];if(!im[p])continue;
-        const P2=im[p-cw],P3=im[p-cw+1],P4=im[p+1],P5=im[p+cw+1],P6=im[p+cw],P7=im[p+cw-1],P8=im[p-1],P9=im[p-cw-1];
-        const B=P2+P3+P4+P5+P6+P7+P8+P9;if(B<2||B>6)continue;
-        const A=(P2===0&&P3===1)+(P3===0&&P4===1)+(P4===0&&P5===1)+(P5===0&&P6===1)+(P6===0&&P7===1)+(P7===0&&P8===1)+(P8===0&&P9===1)+(P9===0&&P2===1);if(A!==1)continue;
-        if(step===0){if(P2*P4*P6||P4*P6*P8)continue;}else{if(P2*P4*P8||P2*P6*P8)continue;}
-        del[nd++]=p;}
-      if(nd){changed=true;for(let k=0;k<nd;k++)im[del[k]]=0;}}
-    if(!changed)break;
-    let m=0;for(let k=0;k<list.length;k++)if(im[list[k]])list[m++]=list[k];list=list.subarray(0,m);
-  }
-  return {im,list};
-}
-function bkBarB(C,gapMax){
-  const key=String(gapMax);if(C.barB&&C.barB.key===key)return C.barB.b;
-  const {cw,ch,n,bar,ppm}=C;
-  if(!C.skel)C.skel=skeletonize(bar,cw,ch);
-  const {im,list}=C.skel,b=new Uint8Array(bar);
-  const Dpx=isFinite(gapMax)?gapMax*ppm:60*ppm,K=Math.max(4,Math.round(1.2*ppm));
-  const NB=[-cw-1,-cw,-cw+1,-1,1,cw-1,cw,cw+1];
-  const nbs=p=>{const r=[];for(const d of NB)if(im[p+d])r.push(p+d);return r;};
-  const line=(x0,y0,x1,y1)=>{const L=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))|0;for(let i=0;i<=L;i++){const x=Math.round(x0+(x1-x0)*i/Math.max(1,L)),y=Math.round(y0+(y1-y0)*i/Math.max(1,L));
-    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<cw&&yy<ch)b[yy*cw+xx]=1;}}};
-  for(let k=0;k<list.length;k++){const e=list[k];if(nbs(e).length!==1)continue;
-    // on remonte le trait pour connaître sa direction
-    let prev=-1,cur=e,steps=0;
-    while(steps<K){const nx=nbs(cur).filter(q=>q!==prev);if(nx.length!==1)break;prev=cur;cur=nx[0];steps++;}
-    if(steps<3)continue;// petite bosse : ce n'est pas un bout de trait
-    const ex=e%cw,ey=(e-ex)/cw,qx=cur%cw,qy=(cur-qx)/cw;let dx=ex-qx,dy=ey-qy;const dl=Math.hypot(dx,dy)||1;dx/=dl;dy/=dl;
-    let best=null;
-    for(let a=-55;a<=55;a+=5){const t=a*Math.PI/180,rx=dx*Math.cos(t)-dy*Math.sin(t),ry=dx*Math.sin(t)+dy*Math.cos(t);
-      let x=ex+.5,y=ey+.5,s=0,out=null;
-      // on sort d'abord du trait lui-même
-      while(s<Dpx*2){x+=rx;y+=ry;s++;const xi=x|0,yi=y|0;if(xi<0||yi<0||xi>=cw||yi>=ch)break;const q=yi*cw+xi;
-        if(!out){if(!bar[q])out=[xi,yi,s];continue;}
-        if(bar[q]){const len=s-out[2],sc=len*(1+Math.abs(a)/55);// on préfère prolonger tout droit
-          if(len<=Dpx&&(!best||sc<best.sc))best={len,sc,x0:out[0],y0:out[1],x1:xi,y1:yi};break;}
-        if(s-out[2]>Dpx)break;}}
-    if(best)line(best.x0,best.y0,best.x1,best.y1);
-  }
-  C.barB={key,b};return b;
-}
-/* la zone autour d'un clic → {mask,how} ou {msg}/{hint} */
-function bkOne(C,pt){
-  const gapMax=bkGap();
-    const {ox,oy,ppm,cw,ch,n,bar}=C;
-    const sx=Math.floor((pt.x-ox)*ppm),sy=Math.floor((pt.y-oy)*ppm);
-    if(sx<1||sy<1||sx>=cw-1||sy>=ch-1)return {msg:'Clique à l’intérieur de l’objet sélectionné.'};
-    const seed0=sy*cw+sx;
-    if(bar[seed0])return {hint:'C’est un trait : clique dans la zone à côté.'};
-    const flood=bkFloodFn(C);const _unused=(ok,seed)=>{const mask=new Uint8Array(n),stack=new Int32Array(n);let sp=0,touches=false,count=0;mask[seed]=1;stack[sp++]=seed;
-      while(sp){const p=stack[--sp];count++;const px_=p%cw,py_=(p-px_)/cw;if(px_===0||py_===0||px_===cw-1||py_===ch-1)touches=true;
-        if(px_>0&&!mask[p-1]&&ok(p-1)){mask[p-1]=1;stack[sp++]=p-1;}if(px_<cw-1&&!mask[p+1]&&ok(p+1)){mask[p+1]=1;stack[sp++]=p+1;}
-        if(py_>0&&!mask[p-cw]&&ok(p-cw)){mask[p-cw]=1;stack[sp++]=p-cw;}if(py_<ch-1&&!mask[p+cw]&&ok(p+cw)){mask[p+cw]=1;stack[sp++]=p+cw;}}
-      return {mask,leak:touches,count};};
-    // 1. zone fermée : remplissage classique
-    let reg=flood(p=>!bar[p],seed0),how='';
-    const cands=[];
-    if(reg.leak){
-      // 2a. petites ouvertures : on épaissit les traits juste assez pour isoler la zone, puis elle reprend sa taille sans passer par-dessus les traits
-      if(!C.dist)C.dist=chamfer(bar,cw,ch);
-      const dist=C.dist;
-      const rMax=Math.min(isFinite(gapMax)?Math.round(gapMax/2*ppm):Math.round(25*ppm),Math.round(Math.min(cw,ch)/4));
-      const tryR=r=>{let s=seed0;if(dist[s]<=r){let best=-1,bd=1e9;const R=Math.ceil(r)+3;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const x=sx+dx,y=sy+dy;if(x<0||y<0||x>=cw||y>=ch)continue;const q=y*cw+x;if(dist[q]>r&&dx*dx+dy*dy<bd){bd=dx*dx+dy*dy;best=q;}}if(best<0)return null;s=best;}
-        return flood(p=>dist[p]>r,s);};
-      for(let r=1;rMax>0&&r<=rMax;r=Math.max(r+1,Math.round(r*1.25))){
-        const t=tryR(r);if(!t)break;// la zone elle-même disparaît : l'ouverture est plus large qu'elle
-        if(!t.leak){
-          // regonfle la zone de r pixels, uniquement à travers le vide (jamais par-dessus un trait)
-          const g=new Uint8Array(t.mask),q=new Int32Array(n),dd=new Uint16Array(n);let qh=0,qt=0;
-          for(let p=0;p<n;p++)if(g[p])q[qt++]=p;
-          const lim=r+2;
-          while(qh<qt){const p=q[qh++];const dp=dd[p];if(dp>=lim)continue;const x=p%cw;
-            const nb=[x>0?p-1:-1,x<cw-1?p+1:-1,p>=cw?p-cw:-1,p<n-cw?p+cw:-1];
-            for(const k of nb){if(k<0||g[k]||bar[k])continue;g[k]=1;dd[k]=dp+1;q[qt++]=k;}}
-          // ce qui sort par l'ouverture est coupé en ligne droite (enveloppe des traits qui bordent la zone)
-          // (enveloppe des traits proches du cœur de la zone : pas ceux qu'on atteint en sortant par l'ouverture)
-          const pts=[];{const seen=new Uint8Array(t.mask),qq=new Int32Array(n),d2=new Uint16Array(n);let h=0,e=0;for(let p=0;p<n;p++)if(seen[p])qq[e++]=p;
-            const L2=r+3;while(h<e){const p=qq[h++];if(d2[p]>=L2)continue;const x=p%cw;const nb=[x>0?p-1:-1,x<cw-1?p+1:-1,p>=cw?p-cw:-1,p<n-cw?p+cw:-1];
-              for(const k of nb){if(k<0||seen[k])continue;seen[k]=1;d2[k]=d2[p]+1;if(bar[k])pts.push([k%cw,(k-k%cw)/cw]);qq[e++]=k;}}}
-          const hm=hullMask(pts,cw,ch);if(hm)for(let p=0;p<n;p++)if(g[p]&&!hm[p])g[p]=0;
-          let cnt=0;for(let p=0;p<n;p++)cnt+=g[p];
-          cands.push({mask:g,count:cnt,how:'l’ouverture (environ '+(Math.round(r*2/ppm*10)/10)+' mm) a été refermée'});
-          break;
-        }
-      }
-    }
-    // 2b. grandes ouvertures (feuille ouverte…) : on regarde autour du clic ; l'ouverture est fermée en ligne droite entre ses bords
-    if(gapMax>0){
-        const K=720,L=Math.hypot(cw,ch),D=new Float32Array(K).fill(Infinity),HX=new Int32Array(K),HY=new Int32Array(K);
-        for(let k=0;k<K;k++){const a=k*2*Math.PI/K,dx=Math.cos(a),dy=Math.sin(a);let x=sx+.5,y=sy+.5;
-          for(let t=1;t<L;t++){x+=dx;y+=dy;const xi=x|0,yi=y|0;if(xi<0||yi<0||xi>=cw||yi>=ch)break;if(bar[yi*cw+xi]){D[k]=t;HX[k]=xi;HY[k]=yi;break;}}}
-        // les rayons qui filent par l'ouverture : la distance saute brusquement au bord de l'ouverture, puis retombe de l'autre côté
-        let k0=0;for(let k=1;k<K;k++)if(D[k]<D[k0])k0=k;
-        const far=new Uint8Array(K);let inFar=false,ref=D[k0],kStart=-1,widest=0;
-        for(let m=1;m<=K;m++){const k=(k0+m)%K,prev=(k0+m-1)%K;
-          if(!inFar){if(D[k]>D[prev]*1.5+2){inFar=true;ref=D[prev];far[k]=1;kStart=prev;}}
-          else{if(D[k]<=ref*1.5+2){inFar=false;widest=Math.max(widest,Math.hypot(HX[k]-HX[kStart],HY[k]-HY[kStart])/ppm);}else far[k]=1;}}
-        if(inFar)widest=Infinity;
-        const okD=[];for(let k=0;k<K;k++)if(!far[k]&&isFinite(D[k]))okD.push(D[k]);
-        if(okD.length>=K*0.4&&widest<=gapMax){
-          okD.sort((a,b)=>a-b);const med=okD[okD.length>>1];
-          const keep=[];for(let k=0;k<K;k++)if(!far[k]&&D[k]<=med*3)keep.push([HX[k],HY[k]]);
-          const hm=hullMask(keep,cw,ch);let rayOk=true;
-          // la vraie largeur des ouvertures : les côtés de l'enveloppe qui passent dans le vide
-          if(hm&&hm.hull){let w2=0;const H=hm.hull;for(let i=0;i<H.length;i++){const a=H[i],b2=H[(i+1)%H.length];const L=Math.hypot(b2[0]-a[0],b2[1]-a[1]);if(L<3)continue;let open=0,tot=0;for(let t=0.15;t<=0.85;t+=0.05){const xx=Math.round(a[0]+(b2[0]-a[0])*t),yy=Math.round(a[1]+(b2[1]-a[1])*t);tot++;if(!bar[yy*cw+xx])open++;}if(open>tot*0.3)w2=Math.max(w2,L/ppm);}
-            if(w2>gapMax)rayOk=false;}
-          if(hm&&rayOk&&hm[seed0]){const t=flood(p=>!bar[p]&&hm[p],seed0);if(!t.leak)cands.push({mask:t.mask,count:t.count,ray:true,how:'l’ouverture a été fermée en ligne droite'});}
-        }
-    }
-    if(reg.leak&&gapMax>0){const B=bkBarB(C,gapMax);if(!B[seed0]){const t=flood(p=>!B[p],seed0);if(!t.leak)cands.push({mask:t.mask,count:t.count,tips:true,how:'les bouts de traits ont été prolongés'});}}
-    if(!reg.leak){
-      // zone fermée : on ne la coupe que si une ouverture assez petite isole une zone bien plus petite autour du clic (feuille ouverte dans un cadre)
-      const ray=cands.find(c=>c.ray);if(ray&&ray.count*3<reg.count){reg={mask:ray.mask};how=ray.how;}
-    }else{
-      // la plus petite zone qui entoure le clic
-      cands.sort((a,b)=>(b.tips?1:0)-(a.tips?1:0)||a.count-b.count);
-      if(cands.length){reg={mask:cands[0].mask};how=cands[0].how;}
-      else if(isFinite(gapMax))return {msg:gapMax>0?'Cette zone a une ouverture de plus de '+gapMax+' mm.\nAugmente « Fermeture des ouvertures » dans la barre du haut, ou ferme-la avec la plume ou le crayon.':'Cette zone n’est pas fermée.\nAugmente « Fermeture des ouvertures » dans la barre du haut pour que le pot la ferme tout seul.'};
-      else{
-        // 2c. sans limite : jusqu'au contour extérieur de la sélection
-        const oh=outsideHull(bar,cw,ch);
-        if(!oh||oh[seed0])return {msg:'Ce point est en dehors de l’objet sélectionné : il n’y a rien autour pour délimiter la zone.'};
-        reg=flood(p=>!bar[p]&&!oh[p],seed0);how='zone très ouverte : remplie jusqu’au contour extérieur de la sélection';
-      }
-    }
-
-  return {mask:reg.mask,how};
-}
-/* toutes les zones encore blanches de la sélection : zones fermées, et zones dont les ouvertures sont plus petites que le réglage
-   (les ouvertures sont refermées, puis chaque zone et l'extérieur se partagent le vide : la limite passe au milieu de l'ouverture) */
-async function bkAll(C,tok){
-  const {cw,ch,n,ppm}=C;const gapMax=bkGap();const bar=gapMax>0?bkBarB(C,gapMax):C.bar;
-  const R=gapMax>0?Math.min(Math.round((isFinite(gapMax)?gapMax:50)/2*ppm),Math.round(Math.min(cw,ch)/4)):0;
-  // plusieurs échelles : zones fermées, puis zones isolées en refermant des ouvertures de plus en plus larges (jusqu'au réglage)
-  const scales=[0];if(R>0){for(let r=Math.max(1,Math.round(0.4*ppm));r<R;r=Math.max(r+1,Math.round(r*1.6)))scales.push(r);scales.push(R);}
-  const dist=R>0?(C.distB&&C.distB.key===String(gapMax)?C.distB.d:(C.distB={key:String(gapMax),d:chamfer(bar,cw,ch)}).d):null;
-  const lab=new Int32Array(n),q=new Int32Array(n);let L=1;// 1 = l'extérieur
-  const minA=Math.max(4,Math.round(0.8*ppm*ppm));
-  for(let si=0;si<scales.length;si++){const r=scales[si];await stepCheck(tok);
-    let free;
-    if(r>0){const far=new Uint8Array(n);for(let p=0;p<n;p++)far[p]=dist[p]>r?1:0;const d2=chamfer(far,cw,ch);free=new Uint8Array(n);for(let p=0;p<n;p++)free[p]=(!bar[p]&&d2[p]<=r)?1:0;}
-    else{free=new Uint8Array(n);for(let p=0;p<n;p++)free[p]=bar[p]?0:1;}
-    const seen=new Uint8Array(n),last=si===scales.length-1;
-    for(let s=0;s<n;s++){if(!free[s]||seen[s])continue;let qh=0,qt=0,touch=false,taken=false;seen[s]=1;q[qt++]=s;
-      while(qh<qt){const p=q[qh++];if(lab[p])taken=true;const x=p%cw,y=(p-x)/cw;if(x===0||y===0||x===cw-1||y===ch-1)touch=true;
-        if(x>0&&free[p-1]&&!seen[p-1]){seen[p-1]=1;q[qt++]=p-1;}if(x<cw-1&&free[p+1]&&!seen[p+1]){seen[p+1]=1;q[qt++]=p+1;}
-        if(y>0&&free[p-cw]&&!seen[p-cw]){seen[p-cw]=1;q[qt++]=p-cw;}if(y<ch-1&&free[p+cw]&&!seen[p+cw]){seen[p+cw]=1;q[qt++]=p+cw;}}
-      if(touch){if(last)for(let i=0;i<qt;i++)if(!lab[q[i]])lab[q[i]]=1;continue;}
-      if(taken||qt<minA)continue;
-      L++;for(let i=0;i<qt;i++)lab[q[i]]=L;
-    }
-  }
-  // le vide restant (pointes, ouvertures) va à la zone la plus proche, en contournant les traits
-  {let qh=0,qt=0;for(let p=0;p<n;p++)if(lab[p])q[qt++]=p;
-    while(qh<qt){const p=q[qh++];const l=lab[p],x=p%cw;
-      if(x>0&&!bar[p-1]&&!lab[p-1]){lab[p-1]=l;q[qt++]=p-1;}if(x<cw-1&&!bar[p+1]&&!lab[p+1]){lab[p+1]=l;q[qt++]=p+1;}
-      if(p>=cw&&!bar[p-cw]&&!lab[p-cw]){lab[p-cw]=l;q[qt++]=p-cw;}if(p<n-cw&&!bar[p+cw]&&!lab[p+cw]){lab[p+cw]=l;q[qt++]=p+cw;}}}
-  const mask=new Uint8Array(n);let cnt=0;for(let p=0;p<n;p++)if(lab[p]>1){mask[p]=1;cnt++;}
-  return {mask,zones:L-1,count:cnt,lab};
-}
 /* masque → forme vectorielle (dans le document), un pixel plus large pour passer sous les traits */
 async function bkTrace(C,mask,lab){
   const {ox,oy,ppm,cw,ch,n}=C;
@@ -1627,28 +945,11 @@ function bkColor(){
 }
 /* aperçu provisoire */
 /* le remplissage suit exactement les traits : on retire de la zone la forme vectorielle des traits qui la bordent */
-async function bkExact(cp,pd,mask,tok){
-  const C=pd.C,fb=cp.bounds,pts=[];
-  // quelques points de la zone, pour reconnaître une forme qui l'entoure (fond, grande zone blanche) : celle-là, on ne la retire pas
-  for(let k=0,p=0;k<C.n&&pts.length<12;k+=Math.max(1,Math.floor(C.n/4000))){if(mask[k]){const x=k%C.cw,y=(k-x)/C.cw;pts.push(new P.Point(C.ox+(x+.5)/C.ppm,C.oy+(y+.5)/C.ppm));k+=Math.floor(C.n/12);}}
-  const leaves=[];const add=p=>{if(!(p instanceof P.Path||p instanceof P.CompoundPath))return;if(typeof isOutline==='function'&&isOutline(p))return;if(!p.visible||!p.parent)return;if(!p.strokeBounds.intersects(fb))return;leaves.push(p);};
-  pd.scope.forEach(it=>leafPaths(it).forEach(add));
-  userLayers().forEach(l=>l.getItems({match:it=>it.name==='Remplissage'&&!(it.data&&it.data.sys)}).forEach(it=>{if(!pd.scope.some(s=>s===it||s.isAncestor(it)))add(it);}));
-  let res=cp;
-  let kk=0;
-  for(const p of leaves){if(++kk%10===0)await stepCheck(tok);
-    const filled=p.fillColor&&(p.closed||p instanceof P.CompoundPath);
-    if(filled&&p.bounds.contains(fb)&&pts.some(q=>p.contains(q)))continue;
-    const shapes=[];if(filled)shapes.push(p);
-    if(p.strokeColor&&p.strokeWidth>0){const s=strokeToShape(p,true);if(s){if(s.parent)s.remove();shapes.push(s);}}
-    for(const sh of shapes){try{const r=res.subtract(sh,{insert:false});if(r)res=r;}catch(e){}}
-  }
-  // on ne garde que les morceaux qui sont bien dans la zone (pas les miettes passées de l'autre côté d'un trait fin)
-  const parts=bkSplit(res).filter(z=>{const ip=z.firstChild&&z.firstChild.interiorPoint;if(!ip)return false;const x=Math.floor((ip.x-C.ox)*C.ppm),y=Math.floor((ip.y-C.oy)*C.ppm);
-    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<C.cw&&yy<C.ch&&mask[yy*C.cw+xx])return true;}return false;});
-  if(!parts.length)return cp;
-  return new P.CompoundPath({insert:false,fillRule:'evenodd',children:parts.flatMap(z=>z.removeChildren())});
-}
+</script>
+<script src="../lib/vp/10-bkexact.js"></script>
+<script>
+'use strict';
+
 async function bkShow(){
   const pd=BK.pending;if(!pd)return;const tok=ABORT.n;await stepCheck(tok);
   const C=pd.C;let res;const first=!pd.shown;
@@ -1686,21 +987,11 @@ async function bkStart(mode,pt,edit){
   }catch(err){bkCancel();if(err&&err.abort){}else{console.error(err);alert('Remplissage impossible : '+(err.message||err));}}
   await busy();
 }
-function bkSchedule(){if(!BK.pending)return;clearTimeout(BK.timer);BK.timer=setTimeout(async()=>{await busy('Nouvel aperçu…');try{await bkShow();}catch(e){if(e&&e.abort){bkCancel();}else console.error(e);}await busy();},200);}
-/* pot : changer le calque du remplissage (flèches ← →, ou clic sur un calque), même pendant l'aperçu */
-function bkLayerChanged(){
-  const name=typeof ROLE_NAME!=='undefined'?ROLE_NAME[activeRole]:(activeLayer&&activeLayer.name);
-  const pd=BK.pending;
-  if(pd){const c=bkColor();if(c)pd.col=c;}
-  bkCursorUpd();
-  $('#hint').textContent='Remplissage dans le calque « '+name+' »'+(pd?' · Valider (Entrée) pour l’appliquer':'')+' · ← → : changer de calque';
-}
-function bkCycleLayer(dir){
-  if(typeof setRole==='function'){const order=['blanc','couleur','aqua'];let i=order.indexOf(activeRole);i=(i+dir+order.length)%order.length;setRole(order[i]);}
-  else{const ls=userLayers();if(!ls.length)return;let i=ls.indexOf(activeLayer);i=(i+dir+ls.length)%ls.length;setActive(ls[i]);}
-  ensureLayer();renderLayers();bkLayerChanged();
-}
-function bkCancel(){const pd=BK.pending;if(pd&&pd.edit&&pd.edit.parent){pd.edit.visible=true;fillCache=null;}BK.pending=null;bkClearPreview();renderToolBar(S.tool);P.view.update();}
+</script>
+<script src="../lib/vp/11-bkschedule.js"></script>
+<script>
+'use strict';
+
 function bkValidate(){
   const pd=BK.pending;if(!pd)return;
   BK.pending=null;bkClearPreview();
@@ -1722,80 +1013,11 @@ function bkValidate(){
   $('#hint').textContent=shapes.length>1?shapes.length+' zones remplies':'Zone remplie';
 }
 /* dès qu'un objet est sélectionné avec le pot : on mémorise ses contours */
-function bkWarm(){if(S.tool!=='bucket'||BK.lock||BK.prep||!sel.length)return;clearTimeout(BK.warm);BK.warm=setTimeout(async()=>{
-  if(BK.lock||BK.prep||S.tool!=='bucket')return;
-  const scope=sel.filter(it=>it&&it.parent&&!(it.data&&it.data.sys));if(!scope.length||BK.pending)return;
-  if(fillCache&&fillCache.key===scopeKey(scope))return;
-  await busy('Mémorisation des contours de l’objet…');try{await bkPrepare(scope);}catch(e){console.error(e);}await busy();},120);}
-/* ---------- pot de peinture : zone limitée à la sélection ---------- */
-const BK_SVG=decodeURIComponent('%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2232%22 height=%2232%22 viewBox=%220 0 24 24%22%3E%3Cg transform=%22translate%281.5 -1.2%29 rotate%28-38 12 13%29 scale%281.08%29 translate%28-1 -1%29%22%3E%3Cpath fill=%22%23fff%22 stroke=%22%23fff%22 stroke-linejoin=%22round%22 stroke-width=%224%22 d=%22M6 8.5h12l-1.4 11a1.6 1.6 0 01-1.6 1.4H9a1.6 1.6 0 01-1.6-1.4z%22/%3E%3Cpath fill=%22%23fff%22 stroke=%22%23fff%22 stroke-linejoin=%22round%22 stroke-width=%222.4%22 d=%22M6.8 14.2h10.4l-.65 5.3a1.6 1.6 0 01-1.6 1.4H9a1.6 1.6 0 01-1.6-1.4z%22/%3E%3Cpath fill=%22%23fff%22 stroke=%22%23fff%22 stroke-linejoin=%22round%22 stroke-width=%223.8%22 d=%22M8.3 8.5a3.7 3.7 0 017.4 0%22/%3E%3C/g%3E%3Cpath fill=%22%23fff%22 stroke=%22%23fff%22 stroke-linejoin=%22round%22 stroke-width=%222.4%22 d=%22M6.6 9.2C4.6 9.6 3.3 11 3 12.8c-.3 2 .1 5 .7 8.4.5-2.9 1.3-5.5 2.6-7.3.6-.8.7-1.5.6-2.2z%22/%3E%3Cg transform=%22translate%281.5 -1.2%29 rotate%28-38 12 13%29 scale%281.08%29 translate%28-1 -1%29%22%3E%3Cpath d=%22M6 8.5h12l-1.4 11a1.6 1.6 0 01-1.6 1.4H9a1.6 1.6 0 01-1.6-1.4z%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M6.8 14.2h10.4l-.65 5.3a1.6 1.6 0 01-1.6 1.4H9a1.6 1.6 0 01-1.6-1.4z%22 fill=%22%23000%22/%3E%3Cpath d=%22M8.3 8.5a3.7 3.7 0 017.4 0%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.4%22/%3E%3C/g%3E%3Cpath d=%22M6.6 9.2C4.6 9.6 3.3 11 3 12.8c-.3 2 .1 5 .7 8.4.5-2.9 1.3-5.5 2.6-7.3.6-.8.7-1.5.6-2.2z%22 fill=%22%23000%22/%3E%3C/svg%3E');
-/* couleur du calque où le pot va remplir (petit carré à côté du curseur) */
-function bkSqCol(){if(typeof roleColor==='function'&&typeof activeRole!=='undefined')return activeRole==='aqua'?'#e7b04f':roleColor(activeRole);return S.pickFill||S.fill||S.lastFill||null;}
-function bucketCursor(){
-  const inner=BK_SVG.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');
-  if(window.BK&&BK.drawLimit){// lasso de la limite du remplissage
-    const L='<g transform="translate(-2 2)"><path d="M12 5c-4.4 0-8 2.2-8 5s3.6 5 8 5 8-2.2 8-5-3.6-5-8-5z" fill="none" stroke="#fff" stroke-width="3.4"/><path d="M8.5 14.3c-.8 1.6-.4 3.3 1 4.2 1.2.8 1 2.3-.2 2.9" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><path d="M12 5c-4.4 0-8 2.2-8 5s3.6 5 8 5 8-2.2 8-5-3.6-5-8-5z" fill="none" stroke="#000" stroke-width="1.5" stroke-dasharray="3 2.2"/><path d="M8.5 14.3c-.8 1.6-.4 3.3 1 4.2 1.2.8 1 2.3-.2 2.9" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></g>';
-    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24">'+L+'<svg x="13" y="0" width="11" height="11" viewBox="0 0 24 24">'+inner+'</svg></svg>';
-    return 'url("data:image/svg+xml,'+encodeURIComponent(svg)+'") 10 31, crosshair';
-  }
-  const c=bkSqCol();
-  const sq=c?'<rect x="17.2" y=".9" width="6" height="6" rx="1.2" fill="#fff"/><rect x="18" y="1.7" width="4.4" height="4.4" rx=".8" fill="'+c+'" stroke="#000" stroke-width=".8"/>':'';
-  const svg=BK_SVG.replace(/<\/svg>$/,sq+'</svg>');
-  return 'url("data:image/svg+xml,'+encodeURIComponent(svg)+'") 5 28, crosshair';
-}
-function bkCursorUpd(){if(S.tool==='bucket'&&typeof cv!=='undefined'&&cv)cv.style.cursor=bucketCursor();}
-/* cache tout sauf la sélection le temps du rendu ; renvoie de quoi tout réafficher */
-function soloScope(scope){
-  const keep=new Set(scope),hidden=[];
-  const walk=c=>{if(keep.has(c)||(c.name==='Remplissage'&&!(c.data&&c.data.sys)))return;if(c.children&&scope.some(s=>c.isAncestor(s))){c.children.forEach(walk);return;}if(c.visible){c.visible=false;hidden.push(c);}};
-  userLayers().forEach(l=>l.children.forEach(walk));
-  return ()=>hidden.forEach(c=>{c.visible=true;});
-}
-/* place le remplissage : dans l'objet sélectionné (partie du calque actif), sous ses traits */
-function placeFill(fill,pt,scope){
-  if(!scope||!scope.length){
-    const under=P.project.hitTest(pt,{fill:true,stroke:true,tolerance:px(40),match:h=>selectable(h.item)&&h.item.layer===activeLayer&&h.item!==fill});
-    const top=under?topOf(under.item):null;
-    if(top&&top!==fill)fill.insertBelow(top);else activeLayer.insertChild(0,fill);
-    setSel([]);return;
-  }
-  const obj=topOf(scope[0]);const linked=typeof linkedTops==='function';
-  let part=null,newSel=scope.slice();
-  if(obj&&obj.layer===activeLayer)part=obj;
-  else if(obj&&linked){
-    if(!obj.data.link)obj.data.link=newLink();
-    part=linkedTops(obj.data.link).find(x=>x.layer===activeLayer)||null;
-    if(!part){part=new P.Group({name:obj.name||'Objet'});part.data.link=obj.data.link;activeLayer.addChild(part);}
-  }
-  if(!part)activeLayer.insertChild(0,fill);
-  else{
-    if(!(part instanceof P.Group)){const g=new P.Group({name:'Objet'});g.insertAbove(part);if(part.data&&part.data.link){g.data.link=part.data.link;delete part.data.link;}g.addChild(part);newSel=newSel.map(s=>s===part?g:s);part=g;}
-    // au-dessus des zones blanches de l'objet (sinon elles le cacheraient), sous les traits
-    const isW=c=>{const lv=leafPaths(c);return lv.length&&lv.every(p=>p.fillColor&&colorHex(p.fillColor)==='#ffffff'&&!(p.strokeColor&&colorHex(p.strokeColor)!=='#ffffff'));};
-    let idx=0;part.children.forEach((c,i)=>{if(c!==fill&&isW(c)&&c.bounds.intersects(fill.bounds))idx=i+1;});
-    part.insertChild(idx,fill);
-  }
-  if(typeof aquaRaster!=='undefined'&&aquaRaster&&aquaRaster.parent)aquaRaster.bringToFront();
-  setSel(newSel);
-}
+</script>
+<script src="../lib/vp/12-bkwarm.js"></script>
+<script>
+'use strict';
 
-/* ---------- dissocier : par calque, par sous-objet, par élément ---------- */
-function ungTops(){const tops=[...new Set(sel.map(s=>topOf(s)).filter(t=>t&&t.parent))];return typeof expandLinks==='function'?expandLinks(tops):tops;}
-/* zones disjointes d'une forme composée : chaque zone garde ses trous (profondeur d'emboîtement pair = zone, impair = trou) */
-function ungIslands(c){
-  const kids=c.children.filter(k=>k.segments&&k.segments.length>1);if(kids.length<2)return[c];
-  const info=kids.map(k=>({k,a:Math.abs(k.area),pt:k.interiorPoint}));
-  info.forEach(a=>{a.depth=info.filter(b=>b!==a&&b.a>a.a&&b.k.contains(a.pt)).length;});
-  const outers=info.filter(a=>a.depth%2===0);if(outers.length<2)return[c];
-  outers.forEach(o=>{o.h=[];});
-  info.filter(a=>a.depth%2===1).forEach(h=>{const o=outers.filter(o=>o.a>h.a&&o.k.contains(h.pt)).sort((x,y)=>x.a-y.a)[0];if(o)o.h.push(h);});
-  return outers.map(o=>{const ch=[o.k.clone({insert:false}),...o.h.map(h=>h.k.clone({insert:false}))];
-    const it=ch.length===1?ch[0]:new P.CompoundPath({insert:false,children:ch});
-    it.style=c.style;if(ch.length>1)it.fillRule=c.fillRule;it.name=c.name;
-    it.data=Object.assign({},c.data||{});delete it.data.cuid;delete it.data.outline;return it;});
-}
-/* remplace une forme composée par ses zones (renvoie les nouveaux éléments), sinon null */
-function ungSplit(c){if(!(c instanceof P.CompoundPath))return null;const isl=ungIslands(c);if(isl.length<2)return null;isl.forEach(i=>i.insertBelow(c));c.remove();return isl;}
 function openUngroup(){
   const tops=ungTops();if(!tops.length)return;
   const linked=tops.some(t=>(t.data&&t.data.link)||(typeof itemRoles==='function'&&itemRoles(t).length>1)),grp=tops.some(t=>t instanceof P.Group);
@@ -1821,128 +1043,11 @@ function doUngroup(mode){
   });
   setSel(out);
 }
-document.querySelectorAll('#ungDlg [data-ung]').forEach(b=>b.onclick=()=>{$('#ungDlg').close();cmd('ung:'+b.dataset.ung);});
-$('#ungCancel').onclick=()=>$('#ungDlg').close();
+</script>
+<script src="../lib/vp/13-setrotmode.js"></script>
+<script>
+'use strict';
 
-/* ---------- outil rotation libre : glisser n'importe où sur la feuille fait tourner la sélection (objet, flèche blanche, lasso) ---------- */
-function setRotMode(on){S.rotMode=!!on;document.querySelectorAll('.rotTg').forEach(b=>b.classList.toggle('on',S.rotMode));
-  if(S.rotMode){cv.style.cursor=ROT_CUR;$('#hint').textContent='Rotation : glisse sur la feuille pour faire tourner la sélection autour de son centre · Maj : par 15° · Échap ou le bouton : terminer';}
-  else{$('#hint').textContent=HINTS[S.tool]||'';cv.style.cursor=S.tool==='hand'?'grab':(S.tool==='select'||S.tool==='direct')?'default':S.tool==='bucket'?bucketCursor():'crosshair';}}
-document.querySelectorAll('.rotTg').forEach(b=>b.addEventListener('click',()=>setRotMode(!S.rotMode)));
-
-/* ---------- aperçu de la page : seuls les dessins posés sur la feuille, sans cadres ni poignées ---------- */
-var PV=null;
-function setPreview(on){
-  if(!!on===!!PV)return;
-  if(on){
-    if(window.BK&&BK.pending)bkValidate();if(S.tool==='pen'&&typeof finishPen==='function')finishPen();
-    setSel([]);clearDirect();
-    const board=getComputedStyle(document.documentElement).getPropertyValue('--board').trim()||'#d9d6cf';
-    const prevAct=P.project.activeLayer;const L=new P.Layer({name:'__pvmask'});L.bringToFront();uiLayer.bringToFront();if(prevAct&&prevAct!==L)prevAct.activate();
-    const big=new P.Path.Rectangle({rectangle:new P.Rectangle(-1e5,-1e5,2e5,2e5),insert:false}),pg=new P.Path.Rectangle({rectangle:new P.Rectangle(0,0,S.page.w,S.page.h),insert:false});
-    L.addChild(new P.CompoundPath({children:[big,pg],fillRule:'evenodd',fillColor:board,data:{sys:true}}));L.locked=true;
-    PV={L,paper:pageRect?pageRect.fillColor:null};if(pageRect)pageRect.fillColor=new P.Color('#ffffff');uiLayer.visible=false;if(typeof prevLayer!=='undefined'&&prevLayer)prevLayer.visible=false;
-    const pc=document.getElementById('pts');if(pc)pc.style.visibility='hidden';
-    document.body.classList.add('apv');$('#hint').textContent='Aperçu de la page · Échap ou le bouton : revenir';
-  }else{
-    PV.L.remove();if(pageRect&&PV.paper)pageRect.fillColor=PV.paper;PV=null;uiLayer.visible=true;if(typeof prevLayer!=='undefined'&&prevLayer)prevLayer.visible=true;
-    const pc=document.getElementById('pts');if(pc)pc.style.visibility='';
-    document.body.classList.remove('apv');$('#hint').textContent=HINTS[S.tool]||'';ensureLayer();drawUI();
-  }
-  P.view.update();
-}
-$('#bPreview').addEventListener('click',()=>setPreview(!PV));
-
-/* ---------- panneau de droite réduit : calques (œil, cadenas, couleur) et commandes les plus utilisées ---------- */
-(function(){
-  const KEY='atelier.panneauReduit'+location.pathname,tg=$('#asideTg'),ML=$('#miniLayers'),LYR=$('#layers');
-  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  function set(on,save){document.body.classList.toggle('amini',on);tg.title=on?'Ouvrir le panneau':'Réduire le panneau';
-    if(save)try{localStorage.setItem(KEY,on?'1':'0');}catch(e){}
-    requestAnimationFrame(()=>{try{resizeView();}catch(e){}});}
-  let on=matchMedia('(max-width:900px)').matches;try{const v=localStorage.getItem(KEY);if(v!=null)on=v==='1';}catch(e){}
-  set(on,false);
-  tg.addEventListener('click',()=>set(!document.body.classList.contains('amini'),true));
-  document.querySelectorAll('#mini [data-px]').forEach(b=>b.addEventListener('click',()=>{const o=document.querySelector(b.dataset.px);if(o&&!o.disabled)o.click();}));
-  function build(){
-    ML.innerHTML=[...LYR.children].map((row,i)=>{
-      const v=row.querySelector('[data-la=vis]'),l=row.querySelector('[data-la=lock]'),dot=row.querySelector('span[style*="border-radius"]');
-      const nm=row.querySelector('b')?row.querySelector('b').textContent:(row.querySelector('input[type=text]')||{}).value||'';
-      return `<div class="ml${row.classList.contains('on')?' on':''}" data-i="${i}" title="${esc(nm)}"><button type="button" class="ico${v&&v.classList.contains('off')?' off':''}" data-m="vis" title="Afficher / masquer">👁</button><button type="button" class="ico${l&&l.classList.contains('off')?' off':''}" data-m="lock" title="Verrouiller">🔒</button><span class="dot" data-m="row" title="${esc(nm)}"${dot?` style="${esc(dot.getAttribute('style'))}"`:''}>${dot?'':esc(nm.trim().slice(0,1).toUpperCase())}</span></div>`;
-    }).join('');
-  }
-  let pend=false;
-  new MutationObserver(()=>{if(pend)return;pend=true;queueMicrotask(()=>{pend=false;build();});}).observe(LYR,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style','value']});
-  ML.addEventListener('click',e=>{const r=e.target.closest('.ml');if(!r)return;const row=LYR.children[+r.dataset.i];if(!row)return;
-    const m=e.target.closest('[data-m]'),k=m?m.dataset.m:'row';
-    if(k==='row')row.click();else{const b=row.querySelector('[data-la='+k+']');if(b)b.click();}});
-  build();
-})();
-
-/* ---------- panneau de droite : rubriques dépliables (état retenu) ---------- */
-(function(){
-  const KEY='atelier.rubriques'+location.pathname;let st={};try{st=JSON.parse(localStorage.getItem(KEY))||{};}catch(e){}
-  const DEF={doc:false,layers:true,sel:true,fill:true,paths:false};
-  document.querySelectorAll('aside section[data-sec]').forEach(s=>{
-    const k=s.dataset.sec;s.classList.toggle('closed',!(k in st?st[k]:DEF[k]));
-    s.querySelector('h2').addEventListener('click',e=>{if(e.target.closest('button,input,select,label'))return;
-      s.classList.toggle('closed');st[k]=!s.classList.contains('closed');try{localStorage.setItem(KEY,JSON.stringify(st));}catch(err){}});
-  });
-})();
-
-/* ---------- contours : « Général » (autour de chaque tracé) et « Extérieur » (bord extérieur seul),
-   chacun avec épaisseur, position, extrémités, angles, décalage et calque ; recalculés quand l'objet change ---------- */
-const CT_KEY='atelier.contours'+location.pathname;
-S.ct=Object.assign({type:'gen',gen:{pos:'center',cap:'round',join:'round',dx:0,dy:0,z:'front'},ext:{pos:'outside',cap:'round',join:'round',dx:0,dy:0,z:'front'},full:{pos:'outside',cap:'round',join:'round',dx:0,dy:0,z:'back'}},(()=>{try{return JSON.parse(localStorage.getItem(CT_KEY))||{};}catch(e){return{};}})());
-if(!S.ct.full)S.ct.full={pos:'outside',cap:'round',join:'round',dx:0,dy:0,z:'back'};['gen','ext','full'].forEach(k=>{if(!S.ct[k].z)S.ct[k].z=k==='full'?'back':'front';});
-function ctSave(){try{localStorage.setItem(CT_KEY,JSON.stringify(S.ct));}catch(e){}}
-function isOutline(p){return !!(p&&p.data&&p.data.outline);}
-const newCuid=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-function cuidOf(it){if(!it.data.cuid)it.data.cuid=newCuid();return it.data.cuid;}
-/* un tracé compte s'il est visible et que son calque n'est ni masqué ni verrouillé */
-function ctUsable(p){if(!p||!p.parent||!p.visible||!p.layer||!p.layer.visible||p.layer.locked)return false;if(typeof roleUp==='function'&&roleOf(p.layer)==='dessin'){const r=roleUp(p)||'couleur';if(!roleVisible(r)||roleLocked(r))return false;}return true;}
-function ctLeaves(it){return leafPaths(it).filter(p=>(p instanceof P.Path||p instanceof P.CompoundPath)&&!isOutline(p)&&p.name!=='Remplissage'&&ctUsable(p));}
-/* forme d'un trait : décalage de chaque côté, avec angles et extrémités choisis */
-function strokeOutline(path,w,cap,join){
-  const hw=w/2,paths=path instanceof P.CompoundPath?path.children:[path];let acc=null;
-  const add=s=>{if(!s)return;acc=acc?acc.unite(s,{insert:false}):s;};
-  for(const pt of paths){
-    if(!pt.curves.length)continue;
-    const left=[],right=[],step=Math.max(0.08,Math.min(0.6,w*0.25));
-    pt.curves.forEach(c=>{const L=c.length,n=Math.max(1,Math.ceil(L/step));for(let i=0;i<=n;i++){const t=c.getTimeAt(Math.min(L,i*L/n))||0;const q=c.getPointAtTime(t),nm=c.getNormalAtTime(t);if(!q||!nm||!isFinite(nm.x))continue;left.push(q.add(nm.multiply(hw)));right.push(q.subtract(nm.multiply(hw)));}});
-    if(left.length<2)continue;
-    let shape;
-    if(pt.closed){const a=new P.Path({segments:left,closed:true,insert:false}),b=new P.Path({segments:right,closed:true,insert:false});
-      try{shape=a.area*b.area<0?a.unite(b,{insert:false}):(Math.abs(a.area)>Math.abs(b.area)?a.subtract(b,{insert:false}):b.subtract(a,{insert:false}));}catch(e){shape=a;}}
-    else shape=new P.Path({segments:left.concat(right.slice().reverse()),closed:true,insert:false});
-    try{shape=shape.unite(new P.Path({insert:false}),{insert:false});}catch(e){}
-    add(shape);
-    // angles (entre deux courbes)
-    const segs=pt.segments,ns=segs.length;
-    for(let i=0;i<ns;i++){
-      const cin=pt.closed?pt.curves[(i-1+pt.curves.length)%pt.curves.length]:pt.curves[i-1],cout=pt.curves[i];if(!cin||!cout)continue;
-      const v=segs[i].point,ti=cin.getTangentAtTime(1),to=cout.getTangentAtTime(0);if(!ti||!to)continue;
-      const cr=ti.x*to.y-ti.y*to.x,dot=ti.x*to.x+ti.y*to.y;if(Math.abs(cr)<0.02&&dot>0)continue;
-      const s=cr>0?-1:1,ni=new P.Point(-ti.y,ti.x).multiply(hw*s),no=new P.Point(-to.y,to.x).multiply(hw*s);
-      if(join==='round')add(new P.Path.Circle({center:v,radius:hw,insert:false}));
-      else{let tip=null;if(join==='miter'){const bis=ni.add(no);const cosH=Math.sqrt(Math.max(0,(1+dot)/2));if(bis.length>1e-9&&cosH>0.25)tip=v.add(bis.normalize(hw/cosH));}
-        add(new P.Path({segments:tip?[v,v.add(ni),tip,v.add(no)]:[v,v.add(ni),v.add(no)],closed:true,insert:false}));}
-    }
-    // extrémités
-    if(!pt.closed){const ends=[[segs[0].point,pt.curves[0].getTangentAtTime(0).multiply(-1)],[segs[ns-1].point,pt.curves[pt.curves.length-1].getTangentAtTime(1)]];
-      ends.forEach(([v,tg])=>{if(!tg)return;if(cap==='round')add(new P.Path.Circle({center:v,radius:hw,insert:false}));
-        else if(cap==='square'){const nn=new P.Point(-tg.y,tg.x).multiply(hw),f=tg.multiply(hw);add(new P.Path({segments:[v.add(nn),v.add(nn).add(f),v.subtract(nn).add(f),v.subtract(nn)],closed:true,insert:false}));}});}
-  }
-  return acc;
-}
-/* intérieur rempli d'un tracé fermé (pour les positions intérieur / extérieur) */
-function ctInterior(p){if(p instanceof P.CompoundPath||p.closed){const c=p.clone({insert:false});return c;}return null;}
-function ctBand(p,o){
-  const w=Math.max(0.01,+o.w||0);let band;
-  if(o.pos==='center'||!(p instanceof P.CompoundPath||p.closed))band=strokeOutline(p,w,o.cap,o.join);
-  else{const big=strokeOutline(p,2*w,o.cap,o.join),inn=ctInterior(p);if(!big)return null;try{band=o.pos==='inside'?big.intersect(inn,{insert:false}):big.subtract(inn,{insert:false});}catch(e){band=big;}}
-  return band;
-}
 /* le bord extérieur d'un ensemble de tracés (sans les trous ni l'intérieur) */
 function ctOuter(leaves){
   let u=null;
@@ -1954,106 +1059,11 @@ function ctOuter(leaves){
   return new P.CompoundPath({insert:false,fillRule:'nonzero',children:outer.map(c=>c.clone({insert:false}))});
 }
 /* le propriétaire (objet) d'un contour, et ses tracés sources */
-function ctOwner(ol){const id=ol.data.outline.owner;let a=ol.parent;while(a&&!(a instanceof P.Layer)){if(a.data&&a.data.cuid===id)return a;a=a.parent;}
-  if(!id)return ol.parent instanceof P.Group&&!(ol.parent instanceof P.Layer)?ol.parent:null;
-  let f=null;userLayers().some(l=>{f=l.getItems({match:x=>x.data&&x.data.cuid===id&&x instanceof P.Group})[0]||null;return !!f;});return f;}
-function ctSources(ol){const o=ol.data.outline,own=ctOwner(ol);if(!own)return null;
-  let parts=[own];if(own.data.link&&typeof linkedTops==='function')parts=linkedTops(own.data.link);
-  let lv=parts.flatMap(ctLeaves);if(o.src&&o.src.length){const ss=new Set(o.src);lv=lv.filter(p=>p.data.cuid&&ss.has(p.data.cuid));}return lv;}
-function ctSig(ol,lv){const o=ol.data.outline;const inOwner=ol.parent&&ctOwner(ol)===ol.parent;
-  let b=null;lv.forEach(p=>{b=b?b.unite(p.bounds):p.bounds.clone();});if(!b)return '';
-  const rx=inOwner?b.x:0,ry=inOwner?b.y:0;
-  return lv.length+'#'+lv.map(p=>[p.bounds.x-rx,p.bounds.y-ry,p.bounds.width,p.bounds.height].map(v=>Math.round(v*50)).join(',')+':'+(p.children?p.children.length:p.segments.length)+(p.strokeWidth||0)).join('|');}
-/* contours rapides : calcul en polygones (ClipperLib), précis au centième de mm */
-const CPK=1000;
-function cpPts(c){const q=c.clone({insert:false});q.flatten(0.03);const pts=q.segments.map(s=>({X:Math.round(s.point.x*CPK),Y:Math.round(s.point.y*CPK)}));return pts;}
-function cpLeaf(p){const kids=p instanceof P.CompoundPath?p.children:[p],closed=[],open=[];
-  kids.forEach(c=>{if(!c.segments||c.segments.length<2)return;const pts=cpPts(c);if(pts.length<2)return;(c.closed||p instanceof P.CompoundPath?closed:open).push(pts);});return{closed,open};}
-function cpOff(paths,d,join,et){if(!paths.length||!(d>0))return[];const C=ClipperLib;const co=new C.ClipperOffset(4,10);
-  const jt=join==='miter'?C.JoinType.jtMiter:join==='bevel'?C.JoinType.jtSquare:C.JoinType.jtRound;co.AddPaths(paths,jt,et);const s=new C.Paths();co.Execute(s,d*CPK);return s;}
-function cpEnd(cap){const E=ClipperLib.EndType;return cap==='butt'?E.etOpenButt:cap==='square'?E.etOpenSquare:E.etOpenRound;}
-function cpBool(type,a,b){const C=ClipperLib;const c=new C.Clipper();c.AddPaths(a,C.PolyType.ptSubject,true);if(b)c.AddPaths(b,C.PolyType.ptClip,true);const s=new C.Paths();c.Execute(type,s,C.PolyFillType.pftNonZero,C.PolyFillType.pftNonZero);return s;}
-function cpRegion(rings,evenodd){return ClipperLib.Clipper.SimplifyPolygons(rings,evenodd?ClipperLib.PolyFillType.pftEvenOdd:ClipperLib.PolyFillType.pftNonZero);}
-/* bande du contour autour de traits fermés (rings, avec la zone pleine region) et ouverts (open) */
-function cpBand(rings,region,open,o){
-  const C=ClipperLib,w=Math.max(0.01,+o.w||0);let out=[];
-  if(rings.length){
-    if(o.pos==='center'||!region)out=out.concat(cpOff(rings,w/2,o.join,C.EndType.etClosedLine));
-    else{const big=cpOff(rings,w,o.join,C.EndType.etClosedLine);out=out.concat(cpBool(o.pos==='inside'?C.ClipType.ctIntersection:C.ClipType.ctDifference,big,region));}
-  }
-  if(open.length)out=out.concat(cpOff(open,w/2,o.join,cpEnd(o.cap)));
-  return out;
-}
-function cpToPaper(paths){paths=ClipperLib.Clipper.CleanPolygons(paths,4).filter(r=>r.length>2);if(!paths.length)return null;
-  return new P.CompoundPath({insert:false,fillRule:'nonzero',children:paths.map(r=>new P.Path({segments:r.map(q=>[q.X/CPK,q.Y/CPK]),closed:true,insert:false}))});}
-function cpShape(lv,o){
-  const C=ClipperLib;let all=[];
-  if(o.type==='ext'||o.type==='full'){
-    let reg=[];
-    lv.forEach(p=>{const L=cpLeaf(p);const isFill=(p.closed||p instanceof P.CompoundPath)&&(p.fillColor||!(p.strokeColor&&p.strokeWidth));
-      if(isFill&&L.closed.length)reg=reg.concat(cpRegion(L.closed,p.fillRule==='evenodd'));
-      else if(p.strokeColor&&p.strokeWidth){reg=reg.concat(cpOff(L.closed,p.strokeWidth/2,p.strokeJoin,C.EndType.etClosedLine),cpOff(L.open,p.strokeWidth/2,p.strokeJoin,cpEnd(p.strokeCap)));}});
-    if(!reg.length)return null;
-    const c=new C.Clipper();c.AddPaths(reg,C.PolyType.ptSubject,true);const tree=new C.PolyTree();c.Execute(C.ClipType.ctUnion,tree,C.PolyFillType.pftNonZero,C.PolyFillType.pftNonZero);
-    const outers=tree.Childs().map(n=>n.Contour()).filter(r=>r.length>2);if(!outers.length)return null;
-    all=cpBand(outers,outers,[],o);
-    if(o.type==='full')all=cpBool(C.ClipType.ctUnion,outers,all);// surface pleine : le contour + tout l'intérieur
-  }else{
-    lv.forEach(p=>{const L=cpLeaf(p);const region=L.closed.length?cpRegion(L.closed,p.fillRule==='evenodd'):null;all=all.concat(cpBand(L.closed,region,L.open,o));});
-    if(all.length>1)all=cpBool(C.ClipType.ctUnion,all,null);
-  }
-  return cpToPaper(all);
-}
-function ctRebuild(ol){
-  const o=ol.data.outline;
-  if(!o.type){o.type='ext';o.pos='center';o.cap='round';o.join=o.join||'round';}// ancien « contour de l'objet »
-  const lv=ctSources(ol);if(!lv||!(+o.w>0)){ol.remove();return;}
-  if(!lv.length){ol.removeChildren();o.sig='';return;}// calque masqué : le contour revient quand on le réaffiche
-  let shape=null;
-  if(window.ClipperLib){try{shape=cpShape(lv,o);}catch(e){console.error(e);}}
-  else if(o.type==='ext'){const outer=ctOuter(lv);if(outer)shape=ctBand(outer,o);}
-  else lv.forEach(p=>{const b=ctBand(p,o);if(!b)return;try{shape=shape?shape.unite(b,{insert:false}):b;}catch(e){}});
-  if(!shape){ol.removeChildren();o.sig=ctSig(ol,lv);return;}
-  shape.translate(new P.Point(+o.dx||0,+o.dy||0));
-  ol.removeChildren();ol.addChildren(shape instanceof P.CompoundPath?shape.removeChildren():[shape]);ol.fillRule='nonzero';
-  ol.strokeColor=null;ol.fillColor=ol.fillColor||new P.Color('#000000');
-  o.sig=ctSig(ol,lv);
-  const z=o.z||(o.type==='full'?'back':'front');// devant ou derrière l'objet
-  if(ol.parent&&!(ol.parent instanceof P.Layer)){if(z==='back'){if(ol.parent.firstChild!==ol)ol.parent.insertChild(0,ol);}else if(ol.nextSibling&&!(ol.nextSibling.data&&ol.nextSibling.data.outline))ol.parent.addChild(ol);}
-}
-function refreshOutlines(){
-  P.project.getItems({match:it=>isOutline(it)&&!(it.layer&&isSys(it.layer))}).forEach(ol=>{
-    const lv=ctSources(ol);if(!lv){ol.remove();return;}
-    if(ctSig(ol,lv)!==ol.data.outline.sig)ctRebuild(ol);
-  });
-}
-/* sur quoi agit le panneau : les éléments pris à la flèche blanche / au lasso, sinon les objets sélectionnés */
-function ctTargets(){
-  const T=cmdTargets().filter(t=>t&&t.parent&&!isOutline(t));if(!T.length)return null;
-  const objMode=T.every(t=>t.parent instanceof P.Layer);
-  const groups=new Map();
-  // un objet réparti sur plusieurs calques (Paysage) ne compte qu'une fois : sa partie hors Aquarelle
-  const mainPart=top=>{if(!top.data||!top.data.link||typeof linkedTops!=='function')return top;const ps=linkedTops(top.data.link);return ps.find(x=>roleOf(x.layer)!=='aqua')||ps[0]||top;};
-  T.forEach(t=>{let top=mainPart(topOf(t));if(!groups.has(top))groups.set(top,[]);if(!objMode)groups.get(top).push(...leafPaths(t).filter(p=>!isOutline(p)));});
-  return {objMode,groups};
-}
-function ctSrcKey(src){return src?src.slice().sort().join(','):'';}
-function ctFind(owner,type,src){const id=owner.data.cuid,k=ctSrcKey(src);
-  return P.project.getItems({match:it=>isOutline(it)&&it.data.outline.type===type&&ctSrcKey(it.data.outline.src)===k&&(it.data.outline.owner===id||(!it.data.outline.owner&&it.parent===owner))})[0]||null;}
-function ctLayerList(){
-  if(typeof roleUp==='function')return [['couleur','Couleur'],['blanc','Blanc'],['aqua','Aquarelle']];
-  return userLayers().map((l,i)=>[String(i),l.name]);
-}
-/* range le contour dans le bon calque : dans l'objet, ou (autre calque) à part, relié à l'objet */
-function ctPlace(ol,owner,layerKey,type){
-  const pay=typeof roleUp==='function';
-  let L,role=null;if(pay){role=layerKey==='aqua'?null:layerKey;L=layerByRole(layerKey||'couleur');}else{L=userLayers()[+layerKey]||owner.layer;}
-  if(role)ol.data.role=role;else delete ol.data.role;
-  if(pay&&roleOf(L)==='aqua'){if(!owner.data.link)owner.data.link=newLink();let part=linkedTops(owner.data.link).find(x=>x.layer===L);if(!part){part=new P.Group({name:owner.name||'Objet'});part.data.link=owner.data.link;L.addChild(part);}
-    part.addChild(ol);if(typeof aquaRaster!=='undefined'&&aquaRaster&&aquaRaster.parent)aquaRaster.bringToFront();return;}
-  if(owner.layer===L){owner.addChild(ol);}else{L.addChild(ol);}
-}
-function ctColor(layerKey){if(typeof roleUp==='function')return roleColor(layerKey==='aqua'?'aqua':layerKey);return S.stroke||'#000000';}
+</script>
+<script src="../lib/vp/14-ctowner.js"></script>
+<script>
+'use strict';
+
 /* crée / met à jour / retire (w=0) le contour d'un objet ; src : identifiants des tracés pris (null : tout l'objet) */
 function ctSet(g0,leaves,type,w,key,o){
   let owner=g0;if(!(owner instanceof P.Group)){owner=new P.Group({name:g0.name||'Objet'});owner.insertAbove(g0);if(g0.data.link){owner.data.link=g0.data.link;delete g0.data.link;}owner.addChild(g0);}
@@ -2089,15 +1099,11 @@ function ctSyncPanel(){
   $('#ctInfo').textContent=!t?'Sélectionne un objet, ou des éléments à la flèche blanche.':t.objMode?('S’applique à '+(t.groups.size>1?t.groups.size+' objets':'l’objet')+(type==='ext'?' (bord extérieur)':type==='full'?' (surface pleine, derrière l’objet)':' (chaque tracé)')):('S’applique aux '+[...t.groups.values()].reduce((a,b)=>a+b.length,0)+' éléments pris');
   ['ctW','ctDx','ctDy','ctLayer'].forEach(id=>{if($('#'+id))$('#'+id).disabled=!t;});
 }
-$('#ctType').addEventListener('click',e=>{const b=e.target.closest('[data-ct]');if(!b)return;S.ct.type=b.dataset.ct;ctSave();ctSyncPanel();});
-$('#fillSec').addEventListener('click',e=>{const b=e.target.closest('.icos button');if(!b)return;const k=b.closest('[data-ctk]').dataset.ctk;S.ct[S.ct.type][k]=b.dataset.v;ctSave();
-  const ol=ctCurrent();if(ol){ol.data.outline[k]=b.dataset.v;ctRebuild(ol);commit();}ctSyncPanel();});
-/* temporisation : plusieurs clics de suite sur les flèches ne recalculent le contour qu'une fois, juste après le dernier */
-function ctLater(fn){clearTimeout(ctLater.t);ctLater.f=fn;ctLater.t=setTimeout(()=>{ctLater.f=null;fn();},450);}
-function ctFlush(){if(ctLater.f){clearTimeout(ctLater.t);const f=ctLater.f;ctLater.f=null;f();}}
-function ctDxy(){const o=S.ct[S.ct.type];o.dx=parseFloat($('#ctDx').value)||0;o.dy=parseFloat($('#ctDy').value)||0;ctSave();const ol=ctCurrent();if(ol){ol.data.outline.dx=o.dx;ol.data.outline.dy=o.dy;ctRebuild(ol);commit();}}
-['ctDx','ctDy'].forEach(id=>{$('#'+id).addEventListener('input',()=>ctLater(ctDxy));$('#'+id).addEventListener('change',()=>ctLater(ctDxy));$('#'+id).addEventListener('blur',ctFlush);});
-['input','change'].forEach(ev=>$('#ctW').addEventListener(ev,()=>ctLater(ctApply)));$('#ctW').addEventListener('blur',ctFlush);
+</script>
+<script src="../lib/vp/15-ctlater.js"></script>
+<script>
+'use strict';
+
 if($('#ctLayer'))$('#ctLayer').addEventListener('change',()=>{const ol=ctCurrent();if(ol)ctApply();});
 
 
@@ -2188,83 +1194,11 @@ function fcStroke(r){
 }
 
 /* ---------- gomme : efface dans la sélection, ou dans tout ce qui est dessous s'il n'y a pas de sélection ---------- */
-let erPath=null,erPreview=null;
-/* cercle de la gomme qui suit la souris avant de gommer (diamètre réglé dans la barre du haut) */
-var erHov=null;
-function erHover(pt){
-  if(erHov){erHov.remove();erHov=null;}
-  if(!pt||S.tool!=='eraser'||erPath)return;
-  uiLayer.activate();const d=Math.max(0.2,+S.opt.eraser||5);
-  erHov=new P.Path.Circle({center:pt,radius:d/2,strokeColor:new P.Color(1,0.18,0.6,0.9),strokeWidth:px(1.2),fillColor:new P.Color(1,0.18,0.6,0.12)});
-  if(activeLayer)activeLayer.activate();
-}
-cv.addEventListener('pointerleave',()=>erHover(null));
-function erDown(e){erHover(null);erPath=new P.Path({insert:false,segments:[e.point]});erShow(e.point);}
-function erShow(pt){if(erPreview)erPreview.remove();uiLayer.activate();const d=Math.max(0.2,+S.opt.eraser||5);
-  erPreview=erPath&&erPath.segments.length>1?new P.Path({segments:erPath.segments.map(s=>s.point),strokeColor:new P.Color(1,0.18,0.6,0.35),strokeWidth:d,strokeCap:'round',strokeJoin:'round'}):new P.Path.Circle({center:pt,radius:d/2,fillColor:new P.Color(1,0.18,0.6,0.35)});
-  if(activeLayer)activeLayer.activate();}
-function erDrag(e){if(!erPath)return;if(erPath.lastSegment.point.getDistance(e.point)<px(1.5))return;erPath.add(e.point);erShow(e.point);}
-function erUp(){
-  if(!erPath)return;if(erPreview){erPreview.remove();erPreview=null;}
-  const d=Math.max(0.2,+S.opt.eraser||5);let E;
-  if(erPath.segments.length<2||erPath.length<d*0.05)E=new P.Path.Circle({center:erPath.firstSegment.point,radius:d/2,insert:false});
-  else{erPath.simplify(Math.max(0.05,d*0.05));erPath.strokeColor=new P.Color('#000');erPath.strokeWidth=d;erPath.strokeCap='round';erPath.strokeJoin='round';E=strokeToShape(erPath);if(E&&E.parent)E.remove();}
-  erPath=null;if(!E)return;
-  const eb=E.bounds;
-  // ce que la gomme peut toucher
-  const pool=sel.length?sel:allTop();
-  const leaves=[];pool.forEach(it=>leafPaths(it).forEach(p=>{if(!(p instanceof P.Path||p instanceof P.CompoundPath))return;if(typeof isOutline==='function'&&isOutline(p))return;if(p.data&&p.data.sys)return;if(!selectable(p))return;if(p.strokeBounds.intersects(eb))leaves.push(p);}));
-  if(!leaves.length)return;
-  const keepData=(src,dst)=>{dst.name=src.name;dst.data=JSON.parse(JSON.stringify(src.data||{}));};
-  const par=new Set(),repl=new Map();let changed=0;
-  leaves.forEach(p=>{
-    const filled=p.fillColor&&(p instanceof P.CompoundPath||p.closed);
-    if(filled){
-      let r;try{r=p.subtract(E,{insert:false});}catch(err){return;}
-      if(Math.abs(Math.abs(r.area||0)-Math.abs(p.area||0))<1e-6){return;}
-      par.add(p.parent);changed++;
-      if(!r||!(r.children?r.children.length:r.segments.length)||Math.abs(r.area||0)<1e-4){repl.set(p,null);p.remove();return;}
-      r.style=p.style;keepData(p,r);r.insertAbove(p);repl.set(p,r);p.remove();
-    }else if(p instanceof P.Path&&p.strokeColor){
-      // trait sans fond : on le coupe là où passe la gomme
-      const xs=p.getIntersections(E);const inside=E.contains(p.getPointAt(0))||E.contains(p.getPointAt(p.length));
-      if(!xs.length&&!inside&&!E.contains(p.getPointAt(p.length/2)))return;
-      par.add(p.parent);changed++;
-      const offs=[...new Set(xs.map(l=>l.offset))].sort((a,b)=>b-a);
-      const pieces=[];let rest=p;
-      offs.forEach(o=>{if(o<=1e-6||o>=rest.length-1e-6)return;try{const part=rest.splitAt(o);if(part)pieces.push(part);}catch(err){}});
-      pieces.push(rest);
-      pieces.forEach(q=>{if(!q.parent)return;if(q.length<1e-3||E.contains(q.getPointAt(q.length/2)))q.remove();});
-    }
-  });
-  if(!changed)return;
-  cleanEmpty(par);
-  setSel(sel.map(s=>repl.has(s)?repl.get(s):s).filter(s=>s&&s.parent));
-  commit();
-}
+</script>
+<script src="../lib/vp/16-erpatherpreview.js"></script>
+<script>
+'use strict';
 
-/* ---------- commandes ---------- */
-/* les outils du panneau agissent sur ce qui est pris : l'objet, ou seulement les éléments pris à la flèche blanche / au lasso */
-/* ---------- formes : réunion, soustraction, intersection, exclusion, division (comme le Pathfinder) ----------
-   Chaque objet garde ses parties (dans un dessin vectorisé : le blanc et les traits) ; la découpe s'applique à toutes. */
-const PF={
-  leaves(it){if(!it)return[];if(it instanceof P.CompoundPath||it instanceof P.Path)return[it];return it.children?it.children.flatMap(c=>PF.leaves(c)):[];},
-  role(p){if(typeof roleUp==='function'){const r=roleUp(p);if(r)return r;}const f=p.fillColor?colorHex(p.fillColor):null;return f==='#ffffff'?'blanc':'couleur';},
-  // copie de la forme dans l'espace de la page
-  glob(p){const c=p.clone({insert:false,deep:true});if(p.parent&&p.parent.globalMatrix)c.transform(p.parent.globalMatrix);return c;},
-  filled(p){return p instanceof P.CompoundPath||!!p.closed;},
-  ok(r){if(!r)return false;try{if(r instanceof P.CompoundPath&&!r.children.length)return false;return PF.filled(r)?Math.abs(r.area)>1e-4:r.length>1e-3;}catch(e){return false;}},
-  style(dst,src,role){['fillColor','strokeColor','strokeWidth','strokeCap','strokeJoin','dashArray','opacity','blendMode'].forEach(k=>{try{if(src[k]!=null)dst[k]=src[k];}catch(e){}});
-    dst.data=Object.assign({},dst.data||{});if(role&&typeof roleUp==='function')dst.data.role=role;return dst;},
-  sil(o){let u=null;o.leaves.forEach(p=>{if(!PF.filled(p))return;const g=PF.glob(p);if(!g.strokeColor&&!g.fillColor)return;u=u?u.unite(g,{insert:false}):g;});return u;},
-  unite(list){let u=null;list.forEach(s=>{if(s)u=u?u.unite(s,{insert:false}):s;});return u;},
-  // une partie découpée par un masque (intersect / subtract)
-  cut(p,mask,op){const g=PF.glob(p);if(!mask)return op==='subtract'?g:null;let r;try{r=g[op](mask,{insert:false});}catch(e){return null;}if(!PF.ok(r))return null;return PF.style(r,p,PF.role(p));},
-  order(it){const L=it.layer;return [P.project.layers.indexOf(L),it.index];},
-  build(name,parts){parts=parts.filter(Boolean);if(!parts.length)return null;let it;
-    if(parts.length===1)it=parts[0];else{it=new P.Group({insert:false});parts.forEach(p=>it.addChild(p));}
-    it.name=name||'Forme';return it;}
-};
 function pathfinder(op){
   let T=cmdTargets().map(topOf).filter((t,i,a)=>t&&t.parent&&a.indexOf(t)===i);
   if(typeof roleOf==='function')T=T.filter(t=>roleOf(t.layer)!=='aqua');
@@ -2306,24 +1240,11 @@ function pathfinder(op){
   setSel(out);commit();if(typeof renderLayers==='function')renderLayers();
 }
 /* îlots d'une forme composée : chaque contour extérieur avec ses trous (les trous tournent dans l'autre sens) */
-PF.islands=function(c){
-  const kids=c.children.slice();if(kids.length<2)return[c];
-  const big=kids.reduce((a,b)=>Math.abs(b.area)>Math.abs(a.area)?b:a);const outer=kids.filter(k=>k.clockwise===big.clockwise);
-  if(outer.length<2)return[c];
-  const groups=outer.map(o=>({o,h:[]}));
-  kids.filter(k=>!outer.includes(k)).forEach(h=>{const pt=h.interiorPoint;const own=groups.filter(g=>g.o.contains(pt)).sort((a,b)=>Math.abs(a.o.area)-Math.abs(b.o.area))[0];if(own)own.h.push(h);});
-  return groups.map(g=>{const cp=new P.CompoundPath({insert:false});cp.addChildren([g.o.clone({insert:false}),...g.h.map(h=>h.clone({insert:false}))]);cp.style=c.style;return cp;});
-};
-function pfSync(){const box=document.getElementById('pfBox');if(!box)return;const n=new Set(cmdTargets().map(topOf).filter(Boolean)).size;box.hidden=n<2;}
-document.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{try{pathfinder(b.dataset.pf);}catch(e){console.error(e);alert('Opération impossible : '+(e.message||e));}});
+</script>
+<script src="../lib/vp/17-pfsync.js"></script>
+<script>
+'use strict';
 
-function cmdTargets(){if(S.tool==='direct'&&typeof movableSelection==='function'){const t=movableSelection();if(t.length)return t;}return sel;}
-function onTargets(fn){const T=cmdTargets();if(T===sel)return fn();const keep=sel;sel=T;try{return fn();}finally{if(sel===T){sel=keep;}syncPanel();drawUI();if(S.tool==='direct')T.forEach(i=>{if(i.parent)i.selected=true;});}}
-function cmd(name){return onTargets(()=>cmd0(name));}
-function align(kind){return onTargets(()=>align0(kind));}
-function setGeo(k,v){return onTargets(()=>setGeo0(k,v));}
-/* opération lourde : sablier, Échap pour l'arrêter (tout revient comme avant) */
-async function runHeavy(msg,fn){await busy(msg);BUSY.dirty=true;const tok=ABORT.n;try{await fn(tok);}catch(e){if(!(e&&e.abort)){console.error(e);alert('Opération impossible : '+(e.message||e));}}finally{await busy();}}
 async function doMerge(sel,tok){
       const pay=typeof layerByRole==='function';
       const leaves=sel.flatMap(s=>s instanceof P.Group?leafPaths(s):[s]).filter(p=>(p instanceof P.Path||p instanceof P.CompoundPath)&&!(p.data&&p.data.sys)).sort((a,b)=>a.isAbove(b)?1:-1);
@@ -2435,61 +1356,11 @@ function cmd0(name){
   commit();
 }
 /* contour → forme pleine : on échantillonne le tracé et on construit l'enveloppe du trait */
-function strokeToShape(p,fine){
-  if(!p.strokeColor||!p.strokeWidth)return null;
-  // rapide : forme du trait calculée en polygones (ClipperLib)
-  if(window.ClipperLib&&typeof cpLeaf==='function'){try{const L=cpLeaf(p),C=ClipperLib,hw=p.strokeWidth/2;
-    const out=cpOff(L.closed,hw,p.strokeJoin,C.EndType.etClosedLine).concat(cpOff(L.open,hw,p.strokeJoin,cpEnd(p.strokeCap)));
-    const u=out.length>1?cpBool(C.ClipType.ctUnion,out,null):out;const r=cpToPaper(u);if(r){if(r.children.length===1){const c=r.children[0];c.remove();return c;}return r;}}catch(e){console.error(e);}}
-  const paths=p instanceof P.CompoundPath?p.children:[p];
-  let acc=null;const hw=p.strokeWidth/2;
-  for(const path of paths){
-    const L=path.length;if(!L)continue;
-    const n=Math.max(8,Math.ceil(L/(fine?Math.min(0.08,Math.max(0.02,hw*0.2)):Math.max(0.15,hw*0.5))));
-    const left=[],right=[];
-    for(let i=0;i<=n;i++){
-      const off=path.closed?(i%n)*L/n:i*L/n;
-      const pt=path.getPointAt(Math.min(off,L-1e-6)),nm=path.getNormalAt(Math.min(off,L-1e-6));
-      if(!pt||!nm)continue;left.push(pt.add(nm.multiply(hw)));right.push(pt.subtract(nm.multiply(hw)));
-    }
-    let shape;
-    if(path.closed){const a=new P.Path({segments:left,closed:true,insert:false}),b=new P.Path({segments:right,closed:true,insert:false});shape=a.area*b.area<0?a.unite(b,{insert:false}):(Math.abs(a.area)>Math.abs(b.area)?a.subtract(b,{insert:false}):b.subtract(a,{insert:false}));}
-    else{
-      const pts=left.concat(right.reverse());shape=new P.Path({segments:pts,closed:true,insert:false});
-      if(p.strokeCap==='round'){const c1=new P.Path.Circle({center:path.firstSegment.point,radius:hw,insert:false}),c2=new P.Path.Circle({center:path.lastSegment.point,radius:hw,insert:false});shape=shape.unite(c1,{insert:false}).unite(c2,{insert:false});}
-    }
-    try{shape=shape.unite(new P.Path({insert:false}),{insert:false});}catch(e){}
-    if(!fine)shape.simplify&&shape.simplify(Math.max(0.02,hw*0.15));
-    acc=acc?acc.unite(shape,{insert:false}):shape;
-  }
-  if(!acc)return null;
-  acc.fillColor=p.strokeColor;acc.strokeColor=null;
-  return acc;
-}
-function align0(kind){
-  if(!sel.length)return;
-  const ref=($('#alignTo')&&$('#alignTo').value==='page')||sel.length===1?new P.Rectangle(0,0,S.page.w,S.page.h):selBounds();
-  sel.forEach(s=>{const b=s.bounds;let dx=0,dy=0;
-    if(kind==='left')dx=ref.left-b.left;if(kind==='right')dx=ref.right-b.right;if(kind==='hcenter')dx=ref.center.x-b.center.x;
-    if(kind==='top')dy=ref.top-b.top;if(kind==='bottom')dy=ref.bottom-b.bottom;if(kind==='vcenter')dy=ref.center.y-b.center.y;
-    moveIt(s,new P.Point(dx,dy));});
-  commit();
-}
-function setGeo0(k,v){
-  const b=selBounds();if(!b||isNaN(v))return;
-  if(k==='x'){sel.forEach(s=>moveIt(s,new P.Point(v-b.x,0)));}
-  else if(k==='y'){sel.forEach(s=>moveIt(s,new P.Point(0,v-b.y)));}
-  else{
-    v=Math.max(0.1,v);let sx=1,sy=1;
-    if(k==='w')sx=v/b.width;else sy=v/b.height;
-    if(!$('#keepRatio')||$('#keepRatio').checked){if(k==='w')sy=sx;else sx=sy;}
-    sel.forEach(s=>xf(s,new P.Matrix().scale(sx,sy,b.topLeft)));
-  }
-  commit();
-}
+</script>
+<script src="../lib/vp/18-stroketoshape.js"></script>
+<script>
+'use strict';
 
-/* ---------- vectorisation ---------- */
-const VX={img:null,bits:null,w:0,h:0,shapes:null,id:0,worker:null,place:'fit',mode:'sep',show:'trace',origW:0,timer:0};
 function worker(){if(!VX.worker){VX.worker=new Worker('../vecto/potrace-worker.js');}return VX.worker;}
 /* liserés : zones blanches fermées, très fines (largeur ≈ 2 × surface / pixels de bord), remplies en noir */
 function fillThinHoles(bits,w,h,maxW){
@@ -2589,31 +1460,11 @@ function vxDraw(){
 }
 /* Un dessin vectorisé garde : la clé de son image source, ses réglages, et la matrice
    « pixels de l'image d'origine → page ». Ainsi on peut le revectoriser plus tard, au même endroit. */
-function buildVx(shapes,whites,opts){
-  const g=new P.Group({name:opts.name||'Dessin'});
-  const black=new P.Color(opts.black||'#000000'),white=new P.Color(opts.white||'#ffffff');
-  if(opts.blanc&&whites.length){
-    const z=new P.Group({name:'Zones blanches'});
-    if(opts.mode==='one')z.addChild(new P.CompoundPath({pathData:whites.map(s=>s.d).join(''),fillColor:white,insert:false}));
-    else whites.forEach(s=>z.addChild(new P.Path({pathData:s.d,fillColor:white,insert:false})));
-    g.addChild(z);
-  }
-  const t=new P.Group({name:'Traits'});
-  if(opts.mode==='one')t.addChild(new P.CompoundPath({pathData:shapes.map(s=>s.d).join(''),fillRule:'evenodd',fillColor:black,insert:false}));
-  else shapes.forEach(s=>{const cp=new P.CompoundPath({pathData:s.d,fillRule:'evenodd',fillColor:black,insert:false});t.addChild(cp.children.length===1?(()=>{const c=cp.firstChild;c.fillColor=black;c.fillRule='evenodd';return c;})():cp);});
-  g.addChild(t);
-  // pixels de calcul → pixels de l'image d'origine
-  g.transform(new P.Matrix().scale(1/opts.scale,new P.Point(0,0)));
-  g.data.vx={src:opts.src||null,params:opts.params,mode:opts.mode,m:[1,0,0,1,0,0]};
-  return g;
-}
-function vxColors(item){
-  const out={};
-  const find=(name)=>{const sub=item.children&&item.children.find(c=>c.name===name);if(!sub)return null;const leaf=leafPaths(sub)[0];return leaf&&leaf.fillColor?colorHex(leaf.fillColor):null;};
-  out.black=find('Traits');out.white=find('Zones blanches');
-  if(!out.black){const l=leafPaths(item).find(p=>p.fillColor&&colorHex(p.fillColor)!=='#ffffff');if(l)out.black=colorHex(l.fillColor);}
-  return out;
-}
+</script>
+<script src="../lib/vp/19-buildvx.js"></script>
+<script>
+'use strict';
+
 async function vxPlace(){
   if(!VX.shapes||!VX.shapes.length)return;
   const p=vxParams();
@@ -2672,102 +1523,11 @@ function vxDialogMode(edit){
   $('#vxPlaceLab').hidden=$('#vxPlace').hidden=!!edit;$('#vxDpiBox').hidden=!!edit||VX.place!=='dpi';
   document.querySelector('#vxSide label.btn').hidden=!!edit;
 }
-async function openRevec(){
-  if(sel.length!==1)return alert('Sélectionne un seul dessin.');
-  const item=sel[0];
-  await busy('Préparation…');
-  try{
-    const vx=item.data&&item.data.vx;
-    let img=null,src=null,m=null,params=null,mode='sep';
-    if(vx&&vx.src){let blob=await IDB.get(vx.src);if(!blob&&window.AtelierSync){blob=await AtelierSync.getBlob(vx.src);if(blob)IDB.set(vx.src,blob);}if(blob){img=await blobToImage(blob);src=vx.src;m=vx.m;params=vx.params;mode=vx.mode||'sep';}}
-    if(!img){
-      // pas d'image source (dessin importé, dessiné, ou ouvert sur une autre machine) : on « photographie » le dessin en noir et blanc
-      const b=item.strokeBounds;
-      const mp=(params&&params.def||12)*1e6;
-      let dpi=Math.sqrt(mp/((b.width/25.4)*(b.height/25.4)));dpi=Math.max(150,Math.min(1200,dpi));
-      const c=item.clone({insert:false});
-      leafPaths(c).forEach(p=>{const f=p.fillColor&&colorHex(p.fillColor);p.fillColor=f?(f==='#ffffff'?'#ffffff':'#000000'):null;if(p.strokeColor)p.strokeColor='#000000';});
-      const ras=c.rasterize({resolution:dpi*72/25.4,insert:false});
-      const rc=document.createElement('canvas');rc.width=ras.width;rc.height=ras.height;const x=rc.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,rc.width,rc.height);x.drawImage(ras.canvas,0,0);
-      const blob=await new Promise(res=>rc.toBlob(res,'image/png'));
-      src=await storeSrc(blob);img=await blobToImage(blob);
-      const rb=ras.bounds;m=new P.Matrix().translate(rb.topLeft).scale(rb.width/ras.width,rb.height/ras.height).values;
-      params=Object.assign(vxParams(),params||{},{seuil:50,flou:0,inv:false});
-      if(vx&&vx.params)params=Object.assign(params,{ferme:vx.params.ferme,tache:vx.params.tache,lisse:vx.params.lisse,prec:vx.params.prec,lignes:vx.params.lignes,blanc:vx.params.blanc});
-      mode=vx&&vx.mode||mode;
-    }
-    VX.edit={item,src,m};VX.img=img;VX.name=item.name||'Dessin';VX.shapes=null;
-    setVxParams(params||{});VX.mode=mode;$('#vxMode').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v===mode));
-    $('#vxInfo').textContent=(vx&&vx.src&&src===vx.src?'Image d’origine retrouvée':'Dessin repris à partir des vecteurs')+' — '+img.naturalWidth+' × '+img.naturalHeight+' px';
-    vxDialogMode(true);$('#vxDlg').showModal();vxRun();
-  }catch(e){console.error(e);alert('Impossible de revectoriser : '+(e.message||e));}
-  await busy();
-}
-async function vxOpenFile(f){
-  if(f)VX.file=f;
-  VX.at=/^image-collee/.test(f&&f.name||'')?pastePoint():null;
-  if(!f)return;
-  const url=URL.createObjectURL(f);
-  const img=new Image();
-  await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(new Error('image illisible'));img.src=url;}).catch(e=>{alert('Image illisible : '+e.message);});
-  if(!img.naturalWidth)return;
-  VZ.s=1;VZ.x=VZ.y=0;VX.img=img;VX.name=f.name.replace(/\.[^.]+$/,'');VX.shapes=null;VX.origW=img.naturalWidth;VX.edit=null;VX.srcKey=await storeSrc(f);
-  $('#vxInfo').textContent=f.name+' — '+img.naturalWidth+' × '+img.naturalHeight+' px';
-  vxRun();
-}
-function openVx(){vxPreLoad();if(VX.edit){VX.edit=null;VX.img=null;VX.shapes=null;$('#vxInfo').textContent='Scan ou photo d’un dessin au trait noir.';}vxDialogMode(false);$('#vxDlg').showModal();if(!VX.img)setTimeout(()=>$('#vxFile').click(),50);else vxDraw();}
+</script>
+<script src="../lib/vp/20-openrevec.js"></script>
+<script>
+'use strict';
 
-/* ---------- import SVG ---------- */
-function parseLen(s){if(!s)return 0;const m=String(s).trim().match(/^([\d.]+)\s*(mm|cm|in|pt|pc|px)?$/);if(!m)return 0;const v=parseFloat(m[1]);return{mm:v,cm:v*10,in:v*25.4,pt:v*25.4/72,pc:v*25.4/6}[m[2]]??v*25.4/96;}
-/* styles en classes (SVG d'Illustrator) → attributs, que l'import comprend */
-function inlineSvgClasses(svgEl){
-  const rules={};
-  svgEl.querySelectorAll('style').forEach(st=>{const css=st.textContent.replace(/\/\*[\s\S]*?\*\//g,'');css.replace(/([^{}]+)\{([^}]*)\}/g,(m,sels,body)=>{sels.split(',').forEach(sl=>{const k=sl.trim();if(/^\.[\w-]+$/.test(k))rules[k.slice(1)]=(rules[k.slice(1)]||'')+';'+body;});});st.remove();});
-  if(!Object.keys(rules).length)return;
-  svgEl.querySelectorAll('[class]').forEach(el=>{el.getAttribute('class').split(/\s+/).forEach(c=>{const body=rules[c];if(!body)return;body.split(';').forEach(d=>{const i=d.indexOf(':');if(i<0)return;const p=d.slice(0,i).trim(),v=d.slice(i+1).trim();if(p&&v&&!el.hasAttribute(p))el.setAttribute(p,v);});});});
-}
-/* masques d'écrêtage d'Illustrator : on découpe vraiment les formes au lieu de jeter le masque */
-function applyClips(item){
-  item.getItems({match:c=>c instanceof P.Group&&c.clipped}).reverse().forEach(g=>{
-    const mask=g.children.find(c=>c.clipMask);g.clipped=false;if(!mask)return;
-    const m=mask.clone({insert:false});mask.remove();if(!(m instanceof P.Path||m instanceof P.CompoundPath))return;m.closed=true;
-    g.getItems({match:x=>(x instanceof P.Path||x instanceof P.CompoundPath)&&!(x.parent instanceof P.CompoundPath)}).forEach(p=>{
-      if(!p.bounds.intersects(m.bounds)){p.remove();return;}if(m.bounds.contains(p.strokeBounds)&&m.contains(p.bounds.center)&&!p.getIntersections(m).length)return;
-      try{const r=p.intersect(m,{insert:false});r.style=p.style;r.name=p.name;r.data=p.data;r.insertAbove(p);p.remove();}catch(e){}});
-  });
-  item.getItems({match:c=>c.clipMask}).forEach(c=>c.remove());
-}
-/* les épaisseurs de trait suivent la mise à l'échelle (sinon un trait de 1 pt devient 1 mm) */
-function scaleStrokes(item,k){item.getItems({match:x=>x.strokeWidth>0}).forEach(x=>{x.strokeWidth*=k;});if(item.strokeWidth>0&&!(item instanceof P.Group))item.strokeWidth*=k;}
-/* collage depuis Illustrator : on enchaîne une Fusion (parties cachées retirées, formes de même couleur réunies) */
-/* sépare une forme composée en îlots : chaque morceau (avec ses propres trous) devient une forme à part, comme la Fusion d'Illustrator */
-function splitIslands(u){
-  if(!(u instanceof P.CompoundPath))return [u];
-  const ch=u.children.filter(c=>c.segments&&c.segments.length>2&&Math.abs(c.area)>1e-6);if(ch.length<=1)return [ch.length?ch[0].clone({insert:false}):u];
-  const ins=(a,o)=>o!==a&&Math.abs(o.area)>Math.abs(a.area)&&o.bounds.contains(a.bounds)&&o.contains(a.interiorPoint);
-  const par=new Map(),depth=new Map();
-  ch.forEach(c=>{let best=null,d=0;ch.forEach(o=>{if(ins(c,o)){d++;if(!best||Math.abs(o.area)<Math.abs(best.area))best=o;}});par.set(c,best);depth.set(c,d);});
-  const out=[];
-  ch.forEach(c=>{if(depth.get(c)%2)return;const holes=ch.filter(h=>par.get(h)===c&&depth.get(h)%2);
-    if(!holes.length)out.push(c.clone({insert:false}));
-    else out.push(new P.CompoundPath({insert:false,fillRule:'evenodd',children:[c.clone({insert:false})].concat(holes.map(h=>h.clone({insert:false})))}));});
-  return out.length?out:[u];
-}
-/* après un collage : demander s'il faut fusionner (Entrée : oui · Échap ou clic sur la feuille : non) */
-function askMerge(){return new Promise(res=>{const old=document.getElementById('askMerge');if(old)old.remove();
-  const d=document.createElement('div');d.id='askMerge';d.innerHTML='<span>Dessin collé — le fusionner ?</span><button class="btn sm primary" data-a="1" title="Entrée">Oui, fusionner</button><button class="btn sm" data-a="0" title="Échap">Non</button>';
-  $('#stage').appendChild(d);let over=false;
-  const done=v=>{if(over)return;over=true;d.remove();document.removeEventListener('keydown',kd,true);cv.removeEventListener('pointerdown',cl);res(v);};
-  const kd=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();done(true);}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();done(false);}};
-  const cl=()=>done(false);
-  document.addEventListener('keydown',kd,true);cv.addEventListener('pointerdown',cl);
-  d.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)done(b.dataset.a==='1');});});}
-async function pasteMerge(){
-  const n=sel.flatMap(s=>s instanceof P.Group?leafPaths(s):[s]).filter(p=>p instanceof P.Path||p instanceof P.CompoundPath).length;if(n<2)return;
-  const T=sel.slice();if(!(await askMerge()))return;if(!T.every(x=>x.parent))return;setSel(T);
-  await runHeavy('Fusion…',tok=>doMerge(sel.slice(),tok));
-  const tops=[...new Set(sel.map(topOf).filter(x=>x&&x.parent))];if(tops.length)setSel(tops);
-}
 function importSVGText(text,name,opts){
   opts=opts||{};
   const doc=new DOMParser().parseFromString(text,'image/svg+xml');const svg=doc.documentElement;
@@ -2903,24 +1663,11 @@ segBind('vxPlace','place',()=>{$('#vxDpiBox').hidden=VX.place!=='dpi';});
 segBind('vxMode','mode');
 segBind('vxShow','show',vxDraw);
 $('#vxCancel').onclick=()=>{VX.viewFit=false;$('#vxDlg').close();};
-$('#bRevec').onclick=openRevec;
-/* décaler : agrandit (+) ou réduit (−) les formes d'un nombre de mm */
-function doOffset(){
-  const d=parseFloat($('#ofsV').value);if(!d||!window.ClipperLib)return;
-  const T=cmdTargets().filter(t=>t&&t.parent);const leaves=[...new Set(T.flatMap(t=>leafPaths(t)))].filter(p=>(p instanceof P.Path||p instanceof P.CompoundPath)&&!isOutline(p)&&!(p.data&&p.data.sys)&&p.parent);
-  if(!leaves.length){alert('Sélectionne d’abord une forme.');return;}
-  const C=ClipperLib,out=[];let skip=0;
-  leaves.forEach(p=>{const L=cpLeaf(p);if(!L.closed.length){skip++;return;}
-    const co=new C.ClipperOffset(4,10);co.AddPaths(cpRegion(L.closed,p.fillRule==='evenodd'),C.JoinType.jtRound,C.EndType.etClosedPolygon);const res=new C.Paths();co.Execute(res,d*CPK);
-    const sh=cpToPaper(res);
-    if(!sh){p.remove();return;}// réduit jusqu'à disparaître
-    sh.style=p.style;sh.name=p.name;sh.data=Object.assign({},p.data||{});delete sh.data.cuid;delete sh.data.outline;
-    sh.insertAbove(p);p.remove();out.push(sh);});
-  if(out.length||leaves.length>skip){setSel(out);commit();}
-  if(skip)$('#hint').textContent='Les tracés ouverts (lignes) ne sont pas décalés.';
-}
-$('#bOfs').onclick=doOffset;$('#ofsV').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doOffset();}});
-$('#vxOk').onclick=()=>{$('#vxDlg').close();vxPlace();};
+</script>
+<script src="../lib/vp/21-dooffset.js"></script>
+<script>
+'use strict';
+
 $('#fSvg').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{importSVGText(await f.text(),f.name.replace(/\.[^.]+$/,''));}catch(err){alert('Import impossible : '+err.message);}};
 function blankDoc(){exitAquaEdit();userLayers().forEach(l=>l.remove());if(aquaRaster){aquaRaster.remove();aquaRaster=null;}S.aqua={key:null,m:null,name:''};activeLayer=null;ensureRoleLayers();S.page={w:400,h:500,fmt:'40x50'};S.guides=[];drawPage();fitView();setSel([]);renderLayers();resetHistory();S.doc={id:null,name:''};showDoc();scheduleAutosave();}
 $('#bNew').onclick=()=>{if(window.AtelierTabs)AtelierTabs.newTab();else if(confirm('Commencer un nouveau document ? Le document actuel sera effacé (pense à l’enregistrer).'))blankDoc();};
