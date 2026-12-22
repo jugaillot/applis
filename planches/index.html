@@ -78,6 +78,7 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 .row{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
 .muted{color:var(--mute);font-size:12px}
 .swatches{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.sw.act{outline:2px solid #1d1d1f;outline-offset:1px}
 .sw{width:22px;height:22px;border-radius:5px;border:1px solid rgba(0,0,0,.15);cursor:pointer;padding:0;position:relative}
 .sw.none{background:#fff}
 .sw.none::after{content:"";position:absolute;left:-2px;right:-2px;top:50%;height:2px;background:#d33;transform:rotate(-45deg)}
@@ -495,7 +496,9 @@ function ensureLayer(forDraw){if(!activeLayer||!activeLayer.project||isSys(activ
 
 
 /* ---------- Recherches graphiques : encres, canevas de fond, titre ---------- */
-function inkById(id){return loadInks().find(i=>i.id===id)||DEFAULT_INKS.find(i=>i.id===id)||DEFAULT_INKS[0];}
+const WHITE_INK={id:'blanc',name:'Blanc',hex:'#ffffff'};
+function allInks(){const a=loadInks();return a.some(i=>i.id==='blanc')?a:a.concat([WHITE_INK]);}
+function inkById(id){if(id==='blanc')return WHITE_INK;return loadInks().find(i=>i.id===id)||DEFAULT_INKS.find(i=>i.id===id)||DEFAULT_INKS[0];}
 function setLayerInk(l,k){l.data=Object.assign({},l.data,{ink:k.hex,inkId:k.id});l.name=k.name;}
 function activeInk(){const d=activeLayer&&activeLayer.data;return d&&d.ink?{hex:d.ink,name:(activeLayer.name||'Encre')}:null;}
 const isWhite=c=>{try{return c.toCSS(true).toLowerCase()==='#ffffff';}catch(e){return true;}};
@@ -521,7 +524,7 @@ function inkSyncTools(){
 }
 function defaultLayers(){
   userLayers().forEach(l=>l.remove());activeLayer=null;
-  const a=newLayer('Or'),b=newLayer('Bleu');setLayerInk(a,inkById('gold'));setLayerInk(b,inkById('bleuroi'));activeLayer=b;
+  const a=newLayer('Or'),b=newLayer('Bleu'),w=newLayer('Blanc');setLayerInk(a,inkById('gold'));setLayerInk(b,inkById('bleuroi'));setLayerInk(w,WHITE_INK);activeLayer=b;
 }
 /* disposition : 20 visuels (4 × 5) ou 6 visuels (2 × 3), proportionnelle au format de la page */
 function geom(m){const W=S.page.w,H=S.page.h,six=m==='6';const cols=six?2:4,rows=six?3:5,L=W*0.0714,T=H*0.0505,B=H*0.1515;
@@ -662,6 +665,7 @@ function currentStyleFromSel(){
   if(!sel.length)return;
   const leaf=leafPaths(sel[0])[0];if(!leaf)return;
   S.fill=colorHex(leaf.fillColor);S.stroke=colorHex(leaf.strokeColor);
+  {const k=skOf(leaf)[0];if(k){S.stroke=colorHex(k.strokeColor);S.strokeW=f1(k.strokeWidth*100)/100;}}
   if(leaf.strokeWidth!=null)S.strokeW=f1(leaf.strokeWidth*100)/100;
   if(leaf.strokeCap)S.cap=leaf.strokeCap;
 }
@@ -678,16 +682,76 @@ function syncChips(){
   $('#strokeW').value=S.strokeW;$('#strokeCap').value=S.cap;
 }
 function renderSwatches(){
-  const k=activeInk();let h=`<button class="sw none" data-col="" title="Aucune"></button>`;
-  if(k)h+=`<button class="sw" data-col="${k.hex}" title="${String(k.name).replace(/[<>&"]/g,'')}" style="background:${k.hex}"></button>`;
-  h+=`<button class="sw" data-col="#ffffff" title="Blanc : réserve, ne s’imprime pas" style="background:#fff"></button>`;
+  /* fond / contour : rien, ou l'encre de chacun des calques (le blanc : calque Blanc s'il existe) */
+  const esc2=v=>String(v).replace(/[<>&"]/g,'');
+  let h=`<button class="sw none" data-lay="none" title="Aucun"></button>`;
+  const ls=userLayers().slice().reverse();let white=false;
+  ls.forEach(l=>{const d=l.data||{},hex=d.ink;if(!hex)return;const i=P.project.layers.indexOf(l);if(hex.toLowerCase()==='#ffffff')white=true;
+    h+=`<button class="sw${l===activeLayer?' act':''}" data-lay="${i}" title="${esc2(l.name||'Encre')}${hex.toLowerCase()==='#ffffff'?' : réserve, ne s’imprime pas':''}" style="background:${hex}"></button>`;});
+  if(!white)h+=`<button class="sw" data-col="#ffffff" title="Blanc : réserve, ne s’imprime pas" style="background:#fff"></button>`;
   $('#swatches').innerHTML=h;
+}
+/* ---- objets liés : un objet peut avoir son fond dans un calque (une encre) et son contour dans un autre (comme Paysage) ---- */
+function roleOf(l){return null;}/* pas de rôles Dessin / Aquarelle ici : un calque = une encre (utilisé par le code commun Vecto / Paysage) */
+const newLink=()=>'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function linkedTops(link){const out=[];userLayers().forEach(l=>l.children.forEach(c=>{if(c.data&&c.data.link===link)out.push(c);}));return out;}
+function expandLinks(items){const out=new Set(items);items.forEach(it=>{if(it&&it.parent instanceof P.Layer&&it.data&&it.data.link)linkedTops(it.data.link).forEach(x=>out.add(x));});return [...out];}
+function relink(items){const map={};items.forEach(it=>{if(it&&it.data&&it.data.link){const o=it.data.link;if(!map[o])map[o]=newLink();it.data.link=map[o];}});return items;}
+const uidOf=p=>{if(!p.data)p.data={};if(!p.data.uid)p.data.uid=newLink();return p.data.uid;};
+const skOf=p=>{const u=p.data&&p.data.uid;return u?P.project.getItems({match:x=>x.data&&x.data.sk===u}):[];};
+const inTF=p=>{for(let q=p;q;q=q.parent)if(q.data&&q.data.tf)return true;return false;};
+const fcFillable=p=>p instanceof P.CompoundPath||p.closed||!!p.fillColor;
+function placeInLayer(p,L){
+  if(p.layer===L)return;const top=topOf(p),old=p.parent;if(!top.data)top.data={};if(!top.data.link)top.data.link=newLink();
+  if(top===p)L.addChild(p);
+  else{let part=L.children.find(c=>c.data&&c.data.link===top.data.link);if(!part){part=new P.Group({name:top.name||'Objet'});part.data.link=top.data.link;L.addChild(part);}part.addChild(p);}
+  cleanEmpty(new Set([old]));
+}
+function makeSk(p,L,hex,w){
+  const c=p.clone({insert:false});c.fillColor=null;c.strokeColor=new P.Color(hex);c.strokeWidth=w;c.strokeCap=p.strokeCap;c.strokeJoin=p.strokeJoin;c.dashArray=p.dashArray;
+  c.data={sk:uidOf(p)};const top=topOf(p);if(!top.data)top.data={};if(!top.data.link)top.data.link=newLink();
+  if(top===p){c.data.link=top.data.link;L.addChild(c);}
+  else{let part=L.children.find(x=>x.data&&x.data.link===top.data.link);if(!part){part=new P.Group({name:top.name||'Objet'});part.data.link=top.data.link;L.addChild(part);}part.addChild(c);}
+  return c;
+}
+function fcLeaves(){return [...new Set(sel.flatMap(leafPaths))].filter(p=>(p instanceof P.Path||p instanceof P.CompoundPath)&&p.parent&&!isOutline(p)&&!(p.data&&p.data.sys)&&!inTF(p));}
+function fcPick(v){
+  const L=v==='none'?null:P.project.layers[+v];
+  if(L&&L.locked){alert('Le calque « '+L.name+' » est verrouillé : déverrouille-le d’abord.');return;}
+  const stroke=S.target==='stroke',ink=L?((L.data&&L.data.ink)||'#000000'):null;
+  if(!sel.length){/* sans sélection : couleur des prochains tracés (le fond choisit aussi le calque où dessiner) */
+    if(stroke)S.stroke=ink;else{S.fill=ink;if(L){L.visible=true;activeLayer=L;}}
+    syncChips();renderLayers();renderSwatches();return;}
+  const keep=sel.slice(),leaves=fcLeaves();if(!leaves.length)return;
+  const main=leaves.filter(p=>!(p.data&&p.data.sk));
+  if(!stroke){
+    main.filter(fcFillable).forEach(p=>{
+      if(!L){p.fillColor=null;return;}
+      if(p.layer!==L){
+        if(p.strokeColor&&p.strokeWidth>0&&!skOf(p).length){makeSk(p,p.layer,p.strokeColor.toCSS(true),p.strokeWidth);p.strokeColor=null;p.strokeWidth=0;}
+        L.visible=true;placeInLayer(p,L);}
+      p.fillColor=new P.Color(ink);});
+    S.fill=ink;
+  }else{
+    const owners=main.filter(fcFillable),lines=main.filter(p=>!fcFillable(p)),sks=leaves.filter(p=>p.data&&p.data.sk);
+    const w0=Math.max(S.strokeW||0,0.3);
+    owners.forEach(p=>{const old=skOf(p),w=p.strokeWidth>0?p.strokeWidth:(old[0]?old[0].strokeWidth:w0);
+      old.forEach(x=>{const pa=x.parent;x.remove();cleanEmpty(new Set([pa]));});
+      if(!L){p.strokeColor=null;p.strokeWidth=0;return;}
+      if(p.layer===L){p.strokeColor=new P.Color(ink);p.strokeWidth=w;}
+      else{L.visible=true;makeSk(p,L,ink,w);p.strokeColor=null;p.strokeWidth=0;}});
+    sks.forEach(x=>{if(!x.parent)return;if(!L){const pa=x.parent;x.remove();cleanEmpty(new Set([pa]));return;}
+      if(x.layer!==L){L.visible=true;placeInLayer(x,L);}x.strokeColor=new P.Color(ink);});
+    if(L)lines.forEach(p=>{if(p.layer!==L){L.visible=true;placeInLayer(p,L);}p.strokeColor=new P.Color(ink);if(!(p.strokeWidth>0))p.strokeWidth=w0;});
+    S.stroke=ink;
+  }
+  enforceInks();syncChips();setSel(keep.filter(x=>x&&x.parent));commit();renderLayers();renderSwatches();
 }
 
 /* ---------- panneau ---------- */
 
 function renderLayers(){
-  const ls=userLayers().slice().reverse(),inks=loadInks();
+  const ls=userLayers().slice().reverse(),inks=allInks();
   $('#layers').innerHTML=ls.map(l=>{const i=P.project.layers.indexOf(l),d=l.data||{},hex=d.ink||'#888888';
     let opts=inks.map(k=>`<option value="${k.id}"${k.id===d.inkId?' selected':''}>${String(k.name).replace(/[<>&"]/g,'')}</option>`).join('');
     if(!inks.some(k=>k.id===d.inkId))opts=`<option value="" selected>${String(l.name||'Encre').replace(/[<>&"]/g,'')}</option>`+opts;
@@ -1292,9 +1356,10 @@ document.querySelectorAll('[data-align]').forEach(b=>b.onclick=()=>align(b.datas
 document.querySelectorAll('[data-geo]').forEach(i=>i.onchange=()=>setGeo(i.dataset.geo,parseFloat(i.value)));
 $('#tFill').onclick=()=>{S.target='fill';$('#tFill').classList.add('on');$('#tStroke').classList.remove('on');};
 $('#tStroke').onclick=()=>{S.target='stroke';$('#tStroke').classList.add('on');$('#tFill').classList.remove('on');};
-$('#swatches').addEventListener('click',e=>{const b=e.target.closest('[data-col]');if(b)setColor(b.dataset.col||null);});
+{const _rl=renderLayers;renderLayers=function(){_rl.apply(this,arguments);renderSwatches();};}
+$('#swatches').addEventListener('click',e=>{const b=e.target.closest('[data-lay],[data-col]');if(!b)return;if(b.dataset.lay!==undefined)fcPick(b.dataset.lay);else setColor(b.dataset.col||null);});
 $('#swatches').addEventListener('change',e=>{if(e.target.id==='colPick')setColor(e.target.value);});
-$('#strokeW').onchange=e=>{S.strokeW=Math.max(0,parseFloat(e.target.value)||0);if(applyStyle(p=>{p.strokeWidth=S.strokeW;if(!p.strokeColor&&S.strokeW>0)p.strokeColor=new P.Color(S.stroke||'#000000');}))commit();};
+$('#strokeW').onchange=e=>{S.strokeW=Math.max(0,parseFloat(e.target.value)||0);if(applyStyle(p=>{p.strokeWidth=S.strokeW;if(!p.strokeColor&&S.strokeW>0&&!skOf(p).length&&!(p.data&&p.data.sk&&false))p.strokeColor=new P.Color(S.stroke||'#000000');}))commit();};
 $('#strokeCap').onchange=e=>{S.cap=e.target.value;if(applyStyle(p=>{p.strokeCap=S.cap;p.strokeJoin=S.cap==='round'?'round':'miter';}))commit();};
 $('#zIn').onclick=()=>zoomAt(1.25);$('#zOut').onclick=()=>zoomAt(0.8);$('#zFit').onclick=fitView;
 $('#bDoc').onclick=openDoc;
@@ -1760,7 +1825,7 @@ LY.addEventListener('click',e=>{
 });
 LY.addEventListener('change',e=>{if(e.target.dataset.la==='ink'){const l=layerOf(e.target),k=inkById(e.target.value);if(l&&k){setLayerInk(l,k);enforceInks();commit();}return;}if(e.target.dataset.la==='name'){const l=layerOf(e.target);if(l){l.name=e.target.value.trim()||l.name;commit();}}});
 LY.addEventListener('focusin',e=>{if(e.target.dataset.la==='name'||e.target.dataset.la==='ink'){const l=layerOf(e.target);if(l&&l!==activeLayer){setActive(l);ensureLayer();document.querySelectorAll('.layer').forEach(x=>x.classList.toggle('on',x===e.target.closest('.layer')));}}});
-$('#bLayerAdd').onclick=()=>{const used=new Set(userLayers().map(l=>l.data&&l.data.inkId)),all=loadInks(),k=all.find(x=>!used.has(x.id))||all[0];const l=newLayer(k.name);setLayerInk(l,k);commit();};
+$('#bLayerAdd').onclick=()=>{const used=new Set(userLayers().map(l=>l.data&&l.data.inkId)),all=allInks(),k=all.find(x=>!used.has(x.id))||all[0];const l=newLayer(k.name);setLayerInk(l,k);commit();};
 $('#bToLayer').onclick=()=>{if(!sel.length)return;ensureLayer();sel.forEach(s=>activeLayer.addChild(s));commit();};
 
 /* clavier */
