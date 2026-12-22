@@ -306,6 +306,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
       <div class="row">
         <button type="button" class="mb" data-cmd="simplify" title="Simplifier : réduit le nombre de points"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M3 18C8 4 16 20 21 6"/><rect x="1.8" y="16.8" width="2.8" height="2.8" fill="currentColor"/><rect x="19.6" y="4.6" width="2.8" height="2.8" fill="currentColor"/><rect x="10.6" y="10.6" width="2.8" height="2.8" fill="currentColor"/></svg></button>
         <button type="button" class="mb" data-cmd="smooth" title="Lisser : arrondit les angles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M2 17C6 17 6 7 12 7s6 10 10 10"/></svg></button>
+        <button type="button" class="mb" data-cmd="invert" title="Inverser les couleurs : les parties blanches deviennent couleur et les parties couleur deviennent blanches, dans l’objet sélectionné"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 010 16z" fill="currentColor"/></svg></button>
         <button type="button" class="mb" data-cmd="outline" title="Contour → forme : transforme le contour en forme pleine (pour la riso)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path fill="currentColor" fill-rule="evenodd" d="M3 3h18v18H3zM7.5 7.5v9h9v-9z"/></svg></button>
         <button type="button" class="mb" id="bRevec" title="Revectoriser : reprendre les réglages de vectorisation du dessin sélectionné"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3.5V8h-4.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg></button>
       </div>
@@ -2419,6 +2420,15 @@ function cmd0(name){
     case'unite':case'subtract':case'intersect':case'exclude':{const T=sel.slice();runHeavy(({unite:'Réunion',subtract:'Soustraction',intersect:'Intersection',exclude:'Exclusion'})[name]+'…',tok=>doBool(name,T,tok));return;}
     case'simplify':sel.flatMap(leafPaths).forEach(p=>{const t=Math.max(0.05,px(1.5));if(p instanceof P.CompoundPath)p.children.forEach(c=>c.simplify(t));else if(p.simplify)p.simplify(t);});break;
     case'smooth':sel.flatMap(leafPaths).forEach(p=>{if(p instanceof P.CompoundPath)p.children.forEach(c=>c.smooth({type:'continuous'}));else if(p.smooth)p.smooth({type:'continuous'});});break;
+    case'invert':{
+      /* Blanc ↔ Couleur : chaque partie de l'objet change de couleur (l'aquarelle ne bouge pas) */
+      const leaves=[...new Set(sel.flatMap(shapeLeaves))].filter(p=>p.parent&&roleOf(p.layer)!=='aqua');
+      if(!leaves.length){$('#hint').textContent='Rien à inverser : sélectionne un objet blanc / couleur.';return;}
+      if(roleLocked('blanc')||roleLocked('couleur')){alert('Un des calques Blanc / Couleur est verrouillé : déverrouille-les pour inverser.');return;}
+      let nb=0,nc=0;leaves.forEach(p=>{const r=roleUp(p)||'couleur';p.data.role=r==='blanc'?'couleur':'blanc';if(r==='blanc')nb++;else nc++;});
+      setRoleFlag('blanc','v',true);setRoleFlag('couleur','v',true);renderLayers();
+      $('#hint').textContent='Couleurs inversées : '+nc+' partie'+(nc>1?'s':'')+' couleur → blanc, '+nb+' partie'+(nb>1?'s':'')+' blanche'+(nb>1?'s':'')+' → couleur';
+      confirmFlash(sel,'Couleurs inversées');break;}
     case'outline':{const out=[];sel.forEach(s=>{leafPaths(s).forEach(p=>{const o=strokeToShape(p);if(o){{const r0=roleUp(p);if(r0)o.data.role=r0;}o.insertAbove(p);out.push(o);if(!p.fillColor)p.remove();else p.strokeColor=null;}});});if(out.length)setSel(out);else{alert('Aucun contour à transformer dans la sélection.');return;}break;}
     default:return;
   }
