@@ -228,7 +228,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
   <span class="sp"></span>
   <button class="btn" id="bNew">Nouveau</button>
   <span id="syncBadge"></span>
-  <button class="btn" id="bOpen" title="Ouvrir une composition enregistrée (chacune dans son onglet)">Mes compositions</button><input type="file" id="fProj" accept=".json,application/json" hidden>
+<input type="file" id="fProj" accept=".json,application/json" hidden>
   <button class="btn" id="bSave" title="Enregistrer (Ctrl+S) — sur cet appareil et sur le serveur">Enregistrer</button>
   <button class="btn" id="bXfer" title="Envoyer ce document vers une autre appli de La Suite (s’ouvre dans un nouvel onglet)">Transférer vers…</button>
   <button class="btn" id="bSvg">Export SVG</button>
@@ -1450,7 +1450,7 @@ $('#fSvg').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
 function blankDoc(){exitAquaEdit();userLayers().forEach(l=>l.remove());if(aquaRaster){aquaRaster.remove();aquaRaster=null;}S.aqua={key:null,m:null,name:''};activeLayer=null;ensureRoleLayers();S.page={w:400,h:500,fmt:'40x50'};S.guides=[];drawPage();fitView();setSel([]);renderLayers();resetHistory();S.doc={id:null,name:''};showDoc();scheduleAutosave();}
 $('#bNew').onclick=()=>{if(window.AtelierTabs)AtelierTabs.newTab();else if(confirm('Commencer un nouveau document ? Le document actuel sera effacé (pense à l’enregistrer).'))blankDoc();};
 $('#bSave').onclick=()=>saveDoc(false);
-$('#bOpen').onclick=()=>window.AtelierSync?openDocs():$('#fProj').click();
+if($('#bOpen'))$('#bOpen').onclick=()=>window.AtelierSync?openDocs():$('#fProj').click();
 if(window.AtelierSync)$('#syncBadge').appendChild(AtelierSync.badge());
 window.addEventListener('atelier-conflict',e=>{if(e.detail.id!==S.doc.id)return;S.doc={id:e.detail.copyId,name:e.detail.name};showDoc();IDB.set('paysage.autosave',Object.assign({},projectData(),{doc:S.doc}));alert('Ce document a aussi été modifié sur un autre appareil.\nLes deux versions sont gardées : la tienne s’appelle maintenant « '+e.detail.name+' ».');});
 $('#fProj').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{loadProject(JSON.parse(await f.text()));S.doc={id:null,name:f.name.replace(/\.json$/i,'')};showDoc();scheduleAutosave();}catch(err){alert('Ouverture impossible : '+err.message);}};

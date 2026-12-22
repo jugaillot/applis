@@ -91,7 +91,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
   <span id="syncBadge"></span>
   <span class="sp"></span>
   <button class="btn" id="bNew">Nouveau</button>
-  <button class="btn" id="bOpen" title="Ouvrir un dessin enregistré (chacun dans son onglet)">Mes dessins</button>
+
   <button class="btn" id="bSave" title="Enregistrer sur le serveur (Ctrl+S) pour le retrouver sur un autre ordinateur">Enregistrer sur le serveur</button>
   <label class="btn">Ouvrir DXF<input type="file" id="fDxf" accept=".dxf" hidden></label>
   <button class="btn" id="bXfer" title="Envoyer ce dessin (en PDF) vers une autre appli de La Suite (s’ouvre dans un nouvel onglet)">Transférer vers…</button>
@@ -1110,7 +1110,7 @@ function openDocs(){
 }
 function download(blob,name){return AtelierSave.save(blob,name);}
 $('#bSave').onclick=()=>saveDoc(false);
-$('#bOpen').onclick=()=>window.AtelierSync?openDocs():null;
+if($('#bOpen'))$('#bOpen').onclick=()=>window.AtelierSync?openDocs():null;
 function blankDoc(){S.doc={unit:S.doc.unit,dec:S.doc.dec,grid:S.doc.grid,txt:S.doc.txt,dimT:S.doc.dimT,dimA:S.doc.dimA,layers:DEF_LAYERS(),cur:'L1',objs:[]};S.meta={id:null,name:''};S.sel.clear();S.undo=[];S.redo=[];showDoc();syncDocProps();refreshPanels();zoomExtents();scheduleAutosave();}
 $('#bNew').onclick=()=>{if(window.AtelierTabs)AtelierTabs.newTab();else if(!S.doc.objs.length||confirm('Nouveau plan ?'))blankDoc();};
 if(window.AtelierSync){$('#syncBadge').appendChild(AtelierSync.badge());window.addEventListener('atelier-conflict',e=>{if(e.detail.id!==S.meta.id)return;S.meta={id:e.detail.copyId,name:e.detail.name};showDoc();alert('Ce plan a aussi été modifié sur un autre appareil.\nLes deux versions sont gardées : la tienne s’appelle maintenant « '+e.detail.name+' ».');});}
