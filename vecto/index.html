@@ -999,9 +999,14 @@ let dirPath=null;
 /* points pris à la flèche blanche sur une partie seulement d'un tracé (sinon null) */
 function dirPartialSegs(){const segs=selectedSegs();if(!segs.length)return null;const ps=new Set(segs.map(x=>x.path));for(const p of ps){if(p.segments.some(x=>!x.selected))return segs;}return null;}
 function dirHandlesOn(){if(S.tool!=='direct')return false;if(drag&&drag.items)return true;return !drag&&movableSelection().length>0&&!dirPartialSegs();}
+/* flèche blanche : un point, une poignée ou un trait d'une forme DÉJÀ sélectionnée est prioritaire sur une autre forme proche (même au-dessus) */
+function isSelItem(it){return !!(it&&(it.selected||(it.children&&it.children.some(k=>k.selected))));}
+function selFirstHit(pt,tol){
+  return P.project.hitTest(pt,{segments:true,handles:true,stroke:true,tolerance:tol,match:h=>selectable(h.item)&&(h.item instanceof P.Path||h.item instanceof P.CompoundPath)&&isSelItem(h.item)})||null;
+}
 function dirDown(e,dbl){
   if(dirHandlesOn()&&handles.length){const h=handleAt(e.point);if(h){const T=movableSelection(),b=selBounds();drag={mode:h==='rot'?'rot':'scale',h,b,start:e.point,center:b.center,psx:1,psy:1,pa:0,items:T};return;}}
-  const r=P.project.hitTest(e.point,{segments:true,handles:true,fill:true,stroke:true,tolerance:px(6),match:h=>selectable(h.item)&&(h.item instanceof P.Path||h.item instanceof P.CompoundPath)});
+  const r=selFirstHit(e.point,px(6))||P.project.hitTest(e.point,{segments:true,handles:true,fill:true,stroke:true,tolerance:px(6),match:h=>selectable(h.item)&&(h.item instanceof P.Path||h.item instanceof P.CompoundPath)});
   // forme composée (remplissage, dessin vectorisé) : on prend le contour qui entoure le clic
   if(r&&r.item instanceof P.CompoundPath){const cp=r.item;let c=r.location&&r.location.path;
     if(!c){const inn=cp.children.filter(k=>k.contains(e.point)).sort((a,b)=>Math.abs(a.area)-Math.abs(b.area));c=inn[0]||cp.children.slice().sort((a,b)=>a.getNearestPoint(e.point).getDistance(e.point)-b.getNearestPoint(e.point).getDistance(e.point))[0];}
@@ -1032,7 +1037,7 @@ function dirDown(e,dbl){
   drag={mode:'marquee',start:e.point};
 }
 /* outil Courber : transformer un point anguleux en point courbe (et inversement), tirer ses poignées, courber un segment */
-function curveHit(pt){const r=P.project.hitTest(pt,{segments:true,curves:true,stroke:true,fill:true,tolerance:px(7),match:h=>selectable(h.item)&&(h.item instanceof P.Path||h.item instanceof P.CompoundPath)});
+function curveHit(pt){const r=P.project.hitTest(pt,{segments:true,curves:true,stroke:true,tolerance:px(7),match:h=>selectable(h.item)&&(h.item instanceof P.Path||h.item instanceof P.CompoundPath)&&isSelItem(h.item)})||P.project.hitTest(pt,{segments:true,curves:true,stroke:true,fill:true,tolerance:px(7),match:h=>selectable(h.item)&&(h.item instanceof P.Path||h.item instanceof P.CompoundPath)});
   if(r&&r.item instanceof P.CompoundPath){const c=(r.location&&r.location.path)||(r.segment&&r.segment.path);if(c)r.item=c;}return r;}
 function curveDown(e){
   const r=curveHit(e.point);if(!r){clearDirect();drawUI();drag=null;return;}
