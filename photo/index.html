@@ -1329,16 +1329,7 @@ function gsrc(src,st){return st&&st.persp?warpSrc(src,st.persp):src;}
 function warpSrc(src,q){
   const sig=JSON.stringify(q);const ca=warpCache.get(src);if(ca&&ca.sig===sig)return ca.c;
   const W=src.width,H=src.height;const [ow,oh]=perspSize(q,W,H);
-  const sd=(src.getContext?src:snapshot(src)).getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data;
-  const c=document.createElement('canvas');c.width=ow;c.height=oh;const x=c.getContext('2d');const out=x.createImageData(ow,oh),od=out.data;
-  const M=homog(q);let o=0;
-  for(let j=0;j<oh;j++){const v=(j+.5)/oh;for(let i=0;i<ow;i++,o+=4){const u=(i+.5)/ow;const w=M[6]*u+M[7]*v+1;
-    let sx=(M[0]*u+M[1]*v+M[2])/w*W-.5,sy=(M[3]*u+M[4]*v+M[5])/w*H-.5;
-    if(sx<0)sx=0;else if(sx>W-1)sx=W-1;if(sy<0)sy=0;else if(sy>H-1)sy=H-1;
-    const x0=sx|0,y0=sy|0,x1=x0<W-1?x0+1:x0,y1=y0<H-1?y0+1:y0,fx=sx-x0,fy=sy-y0;
-    const p00=(y0*W+x0)*4,p10=(y0*W+x1)*4,p01=(y1*W+x0)*4,p11=(y1*W+x1)*4;
-    for(let k=0;k<4;k++){const t=sd[p00+k]+(sd[p10+k]-sd[p00+k])*fx,b=sd[p01+k]+(sd[p11+k]-sd[p01+k])*fx;od[o+k]=t+(b-t)*fy;}}}
-  x.putImageData(out,0,0);warpCache.set(src,{sig,c});return c;
+  const c=AtelierPersp.warp(src.getContext?src:snapshot(src),q.map(([x,y])=>[x*W,y*H]),ow,oh,0);warpCache.set(src,{sig,c});return c;
 }
 /* mode Perspective : image d'origine entière + 4 poignées */
 S.perspMode=false;S.pp=null;
@@ -1663,7 +1654,7 @@ async function pptxToImages(file){
 }
 </script>
 <script src="../lib/unsaved.js"></script>
-<script src="../lib/drop.js"></script><script src="../lib/print.js"></script>
+<script src="../lib/persp.js"></script><script src="../lib/drop.js"></script><script src="../lib/print.js"></script>
 <script src="../lib/zoom.js"></script>
 <script>
 /* glisser un fichier depuis l’ordinateur : il s’ouvre ici, ou dans l’appli qui le lit */
