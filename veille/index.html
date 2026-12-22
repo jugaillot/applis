@@ -427,6 +427,8 @@ async function loadFull(a,fr,base){
     }
     return;
   }
+  /* la langue se juge sur le texte réellement chargé : le résumé peut être en français alors que l'article est en anglais */
+  fr=isFr(bl.slice(0,8).map(b=>b.x).join(' '));
   paint(bl);note.textContent=fr?'':'Traduction en cours…';
   if(fr)return;
   const tk='fr:'+a.id;let tr=TRC[tk];
