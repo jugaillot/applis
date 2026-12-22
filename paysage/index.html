@@ -295,12 +295,15 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
       </div>
       <div class="grp">Combiner les formes</div>
       <div class="row">
+        <button type="button" class="mb" data-cmd="merge" title="Fusion — Comme dans Illustrator : supprime les parties cachées et réunit les formes de même couleur qui se touchent (les contours sont retirés)"><svg viewBox="0 0 24 24"><path d="M3 3h12v6H9v6H3z" fill="currentColor" opacity=".45"/><path d="M9 9h12v12H9z" fill="currentColor"/></svg></button>
+        <button type="button" class="mb" id="bPfMore" title="Autres façons de combiner : réunion, soustraction, intersection, exclusion, division" aria-expanded="false" style="font-size:20px;line-height:1;font-weight:600">+</button>
+      </div>
+      <div class="row" id="pfMore" style="display:none">
         <button type="button" class="mb" data-cmd="unite" title="Réunion : réunit les formes sélectionnées en une seule"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h10v6h6v10H10v-6H4z" fill="currentColor" fill-opacity=".55"/></svg></button>
         <button type="button" class="mb" data-pf="subtract" title="Soustraire : les formes du dessus découpent celle du fond"><svg viewBox="0 0 24 24"><path d="M3 3h12v6H9v6H3z" fill="currentColor"/><path d="M9 9h12v12H9z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 2"/></svg></button>
         <button type="button" class="mb" data-pf="intersect" title="Intersection : garder seulement la partie commune"><svg viewBox="0 0 24 24"><path d="M3 3h12v12H3zM9 9h12v12H9z" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M9 9h6v6H9z" fill="currentColor"/></svg></button>
         <button type="button" class="mb" data-pf="exclude" title="Exclusion : tout sauf la partie commune"><svg viewBox="0 0 24 24"><path d="M3 3h12v6H9v6H3zM15 9h6v12H9v-6h6z" fill="currentColor"/><path d="M9 9h6v6H9z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>
         <button type="button" class="mb" data-pf="divide" title="Diviser : découper en morceaux séparés à chaque croisement"><svg viewBox="0 0 24 24"><path d="M3 3h12v12H3zM9 9h12v12H9z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 9v6h6" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M4.5 4.5h3v3h-3z" fill="currentColor"/></svg></button>
-        <button type="button" class="mb" data-cmd="merge" title="Fusion — Comme dans Illustrator : supprime les parties cachées et réunit les formes de même couleur qui se touchent (les contours sont retirés)"><svg viewBox="0 0 24 24"><path d="M3 3h12v6H9v6H3z" fill="currentColor" opacity=".45"/><path d="M9 9h12v12H9z" fill="currentColor"/></svg></button>
       </div>
       <div class="grp">Retoucher</div>
       <div class="row">
