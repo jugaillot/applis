@@ -1228,8 +1228,8 @@ async function exportPDF(ret){
   try{
     const W=S.page.w,H=S.page.h;
     const doc=new window.jspdf.jsPDF({orientation:W>H?'landscape':'portrait',unit:'mm',format:[W,H],compress:true});
-    try{const u=new Uint8Array(await (await fetch('../lib/fonts/OldNewspaperTypes.ttf')).arrayBuffer());let bin='';for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));doc.addFileToVFS('OldNewspaperTypes.ttf',btoa(bin));doc.addFont('OldNewspaperTypes.ttf','OldNewspaperTypes','normal');}catch(e){console.warn('police non intégrée',e);}
-    const el=new DOMParser().parseFromString(buildSVG(),'image/svg+xml').documentElement;
+    const svgS=buildSVG();if(window.AtelierTextFrame&&AtelierTextFrame.embedFonts)await AtelierTextFrame.embedFonts(doc,svgS);
+    const el=new DOMParser().parseFromString(svgS,'image/svg+xml').documentElement;
     const host=document.createElement('div');host.style.cssText='position:absolute;left:-99999px;top:0';host.appendChild(document.importNode(el,true));document.body.appendChild(host);
     await doc.svg(host.firstChild,{x:0,y:0,width:W,height:H});
     host.remove();
