@@ -1351,6 +1351,6 @@ AtelierSaveBar.init({app:'plan',save:'#bSave',exp:'#bPdf',name:()=>(S.meta.name|
   pages:()=>{const o=pdfOpts();return{n:1,W:o.w,H:o.h};},
   formats:[{id:'pdf',label:'PDF…',hint:'à l’échelle, choix du papier',run:()=>openPdfDlg()},{id:'dxf',label:'DXF',hint:'pour AutoCAD, découpe…',run:()=>exportDXF()},{id:'svg',label:'SVG',run:()=>$('#bSvg').onclick()}]});
 </script>
-<script>$('#bXfer').onclick=()=>AtelierDrop.transfer('plan','plan.pdf','application/pdf',async()=>new File([await (await cadPdfDoc(pdfOpts())).output('arraybuffer')],(S.meta.name||'plan')+'.pdf',{type:'application/pdf'}));</script>
+<script>$('#bXfer').onclick=()=>AtelierDrop.transfer('plan','plan.pdf','application/pdf',async()=>new File([await (await cadPdfDoc(Object.assign(pdfOpts(),{onlySel:S.sel.size>0}))).output('arraybuffer')],(S.meta.name||'plan')+'.pdf',{type:'application/pdf'}));</script>
 </body>
 </html>

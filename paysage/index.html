@@ -11,7 +11,7 @@
 <script src="../lib/save.js"></script><script src="../lib/recent.js"></script><script src="../lib/sync.js"></script>
 <script src="../lib/unsaved.js"></script>
 <script src="../lib/tabs.js"></script>
-<script src="../lib/rulers.js"></script><script src="../lib/persp.js"></script><script src="../lib/brush.js"></script><link rel="stylesheet" href="../lib/fonts.css"><script src="../lib/pageresize.js"></script><script src="../lib/styles.js"></script><script src="../lib/textframe.js"></script><script src="../lib/optbar.js"></script>
+<script src="../lib/rulers.js"></script><script src="../lib/persp.js"></script><script src="../lib/selexport.js"></script><script src="../lib/brush.js"></script><link rel="stylesheet" href="../lib/fonts.css"><script src="../lib/pageresize.js"></script><script src="../lib/styles.js"></script><script src="../lib/textframe.js"></script><script src="../lib/optbar.js"></script>
 <script src="../lib/pdf.min.js"></script>
 <style>
 :root{--bg:#f1efea;--panel:#fff;--ink:#1d1d1f;--mute:#77756f;--line:#e3e0d9;--acc:#ff48b0;--soft:#f7f6f2;--board:#d9d6cf}
@@ -1565,7 +1565,11 @@ function importSVGText(text,name,opts){
 }
 
 /* ---------- export ---------- */
-function buildSVG(){
+function buildSVG(onlySel){
+  if(!onlySel||!sel.length)return buildSVG0();
+  const keep=sel.slice();return AtelierSelExport.only(keep,userLayers(),()=>buildSVG0());
+}
+function buildSVG0(){
   const W=S.page.w,H=S.page.h;
   const prevSel=sel;setSel([]);clearDirect();
   let body='';
@@ -1605,7 +1609,7 @@ async function sendToRiso(){
   if(!has)return alert('Le document est vide.');
   await busy('Envoi vers Riso…');
   const fmt=Object.entries({A3:[297,420],A4:[210,297]}).find(([k,v])=>(v[0]===S.page.w&&v[1]===S.page.h)||(v[1]===S.page.w&&v[0]===S.page.h));
-  const ok=await IDB.set('transfert.riso',{svg:buildSVG(),name:'Vecto '+stamp(),w:S.page.w,h:S.page.h,fmt:fmt?fmt[0]:null,orient:S.page.w>S.page.h?'paysage':'portrait',t:Date.now()});
+  const ok=await IDB.set('transfert.riso',{svg:buildSVG(true),name:'Vecto '+stamp(),w:S.page.w,h:S.page.h,fmt:fmt?fmt[0]:null,orient:S.page.w>S.page.h?'paysage':'portrait',t:Date.now()});
   await IDB.set('paysage.autosave',projectData());
   await busy();
   if(!ok)return alert('Transfert impossible (stockage du navigateur indisponible). Exporte en SVG puis importe-le dans Riso.');
@@ -2602,7 +2606,7 @@ AtelierDrop.init({app:'paysage',accept:f=>['svg','pdf','ai','json'].includes(ext
 <script>if(window.AtelierRecent)AtelierRecent.init({app:'paysage',openDocs:()=>openDocs()});</script>
 <script>/* Ctrl+P = bouton Imprimer / Export PDF de l'appli */
 </script>
-<script>$('#bXfer').onclick=()=>AtelierDrop.transfer('paysage','paysage.svg','image/svg+xml',async()=>new File([buildSVG()],`${fileBase()}.svg`,{type:'image/svg+xml'}));</script>
+<script>$('#bXfer').onclick=()=>AtelierDrop.transfer('paysage','paysage.svg','image/svg+xml',async()=>new File([buildSVG(true)],`${fileBase()}.svg`,{type:'image/svg+xml'}));</script>
 <script src="../lib/mpanel.js"></script><script>AtelierMPanel.init({bp:900,rows:true});</script>
 <script src="../lib/savebar.js"></script><script>
 $('#bSvg').style.display='none';
