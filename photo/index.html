@@ -1661,7 +1661,7 @@ async function pptxToImages(file){
 (function(){const feed=(sel,fs)=>{const i=document.querySelector(sel);if(!i)return;const dt=new DataTransfer();fs.forEach(f=>dt.items.add(f));i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));};
 const ext=f=>((f.name||'').split('.').pop()||'').toLowerCase();const isImg=f=>/^image\//.test(f.type)&&f.type!=='image/svg+xml'||['jpg','jpeg','png','webp','gif','bmp'].includes(ext(f));
 addEventListener('DOMContentLoaded',()=>{if(window.AtelierInbox)AtelierInbox.init({app:'photo',fixedId:'inbox-photo',docId:()=>null,open:async f=>{await addFiles([f],S.items.length>0);}});});
-AtelierDrop.init({app:'photo',own:true,together:true,accept:f=>isImg(f)||ext(f)==='pdf'||f.type==='application/pdf'||ext(f)==='pptx',take:f=>ext(f)==='pptx',ready:()=>window.__photoReady,open:async(fs,hs)=>{fs.forEach((f,i)=>{if(hs&&hs[i])HND.set(f,hs[i]);});await addFiles(fs);
+AtelierDrop.init({app:'photo',addInput:'#fAddP',own:true,together:true,accept:f=>isImg(f)||ext(f)==='pdf'||f.type==='application/pdf'||ext(f)==='pptx',take:f=>ext(f)==='pptx',ready:()=>window.__photoReady,open:async(fs,hs)=>{fs.forEach((f,i)=>{if(hs&&hs[i])HND.set(f,hs[i]);});await addFiles(fs);
   /* ouverture abandonnée : pas d'onglet vide en trop */
   if(window.__photoKeep&&!S.items.length&&AtelierTabs.all().length>1)await AtelierTabs.close(AtelierTabs.active());}});})();
 </script>

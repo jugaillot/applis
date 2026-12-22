@@ -1113,7 +1113,7 @@ async function fromVecto(){
 (function(){const feed=(sel,fs)=>{const i=document.querySelector(sel);if(!i)return;const dt=new DataTransfer();fs.forEach(f=>dt.items.add(f));i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));};
 const ext=f=>((f.name||'').split('.').pop()||'').toLowerCase();const isImg=f=>/^image\//.test(f.type)&&f.type!=='image/svg+xml'||['jpg','jpeg','png','webp','gif','bmp'].includes(ext(f));
 addEventListener('DOMContentLoaded',()=>{if(window.AtelierInbox)AtelierInbox.init({app:'riso',fixedId:'inbox-riso',docId:()=>null,open:async f=>{feed('#fileIn',[f]);}});});
-AtelierDrop.init({app:'riso',together:true,accept:f=>['svg','pdf','ai','json'].includes(ext(f))||isImg(f),
+AtelierDrop.init({app:'riso',addInput:'#fileIn',together:true,accept:f=>['svg','pdf','ai','json'].includes(ext(f))||isImg(f),
   open:async fs=>{const pj=fs.filter(f=>ext(f)==='json');if(pj.length)feed('#projIn',[pj[0]]);const rest=fs.filter(f=>ext(f)!=='json');if(rest.length)feed('#fileIn',rest);}});})();
 </script>
 <script src="../lib/inbox.js"></script><script src="../lib/help.js"></script>

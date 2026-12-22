@@ -2370,7 +2370,7 @@ window.zoomAt=zoomAt;
 /* glisser un fichier depuis l’ordinateur : il s’ouvre ici, ou dans l’appli qui le lit */
 (function(){const feed=(sel,fs)=>{const i=document.querySelector(sel);if(!i)return;const dt=new DataTransfer();fs.forEach(f=>dt.items.add(f));i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));};
 const ext=f=>((f.name||'').split('.').pop()||'').toLowerCase();const isImg=f=>/^image\//.test(f.type)&&f.type!=='image/svg+xml'||['jpg','jpeg','png','webp','gif','bmp'].includes(ext(f));
-AtelierDrop.init({app:'paysage',accept:f=>['svg','pdf','ai','json'].includes(ext(f))||isImg(f),
+AtelierDrop.init({app:'paysage',addInput:'#fAdd',accept:f=>['svg','pdf','ai','json'].includes(ext(f))||isImg(f),
   open:async fs=>{for(const f of fs){const e=ext(f);if(e==='json'){feed('#fProj',[f]);continue;}if(isImg(f)){feed('#phFile',[f]);continue;}
     if(e==='svg'){if(window.AtelierTabs)await AtelierTabs.freshTab();feed('#fSvg',[f]);continue;}$('#impDlg').showModal();impOpen(f);}}});})();
 </script>

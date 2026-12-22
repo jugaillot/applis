@@ -1435,7 +1435,7 @@ async function pptxToPdf(file){
 (function(){const feed=(sel,fs)=>{const i=document.querySelector(sel);if(!i)return;const dt=new DataTransfer();fs.forEach(f=>dt.items.add(f));i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));};
 const ext=f=>((f.name||'').split('.').pop()||'').toLowerCase();const isImg=f=>/^image\//.test(f.type)&&f.type!=='image/svg+xml'||['jpg','jpeg','png','webp','gif','bmp'].includes(ext(f));
 addEventListener('DOMContentLoaded',()=>{if(window.AtelierInbox)AtelierInbox.init({app:'compil',fixedId:'inbox-compil',docId:()=>null,open:async f=>{await openFiles([f]);}});});
-AtelierDrop.init({app:'compil',own:true,accept:f=>ext(f)==='pdf'||f.type==='application/pdf'||isImg(f)||ext(f)==='pptx',take:f=>ext(f)==='pptx',ready:()=>window.__compilReady,open:(fs,hs,tog)=>openFiles(fs,hs,tog)});})();
+AtelierDrop.init({app:'compil',addInput:'#fIn',own:true,accept:f=>ext(f)==='pdf'||f.type==='application/pdf'||isImg(f)||ext(f)==='pptx',take:f=>ext(f)==='pptx',ready:()=>window.__compilReady,open:(fs,hs,tog)=>openFiles(fs,hs,tog)});})();
 </script>
 <script src="../lib/help.js"></script>
 <script src="../lib/fs.js"></script>
