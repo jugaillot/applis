@@ -177,14 +177,14 @@ dialog::backdrop{background:#0007}
 
 <!-- ======= Leçon ======= -->
 <section class="v" id="vLes">
-  <header><div class="lt"><button id="lX" aria-label="Quitter">✕</button><div class="bar"><i id="lBar" style="width:0"></i></div><button id="lSkip" class="skip" hidden>Passer ⏭</button><button id="lSnd" title="Sons" style="font-size:20px">🔊</button></div></header>
+  <header><div class="lt"><button id="lX" aria-label="Quitter">✕</button><div class="bar"><i id="lBar" style="width:0"></i></div><button id="lLes" class="skip" hidden>📖 Leçon</button><button id="lSkip" class="skip">Passer ⏭</button><button id="lSnd" title="Sons" style="font-size:20px">🔊</button></div></header>
   <div id="ex"></div>
   <div id="fb"><div class="in"><b id="fbT"></b><div class="det" id="fbD"></div><button id="fbB">Continuer</button></div></div>
 </section>
 
 <!-- ======= Jeux ======= -->
 <section class="v" id="vGame">
-  <header><div class="lt"><button id="gX" aria-label="Quitter">✕</button><b id="gT" style="flex:1"></b><button id="gSkip" class="skip" hidden>Passer ⏭</button></div></header>
+  <header><div class="lt"><button id="gX" aria-label="Quitter">✕</button><b id="gT" style="flex:1"></b><button id="gLes" class="skip" hidden>📖 Leçon</button><button id="gSkip" class="skip">Passer ⏭</button></div></header>
   <div id="gm"></div>
 </section>
 <dialog id="dMode"><div class="dh"><b id="mT"></b><button id="mX" aria-label="Fermer">×</button></div><div class="db" id="mB"></div></dialog>
@@ -295,9 +295,10 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 
 /* ---------- vues ---------- */
+let CURLES=null;   /* leçon de l'exercice en cours (fonction qui rend le HTML) */
 let SESS=0;   /* numéro de partie : en quittant un jeu il change, et tout ce qui tournait encore s'arrête */
 function show(id){if(id!=='vGame'){SESS++;try{speechSynthesis.cancel()}catch(e){}}document.querySelectorAll('.v').forEach(v=>v.classList.toggle('on',v.id===id));window.scrollTo(0,0);
-  ['gSkip','lSkip'].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=!PROG});
+  ['gLes','lLes'].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=!CURLES});
   syncNav()}
 /* le bouton / geste « Retour » du téléphone remonte d'un niveau (exercice → page du module → accueil) au lieu de quitter l'appli */
 let NAVBUSY=false;
@@ -366,7 +367,7 @@ $('mX').onclick=()=>$('dMode').close();
 
 /* ---------- autres jeux ---------- */
 function gxp(p,n){const d=TODAY();p.days[d]=(p.days[d]||0)+n;save()}
-function gOpen(u,t){$('gm').className='';$('gX').onclick=quitG;$('gm').onclick=null;setColor(DATA.niveaux[+u.id.split('-')[0]-1].couleur);$('gT').textContent=t+' · '+u.emoji+' '+u.titre;show('vGame')}
+function gOpen(u,t){CURLES=()=>lessonHtml({t:'voc',arg:u});$('gm').className='';$('gX').onclick=quitG;$('gm').onclick=null;setColor(DATA.niveaux[+u.id.split('-')[0]-1].couleur);$('gT').textContent=t+' · '+u.emoji+' '+u.titre;show('vGame')}
 function gResult(emo,titre,lignes,again){
   $('res').innerHTML='<div class="big">'+emo+'</div><h1>'+titre+'</h1><div class="xpb">'+lignes+'</div><button id="rOk">Continuer</button>'+(again?'<button class="alt" id="rAg">Rejouer</button>':'');
   show('vRes');$('rOk').onclick=afterGame;$('rOk').textContent=okLabel();if(again)$('rAg').onclick=again;sEnd();
@@ -519,7 +520,7 @@ function renderProgCard(p){
   c.innerHTML='<b>🗓 Programme du jour'+(done?' ✅':'')+'</b><div class="sub" style="margin:4px 0 8px">'+(done?'Déjà fait aujourd’hui. Tu peux en refaire un autre. ':'')+'Environ '+pl.min+' min : '+pl.blocks.map(b=>b.emo+' '+esc(b.lab)+(b.lvc?' <b>'+b.lvc+'</b>':'')).join(' · ')+'</div><button class="go" id="bProg" style="width:100%">'+(done?'Refaire un programme':'▶ Commencer')+'</button>';
   $('bProg').onclick=startProg;
 }
-function gOpen2(titre,col){$('gm').className='';$('gX').onclick=quitG;$('gm').onclick=null;setColor(col);$('gT').textContent=titre;show('vGame')}
+function gOpen2(titre,col){CURLES=null;$('gm').className='';$('gX').onclick=quitG;$('gm').onclick=null;setColor(col);$('gT').textContent=titre;show('vGame')}
 function irrAlt(s){return s.split('/')}
 function irrReg(inf){return /[^aeiou]y$/.test(inf)?inf.slice(0,-1)+'ied':/e$/.test(inf)?inf+'d':inf+'ed'}
 function irrDis(v,key,n=3){
@@ -533,7 +534,7 @@ function startIrr(l){
   const p=me(),N=10,write=l==='w';
   const q=shuffle(IRR.filter(v=>write||v.lvl===l)).slice(0,N).map(v=>({v,retry:false}));
   let i=0,good=0,total=q.length;
-  gOpen2((write?'✍️ Verbes irréguliers':'🔀 Verbes irréguliers'),NCOL);const my=++SESS;
+  gOpen2((write?'✍️ Verbes irréguliers':'🔀 Verbes irréguliers'),NCOL);CURLES=()=>lessonHtml({t:'irr',arg:l});show('vGame');const my=++SESS;
   function say(v){speak(irrAlt(v.inf)[0]+', '+irrAlt(v.p)[0]+', '+irrAlt(v.pp)[0],false)}
   function fb(v,ok,box){
     const r=q[i];if(!r.retry){if(ok)good++}else{}
@@ -573,7 +574,7 @@ function startIrr(l){
   step();
 }
 function startGram(g){
-  const p=me();gOpen2(g.emoji+' '+g.titre,SCOL);const my=++SESS;
+  const p=me();gOpen2(g.emoji+' '+g.titre,SCOL);CURLES=()=>lessonHtml({t:'gram',arg:g});show('vGame');const my=++SESS;
   $('gm').innerHTML='<div class="q"><small>Niveau '+g.niv+' · à retenir</small>'+esc(g.titre)+'</div><div class="card3 rap">'+g.rappel.map(x=>'<p>'+x+'</p>').join('')+'</div><button class="go" id="go">C’est parti !</button>';
   $('go').onclick=()=>{
     const q=shuffle(g.qs).map(x=>({q:x[0],a:x[1][x[2]],o:shuffle(x[1]),e:x[3],retry:false}));let i=0,good=0;const total=q.length;
@@ -621,7 +622,7 @@ function speakSeq(lines,slow){
     lines.forEach(([w,t])=>{const u=new SpeechSynthesisUtterance(t);u.lang=VOICE?VOICE.lang:'en-GB';if(VOICE)u.voice=VOICE;u.rate=slow?.62:.9;u.pitch=who.indexOf(w)%2?1.3:.8;speechSynthesis.speak(u)})}catch(e){}
 }
 function runQuiz(c){
-  const p=me();gOpen2(c.title,c.col);const my=++SESS;
+  const p=me();gOpen2(c.title,c.col);if(c.les){CURLES=c.les;show('vGame')}const my=++SESS;
   const q=c.qs.map(x=>Object.assign({retry:false},x));let i=0,good=0;const total=q.length;
   function step(){try{step0()}catch(e){console.error(e);$('gm').innerHTML='<div class="q">Petit souci d’affichage</div><p style="font-size:14px;opacity:.7">'+esc(String(e&&e.message||e))+'</p><button class="go" id="nx">Question suivante</button>';$('nx').onclick=()=>{i++;step()}}}
   function step0(){
@@ -661,11 +662,11 @@ function startExpr(t){
     return i%2===0?{key:'e:'+it.id+':f',src:t.titre,small:'Comment dit-on en anglais ?',prompt:it.fr,opts:[it.en,...others.map(x=>x.en)],ans:it.en,exp:'<b>'+esc(it.en)+'</b><br>'+esc(it.fr)}
       :{key:'e:'+it.id+':e',src:t.titre,small:'Que veut dire cette phrase ?',prompt:it.en,say:it.en,opts:[it.fr,...others.map(x=>x.fr)],ans:it.fr,exp:'<b>'+esc(it.en)+'</b><br>'+esc(it.fr)};
   });
-  runQuiz({title:t.emoji+' '+t.titre,col:'#e08a1e',lv:NIVI(t.niv),kind:'expr',qs,star:'exp-'+t.id,again:()=>startExpr(t)});
+  runQuiz({les:()=>lessonHtml({t:'expr',arg:t}),title:t.emoji+' '+t.titre,col:'#e08a1e',lv:NIVI(t.niv),kind:'expr',qs,star:'exp-'+t.id,again:()=>startExpr(t)});
 }
 function startDial(d){
   const qs=d.qs.map((x,i)=>({key:'l:'+d.id+':'+i,src:d.titre,prompt:x[0],opts:x[1],ans:x[1][x[2]],exp:esc(x[3])}));
-  runQuiz({title:d.emoji+' '+d.titre,col:'#2e86c1',lv:NIVI(d.niv),kind:'dial',qs,star:'dia-'+d.id,again:()=>startDial(d),lines:d.lines,replay:slow=>speakSeq(d.lines,slow),
+  runQuiz({les:()=>lessonHtml({t:'dial',arg:d}),title:d.emoji+' '+d.titre,col:'#2e86c1',lv:NIVI(d.niv),kind:'dial',qs,star:'dia-'+d.id,again:()=>startDial(d),lines:d.lines,replay:slow=>speakSeq(d.lines,slow),
     pre:cb=>{
       $('gm').innerHTML='<div class="q"><small>Niveau '+d.niv+' · écoute</small>'+esc(d.titre)+'</div><div class="say" style="justify-content:center"><button class="sbtn" id="pl">▶ Écouter</button><button class="sbtn slow" id="ps">🐢</button></div><p style="text-align:center;opacity:.8">Écoute le dialogue, puis réponds aux questions. Tu peux le réécouter autant de fois que tu veux.</p><button class="go" id="sh" style="background:#889">👁 Voir le texte</button><div id="tx" hidden style="margin:10px 0;text-align:left"></div><button class="go" id="rd">J’ai écouté, aux questions</button>';
       $('pl').onclick=()=>speakSeq(d.lines);$('ps').onclick=()=>speakSeq(d.lines,true);setTimeout(()=>speakSeq(d.lines),300);
@@ -680,7 +681,7 @@ function startPron(s){
     const L=[];s.pairs.forEach(pr=>{L.push([pr,0]);L.push([pr,1])});
     qs=shuffle(L).slice(0,10).map(([pr,k])=>({key:'p:'+s.id+':'+pr[0]+':'+k,src:s.titre,prompt:'Quel mot entends-tu ?',say:pr[k],opts:[pr[0],pr[1]],ans:pr[k],exp:'C’était <b>'+esc(pr[k])+'</b> (l’autre mot : '+esc(pr[1-k])+').<br><span style="font-size:14px">'+esc(s.tip)+'</span>'}));
   }
-  runQuiz({title:s.emoji+' '+s.titre,col:'#b0398f',qs,star:'pro-'+s.id,again:()=>startPron(s)});
+  runQuiz({les:()=>lessonHtml({t:'pron',arg:s}),title:s.emoji+' '+s.titre,col:'#b0398f',qs,star:'pro-'+s.id,again:()=>startPron(s)});
 }
 function startErr(){
   const p=me(),L=shuffle(errList(p)).slice(0,10);if(!L.length)return viewHome();
@@ -781,8 +782,15 @@ function runBlock(b){
   $('pgLs').onclick=()=>{const l=$('lsn');l.hidden=!l.hidden;if(!l.hidden)l.innerHTML=lessonHtml(b);$('pgLs').textContent=l.hidden?'📖 Voir la leçon':'📖 Masquer la leçon'};
   $('pgGo').onclick=()=>startBlock(b);$('pgSk').onclick=skipStep;
 }
-function skipStep(){if(!PROG)return;try{speechSynthesis.cancel()}catch(e){};SESS++;afterGame()}
+function skipStep(){if(!PROG){try{speechSynthesis.cancel()}catch(e){};PROG=null;return viewHome()}try{speechSynthesis.cancel()}catch(e){};SESS++;afterGame()}
 $('gSkip').onclick=skipStep;$('lSkip').onclick=skipStep;
+function openLes(){
+  if(!CURLES)return;let h='';try{h=CURLES()}catch(e){}
+  const o=document.createElement('div');o.id='lesOv';o.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:14px';
+  o.innerHTML='<div class="card3 rap" style="background:#fff;width:100%;max-width:560px;max-height:85vh;overflow:auto;text-align:left;padding:16px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:18px">📖 Leçon</b><button id="lesX" style="font-size:22px;background:none;border:0">✕</button></div>'+(h||'<p>Pas de leçon pour cet exercice.</p>')+'<button class="go" id="lesOk" style="margin-top:10px">Reprendre l’exercice</button></div>';
+  document.body.appendChild(o);const c=()=>o.remove();$('lesX').onclick=c;$('lesOk').onclick=c;o.onclick=e=>{if(e.target===o)c()};
+}
+$('gLes').onclick=openLes;$('lLes').onclick=openLes;
 function startBlock(b){
   const p=me();
   if(b.t==='rev'){const t=dayNum(),ids=Object.keys(p.srs).filter(x=>ITEMS[x]&&p.srs[x][1]<=t&&p.srs[x][0]<5).slice(0,8);if(ids.length)startLesson(ids,null,'Révision');else afterGame()}
@@ -939,6 +947,7 @@ function startLesson(ids,unitId,titre){
   const graded=steps.filter(s=>s.t!=='card').length;
   LS={ids,unitId,titre,steps,i:0,graded,good:0,xp:0,retried:new Set(),first:true};
   setColor(DATA.niveaux[ITEMS[ids[0]].lvl-1].couleur);
+  CURLES=()=>lessonHtml({t:'voc',arg:{items:ids.map(i=>ITEMS[i])}});
   show('vLes');next(true);
 }
 function bar(){ $('lBar').style.width=(LS.i/Math.max(1,LS.steps.length)*100)+'%' }
