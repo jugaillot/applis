@@ -357,7 +357,7 @@ $('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;LV=+b.datase
 $('units').onclick=e=>{const b=e.target.closest('.u');if(!b)return;openModes(DATA.niveaux[LV].units.find(x=>x.id===b.dataset.u))};
 function openModes(u){
   $('mT').textContent=u.emoji+' '+u.titre;
-  $('mB').innerHTML='<button class="mode" data-m="l"><span class="e">📚</span><span><b>Leçon</b><small>Découvrir et retenir les mots, avec étoiles</small></span></button><button class="mode" data-m="p"><span class="e">🔗</span><span><b>Relier les paires</b><small>Associe chaque mot à sa traduction</small></span></button><button class="mode" data-m="h"><span class="e">🔤</span><span><b>Pendu</b><small>Retrouve le mot anglais lettre par lettre</small></span></button><button class="mode" data-m="d"><span class="e">⚔️</span><span><b>Duel face à face</b><small>À deux, face à face : 5 secondes par mot</small></span></button>';
+  $('mB').innerHTML='<button class="mode" data-m="l"><span class="e">📚</span><span><b>Apprendre</b><small>Découvrir et retenir les mots en s’exerçant, avec étoiles</small></span></button><button class="mode" data-m="p"><span class="e">🔗</span><span><b>Relier les paires</b><small>Associe chaque mot à sa traduction</small></span></button><button class="mode" data-m="h"><span class="e">🔤</span><span><b>Pendu</b><small>Retrouve le mot anglais lettre par lettre</small></span></button><button class="mode" data-m="d"><span class="e">⚔️</span><span><b>Duel face à face</b><small>À deux, face à face : 5 secondes par mot</small></span></button>';
   $('mB').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;const m=b.dataset.m;
     if(m==='d')return duelSetup(u);
     $('dMode').close();
