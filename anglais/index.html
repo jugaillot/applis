@@ -371,7 +371,7 @@ function gResult(emo,titre,lignes,again){
   $('res').innerHTML='<div class="big">'+emo+'</div><h1>'+titre+'</h1><div class="xpb">'+lignes+'</div><button id="rOk">Continuer</button>'+(again?'<button class="alt" id="rAg">Rejouer</button>':'');
   show('vRes');$('rOk').onclick=afterGame;$('rOk').textContent=okLabel();if(again)$('rAg').onclick=again;sEnd();
 }
-const quitG=()=>{if(confirm('Quitter ce jeu ?')){PROG=null;viewHome()}};$('gX').onclick=quitG;
+const quitG=()=>{PROG=null;viewHome()};$('gX').onclick=quitG;
 
 /* relier les paires */
 function startPairs(u){
@@ -430,7 +430,7 @@ function startDuel(u,ids,mode){mode=mode||'mix';
   const pl=ids.map(id=>ST.players.find(p=>p.id===id)),qs=shuffle(u.items).slice(0,10).map((it,i)=>({it,fwd:mode==='en_fr'?true:mode==='fr_en'?false:i%2===0})),score=[0,0],TIME=5000;let qi=0,tm=null;
   gOpen(u,'Duel');const my=++SESS;$('gm').className='duel';
   const stop=()=>{clearInterval(tm);tm=null};
-  $('gX').onclick=()=>{if(confirm('Quitter le duel ?')){stop();viewHome()}};
+  $('gX').onclick=()=>{stop();viewHome()};
   function intro(){
     $('gm').className='';
     $('gm').innerHTML='<div class="res" style="padding-top:30px"><div style="display:flex;gap:18px;align-items:center">'+avatar(pl[0],true)+'<b style="font-size:30px">⚔️</b>'+avatar(pl[1],true)+'</div><h1>'+esc(pl[0].nom)+' contre '+esc(pl[1].nom)+'</h1><div class="sub">Posez le téléphone à plat, un joueur de chaque côté.<br>Même question pour les deux : <b>5 secondes</b> pour répondre.<br>Bonne réponse = 1 point, la plus rapide = 1 point de plus.</div><button id="rd">C’est parti !</button></div>';
@@ -1054,7 +1054,7 @@ function finish(){
   $('rOk').onclick=afterGame;$('rOk').textContent=okLabel();
   if(LS.unitId)$('rAg').onclick=()=>startLesson(LS.ids,LS.unitId,LS.titre);
 }
-$('lX').onclick=()=>{if(confirm('Quitter la leçon ? Tes points déjà gagnés sont gardés.')){speechSynthesis&&speechSynthesis.cancel();PROG=null;viewHome()}};
+$('lX').onclick=()=>{speechSynthesis&&speechSynthesis.cancel();PROG=null;viewHome()};
 window.addEventListener('atelier-docs',async()=>{if(!LS||!$('vLes').classList.contains('on')){await loadState();if($('vHome').classList.contains('on'))viewHome();else if($('vPick').classList.contains('on'))viewPick()}});
 
 /* ---------- démarrage ---------- */
