@@ -35,6 +35,17 @@
       "url": "/envoyer/"
     },
     {
+      "name": "Anglais",
+      "url": "/anglais/",
+      "icons": [{"src": "/icons/anglais-icon-192.png", "sizes": "192x192", "type": "image/png"}]
+    },
+    {
+      "name": "Ma collection BD",
+      "short_name": "BD",
+      "url": "/bd/",
+      "icons": [{"src": "/icons/bd-icon-192.png", "sizes": "192x192", "type": "image/png"}]
+    },
+    {
       "name": "Riso",
       "url": "/riso/"
     },
