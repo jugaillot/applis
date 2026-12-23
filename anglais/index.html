@@ -296,12 +296,22 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 /* ---------- vues ---------- */
 let SESS=0;   /* numéro de partie : en quittant un jeu il change, et tout ce qui tournait encore s'arrête */
 function show(id){if(id!=='vGame'){SESS++;try{speechSynthesis.cancel()}catch(e){}}document.querySelectorAll('.v').forEach(v=>v.classList.toggle('on',v.id===id));window.scrollTo(0,0);
-  /* le geste / bouton « Retour » du téléphone ferme l'exercice au lieu de quitter l'appli */
-  try{const inGame=id==='vGame'||id==='vLes'||id==='vRes',has=history.state&&history.state.g;
-    if(inGame&&!has)history.pushState({g:1},'');else if(!inGame&&has)history.back()}catch(e){}}
+  syncNav()}
+/* le bouton / geste « Retour » du téléphone remonte d'un niveau (exercice → page du module → accueil) au lieu de quitter l'appli */
+let NAVBUSY=false;
+const navWant=()=>{const on=document.querySelector('.v.on'),id=on&&on.id,sec=SEC?1:0;return id==='vGame'||id==='vLes'||id==='vRes'?1+sec:id==='vHome'?sec:0};
+function syncNav(){
+  try{const want=navWant(),cur=(history.state&&history.state.d)||0;
+    if(want>cur){for(let d=cur+1;d<=want;d++)history.pushState({d},'')}
+    else if(want<cur){NAVBUSY=true;history.go(want-cur);setTimeout(()=>{NAVBUSY=false},400)}}catch(e){}
+}
 window.addEventListener('popstate',()=>{
-  const on=document.querySelector('.v.on'),id=on&&on.id;
-  if(id==='vGame'||id==='vLes'||id==='vRes'){PROG=null;try{stop()}catch(e){}viewHome()}
+  if(NAVBUSY)return;
+  const d=(history.state&&history.state.d)||0,have=navWant();
+  if(d>=have)return;
+  const on=document.querySelector('.v.on'),id=on&&on.id;PROG=null;
+  if(id==='vGame'||id==='vLes'||id==='vRes'){viewHome()}
+  else if(SEC){SEC=null;viewHome()}
 });
 function setColor(c){document.documentElement.style.setProperty('--c',c);document.documentElement.style.setProperty('--lc',c)}
 function avatar(p,big){return '<span class="av'+(big?' big':'')+'" style="background:'+esc(p.col)+'">'+esc((p.nom||'?').trim().charAt(0).toUpperCase())+'</span>'}
