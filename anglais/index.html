@@ -1018,7 +1018,7 @@ function exMcq(s,it,el){
 }
 function exListen(s,it,el){
   const opts=shuffle([it.en,...distract(it,'en')]);
-  el.innerHTML='<div class="q"><small>Écoute</small>Qu’est-ce que tu entends ?</div><div class="say"><button class="sbtn" id="a1">🔊</button><button class="sbtn slow" id="a2">🐢</button></div><div class="ch" id="ch"></div>';
+  el.innerHTML='<div class="q"><small>Écoute · pas de traduction</small>Touche le mot que tu entends</div><div class="say"><button class="sbtn" id="a1">🔊</button><button class="sbtn slow" id="a2">🐢</button></div><div class="ch" id="ch"></div>';
   $('a1').onclick=()=>speak(it.en);$('a2').onclick=()=>speak(it.en,true);setTimeout(()=>speak(it.en),250);
   $('ch').innerHTML=opts.map(o=>'<button>'+esc(o)+'</button>').join('');
   [...$('ch').children].forEach(b=>b.onclick=()=>{const ok=b.textContent===it.en;[...$('ch').children].forEach(x=>{x.disabled=true;if(x.textContent===it.en)x.classList.add('ok')});if(!ok)b.classList.add('ko');feedback(s,it,ok,it.en)});
