@@ -48,6 +48,7 @@ main{width:100%;max-width:760px;margin:0 auto;padding:12px 12px 90px}
 #vLes header{background:#fff;color:#223;border-bottom:1px solid #e1e6dd}
 .lt{display:flex;align-items:center;gap:10px;padding:10px 12px}
 .lt button{border:0;background:none;font-size:24px;color:#667}
+.lt button.skip{font-size:15px;font-weight:700;color:var(--lc,#2f7d4f);border:2px solid var(--lc,#2f7d4f);border-radius:12px;padding:6px 10px}
 .lt .bar{flex:1;margin:0;height:14px}
 #ex,#gm{flex:1;width:100%;max-width:640px;margin:0 auto;padding:16px 14px 150px;display:flex;flex-direction:column;gap:14px}
 .q{font-size:21px;font-weight:700;line-height:1.3}
@@ -176,14 +177,14 @@ dialog::backdrop{background:#0007}
 
 <!-- ======= Leçon ======= -->
 <section class="v" id="vLes">
-  <header><div class="lt"><button id="lX" aria-label="Quitter">✕</button><div class="bar"><i id="lBar" style="width:0"></i></div><button id="lSnd" title="Sons" style="font-size:20px">🔊</button></div></header>
+  <header><div class="lt"><button id="lX" aria-label="Quitter">✕</button><div class="bar"><i id="lBar" style="width:0"></i></div><button id="lSkip" class="skip" hidden>Passer ⏭</button><button id="lSnd" title="Sons" style="font-size:20px">🔊</button></div></header>
   <div id="ex"></div>
   <div id="fb"><div class="in"><b id="fbT"></b><div class="det" id="fbD"></div><button id="fbB">Continuer</button></div></div>
 </section>
 
 <!-- ======= Jeux ======= -->
 <section class="v" id="vGame">
-  <header><div class="lt"><button id="gX" aria-label="Quitter">✕</button><b id="gT" style="flex:1"></b></div></header>
+  <header><div class="lt"><button id="gX" aria-label="Quitter">✕</button><b id="gT" style="flex:1"></b><button id="gSkip" class="skip" hidden>Passer ⏭</button></div></header>
   <div id="gm"></div>
 </section>
 <dialog id="dMode"><div class="dh"><b id="mT"></b><button id="mX" aria-label="Fermer">×</button></div><div class="db" id="mB"></div></dialog>
@@ -296,6 +297,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 /* ---------- vues ---------- */
 let SESS=0;   /* numéro de partie : en quittant un jeu il change, et tout ce qui tournait encore s'arrête */
 function show(id){if(id!=='vGame'){SESS++;try{speechSynthesis.cancel()}catch(e){}}document.querySelectorAll('.v').forEach(v=>v.classList.toggle('on',v.id===id));window.scrollTo(0,0);
+  ['gSkip','lSkip'].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=!PROG});
   syncNav()}
 /* le bouton / geste « Retour » du téléphone remonte d'un niveau (exercice → page du module → accueil) au lieu de quitter l'appli */
 let NAVBUSY=false;
@@ -748,7 +750,30 @@ function buildProg(p){
   if(!out.length&&vocC.length){const bl=mk('voc','📚','Vocabulaire',4,vocC[0]);bl.lvc=code('voc');out.push(bl)}
   return{blocks:out,min:out.reduce((a,b)=>a+b.est,0),goal,lcode,up:pl.up};
 }
+/* programme : chaque étape s'ouvre sur une carte « Voir la leçon / Commencer / Passer » */
+function lessonHtml(b){
+  const a=b.arg,it=x=>esc(x);
+  if(b.t==='voc')return a.items.map(i=>'<p><b>'+it(i.en)+'</b> — '+it(i.fr)+'<br><small style="opacity:.75">'+it(i.ex)+' · '+it(i.exfr)+'</small></p>').join('');
+  if(b.t==='gram')return a.rappel.map(x=>'<p>'+x+'</p>').join('');
+  if(b.t==='expr')return a.items.map(i=>'<p><b>'+it(i.en)+'</b><br>'+it(i.fr)+'</p>').join('');
+  if(b.t==='irr')return '<p style="opacity:.7">infinitif – passé – participe passé</p>'+IRR.filter(v=>a==='w'||v.lvl===a).map(v=>'<p><b>'+it(v.inf)+'</b> – '+it(v.p)+' – '+it(v.pp)+' <small style="opacity:.7">('+it(v.fr)+')</small></p>').join('');
+  if(b.t==='dial')return a.lines.map(l=>'<p><b>'+it(l[0])+' :</b> '+it(l[1])+'</p>').join('')+'<p style="opacity:.75"><i>'+it(a.fr)+'</i></p>';
+  if(b.t==='pron')return a.id==='piege'?PIEGE.map(x=>'<p><b>'+it(x[0])+'</b> → '+it(x[1][x[2]])+'<br><small style="opacity:.75">'+it(x[3])+'</small></p>').join(''):'<p>'+it(a.tip)+'</p>'+a.pairs.map(x=>'<p><b>'+it(x[0])+'</b> / <b>'+it(x[1])+'</b></p>').join('');
+  return '';
+}
+function blockName(b){const a=b.arg;return b.emo+' '+b.lab+(a&&(a.titre)?' · '+a.titre:'')+(b.t==='irr'?(a==='w'?' · à écrire':' · niveau '+a):'')}
 function runBlock(b){
+  if(b.t==='rev'||b.t==='err')return startBlock(b);
+  gOpen2(b.emo+' '+b.lab,'#2f7d4f');
+  $('gm').innerHTML='<div class="q"><small>Étape '+(PROG.i+1)+' / '+PROG.blocks.length+(b.lvc?' · niveau '+esc(b.lvc):'')+'</small>'+esc(blockName(b))+'</div>'
+    +'<div id="lsn" hidden class="card3 rap" style="text-align:left;max-height:55vh;overflow:auto"></div>'
+    +'<button class="go" id="pgLs" style="background:#fff;color:#2f7d4f;border:2px solid #2f7d4f">📖 Voir la leçon</button><button class="go" id="pgGo">▶ Commencer l’exercice</button><button class="go" id="pgSk" style="background:#889">⏭ Passer cette étape</button>';
+  $('pgLs').onclick=()=>{const l=$('lsn');l.hidden=!l.hidden;if(!l.hidden)l.innerHTML=lessonHtml(b);$('pgLs').textContent=l.hidden?'📖 Voir la leçon':'📖 Masquer la leçon'};
+  $('pgGo').onclick=()=>startBlock(b);$('pgSk').onclick=skipStep;
+}
+function skipStep(){if(!PROG)return;try{speechSynthesis.cancel()}catch(e){};SESS++;afterGame()}
+$('gSkip').onclick=skipStep;$('lSkip').onclick=skipStep;
+function startBlock(b){
   const p=me();
   if(b.t==='rev'){const t=dayNum(),ids=Object.keys(p.srs).filter(x=>ITEMS[x]&&p.srs[x][1]<=t&&p.srs[x][0]<5).slice(0,8);if(ids.length)startLesson(ids,null,'Révision');else afterGame()}
   else if(b.t==='err')startErr();
