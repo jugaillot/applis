@@ -80,6 +80,7 @@ Avant de faire un bouton, un réglage ou un comportement dans une appli, regarde
 - `api.php` : documents (`list`, `get`, `put` avec contrôle de version `base`, blobs), **versions** (`versions`, `getver` ; 30 par document), **boîte de réception** (`inbox_put` par morceaux de 700 Ko, `inbox_list`, `inbox_get`, `inbox_del`, `inbox_all`, `inbox_diag`). Données hors du web dans `ATELIER_DATA` (`../atelier-data`).
 - `gate.php` + `.htaccess` : tout passe par la connexion (`login.php`), sauf `p/` (pages publiques) et `icons/`.
 - `sw.js` : cache hors ligne. **Incrémenter `VERSION` (atelier-vNNN) à chaque changement** et ajouter tout nouveau fichier à `PRECACHE`.
+- **Anglais installable à part sur Android** : Chrome refuse (« déjà installée ») une appli qui est dans le périmètre (`scope` « / ») de La Suite installée. Solution : un 2e nom de domaine `anglais.rdutemps.fr` pointant vers **le même dossier** que `applis.rdutemps.fr` (OVH, Multisite), l'`.htaccess` redirige sa racine vers `/anglais/` ; autre origine = autre connexion à refaire une fois, autres données locales (la synchro serveur les réunit). Aucun code ne dépend du nom d'hôte.
 - `manifest.webmanifest` : appli installable, associations de fichiers (pdf, images, svg/ai/eps, pptx, md/txt, dxf → accueil qui demande l'appli), raccourci « Envoyer un dessin ».
 
 ## Pièges déjà rencontrés (à ne pas refaire)

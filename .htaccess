@@ -11,6 +11,9 @@ DirectoryIndex index.html
   RewriteEngine On
   # pages de connexion et porte d'entrée
   RewriteRule ^(login|gate)\.php$ - [L]
+  # adresse dédiée à l'appli Anglais (installable à part sur Android) : la racine mène à l'appli
+  RewriteCond %{HTTP_HOST} ^anglais\. [NC]
+  RewriteRule ^$ /anglais/ [R=302,L]
   # pages publiques des dossiers, icônes
   RewriteRule ^p/ - [L]
   RewriteRule ^icons/ - [L]
