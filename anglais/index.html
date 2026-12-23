@@ -159,8 +159,10 @@ dialog::backdrop{background:#0007}
   <main>
     <div class="goal"><b id="gTxt"></b><div class="bar"><i id="gBar"></i></div><div class="sub" id="gWk" style="margin:6px 0 0"></div></div>
     <div class="spec" id="spec"></div>
+    <div id="gramP" style="display:none"><button class="add" data-back style="margin:0 0 10px">← Retour</button><div class="sub" id="gramSub"></div><div class="units" id="gramU"></div></div>
+    <div id="irrP" style="display:none"><button class="add" data-back style="margin:0 0 10px">← Retour</button><div class="sub" id="irrSub"></div><div class="units" id="irrU"></div></div>
     <div id="vocab" style="display:none">
-      <button class="add" id="vBack" style="margin:0 0 10px">← Retour</button>
+      <button class="add" data-back style="margin:0 0 10px">← Retour</button>
       <button class="rev" id="bRev"></button>
       <div class="lv" id="lv"></div>
       <div class="sub" id="lvSub"></div>
@@ -300,7 +302,7 @@ $('pg').onclick=e=>{
   if(ed){e.stopPropagation();const p=ST.players.find(x=>x.id===ed.dataset.ed);const n=prompt('Prénom du joueur (vide = supprimer ce joueur et ses scores)',p.nom);if(n===null)return;
     if(n.trim()===''){if(confirm('Supprimer '+p.nom+' et tous ses scores ?')){ST.players=ST.players.filter(x=>x!==p);ST.gone.push(p.id);if(DEV.cur===p.id)DEV.cur=null;save();viewPick()}}
     else{p.nom=n.trim();save();viewPick()}return}
-  const b=e.target.closest('.pl');if(!b)return;DEV.cur=b.dataset.id;VOC=false;save();viewHome();
+  const b=e.target.closest('.pl');if(!b)return;DEV.cur=b.dataset.id;SEC=null;save();viewHome();
 };
 $('pAdd').onclick=()=>{const n=prompt('Prénom du nouveau joueur ?');if(!n||!n.trim())return;ST.players.push({id:'p'+Date.now().toString(36),nom:n.trim(),col:COLS[ST.players.length%COLS.length],days:{},time:{},goal:{d:10,w:0},units:{},srs:{}});save();viewPick()};
 
@@ -320,7 +322,7 @@ function viewHome(){
   const done=L.units.filter(u=>(p.units[u.id]||{}).best>=2).length;
   $('lvSub').textContent=L.sous+' — '+done+'/'+L.units.length+' thèmes bien maîtrisés';
   $('units').innerHTML=L.units.map(u=>{const s=(p.units[u.id]||{}).best||0;return '<button class="u" style="border-color:'+(s?L.couleur+'66':'')+'" data-u="'+u.id+'"><span class="em">'+u.emoji+'</span><b>'+esc(u.titre)+'</b><span class="st">'+stars(s)+'</span><small>'+u.items.length+' mots</small></button>'}).join('');
-  renderSpec();$('vocab').style.display=VOC?'':'none';$('spec').style.display=VOC?'none':'';
+  renderSpec();renderSec(p);
   show('vHome');
 }
 $('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;LV=+b.dataset.i;viewHome()};
@@ -451,14 +453,26 @@ $('hSnd').onclick=$('lSnd').onclick=()=>{DEV.mute=!DEV.mute;save();$('hSnd').tex
 
 
 /* ---------- verbes irréguliers et grammaire ---------- */
-let VOC=false;
+let SEC=null;
 const NCOL='#8e5bd1',SCOL='#246270';
 const gstars=(p,k)=>stars((p.units[k]||{}).best||0);
 function renderSpec(){
-  $('spec').innerHTML='<button class="mode" data-s="voc"><span class="e">📚</span><span><b>Vocabulaire</b><small>5 niveaux, 30 thèmes : leçons, paires, pendu, duel</small></span></button><button class="mode" data-s="irr"><span class="e">🔀</span><span><b>Verbes irréguliers</b><small>Complète les 3 formes : infinitif, passé, participe</small></span></button><button class="mode" data-s="gram"><span class="e">📘</span><span><b>Grammaire</b><small>La règle en bref, puis des questions</small></span></button>';
+  $('spec').innerHTML='<button class="mode" data-s="voc"><span class="e">📚</span><span><b>Vocabulaire</b><small>5 niveaux, 30 thèmes : leçons, paires, pendu, duel</small></span></button><button class="mode" data-s="gram"><span class="e">📘</span><span><b>Grammaire</b><small>La règle en bref, puis des questions</small></span></button><button class="mode" data-s="irr"><span class="e">🔀</span><span><b>Verbes irréguliers</b><small>Complète les 3 formes : infinitif, passé, participe</small></span></button>';
 }
-$('spec').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;if(b.dataset.s==='voc'){VOC=true;viewHome();window.scrollTo(0,0)}else b.dataset.s==='irr'?openIrr():openGram()};
-$('vBack').onclick=()=>{VOC=false;viewHome()};
+$('spec').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;SEC=b.dataset.s;viewHome();window.scrollTo(0,0)};
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{SEC=null;viewHome();window.scrollTo(0,0)});
+$('gramU').onclick=e=>{const b=e.target.closest('.u');if(b)startGram(GRAM.find(x=>x.id===b.dataset.g))};
+$('irrU').onclick=e=>{const b=e.target.closest('.u');if(b)startIrr(b.dataset.l==='w'?'w':+b.dataset.l)};
+function renderSec(p){
+  $('vocab').style.display=SEC==='voc'?'':'none';$('gramP').style.display=SEC==='gram'?'':'none';$('irrP').style.display=SEC==='irr'?'':'none';$('spec').style.display=SEC?'none':'';
+  if(SEC==='gram'){setColor(SCOL);const done=GRAM.filter(g=>((p.units['gram-'+g.id]||{}).best||0)>=2).length;
+    $('gramSub').textContent='La règle en bref, puis des questions — '+done+'/'+GRAM.length+' règles bien maîtrisées';
+    $('gramU').innerHTML=GRAM.map(g=>{const b=(p.units['gram-'+g.id]||{}).best||0;return '<button class="u" style="border-color:'+(b?SCOL+'66':'')+'" data-g="'+g.id+'"><span class="em">'+g.emoji+'</span><b>'+esc(g.titre)+'</b><span class="st">'+stars(b)+'</span><small>Niveau '+g.niv+' · '+g.qs.length+' questions</small></button>'}).join('')}
+  if(SEC==='irr'){setColor(NCOL);const nb=l=>IRR.filter(v=>v.lvl===l).length;
+    $('irrSub').textContent='Complète les 3 formes : infinitif, passé, participe passé';
+    const T=[[1,'🟢','Les courants',nb(1)+' verbes · QCM'],[2,'🟡','Intermédiaire',nb(2)+' verbes · QCM'],[3,'🔴','Difficiles',nb(3)+' verbes · QCM'],['w','✍️','En écrivant','tous niveaux · tu tapes les formes']];
+    $('irrU').innerHTML=T.map(([l,e,t,x])=>{const b=((p.units['irr-'+l]||{}).best)||0;return '<button class="u" style="border-color:'+(b?NCOL+'66':'')+'" data-l="'+l+'"><span class="em">'+e+'</span><b>'+t+'</b><span class="st">'+stars(b)+'</span><small>'+x+'</small></button>'}).join('')}
+}
 function gOpen2(titre,col){$('gm').className='';$('gX').onclick=quitG;$('gm').onclick=null;setColor(col);$('gT').textContent=titre;show('vGame')}
 function irrAlt(s){return s.split('/')}
 function irrReg(inf){return /[^aeiou]y$/.test(inf)?inf.slice(0,-1)+'ied':/e$/.test(inf)?inf+'d':inf+'ed'}
@@ -468,14 +482,6 @@ function irrDis(v,key,n=3){
   const c=shuffle([irrReg(v.inf),other,v.inf]).concat(shuffle(IRR.filter(x=>x!==v)).map(x=>irrAlt(x[key])[0]));
   for(const x of c){if(out.length>=n)break;if(!okk.has(x)&&!out.includes(x)&&x!==irrAlt(v[key]).join(' / '))out.push(x)}
   return out;
-}
-function openIrr(){
-  const p=me();$('mT').textContent='🔀 Verbes irréguliers';
-  const nb=l=>IRR.filter(v=>v.lvl===l).length;
-  $('mB').innerHTML=[[1,'Les courants','be, have, go, see…'],[2,'Intermédiaire','break, fly, win…'],[3,'Difficiles','bite, freeze, swear…']].map(([l,t,x])=>'<button class="mode" data-l="'+l+'"><span class="e">'+['🟢','🟡','🔴'][l-1]+'</span><span><b>'+t+' · '+nb(l)+' verbes</b><small>'+x+' · QCM</small><small>'+gstars(p,'irr-'+l)+'</small></span></button>').join('')
-   +'<button class="mode" data-l="w"><span class="e">✍️</span><span><b>En écrivant</b><small>Tous les niveaux : tape toi-même les formes</small><small>'+gstars(p,'irr-w')+'</small></span></button>';
-  $('mB').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;$('dMode').close();startIrr(b.dataset.l==='w'?'w':+b.dataset.l)};
-  $('dMode').showModal();
 }
 function startIrr(l){
   const p=me(),N=10,write=l==='w';
@@ -518,12 +524,6 @@ function startIrr(l){
     gResult(pc>=1?'🏆':pc>=.8?'🎉':pc>=.6?'👍':'💪','Bravo '+esc(p.nom)+' !','<div class="stars" style="font-size:34px">'+stars(st)+'</div>'+good+' / '+total+' verbes du premier coup<br><b>+'+xp+' XP</b>',()=>startIrr(l));
   }
   step();
-}
-function openGram(){
-  const p=me();$('mT').textContent='📘 Grammaire';
-  $('mB').innerHTML=GRAM.map(g=>'<button class="mode" data-g="'+g.id+'"><span class="e">'+g.emoji+'</span><span><b>'+esc(g.titre)+'</b><small>Niveau '+g.niv+' · '+g.qs.length+' questions</small><small>'+gstars(p,'gram-'+g.id)+'</small></span></button>').join('');
-  $('mB').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;$('dMode').close();startGram(GRAM.find(x=>x.id===b.dataset.g))};
-  $('dMode').showModal();
 }
 function startGram(g){
   const p=me();gOpen2(g.emoji+' '+g.titre,SCOL);const my=++SESS;
