@@ -592,7 +592,8 @@ function speakSeq(lines,slow){
 function runQuiz(c){
   const p=me();gOpen2(c.title,c.col);const my=++SESS;
   const q=c.qs.map(x=>Object.assign({retry:false},x));let i=0,good=0;const total=q.length;
-  function step(){
+  function step(){try{step0()}catch(e){console.error(e);$('gm').innerHTML='<div class="q">Petit souci d’affichage</div><p style="font-size:14px;opacity:.7">'+esc(String(e&&e.message||e))+'</p><button class="go" id="nx">Question suivante</button>';$('nx').onclick=()=>{i++;step()}}}
+  function step0(){
     if(my!==SESS)return;
     if(i>=q.length)return fin();
     const r=q[i];
