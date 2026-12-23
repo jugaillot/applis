@@ -600,10 +600,11 @@ function runQuiz(c){
     if(i>=q.length)return fin();
     const r=q[i];
     $('gm').innerHTML='<div class="q"><small>Question '+Math.min(i+1,q.length)+' / '+q.length+(r.retry?' · on la revoit':'')+(r.src?' · '+esc(r.src):'')+'</small>'+(r.small?'<small style="margin-top:-2px">'+esc(r.small)+'</small>':'')+esc(r.prompt)+'</div>'
-      +((r.say||c.replay)?'<div class="say"><button class="sbtn" id="a1">🔊</button>'+(r.say?'<button class="sbtn slow" id="a2">🐢</button>':'')+'</div>':'')
+      +((r.say||c.replay)?'<div class="say"><button class="sbtn" id="a1">🔊</button><button class="sbtn slow" id="a2">🐢</button>'+(c.lines?'<button class="sbtn slow" id="a3" style="font-size:16px">👁 Texte</button>':'')+'</div>'+(c.lines?'<div id="a4" hidden class="card3" style="margin:8px 0;text-align:left"></div>':''):'')
       +'<div class="ch" id="ch"></div><div id="fbx"></div>';
     if(r.say){$('a1').onclick=()=>speak(r.say);$('a2').onclick=()=>speak(r.say,true);setTimeout(()=>{if(my===SESS)speak(r.say)},250)}
-    else if(c.replay){$('a1').onclick=()=>c.replay(false)}
+    else if(c.replay){$('a1').onclick=()=>c.replay(false);$('a2').onclick=()=>c.replay(true)}
+    if(c.lines&&$('a3'))$('a3').onclick=()=>{const t=$('a4');t.hidden=!t.hidden;if(!t.hidden){t.innerHTML='<div style="font-size:13px;opacity:.7;margin-bottom:4px">Touche une phrase pour la réécouter</div>'+c.lines.map((l,k)=>'<p data-k="'+k+'" style="margin:6px 0;cursor:pointer"><b>'+esc(l[0])+' :</b> '+esc(l[1])+' 🔊</p>').join('');t.onclick=e=>{const q=e.target.closest('p[data-k]');if(q)speakSeq([c.lines[+q.dataset.k]])}}}
     $('ch').innerHTML=shuffle(r.opts).map(o=>'<button>'+esc(o)+'</button>').join('');
     [...$('ch').children].forEach(bt=>bt.onclick=()=>{
       const ok=bt.textContent===r.ans;[...$('ch').children].forEach(x=>{x.disabled=true;if(x.textContent===r.ans)x.classList.add('ok')});if(!ok)bt.classList.add('ko');
@@ -635,7 +636,7 @@ function startExpr(t){
 }
 function startDial(d){
   const qs=d.qs.map((x,i)=>({key:'l:'+d.id+':'+i,src:d.titre,prompt:x[0],opts:x[1],ans:x[1][x[2]],exp:esc(x[3])}));
-  runQuiz({title:d.emoji+' '+d.titre,col:'#2e86c1',lv:NIVI(d.niv),qs,star:'dia-'+d.id,again:()=>startDial(d),replay:()=>speakSeq(d.lines),
+  runQuiz({title:d.emoji+' '+d.titre,col:'#2e86c1',lv:NIVI(d.niv),qs,star:'dia-'+d.id,again:()=>startDial(d),lines:d.lines,replay:slow=>speakSeq(d.lines,slow),
     pre:cb=>{
       $('gm').innerHTML='<div class="q"><small>Niveau '+d.niv+' · écoute</small>'+esc(d.titre)+'</div><div class="say" style="justify-content:center"><button class="sbtn" id="pl">▶ Écouter</button><button class="sbtn slow" id="ps">🐢</button></div><p style="text-align:center;opacity:.8">Écoute le dialogue, puis réponds aux questions. Tu peux le réécouter autant de fois que tu veux.</p><button class="go" id="sh" style="background:#889">👁 Voir le texte</button><div id="tx" hidden style="margin:10px 0;text-align:left"></div><button class="go" id="rd">J’ai écouté, aux questions</button>';
       $('pl').onclick=()=>speakSeq(d.lines);$('ps').onclick=()=>speakSeq(d.lines,true);setTimeout(()=>speakSeq(d.lines),300);
