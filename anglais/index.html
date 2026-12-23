@@ -366,6 +366,7 @@ function openModes(u){
 $('mX').onclick=()=>$('dMode').close();
 
 /* ---------- autres jeux ---------- */
+function unitStar(p,id,st){const u=p.units[id]||{best:0,n:0};u.best=Math.max(u.best||0,st);u.n=(u.n||0)+1;p.units[id]=u;save()}
 function gxp(p,n){const d=TODAY();p.days[d]=(p.days[d]||0)+n;save()}
 function gOpen(u,t){CURLES=()=>lessonHtml({t:'voc',arg:u});$('gm').className='';$('gX').onclick=quitG;$('gm').onclick=null;setColor(DATA.niveaux[+u.id.split('-')[0]-1].couleur);$('gT').textContent=t+' · '+u.emoji+' '+u.titre;show('vGame')}
 function gResult(emo,titre,lignes,again){
@@ -392,7 +393,7 @@ function startPairs(u){
       else{errs++;sKo();$('pE').textContent='Erreurs : '+errs;[a,b].forEach(x=>x.classList.add('ko'));setTimeout(()=>{if(my===SESS)[a,b].forEach(x=>x.classList.remove('ko'))},450)}
     };
   }
-  function fin(){const xp=10+(errs===0?10:errs<=3?5:0);gxp(p,xp);gResult(errs===0?'🏆':'🎉','Bien joué '+esc(p.nom)+' !','10 paires reliées<br>'+errs+' erreur'+(errs>1?'s':'')+'<br><b>+'+xp+' XP</b>',()=>startPairs(u))}
+  function fin(){const xp=10+(errs===0?10:errs<=3?5:0);gxp(p,xp);const st=errs===0?3:errs<=2?2:errs<=4?1:0;unitStar(p,u.id,st);gResult(errs===0?'🏆':'🎉','Bien joué '+esc(p.nom)+' !','<div class="stars" style="font-size:34px">'+stars(st)+'</div>10 paires reliées<br>'+errs+' erreur'+(errs>1?'s':'')+'<br><b>+'+xp+' XP</b>',()=>startPairs(u))}
   round();
 }
 
@@ -411,7 +412,7 @@ function startHang(u){
       [...$('kb').children].forEach(b=>b.disabled=true);if(ok)won++;ok?sOk():sKo();speak(it.en);
       $('hr').innerHTML='<div class="card3" style="margin:12px 0"><div class="en" style="font-size:26px">'+esc(it.en)+'</div><div>'+esc(it.fr)+'</div><div class="ex">'+esc(it.ex)+'</div></div><button class="go" id="hn" style="width:100%">'+(idx+1<words.length?'Mot suivant':'Terminer')+'</button>';
       if(!ok){got.clear();[...w].forEach(c=>got.add(c));draw()}
-      $('hn').onclick=()=>{idx++;if(idx<words.length)word();else{const xp=5+won*6;gxp(p,xp);gResult(won>=4?'🏆':won>=2?'👍':'💪','Pendu terminé',won+' mot'+(won>1?'s':'')+' trouvé'+(won>1?'s':'')+' sur '+words.length+'<br><b>+'+xp+' XP</b>',()=>startHang(u))}};
+      $('hn').onclick=()=>{idx++;if(idx<words.length)word();else{const xp=5+won*6;gxp(p,xp);const pc=won/words.length,st=pc>=1?3:pc>=.8?2:pc>=.6?1:0;unitStar(p,u.id,st);gResult(won>=4?'🏆':won>=2?'👍':'💪','Pendu terminé','<div class="stars" style="font-size:34px">'+stars(st)+'</div>'+won+' mot'+(won>1?'s':'')+' trouvé'+(won>1?'s':'')+' sur '+words.length+'<br><b>+'+xp+' XP</b>',()=>startHang(u))}};
     };
     $('kb').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const c=b.dataset.c;b.disabled=true;
       if(w.includes(c))got.add(c);else lives--;draw();if(done())end(true);else if(lives<=0)end(false)};
