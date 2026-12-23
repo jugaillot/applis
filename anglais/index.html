@@ -529,7 +529,11 @@ function openSet(){
   else if(ff)h='<p style="margin:0">Firefox sur ordinateur ne permet pas d’installer une appli. Utilise Chrome ou Edge : l’icône d’installation apparaît dans la barre d’adresse.</p>';
   else h='<p style="margin:0">Dans la barre d’adresse du navigateur, clique sur l’icône <b>Installer</b> (un écran avec une flèche), ou menu <b>⋮</b> puis <b>Installer Anglais</b>. Si rien n’apparaît, recharge la page une fois.</p>';
   $('inst').innerHTML=h;
-  const b=$('bInst');if(b)b.onclick=async()=>{DEFER.prompt();try{await DEFER.userChoice}catch(e){}DEFER=null;openSet()};
+  const b=$('bInst');if(b)b.onclick=async()=>{
+    const d=DEFER;d.prompt();let ch=null;
+    try{ch=await Promise.race([d.userChoice,new Promise(r=>setTimeout(()=>r(null),2000))])}catch(e){}
+    if(!ch){$('inst').innerHTML='<p style="margin:0">Android ne propose pas d’installer cette appli à part, car La Suite est déjà installée. Fais un appui long sur l’icône de La Suite, puis glisse le raccourci « Anglais » sur l’écran d’accueil.</p>';return}   /* rien ne s'est affiché : La Suite est déjà installée et couvre cette page */
+    DEFER=null;openSet()};
   $('optLent').checked=!!DEV.lent;$('optMute').checked=!!DEV.mute;
   if(!$('dSet').open)$('dSet').showModal();
 }
