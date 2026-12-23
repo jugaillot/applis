@@ -218,6 +218,26 @@ if ($a === 'rss' || $a === 'art') {
   header('Content-Type: text/xml'); echo $body; exit;   // l'encodage est lu dans le flux lui-même par l'appli
 }
 
+/* Rappels Anglais (notifications push) */
+if (strpos($a, 'push_') === 0) {
+  require_once __DIR__ . '/push.php';
+  if ($a === 'push_key') { $k = vapid_keys(); if (!$k) out(500, array('error' => 'openssl indisponible')); $t = is_file($dir . '/push-cron.txt') ? (int) file_get_contents($dir . '/push-cron.txt') : 0; out(200, array('key' => $k['pub'], 'cron' => $t)); }
+  if ($_SERVER['REQUEST_METHOD'] !== 'POST') out(405, array('error' => 'POST attendu'));
+  $b = json_decode(file_get_contents('php://input'), true); if (!is_array($b)) out(400, array('error' => 'requête illisible'));
+  $ep = isset($b['endpoint']) ? (string) $b['endpoint'] : ''; if (!preg_match('#^https://#', $ep) || strlen($ep) > 1000) out(400, array('error' => 'abonnement invalide'));
+  flock($lock, LOCK_EX); $subs = subs_read(); $id = md5($ep);
+  if ($a === 'push_sub') {
+    $times = array(); foreach ((isset($b['times']) && is_array($b['times']) ? $b['times'] : array()) as $t) { if (is_string($t) && preg_match('/^\d{1,2}:\d{2}$/', $t) && count($times) < 12) $times[] = $t; }
+    $old = isset($subs[$id]) ? $subs[$id] : array();
+    $subs[$id] = array('endpoint' => $ep, 'tz' => isset($b['tz']) ? substr((string) $b['tz'], 0, 60) : 'UTC', 'times' => $times, 'player' => isset($b['player']) ? substr((string) $b['player'], 0, 40) : '', 'on' => !empty($b['on']), 'sent' => isset($old['sent']) ? $old['sent'] : array());
+    subs_write($subs); flock($lock, LOCK_UN); out(200, array('ok' => true));
+  }
+  if ($a === 'push_off') { unset($subs[$id]); subs_write($subs); flock($lock, LOCK_UN); out(200, array('ok' => true)); }
+  flock($lock, LOCK_UN);
+  if ($a === 'push_test') { $c = push_send($ep); out(200, array('ok' => $c >= 200 && $c < 300, 'code' => $c)); }
+  out(400, array('error' => 'action inconnue'));
+}
+
 if ($a === 'list') {
   flock($lock, LOCK_SH); $j = idx_read(); flock($lock, LOCK_UN);
   out(200, array('now' => now_ms(), 'docs' => (object) $j['docs'], 'blobs' => (object) $j['blobs']));

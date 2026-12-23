@@ -126,6 +126,16 @@ dialog::backdrop{background:#0007}
 .fi button{border:0;border-radius:14px;padding:14px;font-size:18px;font-weight:700;color:#fff;background:#3aa655;border-bottom:4px solid #0003}.fi.ko button{background:#d9503f}
 .rap{text-align:left;font-size:18px;line-height:1.5}.rap p{margin:8px 0}
 .irr h2{margin:0;font-size:30px;color:var(--lc)}.irr small{color:#667;font-size:15px;font-weight:400}
+.ds{background:#fff;border:2px solid #dfe6dc;border-radius:16px;padding:12px;margin-bottom:12px}
+.ds h3{margin:0 0 8px;display:flex;align-items:center;gap:8px;font-size:18px}
+.ds .rw{display:flex;justify-content:space-between;font-size:15px;margin-top:8px}.ds .rw b{font-size:16px}
+.ds .bar{margin-top:4px}
+.chart{display:flex;align-items:flex-end;gap:6px;height:70px;margin-top:10px}
+.chart div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:#667}
+.chart i{display:block;width:100%;background:var(--pc);border-radius:5px 5px 0 0;min-height:2px}
+.gr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 0;border-bottom:1px solid #eef1ec;font-size:15px}.gr b{min-width:70px}
+.gr input,.tm input{font-size:16px;padding:6px;border:2px solid #d8dfd4;border-radius:10px;width:64px}
+.tm{display:flex;align-items:center;gap:8px;margin:6px 0}.tm input{width:auto}.tm button,.rbtn{border:2px solid #d8dfd4;background:#fff;border-radius:10px;padding:7px 12px;font-size:15px}
 .lab{font-size:14px;color:#556;margin:4px 2px -4px;font-weight:600}
 </style></head><body>
 
@@ -140,18 +150,22 @@ dialog::backdrop{background:#0007}
     <span class="sp"></span>
     <span class="chip" id="hXp" title="Points d'expérience"></span>
     <span class="chip" id="hSt" title="Jours d'affilée"></span>
+    <button class="chip" id="hDash" title="Tableau de bord">📊</button>
     <button class="chip" id="hRk" title="Classement">🏆</button>
     <button class="chip" id="hSnd" title="Sons">🔊</button>
     <button class="chip" id="hSet" title="Réglages et installation">⚙</button>
     <span id="bdg"></span>
   </div></header>
   <main>
-    <div class="goal"><b id="gTxt"></b><div class="bar"><i id="gBar"></i></div></div>
-    <button class="rev" id="bRev"></button>
+    <div class="goal"><b id="gTxt"></b><div class="bar"><i id="gBar"></i></div><div class="sub" id="gWk" style="margin:6px 0 0"></div></div>
     <div class="spec" id="spec"></div>
-    <div class="lv" id="lv"></div>
-    <div class="sub" id="lvSub"></div>
-    <div class="units" id="units"></div>
+    <div id="vocab" style="display:none">
+      <button class="add" id="vBack" style="margin:0 0 10px">← Retour</button>
+      <button class="rev" id="bRev"></button>
+      <div class="lv" id="lv"></div>
+      <div class="sub" id="lvSub"></div>
+      <div class="units" id="units"></div>
+    </div>
   </main>
 </section>
 
@@ -175,10 +189,15 @@ dialog::backdrop{background:#0007}
 <dialog id="dSet"><div class="dh"><b>⚙ Réglages</b><button id="setX" aria-label="Fermer">×</button></div><div class="db">
   <h4 style="margin:0 0 6px">📲 Installer l’appli</h4>
   <div id="inst"></div>
+  <h4 style="margin:18px 0 6px">🎯 Objectifs (temps passé dans l’appli)</h4>
+  <div id="objs"></div>
+  <h4 style="margin:18px 0 6px">🔔 Rappels</h4>
+  <div id="rem"></div>
   <h4 style="margin:18px 0 6px">🔊 Voix</h4>
   <label style="display:flex;gap:8px;align-items:center;font-size:16px"><input type="checkbox" id="optLent"> Prononciation lente par défaut</label>
   <label style="display:flex;gap:8px;align-items:center;font-size:16px;margin-top:8px"><input type="checkbox" id="optMute"> Sons coupés</label>
 </div></dialog>
+<dialog id="dDash"><div class="dh"><b>📊 Tableau de bord</b><button id="dsX" aria-label="Fermer">×</button></div><div class="db" id="dsB"></div></dialog>
 <dialog id="dRk"><div class="dh"><b>🏆 Classement</b><button id="rkX" aria-label="Fermer">×</button></div><div class="db"><div class="tabs2"><button data-k="w" class="on">Cette semaine</button><button data-k="t">Depuis le début</button></div><div id="rkL"></div></div></dialog>
 
 <script src="extra.js"></script>
@@ -194,7 +213,11 @@ let DATA=null,ITEMS={},ST={players:[]},DEV={cur:null,mute:false,lent:false},LV=0
 const dayNum=(d=new Date())=>Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
 const dayStr=(n)=>new Date(n*864e5).toISOString().slice(0,10);
 const TODAY=()=>dayStr(dayNum());
-function defaults(){return['Julien','Claire','Nina','Théo'].map((n,i)=>({id:'p'+(i+1),nom:n,col:COLS[i],days:{},units:{},srs:{}}))}
+function defaults(){return['Julien','Claire','Nina','Théo'].map((n,i)=>({id:'p'+(i+1),nom:n,col:COLS[i],days:{},time:{},goal:{d:10,w:0},units:{},srs:{}}))}
+function norm1(p){if(!p.time)p.time={};if(!p.goal)p.goal={d:10,w:0};if(!p.days)p.days={};if(!p.units)p.units={};if(!p.srs)p.srs={};return p}
+const secToday=p=>(p.time&&p.time[TODAY()])||0;
+function secWeek(p){const t=dayNum();let s=0;for(let i=0;i<7;i++)s+=(p.time&&p.time[dayStr(t-i)])||0;return s}
+const mn=sec=>Math.round(sec/60);
 function me(){return ST.players.find(p=>p.id===DEV.cur)||null}
 const xpOf=p=>Object.values(p.days).reduce((a,b)=>a+b,0);
 const xpToday=p=>p.days[TODAY()]||0;
@@ -208,6 +231,8 @@ function merge(a,b){    /* deux copies (cet appareil + serveur) : on garde le me
     const q=map.get(p.id);if(!q){map.set(p.id,JSON.parse(JSON.stringify(p)));return}
     q.nom=p.nom||q.nom;q.col=p.col||q.col;
     for(const d in p.days)q.days[d]=Math.max(q.days[d]||0,p.days[d]);
+    q.time=q.time||{};for(const d in (p.time||{}))q.time[d]=Math.max(q.time[d]||0,p.time[d]);
+    if(p.goal)q.goal=p.goal;
     for(const u in p.units){const x=q.units[u],y=p.units[u];q.units[u]=!x?y:{best:Math.max(x.best||0,y.best||0),n:Math.max(x.n||0,y.n||0)}}
     for(const i in p.srs){const x=q.srs[i],y=p.srs[i];if(!x||(y[2]||0)>(x[2]||0))q.srs[i]=y}
   });
@@ -225,6 +250,7 @@ async function loadState(){
   try{if(window.AtelierSync){let r=await AtelierSync.load('reglages.anglais');if(typeof r==='string')r=JSON.parse(r);if(r&&r.players)s=merge(s,r)}}catch(e){}
   ST=s&&s.players&&s.players.length?s:{players:defaults()};
   if(!ST.gone)ST.gone=[];
+  ST.players.forEach(norm1);
 }
 async function loadData(){
   try{const r=await fetch('contenu.json',{cache:'no-cache'});if(r.ok){DATA=await r.json();try{localStorage.setItem('anglais.data',JSON.stringify(DATA))}catch(e){}}}catch(e){}
@@ -248,6 +274,16 @@ function speak(txt,slow){
 }
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 
+/* ---------- temps passé dans l'appli (actif : écran visible et geste dans la dernière minute) ---------- */
+let LASTACT=Date.now(),TCNT=0;
+['pointerdown','keydown','touchstart','scroll','click'].forEach(ev=>addEventListener(ev,()=>{LASTACT=Date.now()},{passive:true,capture:true}));
+setInterval(()=>{
+  const p=me();if(!p||document.hidden||Date.now()-LASTACT>60000||$('vPick').classList.contains('on'))return;
+  const d=TODAY();p.time[d]=(p.time[d]||0)+5;
+  if(++TCNT%6===0)save();    /* on enregistre toutes les 30 s */
+},5000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+
 /* ---------- vues ---------- */
 let SESS=0;   /* numéro de partie : en quittant un jeu il change, et tout ce qui tournait encore s'arrête */
 function show(id){if(id!=='vGame'){SESS++;try{speechSynthesis.cancel()}catch(e){}}document.querySelectorAll('.v').forEach(v=>v.classList.toggle('on',v.id===id));window.scrollTo(0,0)}
@@ -264,9 +300,9 @@ $('pg').onclick=e=>{
   if(ed){e.stopPropagation();const p=ST.players.find(x=>x.id===ed.dataset.ed);const n=prompt('Prénom du joueur (vide = supprimer ce joueur et ses scores)',p.nom);if(n===null)return;
     if(n.trim()===''){if(confirm('Supprimer '+p.nom+' et tous ses scores ?')){ST.players=ST.players.filter(x=>x!==p);ST.gone.push(p.id);if(DEV.cur===p.id)DEV.cur=null;save();viewPick()}}
     else{p.nom=n.trim();save();viewPick()}return}
-  const b=e.target.closest('.pl');if(!b)return;DEV.cur=b.dataset.id;save();viewHome();
+  const b=e.target.closest('.pl');if(!b)return;DEV.cur=b.dataset.id;VOC=false;save();viewHome();
 };
-$('pAdd').onclick=()=>{const n=prompt('Prénom du nouveau joueur ?');if(!n||!n.trim())return;ST.players.push({id:'p'+Date.now().toString(36),nom:n.trim(),col:COLS[ST.players.length%COLS.length],days:{},units:{},srs:{}});save();viewPick()};
+$('pAdd').onclick=()=>{const n=prompt('Prénom du nouveau joueur ?');if(!n||!n.trim())return;ST.players.push({id:'p'+Date.now().toString(36),nom:n.trim(),col:COLS[ST.players.length%COLS.length],days:{},time:{},goal:{d:10,w:0},units:{},srs:{}});save();viewPick()};
 
 function stars(n){return '★'.repeat(n)+'<s>'+'★'.repeat(3-n)+'</s>'}
 function viewHome(){
@@ -275,13 +311,16 @@ function viewHome(){
   $('hPl').innerHTML=avatar(p)+esc(p.nom);
   $('hXp').textContent='⭐ '+xpOf(p);$('hSt').textContent='🔥 '+streak(p);
   $('hSnd').textContent=DEV.mute?'🔇':'🔊';$('lSnd').textContent=DEV.mute?'🔇':'🔊';
-  const xt=xpToday(p);$('gTxt').textContent='Objectif du jour : '+Math.min(xt,GOAL)+' / '+GOAL+' XP'+(xt>=GOAL?' ✅':'');$('gBar').style.width=Math.min(100,xt/GOAL*100)+'%';
+  const gd=p.goal.d||0,gw=p.goal.w||0,td=secToday(p),tw=secWeek(p);
+  if(gd>0){$('gTxt').textContent='Objectif du jour : '+mn(td)+' / '+gd+' min'+(td>=gd*60?' ✅':'');$('gBar').style.width=Math.min(100,td/(gd*60)*100)+'%'}
+  else{const xt=xpToday(p);$('gTxt').textContent='Aujourd’hui : '+mn(td)+' min · '+xt+' XP';$('gBar').style.width=Math.min(100,xt/GOAL*100)+'%'}
+  $('gWk').style.display=gw>0?'':'none';if(gw>0){$('gWk').textContent='Cette semaine : '+mn(tw)+' / '+gw+' min'+(tw>=gw*60?' ✅':'')}
   const dc=dueCount(p);$('bRev').textContent=dc?'🔁 Réviser ('+dc+' mot'+(dc>1?'s':'')+' à revoir)':'🔁 Rien à réviser pour l’instant';$('bRev').disabled=!dc;
   $('lv').innerHTML=DATA.niveaux.map((l,i)=>'<button style="--lc:'+l.couleur+'" class="'+(i===LV?'on':'')+'" data-i="'+i+'"><b>'+l.n+' · '+esc(l.nom)+'</b><small>'+l.code+'</small></button>').join('');
   const done=L.units.filter(u=>(p.units[u.id]||{}).best>=2).length;
   $('lvSub').textContent=L.sous+' — '+done+'/'+L.units.length+' thèmes bien maîtrisés';
   $('units').innerHTML=L.units.map(u=>{const s=(p.units[u.id]||{}).best||0;return '<button class="u" style="border-color:'+(s?L.couleur+'66':'')+'" data-u="'+u.id+'"><span class="em">'+u.emoji+'</span><b>'+esc(u.titre)+'</b><span class="st">'+stars(s)+'</span><small>'+u.items.length+' mots</small></button>'}).join('');
-  renderSpec();
+  renderSpec();$('vocab').style.display=VOC?'':'none';$('spec').style.display=VOC?'none':'';
   show('vHome');
 }
 $('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;LV=+b.dataset.i;viewHome()};
@@ -412,12 +451,14 @@ $('hSnd').onclick=$('lSnd').onclick=()=>{DEV.mute=!DEV.mute;save();$('hSnd').tex
 
 
 /* ---------- verbes irréguliers et grammaire ---------- */
+let VOC=false;
 const NCOL='#8e5bd1',SCOL='#246270';
 const gstars=(p,k)=>stars((p.units[k]||{}).best||0);
 function renderSpec(){
-  $('spec').innerHTML='<button class="mode" data-s="irr"><span class="e">🔀</span><span><b>Verbes irréguliers</b><small>Complète les 3 formes : infinitif, passé, participe</small></span></button><button class="mode" data-s="gram"><span class="e">📘</span><span><b>Grammaire</b><small>La règle en bref, puis des questions</small></span></button>';
+  $('spec').innerHTML='<button class="mode" data-s="voc"><span class="e">📚</span><span><b>Vocabulaire</b><small>5 niveaux, 30 thèmes : leçons, paires, pendu, duel</small></span></button><button class="mode" data-s="irr"><span class="e">🔀</span><span><b>Verbes irréguliers</b><small>Complète les 3 formes : infinitif, passé, participe</small></span></button><button class="mode" data-s="gram"><span class="e">📘</span><span><b>Grammaire</b><small>La règle en bref, puis des questions</small></span></button>';
 }
-$('spec').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;b.dataset.s==='irr'?openIrr():openGram()};
+$('spec').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;if(b.dataset.s==='voc'){VOC=true;viewHome();window.scrollTo(0,0)}else b.dataset.s==='irr'?openIrr():openGram()};
+$('vBack').onclick=()=>{VOC=false;viewHome()};
 function gOpen2(titre,col){$('gm').className='';$('gX').onclick=quitG;$('gm').onclick=null;setColor(col);$('gT').textContent=titre;show('vGame')}
 function irrAlt(s){return s.split('/')}
 function irrReg(inf){return /[^aeiou]y$/.test(inf)?inf.slice(0,-1)+'ied':/e$/.test(inf)?inf+'d':inf+'ed'}
@@ -513,6 +554,66 @@ function startGram(g){
   };
 }
 
+
+/* ---------- tableau de bord ---------- */
+const JL=['D','L','M','M','J','V','S'];
+function openDash(){
+  const t=dayNum();
+  $('dsB').innerHTML=ST.players.map(p=>{
+    norm1(p);const gd=p.goal.d||0,gw=p.goal.w||0,td=secToday(p),tw=secWeek(p);
+    const days=[...Array(7)].map((_,i)=>{const n=t-6+i,k=dayStr(n);return{l:JL[new Date(n*864e5).getUTCDay()],s:(p.time[k]||0),x:(p.days[k]||0)}});
+    const mx=Math.max(60,...days.map(d=>d.s),gd*60);
+    const xw=days.reduce((a,d)=>a+d.x,0);
+    const bar=(v,g)=>g>0?'<div class="bar"><i style="width:'+Math.min(100,v/(g*60)*100)+'%;background:'+esc(p.col)+'"></i></div>':'';
+    return '<div class="ds" style="--pc:'+esc(p.col)+'"><h3>'+avatar(p)+esc(p.nom)+'<small style="margin-left:auto;font-weight:400;color:#667">'+xpOf(p)+' XP au total'+(streak(p)?' · 🔥 '+streak(p):'')+'</small></h3>'
+     +'<div class="rw"><span>Aujourd’hui</span><b>'+mn(td)+' min'+(gd?' / '+gd:'')+(gd&&td>=gd*60?' ✅':'')+' · '+xpToday(p)+' XP</b></div>'+bar(td,gd)
+     +'<div class="rw"><span>7 derniers jours</span><b>'+mn(tw)+' min'+(gw?' / '+gw:'')+(gw&&tw>=gw*60?' ✅':'')+' · '+xw+' XP</b></div>'+bar(tw,gw)
+     +'<div class="chart">'+days.map(d=>'<div title="'+mn(d.s)+' min · '+d.x+' XP"><i style="height:'+Math.round(d.s/mx*100)+'%"></i>'+d.l+'</div>').join('')+'</div></div>';
+  }).join('')+'<div class="sub">Le temps compte quand l’appli est ouverte et utilisée (écran allumé, une action au moins par minute).</div>';
+  $('dDash').showModal();
+}
+$('hDash').onclick=openDash;$('dsX').onclick=()=>$('dDash').close();
+
+/* ---------- objectifs et rappels (réglages) ---------- */
+function renderGoals(){
+  $('objs').innerHTML=ST.players.map(p=>{norm1(p);return '<div class="gr"><b>'+esc(p.nom)+'</b><input type="number" min="0" max="600" inputmode="numeric" data-p="'+p.id+'" data-k="d" value="'+(p.goal.d||0)+'"> min / jour <input type="number" min="0" max="3000" inputmode="numeric" data-p="'+p.id+'" data-k="w" value="'+(p.goal.w||0)+'"> min / semaine</div>'}).join('')+'<div class="sub" style="margin-top:6px">0 = pas d’objectif.</div>';
+  $('objs').onchange=e=>{const i=e.target.closest('input');if(!i)return;const p=ST.players.find(x=>x.id===i.dataset.p);p.goal[i.dataset.k]=Math.max(0,Math.round(+i.value||0));save();if($('vHome').classList.contains('on'))viewHome()};
+}
+const u8=b=>{const p='='.repeat((4-b.length%4)%4),r=atob((b+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
+const pushOk='Notification' in window&&'serviceWorker' in navigator&&'PushManager' in window;
+const apiPost=(a,o)=>fetch('../api.php?a='+a,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).then(r=>r.json());
+function remCfg(){if(!DEV.rem)DEV.rem={on:false,player:'',times:['18:00']};return DEV.rem}
+async function remApply(){
+  const R=remCfg(),reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+  if(R.on){
+    if(Notification.permission!=='granted'){const r=await Notification.requestPermission();if(r!=='granted'){R.on=false;save();return 'Les notifications sont bloquées pour ce site : autorise-les dans les réglages du navigateur.'}}
+    if(!sub){const k=await (await fetch('../api.php?a=push_key',{credentials:'same-origin'})).json();sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(k.key)})}
+    const j=sub.toJSON();await apiPost('push_sub',{endpoint:j.endpoint,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,times:R.times,player:R.player||DEV.cur||'',on:true});
+  }else if(sub){try{await apiPost('push_off',{endpoint:sub.endpoint})}catch(e){}await sub.unsubscribe()}
+  save();return '';
+}
+async function renderRem(){
+  const box=$('rem');
+  if(!pushOk){box.innerHTML='<div class="sub">Ce navigateur ne gère pas les notifications. Sur iPhone / iPad, installe d’abord l’appli sur l’écran d’accueil.</div>';return}
+  const R=remCfg();if(!R.player)R.player=DEV.cur||(ST.players[0]||{}).id||'';
+  let info='';try{const k=await (await fetch('../api.php?a=push_key',{credentials:'same-origin'})).json();const age=k.cron?(Date.now()/1000-k.cron)/3600:null;
+    info=!k.cron?'⚠ La tâche planifiée du serveur n’est pas encore en place : les rappels ne partiront pas tant qu’elle n’existe pas.':age>3?'⚠ La tâche planifiée du serveur ne tourne plus depuis '+Math.round(age)+' h.':'✓ Le serveur envoie les rappels.'}catch(e){info='Serveur injoignable pour l’instant.'}
+  box.innerHTML='<label style="display:flex;gap:8px;align-items:center;font-size:16px"><input type="checkbox" id="remOn"'+(R.on?' checked':'')+'> Me rappeler d’apprendre, sur cet appareil</label>'
+   +'<div id="remMore"'+(R.on?'':' hidden')+'>'
+   +'<div style="margin:10px 0 4px;font-size:15px">Pour : <select id="remPl" style="font-size:16px;padding:6px;border-radius:10px">'+ST.players.map(p=>'<option value="'+p.id+'"'+(p.id===R.player?' selected':'')+'>'+esc(p.nom)+'</option>').join('')+'</select></div>'
+   +'<div style="font-size:15px">Heures du rappel :</div><div id="remT">'+R.times.map((t,i)=>'<div class="tm"><input type="time" data-i="'+i+'" value="'+esc(t)+'"><button data-x="'+i+'" aria-label="Retirer">✕</button></div>').join('')+'</div>'
+   +'<button class="rbtn" id="remAdd">+ Ajouter une heure</button> <button class="rbtn" id="remTest">🔔 Envoyer un test</button>'
+   +'<div class="sub" id="remMsg" style="margin-top:8px">'+esc(info)+'</div><div class="sub" style="margin:0">Pas de rappel si l’objectif du jour est déjà atteint. L’envoi peut avoir jusqu’à quelques minutes de retard.</div></div>';
+  const msg=t=>{$('remMsg').textContent=t};
+  const apply=async()=>{try{const m=await remApply();if(m){renderRem().then(()=>{$('remMsg').textContent=m});}}catch(e){msg('Impossible de régler le rappel : '+(e.message||e))}};
+  $('remOn').onchange=async e=>{R.on=e.target.checked;save();await apply();renderRem()};
+  $('remPl').onchange=e=>{R.player=e.target.value;save();apply()};
+  $('remT').onchange=e=>{const i=e.target.closest('input');if(!i||!i.value)return;R.times[+i.dataset.i]=i.value;save();apply()};
+  $('remT').onclick=e=>{const b=e.target.closest('button[data-x]');if(!b)return;R.times.splice(+b.dataset.x,1);save();apply();renderRem()};
+  $('remAdd').onclick=()=>{R.times.push('18:00');save();apply();renderRem()};
+  $('remTest').onclick=async()=>{try{await apply();const sub=await (await navigator.serviceWorker.ready).pushManager.getSubscription();if(!sub){msg('Active d’abord les rappels.');return}const r=await apiPost('push_test',{endpoint:sub.endpoint});msg(r.ok?'Test envoyé : la notification arrive dans quelques secondes.':'Le test n’est pas parti (code '+r.code+').')}catch(e){msg('Le test a échoué.')}};
+}
+
 /* ---------- réglages + installation comme appli ---------- */
 let DEFER=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEFER=e});
@@ -534,6 +635,7 @@ function openSet(){
     try{ch=await Promise.race([d.userChoice,new Promise(r=>setTimeout(()=>r(null),2000))])}catch(e){}
     if(!ch){$('inst').innerHTML='<p style="margin:0">Android ne propose pas d’installer cette appli à part, car La Suite est déjà installée. Fais un appui long sur l’icône de La Suite, puis glisse le raccourci « Anglais » sur l’écran d’accueil.</p>';return}   /* rien ne s'est affiché : La Suite est déjà installée et couvre cette page */
     DEFER=null;openSet()};
+  renderGoals();renderRem();
   $('optLent').checked=!!DEV.lent;$('optMute').checked=!!DEV.mute;
   if(!$('dSet').open)$('dSet').showModal();
 }
