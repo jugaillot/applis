@@ -295,7 +295,14 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 
 /* ---------- vues ---------- */
 let SESS=0;   /* numéro de partie : en quittant un jeu il change, et tout ce qui tournait encore s'arrête */
-function show(id){if(id!=='vGame'){SESS++;try{speechSynthesis.cancel()}catch(e){}}document.querySelectorAll('.v').forEach(v=>v.classList.toggle('on',v.id===id));window.scrollTo(0,0)}
+function show(id){if(id!=='vGame'){SESS++;try{speechSynthesis.cancel()}catch(e){}}document.querySelectorAll('.v').forEach(v=>v.classList.toggle('on',v.id===id));window.scrollTo(0,0);
+  /* le geste / bouton « Retour » du téléphone ferme l'exercice au lieu de quitter l'appli */
+  try{const inGame=id==='vGame'||id==='vLes'||id==='vRes',has=history.state&&history.state.g;
+    if(inGame&&!has)history.pushState({g:1},'');else if(!inGame&&has)history.back()}catch(e){}}
+window.addEventListener('popstate',()=>{
+  const on=document.querySelector('.v.on'),id=on&&on.id;
+  if(id==='vGame'||id==='vLes'||id==='vRes'){PROG=null;try{stop()}catch(e){}viewHome()}
+});
 function setColor(c){document.documentElement.style.setProperty('--c',c);document.documentElement.style.setProperty('--lc',c)}
 function avatar(p,big){return '<span class="av'+(big?' big':'')+'" style="background:'+esc(p.col)+'">'+esc((p.nom||'?').trim().charAt(0).toUpperCase())+'</span>'}
 
