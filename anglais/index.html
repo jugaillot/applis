@@ -490,7 +490,17 @@ function renderSpec(){
 $('spec').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;SEC=b.dataset.s;viewHome();window.scrollTo(0,0)};
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{SEC=null;viewHome();window.scrollTo(0,0)});
 $('gramU').onclick=e=>{const b=e.target.closest('.u');if(b)startGram(GRAM.find(x=>x.id===b.dataset.g))};
-$('irrU').onclick=e=>{const b=e.target.closest('.u');if(b)startIrr(b.dataset.l==='w'?'w':+b.dataset.l)};
+$('irrU').onclick=e=>{const b=e.target.closest('.u');if(!b)return;if(b.dataset.l==='lesson')return irrLesson();startIrr(b.dataset.l==='w'?'w':+b.dataset.l)};
+/* leçon : tous les verbes irréguliers classés par niveau, avec recherche ; toucher une ligne = l'écouter */
+function irrLesson(){
+  gOpen2('📖 Tous les verbes irréguliers',NCOL);$('gX').onclick=()=>viewHome();
+  const G=[[1,'🟢 Les courants'],[2,'🟡 Intermédiaire'],[3,'🔴 Difficiles']];
+  $('gm').innerHTML='<div class="q"><small>'+IRR.length+' verbes · infinitif – passé – participe passé</small>Touche un verbe pour l’écouter</div><input id="irrQ" type="search" placeholder="Chercher un verbe (anglais ou français)" style="width:100%;box-sizing:border-box;padding:12px;font-size:17px;border:2px solid #ccd;border-radius:12px;margin-bottom:8px"><div id="irrL"></div>';
+  const draw=q=>{q=(q||'').trim().toLowerCase();$('irrL').innerHTML=G.map(([l,t])=>{const L=IRR.filter(v=>v.lvl===l&&(!q||(v.inf+' '+v.fr).toLowerCase().includes(q)));
+    return L.length?'<h3 style="margin:14px 0 6px">'+t+' <small style="opacity:.6">('+L.length+')</small></h3>'+L.map(v=>'<div class="irrv" data-i="'+IRR.indexOf(v)+'" style="display:flex;gap:8px;align-items:baseline;padding:8px 10px;margin:4px 0;background:#fff;border:1px solid #dde;border-radius:10px;cursor:pointer"><b style="flex:1">'+esc(v.inf)+'</b><span style="flex:2">'+esc(v.p)+' – '+esc(v.pp)+'</span><small style="flex:1;text-align:right;opacity:.7">'+esc(v.fr)+'</small></div>').join(''):''}).join('')||'<p style="opacity:.7">Aucun verbe trouvé.</p>'};
+  draw('');$('irrQ').oninput=e=>draw(e.target.value);
+  $('irrL').onclick=e=>{const r=e.target.closest('.irrv');if(!r)return;const v=IRR[+r.dataset.i];speak(irrAlt(v.inf)[0]+', '+irrAlt(v.p)[0]+', '+irrAlt(v.pp)[0],false)};
+}
 function renderSec(p){
   $('xP').style.display=(SECS[SEC]||SEC==='err')?'':'none';if(SECS[SEC]||SEC==='err')renderSecX(p);
   renderProgCard(p);
@@ -500,8 +510,8 @@ function renderSec(p){
     $('gramU').innerHTML=GRAM.map(g=>{const b=(p.units['gram-'+g.id]||{}).best||0;return '<button class="u" style="border-color:'+(b?SCOL+'66':'')+'" data-g="'+g.id+'"><span class="em">'+g.emoji+'</span><b>'+esc(g.titre)+'</b><span class="st">'+stars(b)+'</span><small>Niveau '+g.niv+' · '+g.qs.length+' questions</small></button>'}).join('')}
   if(SEC==='irr'){setColor(NCOL);const nb=l=>IRR.filter(v=>v.lvl===l).length;
     $('irrSub').textContent='Complète les 3 formes : infinitif, passé, participe passé';
-    const T=[[1,'🟢','Les courants',nb(1)+' verbes · QCM'],[2,'🟡','Intermédiaire',nb(2)+' verbes · QCM'],[3,'🔴','Difficiles',nb(3)+' verbes · QCM'],['w','✍️','En écrivant','tous niveaux · tu tapes les formes']];
-    $('irrU').innerHTML=T.map(([l,e,t,x])=>{const b=((p.units['irr-'+l]||{}).best)||0;return '<button class="u" style="border-color:'+(b?NCOL+'66':'')+'" data-l="'+l+'"><span class="em">'+e+'</span><b>'+t+'</b><span class="st">'+stars(b)+'</span><small>'+x+'</small></button>'}).join('')}
+    const T=[['lesson','📖','Leçon : tous les verbes',IRR.length+' verbes classés par niveau'],[1,'🟢','Les courants',nb(1)+' verbes · QCM'],[2,'🟡','Intermédiaire',nb(2)+' verbes · QCM'],[3,'🔴','Difficiles',nb(3)+' verbes · QCM'],['w','✍️','En écrivant','tous niveaux · tu tapes les formes']];
+    $('irrU').innerHTML=T.map(([l,e,t,x])=>{const b=l==='lesson'?0:((p.units['irr-'+l]||{}).best)||0;return '<button class="u" style="border-color:'+(b?NCOL+'66':'')+'" data-l="'+l+'"><span class="em">'+e+'</span><b>'+t+'</b>'+(l==='lesson'?'':'<span class="st">'+stars(b)+'</span>')+'<small>'+x+'</small></button>'}).join('')}
 }
 function renderProgCard(p){
   const c=$('prog');c.style.display=SEC?'none':'';if(SEC)return;
