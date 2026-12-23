@@ -120,6 +120,13 @@ dialog::backdrop{background:#0007}
 .mid{background:#fff;padding:8px 12px;display:flex;align-items:center;gap:10px;border-block:1px solid #d8dfd4}
 @keyframes pop{0%{transform:scale(.9)}50%{transform:scale(1.05)}100%{transform:scale(1)}}
 .shake{animation:pop .25s}
+.spec{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:12px}.spec .mode{margin:0}
+.fi{border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;font-size:16px;line-height:1.4}
+.fi.ok{background:#d9f3dd;color:#1b5e2c}.fi.ko{background:#fde0dc;color:#8a2a20}
+.fi button{border:0;border-radius:14px;padding:14px;font-size:18px;font-weight:700;color:#fff;background:#3aa655;border-bottom:4px solid #0003}.fi.ko button{background:#d9503f}
+.rap{text-align:left;font-size:18px;line-height:1.5}.rap p{margin:8px 0}
+.irr h2{margin:0;font-size:30px;color:var(--lc)}.irr small{color:#667;font-size:15px;font-weight:400}
+.lab{font-size:14px;color:#556;margin:4px 2px -4px;font-weight:600}
 </style></head><body>
 
 <!-- ======= Qui joue ? ======= -->
@@ -141,6 +148,7 @@ dialog::backdrop{background:#0007}
   <main>
     <div class="goal"><b id="gTxt"></b><div class="bar"><i id="gBar"></i></div></div>
     <button class="rev" id="bRev"></button>
+    <div class="spec" id="spec"></div>
     <div class="lv" id="lv"></div>
     <div class="sub" id="lvSub"></div>
     <div class="units" id="units"></div>
@@ -173,6 +181,7 @@ dialog::backdrop{background:#0007}
 </div></dialog>
 <dialog id="dRk"><div class="dh"><b>🏆 Classement</b><button id="rkX" aria-label="Fermer">×</button></div><div class="db"><div class="tabs2"><button data-k="w" class="on">Cette semaine</button><button data-k="t">Depuis le début</button></div><div id="rkL"></div></div></dialog>
 
+<script src="extra.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -272,6 +281,7 @@ function viewHome(){
   const done=L.units.filter(u=>(p.units[u.id]||{}).best>=2).length;
   $('lvSub').textContent=L.sous+' — '+done+'/'+L.units.length+' thèmes bien maîtrisés';
   $('units').innerHTML=L.units.map(u=>{const s=(p.units[u.id]||{}).best||0;return '<button class="u" style="border-color:'+(s?L.couleur+'66':'')+'" data-u="'+u.id+'"><span class="em">'+u.emoji+'</span><b>'+esc(u.titre)+'</b><span class="st">'+stars(s)+'</span><small>'+u.items.length+' mots</small></button>'}).join('');
+  renderSpec();
   show('vHome');
 }
 $('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;LV=+b.dataset.i;viewHome()};
@@ -399,6 +409,109 @@ function startDuel(u,ids,mode){mode=mode||'mix';
 $('bRev').onclick=()=>{const p=me(),t=dayNum();const ids=shuffle(Object.keys(p.srs).filter(id=>ITEMS[id]&&p.srs[id][1]<=t&&p.srs[id][0]<5)).slice(0,10);if(ids.length)startLesson(ids,null,'Révision')};
 $('hPl').onclick=viewPick;
 $('hSnd').onclick=$('lSnd').onclick=()=>{DEV.mute=!DEV.mute;save();$('hSnd').textContent=$('lSnd').textContent=DEV.mute?'🔇':'🔊'};
+
+
+/* ---------- verbes irréguliers et grammaire ---------- */
+const NCOL='#8e5bd1',SCOL='#246270';
+const gstars=(p,k)=>stars((p.units[k]||{}).best||0);
+function renderSpec(){
+  $('spec').innerHTML='<button class="mode" data-s="irr"><span class="e">🔀</span><span><b>Verbes irréguliers</b><small>Complète les 3 formes : infinitif, passé, participe</small></span></button><button class="mode" data-s="gram"><span class="e">📘</span><span><b>Grammaire</b><small>La règle en bref, puis des questions</small></span></button>';
+}
+$('spec').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;b.dataset.s==='irr'?openIrr():openGram()};
+function gOpen2(titre,col){$('gm').className='';$('gX').onclick=quitG;$('gm').onclick=null;setColor(col);$('gT').textContent=titre;show('vGame')}
+function irrAlt(s){return s.split('/')}
+function irrReg(inf){return /[^aeiou]y$/.test(inf)?inf.slice(0,-1)+'ied':/e$/.test(inf)?inf+'d':inf+'ed'}
+function irrDis(v,key,n=3){
+  const okk=new Set(irrAlt(v[key])),out=[];
+  const other=irrAlt(key==='p'?v.pp:v.p)[0];
+  const c=shuffle([irrReg(v.inf),other,v.inf]).concat(shuffle(IRR.filter(x=>x!==v)).map(x=>irrAlt(x[key])[0]));
+  for(const x of c){if(out.length>=n)break;if(!okk.has(x)&&!out.includes(x)&&x!==irrAlt(v[key]).join(' / '))out.push(x)}
+  return out;
+}
+function openIrr(){
+  const p=me();$('mT').textContent='🔀 Verbes irréguliers';
+  const nb=l=>IRR.filter(v=>v.lvl===l).length;
+  $('mB').innerHTML=[[1,'Les courants','be, have, go, see…'],[2,'Intermédiaire','break, fly, win…'],[3,'Difficiles','bite, freeze, swear…']].map(([l,t,x])=>'<button class="mode" data-l="'+l+'"><span class="e">'+['🟢','🟡','🔴'][l-1]+'</span><span><b>'+t+' · '+nb(l)+' verbes</b><small>'+x+' · QCM</small><small>'+gstars(p,'irr-'+l)+'</small></span></button>').join('')
+   +'<button class="mode" data-l="w"><span class="e">✍️</span><span><b>En écrivant</b><small>Tous les niveaux : tape toi-même les formes</small><small>'+gstars(p,'irr-w')+'</small></span></button>';
+  $('mB').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;$('dMode').close();startIrr(b.dataset.l==='w'?'w':+b.dataset.l)};
+  $('dMode').showModal();
+}
+function startIrr(l){
+  const p=me(),N=10,write=l==='w';
+  const q=shuffle(IRR.filter(v=>write||v.lvl===l)).slice(0,N).map(v=>({v,retry:false}));
+  let i=0,good=0,total=q.length;
+  gOpen2((write?'✍️ Verbes irréguliers':'🔀 Verbes irréguliers'),NCOL);const my=++SESS;
+  function say(v){speak(irrAlt(v.inf)[0]+', '+irrAlt(v.p)[0]+', '+irrAlt(v.pp)[0],false)}
+  function fb(v,ok,box){
+    const r=q[i];if(!r.retry){if(ok)good++}else{}
+    if(!ok&&!r.retry)q.push({v,retry:true});
+    ok?sOk():sKo();say(v);
+    box.innerHTML='<div class="fi '+(ok?'ok':'ko')+'"><b>'+(ok?'Bravo !':'Pas tout à fait…')+'</b><div><b>'+esc(v.inf)+'</b> – <b>'+esc(v.p.replace(/\//g,' / '))+'</b> – <b>'+esc(v.pp.replace(/\//g,' / '))+'</b><br>'+esc(v.fr)+'</div><button id="nx">'+(i+1<q.length?'Continuer':'Voir le résultat')+'</button></div>';
+    $('nx').onclick=()=>{i++;step()};box.scrollIntoView({block:'end',behavior:'smooth'});
+  }
+  function step(){
+    if(my!==SESS)return;
+    if(i>=q.length)return fin();
+    const {v,retry}=q[i];
+    const head='<div class="q irr"><small>Verbe '+Math.min(i+1,q.length)+' / '+q.length+(retry?' · on le revoit':'')+'</small><h2>'+esc(v.inf)+'</h2><small>'+esc(v.fr)+'</small></div>';
+    if(!write){
+      let a=null,b=null;
+      $('gm').innerHTML=head+'<div class="lab">Passé simple (Yesterday, I …)</div><div class="ch" id="c1"></div><div class="lab">Participe passé (I have …)</div><div class="ch" id="c2"></div><div id="fbx"></div>';
+      const full=k=>v[k].replace(/\//g,' / ');
+      const mk=(id,k)=>{const opts=shuffle([full(k),...irrDis(v,k)]);$(id).innerHTML=opts.map(o=>'<button>'+esc(o)+'</button>').join('');
+        [...$(id).children].forEach(bt=>bt.onclick=()=>{
+          const ok=bt.textContent===full(k);[...$(id).children].forEach(x=>{x.disabled=true;if(x.textContent===full(k))x.classList.add('ok')});if(!ok)bt.classList.add('ko');
+          k==='p'?a=ok:b=ok;if(a!==null&&b!==null)fb(v,a&&b,$('fbx'));else ok?sOk():sKo()})};
+      mk('c1','p');mk('c2','pp');
+    }else{
+      $('gm').innerHTML=head+'<div class="lab">Passé simple</div><input class="t" id="i1" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Yesterday, I …"><div class="lab">Participe passé</div><input class="t" id="i2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="I have …"><button class="go" id="gr">Vérifier</button><div id="fbx"></div>';
+      const okf=(val,k)=>{const n=norm(val);return irrAlt(v[k]).some(x=>norm(x)===n)||norm(v[k].replace(/\//g,' '))===n||norm(v[k].replace(/\//g,' / '))===n};
+      const chk=()=>{if(!$('i1').value.trim()||!$('i2').value.trim())return;$('i1').disabled=$('i2').disabled=true;$('gr').style.display='none';fb(v,okf($('i1').value,'p')&&okf($('i2').value,'pp'),$('fbx'))};
+      $('gr').onclick=chk;$('i2').onkeydown=e=>{if(e.key==='Enter')chk()};$('i1').onkeydown=e=>{if(e.key==='Enter')$('i2').focus()};$('i1').focus();
+    }
+    window.scrollTo(0,0);
+  }
+  function fin(){
+    const pc=good/total,st=pc>=1?3:pc>=.8?2:pc>=.6?1:0,xp=good*10+15+(pc>=1?10:0);
+    gxp(p,xp);const k='irr-'+l,u=p.units[k]||{best:0,n:0};u.best=Math.max(u.best||0,st);u.n=(u.n||0)+1;p.units[k]=u;save();
+    gResult(pc>=1?'🏆':pc>=.8?'🎉':pc>=.6?'👍':'💪','Bravo '+esc(p.nom)+' !','<div class="stars" style="font-size:34px">'+stars(st)+'</div>'+good+' / '+total+' verbes du premier coup<br><b>+'+xp+' XP</b>',()=>startIrr(l));
+  }
+  step();
+}
+function openGram(){
+  const p=me();$('mT').textContent='📘 Grammaire';
+  $('mB').innerHTML=GRAM.map(g=>'<button class="mode" data-g="'+g.id+'"><span class="e">'+g.emoji+'</span><span><b>'+esc(g.titre)+'</b><small>Niveau '+g.niv+' · '+g.qs.length+' questions</small><small>'+gstars(p,'gram-'+g.id)+'</small></span></button>').join('');
+  $('mB').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;$('dMode').close();startGram(GRAM.find(x=>x.id===b.dataset.g))};
+  $('dMode').showModal();
+}
+function startGram(g){
+  const p=me();gOpen2(g.emoji+' '+g.titre,SCOL);const my=++SESS;
+  $('gm').innerHTML='<div class="q"><small>Niveau '+g.niv+' · à retenir</small>'+esc(g.titre)+'</div><div class="card3 rap">'+g.rappel.map(x=>'<p>'+x+'</p>').join('')+'</div><button class="go" id="go">C’est parti !</button>';
+  $('go').onclick=()=>{
+    const q=shuffle(g.qs).map(x=>({q:x[0],a:x[1][x[2]],o:shuffle(x[1]),e:x[3],retry:false}));let i=0,good=0;const total=q.length;
+    function step(){
+      if(my!==SESS)return;
+      if(i>=q.length)return fin();
+      const r=q[i];
+      $('gm').innerHTML='<div class="q"><small>Question '+Math.min(i+1,q.length)+' / '+q.length+(r.retry?' · on la revoit':'')+'</small>'+esc(r.q)+'</div><div class="ch" id="ch"></div><div id="fbx"></div>';
+      $('ch').innerHTML=r.o.map(o=>'<button>'+esc(o)+'</button>').join('');
+      [...$('ch').children].forEach(bt=>bt.onclick=()=>{
+        const ok=bt.textContent===r.a;[...$('ch').children].forEach(x=>{x.disabled=true;if(x.textContent===r.a)x.classList.add('ok')});if(!ok)bt.classList.add('ko');
+        if(!r.retry&&ok)good++;if(!ok&&!r.retry)q.push({q:r.q,a:r.a,o:shuffle(r.o),e:r.e,retry:true});
+        ok?sOk():sKo();
+        $('fbx').innerHTML='<div class="fi '+(ok?'ok':'ko')+'"><b>'+(ok?'Bravo !':'Pas tout à fait…')+'</b><div>'+r.e+'</div><button id="nx">'+(i+1<q.length?'Continuer':'Voir le résultat')+'</button></div>';
+        $('nx').onclick=()=>{i++;step()};$('fbx').scrollIntoView({block:'end',behavior:'smooth'});
+      });
+      window.scrollTo(0,0);
+    }
+    function fin(){
+      const pc=good/total,st=pc>=1?3:pc>=.8?2:pc>=.6?1:0,xp=good*10+15+(pc>=1?10:0);
+      gxp(p,xp);const k='gram-'+g.id,u=p.units[k]||{best:0,n:0};u.best=Math.max(u.best||0,st);u.n=(u.n||0)+1;p.units[k]=u;save();
+      gResult(pc>=1?'🏆':pc>=.8?'🎉':pc>=.6?'👍':'💪','Bravo '+esc(p.nom)+' !','<div class="stars" style="font-size:34px">'+stars(st)+'</div>'+good+' / '+total+' du premier coup<br><b>+'+xp+' XP</b>',()=>startGram(g));
+    }
+    step();
+  };
+}
 
 /* ---------- réglages + installation comme appli ---------- */
 let DEFER=null;
