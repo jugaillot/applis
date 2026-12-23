@@ -485,7 +485,7 @@ function renderSec(p){
 function renderProgCard(p){
   const c=$('prog');c.style.display=SEC?'none':'';if(SEC)return;
   const pl=buildProg(p),done=p.prog&&p.prog.d===TODAY();
-  c.innerHTML='<b>🗓 Programme du jour'+(done?' ✅':'')+'</b><div class="sub" style="margin:4px 0 8px">'+(done?'Déjà fait aujourd’hui. Tu peux en refaire un autre. ':'')+'Environ '+pl.min+' min : '+pl.blocks.map(b=>b.emo+' '+esc(b.lab)).join(' · ')+'</div><button class="go" id="bProg" style="width:100%">'+(done?'Refaire un programme':'▶ Commencer')+'</button>';
+  c.innerHTML='<b>🗓 Programme du jour'+(done?' ✅':'')+'</b><div class="sub" style="margin:4px 0 8px">'+(done?'Déjà fait aujourd’hui. Tu peux en refaire un autre. ':'')+'Niveau '+pl.lcode+' · environ '+pl.min+' min : '+pl.blocks.map(b=>b.emo+' '+esc(b.lab)).join(' · ')+'</div><button class="go" id="bProg" style="width:100%">'+(done?'Refaire un programme':'▶ Commencer')+'</button>';
   $('bProg').onclick=startProg;
 }
 function gOpen2(titre,col){$('gm').className='';$('gX').onclick=quitG;$('gm').onclick=null;setColor(col);$('gT').textContent=titre;show('vGame')}
@@ -675,22 +675,38 @@ let PROG=null;
 function lowest(list,starFn,seed){
   const b=list.map(starFn),m=Math.min(...b),c=list.filter((_,i)=>b[i]===m);return c[(seed||0)%c.length];
 }
+const NIVI=c=>['A1','A2','B1','B2','C1'].indexOf(c);
+function progLevel(p){   /* niveau du joueur = premier niveau de vocabulaire dont les thèmes ne sont pas encore maîtrisés */
+  const st=k=>(p.units[k]||{}).best||0;
+  const li=DATA.niveaux.findIndex(l=>l.units.some(u=>st(u.id)<2));return li<0?DATA.niveaux.length-1:li;
+}
 function buildProg(p){
   norm1(p);const goal=p.goal.d>0?p.goal.d:10,seed=dayNum()+Math.max(0,ST.players.indexOf(p));
-  const st=k=>(p.units[k]||{}).best||0;
+  const st=k=>(p.units[k]||{}).best||0,li=progLevel(p),lcode=DATA.niveaux[li].code;
   const mk=(t,emo,lab,est,arg)=>({t,emo,lab,est,arg});
+  /* pour chaque partie : les éléments adaptés au niveau, les moins bien réussis d'abord, puis du plus facile au plus dur */
+  const cands=(list,key,nivOf)=>list.filter(x=>nivOf(x)<=li+(st(key(x))<2?0:1)).map(x=>({x,s:st(key(x)),n:nivOf(x)})).sort((a,b)=>a.s-b.s||a.n-b.n).map(o=>o.x);
+  const vocU=[];DATA.niveaux.forEach((l,i)=>{if(i<=li)l.units.forEach(u=>vocU.push({x:u,s:st(u.id),n:i}))});
+  const vocC=vocU.sort((a,b)=>a.s-b.s||a.n-b.n).map(o=>o.x);
+  const gramC=cands(GRAM,g=>'gram-'+g.id,g=>NIVI(g.niv)),expC=cands(EXPR,t=>'exp-'+t.id,t=>NIVI(t.niv)),diaC=cands(DIAL,d=>'dia-'+d.id,d=>NIVI(d.niv));
+  const irrMax=li<=0?1:li===1?2:3,irrC=[1,2,3].filter(l=>l<=irrMax).sort((a,b)=>st('irr-'+a)-st('irr-'+b)||a-b);if(irrC.every(l=>st('irr-'+l)>=2))irrC.push('w');
+  const proC=PRON.concat([PIEGE_SET]).slice().sort((a,b)=>st('pro-'+a.id)-st('pro-'+b.id));
+  const rot1=(arr,key)=>{if(arr.length<2)return arr;const m=st(key(arr[0])),n=arr.filter(x=>st(key(x))===m).length,k=seed%n;return arr.slice(k,n).concat(arr.slice(0,k),arr.slice(n))};
+  const vocR=rot1(vocC,u=>u.id),gramR=rot1(gramC,g=>'gram-'+g.id),expR=rot1(expC,t=>'exp-'+t.id),diaR=rot1(diaC,d=>'dia-'+d.id),proR=rot1(proC,t=>'pro-'+t.id);
   const first=[];
   if(dueCount(p)>0)first.push(mk('rev','🔁','Révision',3));
   if(errCount(p)>0)first.push(mk('err','🧩','Mes erreurs',3));
-  let li=DATA.niveaux.findIndex(l=>l.units.some(u=>st(u.id)<2));if(li<0)li=LV;
-  const lu=DATA.niveaux[li].units,vu=lowest(lu,u=>st(u.id),seed);
-  const gq=lowest(GRAM,g=>st('gram-'+g.id),seed),ex=lowest(EXPR,t=>st('exp-'+t.id),seed),di=lowest(DIAL,d=>st('dia-'+d.id),seed),pr=lowest(PRON,t=>st('pro-'+t.id),seed);
-  const il=[1,2,3].find(l=>st('irr-'+l)<2)||'w';
-  const rot=[mk('voc','📚','Vocabulaire',4,vu),mk('gram','📘','Grammaire',3,gq),mk('expr','💬','Expressions',3,ex),mk('irr','🔀','Verbes irréguliers',3,il),mk('dial','🎧','Écoute',3,di),mk('pron','🗣️','Prononciation',2,pr)];
-  const r=seed%rot.length,order=first.concat(rot.slice(r),rot.slice(0,r));
-  const out=[];let sum=0;
-  for(const b of order){if(sum>=goal||out.length>=8)break;out.push(b);sum+=b.est}
-  return{blocks:out,min:sum,goal};
+  const out=first.slice();let sum=first.reduce((a,b)=>a+b.est,0);
+  for(let r=0;sum<goal&&r<4;r++){
+    const rot=[['voc','📚','Vocabulaire',4,vocR],['gram','📘','Grammaire',3,gramR],['expr','💬','Expressions',3,expR],['irr','🔀','Verbes irréguliers',3,irrC],['dial','🎧','Écoute',3,diaR],['pron','🗣️','Prononciation',2,proR]];
+    const o=(seed+r)%rot.length;
+    for(let k=0;k<rot.length&&sum<goal;k++){
+      const [t,e,l,est,arr]=rot[(o+k)%rot.length],it=r<arr.length?arr[r]:null;   /* 2e tour : l'élément suivant */
+      if(it==null)continue;out.push(mk(t,e,l,est,it));sum+=est;
+    }
+  }
+  if(!out.length&&vocC.length)out.push(mk('voc','📚','Vocabulaire',4,vocC[0]));
+  return{blocks:out,min:out.reduce((a,b)=>a+b.est,0),goal,lcode};
 }
 function runBlock(b){
   const p=me();
