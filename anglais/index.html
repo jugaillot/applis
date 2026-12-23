@@ -45,11 +45,21 @@ main{width:100%;max-width:760px;margin:0 auto;padding:12px 12px 90px}
 .u .st s{color:#d4d9d0;text-decoration:none}
 .u small{color:#667;font-size:12px}
 /* leçon */
+header .pgs,#vRes .pgs{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 14px;font-size:12px;font-weight:700;background:rgba(0,0,0,.16)}
+#vLes header .pgs{background:#f0f3ee;color:#445}
+.pgs .sg{display:flex;gap:3px;flex:1;max-width:60%}
+.pgs .sg i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.35)}
+#vLes header .pgs .sg i,#vRes .pgs .sg i{background:#d8ddd4}
+.pgs .sg i.d{background:#fff}.pgs .sg i.c{background:#ffd54a}
+#vLes header .pgs .sg i.d,#vRes .pgs .sg i.d{background:#2f7d4f}#vLes header .pgs .sg i.c,#vRes .pgs .sg i.c{background:#e0a800}
 #vLes header{background:#fff;color:#223;border-bottom:1px solid #e1e6dd}
 .lt{display:flex;align-items:center;gap:10px;padding:10px 12px}
 .lt button{border:0;background:none;font-size:24px;color:#667}
 .lt button.skip{font-size:15px;font-weight:700;color:var(--lc,#2f7d4f);border:2px solid var(--lc,#2f7d4f);border-radius:12px;padding:6px 10px}
 .lt .bar{flex:1;margin:0;height:14px}
+.lt button.skip{flex:none;white-space:nowrap;padding:5px 8px;font-size:14px}
+#vGame .lt button.skip{color:#fff;border-color:rgba(255,255,255,.85);background:rgba(255,255,255,.18)}
+#gT{min-width:0;font-size:16px;line-height:1.15}
 #ex,#gm{flex:1;width:100%;max-width:640px;margin:0 auto;padding:16px 14px 150px;display:flex;flex-direction:column;gap:14px}
 .q{font-size:21px;font-weight:700;line-height:1.3}
 .q small{display:block;font-size:14px;font-weight:400;color:#667;margin-bottom:4px}
@@ -298,7 +308,19 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 /* ---------- vues ---------- */
 let CURLES=null;   /* leçon de l'exercice en cours (fonction qui rend le HTML) */
 let SESS=0;   /* numéro de partie : en quittant un jeu il change, et tout ce qui tournait encore s'arrête */
+/* avancement du programme du jour, en haut de chaque exercice */
+function pgsHtml(){const n=PROG.blocks.length,i=PROG.i;
+  return '<div class="pgs"><span>🗓 Programme · étape '+(i+1)+' / '+n+'</span><span class="sg">'+PROG.blocks.map((b,k)=>'<i class="'+(k<i?'d':k===i?'c':'')+'"></i>').join('')+'</span></div>'}
+function updPgs(){
+  document.querySelectorAll('.pgs').forEach(x=>x.remove());
+  if(!PROG)return;
+  const on=document.querySelector('.v.on');if(!on)return;
+  const h=on.querySelector('header');
+  if(h)h.insertAdjacentHTML('afterbegin',pgsHtml());
+  else if(on.id==='vRes')on.insertAdjacentHTML('afterbegin',pgsHtml().replace('class="pgs"','class="pgs" style="color:#445;background:#fff"'));
+}
 function show(id){if(id!=='vGame'){SESS++;try{speechSynthesis.cancel()}catch(e){}}document.querySelectorAll('.v').forEach(v=>v.classList.toggle('on',v.id===id));window.scrollTo(0,0);
+  updPgs();
   ['gLes','lLes'].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=!CURLES});
   syncNav()}
 /* le bouton / geste « Retour » du téléphone remonte d'un niveau (exercice → page du module → accueil) au lieu de quitter l'appli */
