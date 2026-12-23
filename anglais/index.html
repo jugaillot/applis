@@ -243,6 +243,7 @@ function merge(a,b){    /* deux copies (cet appareil + serveur) : on garde le me
     q.err=q.err||{};for(const k in (p.err||{})){const x=q.err[k],y=p.err[k];if(!x||(y.t||0)>(x.t||0))q.err[k]=y}
     q.perf=(q.perf||[]).concat(p.perf||[]).filter((x,i,a)=>a.findIndex(y=>y.t===x.t)===i).sort((x,y)=>x.t-y.t).slice(-60);
     if(p.prog&&(!q.prog||(p.prog.d||'')>(q.prog.d||'')))q.prog=p.prog;
+    if(p.run&&(!q.run||(p.run.t||0)>(q.run.t||0)))q.run=p.run;
     for(const u in p.units){const x=q.units[u],y=p.units[u];q.units[u]=!x?y:{best:Math.max(x.best||0,y.best||0),n:Math.max(x.n||0,y.n||0)}}
     for(const i in p.srs){const x=q.srs[i],y=p.srs[i];if(!x||(y[2]||0)>(x[2]||0))q.srs[i]=y}
   });
@@ -517,9 +518,10 @@ function renderSec(p){
 }
 function renderProgCard(p){
   const c=$('prog');c.style.display=SEC?'none':'';if(SEC)return;
-  const pl=buildProg(p),done=p.prog&&p.prog.d===TODAY();
-  c.innerHTML='<b>🗓 Programme du jour'+(done?' ✅':'')+'</b><div class="sub" style="margin:4px 0 8px">'+(done?'Déjà fait aujourd’hui. Tu peux en refaire un autre. ':'')+'Environ '+pl.min+' min : '+pl.blocks.map(b=>b.emo+' '+esc(b.lab)+(b.lvc?' <b>'+b.lvc+'</b>':'')).join(' · ')+'</div><button class="go" id="bProg" style="width:100%">'+(done?'Refaire un programme':'▶ Commencer')+'</button>';
-  $('bProg').onclick=startProg;
+  const pl=buildProg(p),done=p.prog&&p.prog.d===TODAY(),rs=runLoad(p);
+  c.innerHTML='<b>🗓 Programme du jour'+(done?' ✅':'')+'</b><div class="sub" style="margin:4px 0 8px">'+(done?'Déjà fait aujourd’hui. Tu peux en refaire un autre. ':'')+'Environ '+pl.min+' min : '+pl.blocks.map(b=>b.emo+' '+esc(b.lab)+(b.lvc?' <b>'+b.lvc+'</b>':'')).join(' · ')+'</div>'+(rs?'<button class="go" id="bRes" style="width:100%;margin-bottom:6px">▶ Reprendre où tu t’étais arrêté (étape '+(rs.i+1)+' / '+rs.blocks.length+')</button>':'')+'<button class="go" id="bProg" style="width:100%'+(rs?';background:#fff;color:#2f7d4f;border:2px solid #2f7d4f':'')+'">'+(rs?'Recommencer à zéro':done?'Refaire un programme':'▶ Commencer')+'</button>';
+  if(rs)$('bRes').onclick=()=>startProg(true);
+  $('bProg').onclick=()=>startProg();
 }
 function gOpen2(titre,col){CURLES=null;$('gm').className='';$('gX').onclick=quitG;$('gm').onclick=null;setColor(col);$('gT').textContent=titre;show('vGame')}
 function irrAlt(s){return s.split('/')}
@@ -808,15 +810,28 @@ function progToast(){
   if(!PROG)return;document.querySelectorAll('.ptoast').forEach(x=>x.remove());
   const d=document.createElement('div');d.className='ptoast';d.textContent='🗓 Étape '+(PROG.i+1)+' / '+PROG.blocks.length+' · '+PROG.blocks[PROG.i].lab;document.body.appendChild(d);setTimeout(()=>d.remove(),3500);
 }
-function startProg(){
-  SEC=null;const p=me(),pl=buildProg(p);PROG={blocks:pl.blocks,i:0,xp:0};runBlock(PROG.blocks[0]);
+/* programme en cours gardé sur l'appareil et le serveur (p.run) : on le reprend où on l'a quitté */
+function runSave(fin){const p=me();if(!PROG&&!fin)return;
+  p.run=fin?{d:TODAY(),t:Date.now(),fin:true}:{d:TODAY(),t:Date.now(),i:PROG.i,xp:PROG.xp,b:PROG.blocks.map(b=>({t:b.t,emo:b.emo,lab:b.lab,est:b.est,lvc:b.lvc||'',a:b.arg&&typeof b.arg==='object'?{id:b.arg.id}:(b.arg==null?null:{v:b.arg})}))};save()}
+function runLoad(p){
+  const r=p.run;if(!r||r.fin||r.d!==TODAY()||!r.b||!r.b.length)return null;
+  const find=(t,a)=>{if(t==='rev'||t==='err')return null;if(!a)return undefined;if(a.v!==undefined)return a.v;
+    if(t==='voc'){for(const l of DATA.niveaux){const u=l.units.find(x=>x.id===a.id);if(u)return u}return undefined}
+    if(t==='gram')return GRAM.find(x=>x.id===a.id);if(t==='expr')return EXPR.find(x=>x.id===a.id);if(t==='dial')return DIAL.find(x=>x.id===a.id);
+    if(t==='pron')return a.id==='piege'?PIEGE_SET:PRON.find(x=>x.id===a.id)};
+  const blocks=[];for(const x of r.b){const arg=find(x.t,x.a);if(arg===undefined)return null;blocks.push({t:x.t,emo:x.emo,lab:x.lab,est:x.est,lvc:x.lvc,arg})}
+  if(r.i>=blocks.length)return null;return{blocks,i:r.i,xp:r.xp||0}}
+function startProg(resume){
+  SEC=null;const p=me();
+  if(resume===true){const r=runLoad(p);if(r){PROG=r;return runBlock(PROG.blocks[PROG.i])}}
+  const pl=buildProg(p);PROG={blocks:pl.blocks,i:0,xp:0};runSave();runBlock(PROG.blocks[0]);
 }
 function okLabel(){return PROG?(PROG.i+1<PROG.blocks.length?'Étape suivante ('+(PROG.i+2)+' / '+PROG.blocks.length+')':'Terminer le programme'):'Continuer'}
 function afterGame(){
   if(!PROG)return viewHome();
   PROG.i++;
-  if(PROG.i<PROG.blocks.length)return runBlock(PROG.blocks[PROG.i]);
-  const p=me(),pg=PROG;PROG=null;p.prog={d:TODAY(),n:pg.blocks.length};save();
+  if(PROG.i<PROG.blocks.length){runSave();return runBlock(PROG.blocks[PROG.i])}
+  const p=me(),pg=PROG;PROG=null;p.prog={d:TODAY(),n:pg.blocks.length};runSave(true);save();
   gResult('🏆','Programme du jour terminé !',pg.blocks.map(b=>b.emo+' '+esc(b.lab)).join('<br>')+'<br><br><b>+'+pg.xp+' XP</b>',null);
 }
 
