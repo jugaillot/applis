@@ -504,7 +504,7 @@ function renderSec(p){
 function renderProgCard(p){
   const c=$('prog');c.style.display=SEC?'none':'';if(SEC)return;
   const pl=buildProg(p),done=p.prog&&p.prog.d===TODAY();
-  c.innerHTML='<b>🗓 Programme du jour'+(done?' ✅':'')+'</b><div class="sub" style="margin:4px 0 8px">'+(done?'Déjà fait aujourd’hui. Tu peux en refaire un autre. ':'')+'Niveau '+pl.lcode+(pl.up?' ⬆':'')+' · environ '+pl.min+' min : '+pl.blocks.map(b=>b.emo+' '+esc(b.lab)).join(' · ')+'</div><button class="go" id="bProg" style="width:100%">'+(done?'Refaire un programme':'▶ Commencer')+'</button>';
+  c.innerHTML='<b>🗓 Programme du jour'+(done?' ✅':'')+'</b><div class="sub" style="margin:4px 0 8px">'+(done?'Déjà fait aujourd’hui. Tu peux en refaire un autre. ':'')+'Environ '+pl.min+' min : '+pl.blocks.map(b=>b.emo+' '+esc(b.lab)+(b.lvc?' <b>'+b.lvc+'</b>':'')).join(' · ')+'</div><button class="go" id="bProg" style="width:100%">'+(done?'Refaire un programme':'▶ Commencer')+'</button>';
   $('bProg').onclick=startProg;
 }
 function gOpen2(titre,col){$('gm').className='';$('gX').onclick=quitG;$('gm').onclick=null;setColor(col);$('gT').textContent=titre;show('vGame')}
@@ -555,7 +555,7 @@ function startIrr(l){
   }
   function fin(){
     const pc=good/total,st=pc>=1?3:pc>=.8?2:pc>=.6?1:0,xp=good*10+15+(pc>=1?10:0);
-    gxp(p,xp);if(typeof l==='number')perf(p,l-1,pc);const k='irr-'+l,u=p.units[k]||{best:0,n:0};u.best=Math.max(u.best||0,st);u.n=(u.n||0)+1;p.units[k]=u;save();
+    gxp(p,xp);if(typeof l==='number')perf(p,l-1,pc,'irr');const k='irr-'+l,u=p.units[k]||{best:0,n:0};u.best=Math.max(u.best||0,st);u.n=(u.n||0)+1;p.units[k]=u;save();
     gResult(pc>=1?'🏆':pc>=.8?'🎉':pc>=.6?'👍':'💪','Bravo '+esc(p.nom)+' !','<div class="stars" style="font-size:34px">'+stars(st)+'</div>'+good+' / '+total+' verbes du premier coup<br><b>+'+xp+' XP</b>',()=>startIrr(l));
   }
   step();
@@ -583,7 +583,7 @@ function startGram(g){
     }
     function fin(){
       const pc=good/total,st=pc>=1?3:pc>=.8?2:pc>=.6?1:0,xp=good*10+15+(pc>=1?10:0);
-      gxp(p,xp);perf(p,NIVI(g.niv),pc);const k='gram-'+g.id,u=p.units[k]||{best:0,n:0};u.best=Math.max(u.best||0,st);u.n=(u.n||0)+1;p.units[k]=u;save();
+      gxp(p,xp);perf(p,NIVI(g.niv),pc,'gram');const k='gram-'+g.id,u=p.units[k]||{best:0,n:0};u.best=Math.max(u.best||0,st);u.n=(u.n||0)+1;p.units[k]=u;save();
       gResult(pc>=1?'🏆':pc>=.8?'🎉':pc>=.6?'👍':'💪','Bravo '+esc(p.nom)+' !','<div class="stars" style="font-size:34px">'+stars(st)+'</div>'+good+' / '+total+' du premier coup<br><b>+'+xp+' XP</b>',()=>startGram(g));
     }
     step();
@@ -636,7 +636,7 @@ function runQuiz(c){
   }
   function fin(){
     const pc=total?good/total:1,st=pc>=1?3:pc>=.8?2:pc>=.6?1:0,xp=good*10+15+(pc>=1?10:0);
-    gxp(p,xp);if(c.lv!=null)perf(p,c.lv,pc);
+    gxp(p,xp);if(c.lv!=null)perf(p,c.lv,pc,c.kind);
     if(c.star){const u=p.units[c.star]||{best:0,n:0};u.best=Math.max(u.best||0,st);u.n=(u.n||0)+1;p.units[c.star]=u;save()}
     if(PROG)PROG.xp+=xp;
     gResult(pc>=1?'🏆':pc>=.8?'🎉':pc>=.6?'👍':'💪','Bravo '+esc(p.nom)+' !',(c.star?'<div class="stars" style="font-size:34px">'+stars(st)+'</div>':'')+good+' / '+total+' du premier coup<br><b>+'+xp+' XP</b>',c.again);
@@ -649,11 +649,11 @@ function startExpr(t){
     return i%2===0?{key:'e:'+it.id+':f',src:t.titre,small:'Comment dit-on en anglais ?',prompt:it.fr,opts:[it.en,...others.map(x=>x.en)],ans:it.en,exp:'<b>'+esc(it.en)+'</b><br>'+esc(it.fr)}
       :{key:'e:'+it.id+':e',src:t.titre,small:'Que veut dire cette phrase ?',prompt:it.en,say:it.en,opts:[it.fr,...others.map(x=>x.fr)],ans:it.fr,exp:'<b>'+esc(it.en)+'</b><br>'+esc(it.fr)};
   });
-  runQuiz({title:t.emoji+' '+t.titre,col:'#e08a1e',lv:NIVI(t.niv),qs,star:'exp-'+t.id,again:()=>startExpr(t)});
+  runQuiz({title:t.emoji+' '+t.titre,col:'#e08a1e',lv:NIVI(t.niv),kind:'expr',qs,star:'exp-'+t.id,again:()=>startExpr(t)});
 }
 function startDial(d){
   const qs=d.qs.map((x,i)=>({key:'l:'+d.id+':'+i,src:d.titre,prompt:x[0],opts:x[1],ans:x[1][x[2]],exp:esc(x[3])}));
-  runQuiz({title:d.emoji+' '+d.titre,col:'#2e86c1',lv:NIVI(d.niv),qs,star:'dia-'+d.id,again:()=>startDial(d),lines:d.lines,replay:slow=>speakSeq(d.lines,slow),
+  runQuiz({title:d.emoji+' '+d.titre,col:'#2e86c1',lv:NIVI(d.niv),kind:'dial',qs,star:'dia-'+d.id,again:()=>startDial(d),lines:d.lines,replay:slow=>speakSeq(d.lines,slow),
     pre:cb=>{
       $('gm').innerHTML='<div class="q"><small>Niveau '+d.niv+' · écoute</small>'+esc(d.titre)+'</div><div class="say" style="justify-content:center"><button class="sbtn" id="pl">▶ Écouter</button><button class="sbtn slow" id="ps">🐢</button></div><p style="text-align:center;opacity:.8">Écoute le dialogue, puis réponds aux questions. Tu peux le réécouter autant de fois que tu veux.</p><button class="go" id="sh" style="background:#889">👁 Voir le texte</button><div id="tx" hidden style="margin:10px 0;text-align:left"></div><button class="go" id="rd">J’ai écouté, aux questions</button>';
       $('pl').onclick=()=>speakSeq(d.lines);$('ps').onclick=()=>speakSeq(d.lines,true);setTimeout(()=>speakSeq(d.lines),300);
@@ -697,15 +697,17 @@ function lowest(list,starFn,seed){
   const b=list.map(starFn),m=Math.min(...b),c=list.filter((_,i)=>b[i]===m);return c[(seed||0)%c.length];
 }
 const NIVI=c=>['A1','A2','B1','B2','C1'].indexOf(c);
-function perf(p,lvIdx,acc){   /* mémorise la réussite (du premier coup) d'un jeu à un niveau */
-  if(lvIdx==null||lvIdx<0)return;norm1(p);p.perf.push({n:lvIdx,a:Math.round(acc*100)/100,t:Date.now()});p.perf=p.perf.slice(-60);save();
+function perf(p,lvIdx,acc,kind){   /* mémorise la réussite (du premier coup) d'un jeu à un niveau */
+  if(lvIdx==null||lvIdx<0)return;norm1(p);p.perf.push({n:lvIdx,a:Math.round(acc*100)/100,t:Date.now(),k:kind||''});p.perf=p.perf.slice(-60);save();
 }
 /* niveau estimé : on monte d'un cran quand les derniers jeux du niveau sont bien réussis (≥ 80 % sur au moins 2 jeux) ;
    sans assez de résultats, on retombe sur les étoiles du vocabulaire */
-function progLevel(p){
+function progLevel(p,kind){
   const st=k=>(p.units[k]||{}).best||0,max=DATA.niveaux.length-1;
   let starLv=DATA.niveaux.findIndex(l=>l.units.some(u=>st(u.id)<2));if(starLv<0)starLv=max;
-  const P=p.perf||[];if(!P.length)return{lv:starLv,up:false,avg:null};
+  const all=p.perf||[],own=kind?all.filter(x=>x.k===kind):all;
+  /* assez de résultats pour ce type d'exercice : on ne regarde que lui ; sinon l'ensemble des jeux ; sinon les étoiles */
+  const P=own.length>=2?own:all;if(!P.length)return{lv:starLv,up:false,avg:null};
   let lv=0;
   for(let i=0;i<=max;i++){
     const r=P.filter(x=>x.n===i).slice(-4);
@@ -713,20 +715,21 @@ function progLevel(p){
   }
   lv=Math.min(lv,max);
   const fin=P.length>=3?lv:Math.max(lv,starLv);
-  const r2=P.filter(x=>x.n===fin).slice(-4),avg=r2.length?r2.reduce((a,x)=>a+x.a,0)/r2.length:null;
-  return{lv:fin,up:fin>starLv,avg};
+  return{lv:fin,up:fin>starLv,avg:null};
 }
 function buildProg(p){
   norm1(p);const goal=p.goal.d>0?p.goal.d:10,seed=dayNum()+Math.max(0,ST.players.indexOf(p));
-  const st=k=>(p.units[k]||{}).best||0,pl=progLevel(p),li=pl.lv,lcode=DATA.niveaux[li].code;
+  const st=k=>(p.units[k]||{}).best||0,pl=progLevel(p,'voc'),lcode=DATA.niveaux[pl.lv].code;
+  const LV5={voc:pl.lv,gram:progLevel(p,'gram').lv,expr:progLevel(p,'expr').lv,dial:progLevel(p,'dial').lv,irr:progLevel(p,'irr').lv};
+  const code=t=>LV5[t]==null?'':DATA.niveaux[LV5[t]].code;
   const mk=(t,emo,lab,est,arg)=>({t,emo,lab,est,arg});
   /* pour chaque partie : les éléments adaptés au niveau, les moins bien réussis d'abord, puis du plus facile au plus dur */
   const srt=(a,b)=>(a.s>=2)-(b.s>=2)||b.n-a.n||a.s-b.s;   /* pas encore maîtrisé d'abord, niveau du joueur d'abord */
-  const cands=(list,key,nivOf)=>list.filter(x=>nivOf(x)<=li).map(x=>({x,s:st(key(x)),n:nivOf(x)})).sort(srt).map(o=>o.x);
-  const vocU=[];DATA.niveaux.forEach((l,i)=>{if(i<=li)l.units.forEach(u=>vocU.push({x:u,s:st(u.id),n:i}))});
+  const cands=(list,key,nivOf,li)=>list.filter(x=>nivOf(x)<=li).map(x=>({x,s:st(key(x)),n:nivOf(x)})).sort(srt).map(o=>o.x);
+  const vocU=[];DATA.niveaux.forEach((l,i)=>{if(i<=LV5.voc)l.units.forEach(u=>vocU.push({x:u,s:st(u.id),n:i}))});
   const vocC=vocU.sort(srt).map(o=>o.x);
-  const gramC=cands(GRAM,g=>'gram-'+g.id,g=>NIVI(g.niv)),expC=cands(EXPR,t=>'exp-'+t.id,t=>NIVI(t.niv)),diaC=cands(DIAL,d=>'dia-'+d.id,d=>NIVI(d.niv));
-  const irrMax=li<=0?1:li===1?2:3,irrC=[1,2,3].filter(l=>l<=irrMax).sort((a,b)=>(st('irr-'+a)>=2)-(st('irr-'+b)>=2)||b-a);if(irrC.every(l=>st('irr-'+l)>=2))irrC.push('w');
+  const gramC=cands(GRAM,g=>'gram-'+g.id,g=>NIVI(g.niv),LV5.gram),expC=cands(EXPR,t=>'exp-'+t.id,t=>NIVI(t.niv),LV5.expr),diaC=cands(DIAL,d=>'dia-'+d.id,d=>NIVI(d.niv),LV5.dial);
+  const irrMax=LV5.irr<=0?1:LV5.irr===1?2:3,irrC=[1,2,3].filter(l=>l<=irrMax).sort((a,b)=>(st('irr-'+a)>=2)-(st('irr-'+b)>=2)||b-a);if(irrC.every(l=>st('irr-'+l)>=2))irrC.push('w');
   const proC=PRON.concat([PIEGE_SET]).slice().sort((a,b)=>st('pro-'+a.id)-st('pro-'+b.id));
   const rot1=(arr,key)=>{if(arr.length<2)return arr;const m=st(key(arr[0])),n=arr.filter(x=>st(key(x))===m).length,k=seed%n;return arr.slice(k,n).concat(arr.slice(0,k),arr.slice(n))};
   const vocR=rot1(vocC,u=>u.id),gramR=rot1(gramC,g=>'gram-'+g.id),expR=rot1(expC,t=>'exp-'+t.id),diaR=rot1(diaC,d=>'dia-'+d.id),proR=rot1(proC,t=>'pro-'+t.id);
@@ -739,10 +742,10 @@ function buildProg(p){
     const o=(seed+r)%rot.length;
     for(let k=0;k<rot.length&&sum<goal;k++){
       const [t,e,l,est,arr]=rot[(o+k)%rot.length],it=r<arr.length?arr[r]:null;   /* 2e tour : l'élément suivant */
-      if(it==null)continue;out.push(mk(t,e,l,est,it));sum+=est;
+      if(it==null)continue;const bl=mk(t,e,l,est,it);bl.lvc=code(t);out.push(bl);sum+=est;
     }
   }
-  if(!out.length&&vocC.length)out.push(mk('voc','📚','Vocabulaire',4,vocC[0]));
+  if(!out.length&&vocC.length){const bl=mk('voc','📚','Vocabulaire',4,vocC[0]);bl.lvc=code('voc');out.push(bl)}
   return{blocks:out,min:out.reduce((a,b)=>a+b.est,0),goal,lcode,up:pl.up};
 }
 function runBlock(b){
@@ -1007,7 +1010,7 @@ function finish(){
   const p=me(),pc=LS.graded?LS.good/LS.graded:1;
   const st=pc>=1?3:pc>=.8?2:pc>=.6?1:0;
   addXp(15+(pc>=1?10:0));
-  if(LS.unitId&&LS.graded>=4)perf(p,ITEMS[LS.ids[0]].lvl-1,pc);
+  if(LS.unitId&&LS.graded>=4)perf(p,ITEMS[LS.ids[0]].lvl-1,pc,'voc');
   if(LS.unitId){const u=p.units[LS.unitId]||{best:0,n:0};u.best=Math.max(u.best||0,st);u.n=(u.n||0)+1;p.units[LS.unitId]=u}
   save();sEnd();
   const rev=!LS.unitId;
