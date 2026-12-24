@@ -1,4 +1,5 @@
 /* Anglais — verbes irréguliers et grammaire. Formes séparées par « / » = toutes acceptées. */
+const IRRG=[[1,'🟢','Les plus courants','A1'],[2,'🟡','Courants','A2'],[3,'🟠','Intermédiaires','B1'],[4,'🔴','Avancés','B2'],[5,'🟣','Les plus rares','C1']];
 const IRR=[
  [1,'be','was/were','been','être'],[1,'have','had','had','avoir'],[1,'do','did','done','faire'],[1,'go','went','gone','aller'],
  [1,'come','came','come','venir'],[1,'see','saw','seen','voir'],[1,'take','took','taken','prendre'],[1,'make','made','made','fabriquer'],
@@ -20,7 +21,7 @@ const IRR=[
  [3,'shoot','shot','shot','tirer'],[3,'shut','shut','shut','fermer'],[3,'sink','sank','sunk','couler'],[3,'steal','stole','stolen','voler (dérober)'],
  [3,'swear','swore','sworn','jurer'],[3,'throw','threw','thrown','lancer'],[3,'wake','woke','woken','se réveiller'],[3,'tear','tore','torn','déchirer'],
  [3,'spend','spent','spent','dépenser, passer (du temps)'],[3,'understand','understood','understood','comprendre'],[3,'sweep','swept','swept','balayer'],[3,'lie','lay','lain','être allongé']
-].map((v,i)=>({id:'v'+i,lvl:v[0],inf:v[1],p:v[2],pp:v[3],fr:v[4]}));
+].map((v,i,a)=>({id:'v'+i,lvl:Math.floor(i*5/a.length)+1,inf:v[1],p:v[2],pp:v[3],fr:v[4]}));   /* 5 niveaux A1 → C1 : l'ordre de la liste va du plus courant au plus rare */
 
 const GRAM=[
 {id:'etre',emoji:'🙋',titre:'Être : am / is / are',niv:'A1',rappel:[
@@ -116,5 +117,26 @@ const GRAM=[
  'Quand le relatif n’est pas sujet, on peut l’omettre : The book (that) I read was long.'],
  qs:[['The woman ___ lives next door is a nurse.',['who','which','whose'],0,'Personne sujet → <b>who</b>.'],['This is the car ___ I bought last year.',['who','which','whose'],1,'Chose → <b>which</b> (ou that).'],['He is the writer ___ book won a prize.',['who','which','whose'],2,'« dont le livre » → <b>whose</b>.'],
  ['My brother, ___ lives in Paris, is a chef.',['that','who','whose'],1,'Avec virgules, « that » est impossible → <b>who</b>.'],['The film ___ we saw was great.',['that','whose','what'],0,'<b>that</b> est possible (ou which, ou rien).'],['Dans « The book I read was long », le relatif est…',['obligatoire','omis, c’est possible','interdit'],1,'Relatif complément → on peut l’<b>omettre</b>.'],
- ['That’s the house ___ roof was damaged.',['which','that','whose'],2,'Possession → <b>whose</b>.'],['Everything ___ he said was true.',['which','that','who'],1,'Après « everything », on emploie <b>that</b>.']]}
+ ['That’s the house ___ roof was damaged.',['which','that','whose'],2,'Possession → <b>whose</b>.'],['Everything ___ he said was true.',['which','that','who'],1,'Après « everything », on emploie <b>that</b>.']]},
+{id:'usedto',emoji:'⏪',titre:'Used to : habitudes passées',niv:'B1',rappel:[
+ '<b>used to + verbe</b> : une habitude ou un état du passé qui n’existe plus — I <b>used to</b> smoke.',
+ 'Négation et question : I <b>didn’t use to</b> like coffee · <b>Did</b> you <b>use to</b> live here ? (sans « d »).',
+ 'Attention : <b>be used to + -ing</b> = être habitué à — I’m used to <b>getting up</b> early.'],
+ qs:[['When I was a child, I ___ play outside every day.',['used to','am used to','use to'],0,'Habitude passée → <b>used to</b> + verbe.'],['She didn’t ___ like vegetables.',['used to','use to','using to'],1,'Après didn’t : <b>use to</b> (sans d).'],['I’m used to ___ early.',['get','getting','got'],1,'be used to + <b>-ing</b>.'],
+ ['Did you ___ live in Paris ?',['used to','use to','using to'],1,'Après Did : <b>use to</b>.'],['He ___ have long hair, but now it’s short.',['used to','is used to','uses to'],0,'État passé révolu → <b>used to</b>.'],['I can’t get ___ to the cold weather.',['use','used','using'],1,'get used to = s’habituer à : <b>used</b>.'],
+ ['They ___ be best friends.',['use to','used to','were used to'],1,'Passé révolu → <b>used to</b> + verbe.'],['Quelle phrase est correcte ?',['I’m used to work late.','I’m used to working late.','I used to working late.'],1,'be used to + <b>-ing</b> : « working ».']]},
+{id:'quantite',emoji:'🥛',titre:'Much / many / few / little',niv:'B1',rappel:[
+ '<b>many</b> + dénombrable (many books) · <b>much</b> + indénombrable (much water), surtout en question ou négation.',
+ '<b>a few / few</b> + dénombrable ; <b>a little / little</b> + indénombrable. « a » = assez ; sans « a » = presque pas.',
+ '<b>a lot of</b> marche avec les deux, surtout en phrase affirmative.'],
+ qs:[['How ___ money do you have ?',['many','much','few'],1,'Money est indénombrable → <b>much</b>.'],['There aren’t ___ chairs.',['much','many','little'],1,'Chairs est dénombrable → <b>many</b>.'],['I have ___ friends here, so I’m not lonely.',['a few','a little','much'],0,'Quelques amis → <b>a few</b>.'],
+ ['We have ___ time, so let’s hurry.',['few','little','many'],1,'Presque pas de temps → <b>little</b>.'],['She drinks ___ coffee.',['a lot of','a few','many'],0,'Affirmative → <b>a lot of</b>.'],['How ___ people came ?',['much','many','little'],1,'People → <b>many</b>.'],
+ ['Can I have ___ sugar, please ?',['a little','a few','many'],0,'Sugar indénombrable → <b>a little</b>.'],['Quelle phrase est correcte ?',['I have too much friends.','I have too many friends.','I have too few water.'],1,'friends → <b>too many</b>.']]},
+{id:'wish',emoji:'🌠',titre:'I wish / If only',niv:'C1',rappel:[
+ '<b>wish + passé</b> : un regret au présent — I wish I <b>had</b> more time. (avec « be » : I wish I <b>were</b>…)',
+ '<b>wish + had + participe</b> : un regret sur le passé — I wish I <b>had listened</b>.',
+ '<b>wish + would</b> : agacement envers quelqu’un — I wish he <b>would stop</b> talking. « If only » = même sens, en plus fort.'],
+ qs:[['I wish I ___ taller.',['am','were','will be'],1,'Regret au présent → passé : <b>were</b>.'],['She wishes she ___ the exam last year.',['passed','had passed','would pass'],1,'Regret sur le passé → <b>had passed</b>.'],['I wish it ___ raining !',['would stop','stopped','had stopped'],0,'Souhait de changement : <b>would stop</b>.'],
+ ['If only I ___ the answer !',['know','knew','will know'],1,'Regret présent → <b>knew</b>.'],['I wish I ___ to the party yesterday.',['went','had gone','would go'],1,'Passé → <b>had gone</b>.'],['He wishes he ___ more money now.',['has','had','would have'],1,'Présent → <b>had</b>.'],
+ ['I wish you ___ so loudly.',['wouldn’t talk','don’t talk','hadn’t talked'],0,'Agacement → <b>wouldn’t talk</b>.'],['Quelle phrase est correcte ?',['I wish I would be rich.','I wish I were rich.','I wish I am rich.'],1,'Regret présent → <b>were</b>.']]}
 ];
