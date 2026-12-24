@@ -221,7 +221,7 @@ dialog::backdrop{background:#0007}
   <h4 style="margin:18px 0 6px">ℹ️ Comment ça marche</h4>
   <div class="how">
    <p><b>🔥 Flammes</b> — tu en gagnes <b>1 par jour</b> où tu fais au moins un exercice. Un jour sans exercice te fait <b>perdre 3 flammes</b> (jamais en dessous de 0). Le jour en cours n’est pas compté tant qu’il n’est pas fini.</p>
-   <p><b>🎚 Niveau</b> — de 1 (Débutant, A1) à 5 (Avancé, C1), au dixième. C’est la moyenne de tes niveaux en vocabulaire, grammaire, expressions, écoute et verbes irréguliers. Chaque niveau monte quand tu réussis environ 80 % de tes derniers exercices de ce niveau. Touche « 🎚 Niv. » pour voir la courbe, le détail par type et le calendrier.</p>
+   <p><b>🎚 Niveau</b> — de 1 (Débutant, A1) à 5 (Avancé, C1), au dixième. C’est la moyenne de tes niveaux en vocabulaire, grammaire, expressions, écoute et verbes irréguliers. Pour passer au niveau suivant, il faut réussir environ 80 % de tes derniers exercices du niveau <b>et</b> en avoir bien couvert au moins 70 % : 70 % des mots réussis deux fois de suite pour le vocabulaire, 70 % des thèmes, règles ou dialogues à 2 étoiles ou plus pour le reste. Touche « 🎚 Niv. » pour voir la courbe, le détail par type et le calendrier.</p>
    <p><b>★ Étoiles des thèmes</b> — 0 à 3 par thème : 3 étoiles sans erreur, 2 avec environ 80 % de réussite, 1 avec environ 60 %. La meilleure note est gardée.</p>
    <p><b>🎯 Objectif du jour</b> — des minutes passées dans l’appli (écran ouvert et utilisé). Le programme du jour s’adapte à ton rythme pour durer à peu près ce temps.</p>
   </div>
@@ -783,6 +783,17 @@ function perf(p,lvIdx,acc,kind){   /* mémorise la réussite (du premier coup) d
 }
 /* niveau estimé : on monte d'un cran quand les derniers jeux du niveau sont bien réussis (≥ 80 % sur au moins 2 jeux) ;
    sans assez de résultats, on retombe sur les étoiles du vocabulaire */
+/* part du niveau réellement acquise : vocabulaire = mots réussis au moins 2 fois de suite ; autres = thèmes / règles / dialogues à 2 étoiles ou plus */
+const COV=.7;
+function covOf(p,kind,i){
+  let tot=0,ok=0;const st=k=>((p.units||{})[k]||{}).best||0,add=k=>{tot++;if(st(k)>=2)ok++};
+  if(kind==='voc'){const L=DATA.niveaux[i];if(L)L.units.forEach(u=>u.items.forEach(it=>{tot++;if(((p.srs||{})[it.id]||[0])[0]>=2)ok++}))}
+  else if(kind==='gram')GRAM.filter(g=>NIVI(g.niv)===i).forEach(g=>add('gram-'+g.id));
+  else if(kind==='expr')EXPR.filter(t=>NIVI(t.niv)===i).forEach(t=>add('exp-'+t.id));
+  else if(kind==='dial')DIAL.filter(d=>NIVI(d.niv)===i).forEach(d=>add('dia-'+d.id));
+  else if(kind==='irr')add('irr-'+(i+1));
+  return tot?ok/tot:1;
+}
 function progLevel(p,kind){
   const st=k=>(p.units[k]||{}).best||0,max=DATA.niveaux.length-1;
   let starLv=DATA.niveaux.findIndex(l=>l.units.some(u=>st(u.id)<2));if(starLv<0)starLv=max;
@@ -792,7 +803,7 @@ function progLevel(p,kind){
   let lv=0;
   for(let i=0;i<=max;i++){
     const r=P.filter(x=>x.n===i).slice(-4);
-    if(r.length>=2&&r.reduce((a,x)=>a+x.a,0)/r.length>=.8)lv=i+1;else break;
+    if(r.length>=2&&r.reduce((a,x)=>a+x.a,0)/r.length>=.8&&(p.nocov||!kind||covOf(p,kind,i)>=COV))lv=i+1;else break;
   }
   lv=Math.min(lv,max);
   const fin=P.length>=3?lv:Math.max(lv,starLv);
@@ -918,9 +929,10 @@ const KINDS=[['voc','📚','Vocabulaire'],['gram','📘','Grammaire'],['expr','�
 const f1=v=>(Math.floor(v*10+1e-9)/10).toFixed(1).replace('.',',');
 /* niveau continu d'un type : niveau atteint (1 à 5) + avancée vers le suivant (réussite moyenne des derniers jeux du niveau en cours) */
 function lvVal(p,kind,perfSub){
-  const q=perfSub?{units:p.units,perf:perfSub}:p,L=progLevel(q,kind).lv,all=q.perf||[],own=all.filter(x=>x.k===kind),P=own.length>=2?own:all;
+  const q=perfSub?{units:p.units,srs:p.srs,perf:perfSub,nocov:true}:p,L=progLevel(q,kind).lv,all=q.perf||[],own=all.filter(x=>x.k===kind),P=own.length>=2?own:all;
   const r=P.filter(x=>x.n===L).slice(-4);let fr=0;
   if(r.length){const avg=r.reduce((a,x)=>a+x.a,0)/r.length;fr=Math.max(0,Math.min(.99,(avg-.4)/.4))*Math.min(1,r.length/2)}
+  if(!q.nocov&&L<=4)fr=Math.min(.99,(fr+Math.min(.99,covOf(q,kind,L)/COV))/2);
   return Math.min(5.99,L+1+fr);
 }
 function lvAll(p,perfSub){const v=KINDS.map(k=>lvVal(p,k[0],perfSub));return v.reduce((a,b)=>a+b,0)/v.length}
