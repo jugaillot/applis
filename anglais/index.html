@@ -1192,9 +1192,13 @@ const normW=s=>norm(s).replace(/^to /,'');
 function lev(a,b){const m=[...Array(a.length+1)].map((_,i)=>[i,...Array(b.length).fill(0)]);for(let j=1;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length]}
 function pool(it){return Object.values(ITEMS).filter(x=>x.lvl===it.lvl&&x.id!==it.id)}
 function distract(it,key,n=3){
-  const seen=new Set([norm(it[key])]),out=[];
-  const add=list=>{for(const x of shuffle(list)){if(out.length>=n)break;const k=norm(x[key]);if(!seen.has(k)){seen.add(k);out.push(x[key])}}};
-  add(pool(it).filter(x=>x.unit===it.unit));   /* d'abord les mots du même thème */
+  const nB=x=>norm(x).replace(/^(an|a|the|to|une|un|les|le|la)\s+|^l' ?/,'').trim(),seen=new Set([nB(it[key])]),out=[];
+  const add=list=>{for(const x of shuffle(list)){if(out.length>=n)break;const k=nB(x[key]);if(!seen.has(k)){seen.add(k);out.push(x[key])}}};
+  /* un piège qui ressemble : le mot dont l'orthographe anglaise est la plus proche (sur tout le vocabulaire, niveau voisin) */
+  const nA=x=>normW(x).replace(/^(an|a|the|une|un|les|le|la)\s+|^l' ?/,'').trim(),w0=nA(it.en),sim=x=>{const w=nA(x.en);return 1-lev(w0,w)/Math.max(w0.length,w.length)};
+  const lk=Object.values(ITEMS).filter(x=>x.id!==it.id&&Math.abs(x.lvl-it.lvl)<=1&&nA(x[key])!==nA(it[key])&&nA(x.en)!==w0).map(x=>({x,s:sim(x)+Math.random()*.02})).filter(r=>r.s>=.5&&r.s<.95).sort((a,b)=>b.s-a.s);
+  if(lk.length)add([lk[0].x]);
+  add(pool(it).filter(x=>x.unit===it.unit));   /* puis les mots du même thème */
   if(out.length<n)add(pool(it));               /* au besoin, le même niveau */
   return out;
 }
