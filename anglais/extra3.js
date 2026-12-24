@@ -130,3 +130,13 @@ DIAL.push(
  fr:'Eva est prudemment favorable à la semaine de quatre jours ; Mark doute de sa faisabilité hors des bureaux et pour les petites entreprises.',
  qs:[['Quelle est la position d’Eva ?',['Prudemment favorable','Totalement contre','Indifférente'],0,'« cautiously in favour ».'],['Quelle réserve Mark émet-il ?',['Les essais concernaient surtout des bureaux','La productivité a chuté','Le bien-être a baissé'],0,'« mostly involved office-based firms ».'],['Que veut dire « uniformly » ?',['De la même façon partout','Rapidement','Avec prudence'],0,'« uniformly » = de manière uniforme.']]}
 );
+
+PRON.push(
+{id:'oa',emoji:'👂',titre:'coat / caught',tip:'« o » fermé qui glisse (coat, boat) ou « o » ouvert et court (caught, bought).',pairs:[['coat','caught'],['boat','bought'],['low','law'],['note','not'],['cost','coast']]},
+{id:'ng',emoji:'👂',titre:'sing / sin',tip:'« ng » = le son nasal du fond de la gorge, sans « g » dur ; « n » = langue contre les dents du haut.',pairs:[['sing','sin'],['wing','win'],['king','kin'],['long','lawn'],['thing','thin']]},
+{id:'jy',emoji:'👂',titre:'jam / yam',tip:'« j » = « dj » (jam, jet) ; « y » = « i » rapide comme dans « yeux » (yet, year).',pairs:[['jam','yam'],['jet','yet'],['joke','yolk'],['jeer','year']]},
+{id:'pb',emoji:'👂',titre:'pen / Ben',tip:'« p » : petit souffle d’air devant la bouche (pen) ; « b » : pas de souffle, la voix vibre (Ben).',pairs:[['pen','Ben'],['pack','back'],['pig','big'],['pill','bill'],['cap','cab'],['rope','robe']]},
+{id:'dth',emoji:'👂',titre:'day / they',tip:'« d » : langue contre le palais ; « th » voisé (they, then) : langue entre les dents, la voix vibre.',pairs:[['day','they'],['dare','there'],['den','then'],['breed','breathe'],['load','loathe']]},
+{id:'wv',emoji:'👂',titre:'west / vest',tip:'« w » : lèvres arrondies, sans toucher les dents ; « v » : dents du haut sur la lèvre du bas.',pairs:[['west','vest'],['wine','vine'],['worse','verse'],['wary','very'],['wheel','veal']]},
+{id:'ear',emoji:'👂',titre:'beer / bear',tip:'« eer » finit sur un « eu » (beer, hear) ; « air » finit sur un « è » long (bear, hair).',pairs:[['beer','bear'],['hear','hair'],['deer','dare'],['fear','fair'],['peer','pair']]}
+);

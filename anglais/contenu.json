@@ -1393,6 +1393,237 @@
        "exfr": "L'horloge est au-dessus de la porte."
       }
      ]
+    },
+    {
+     "id": "1-19",
+     "titre": "Fruits et légumes",
+     "emoji": "🥕",
+     "items": [
+      {
+       "id": "1-19-1",
+       "en": "apple",
+       "fr": "pomme",
+       "ex": "I eat an apple every day.",
+       "exfr": "Je mange une pomme tous les jours."
+      },
+      {
+       "id": "1-19-2",
+       "en": "banana",
+       "fr": "banane",
+       "ex": "The banana is yellow.",
+       "exfr": "La banane est jaune."
+      },
+      {
+       "id": "1-19-3",
+       "en": "orange",
+       "fr": "orange",
+       "ex": "She drinks orange juice.",
+       "exfr": "Elle boit du jus d'orange."
+      },
+      {
+       "id": "1-19-4",
+       "en": "carrot",
+       "fr": "carotte",
+       "ex": "Rabbits love carrots.",
+       "exfr": "Les lapins adorent les carottes."
+      },
+      {
+       "id": "1-19-5",
+       "en": "potato",
+       "fr": "pomme de terre",
+       "ex": "We cook potatoes for dinner.",
+       "exfr": "Nous cuisinons des pommes de terre pour le dîner."
+      },
+      {
+       "id": "1-19-6",
+       "en": "tomato",
+       "fr": "tomate",
+       "ex": "Add a tomato to the salad.",
+       "exfr": "Ajoute une tomate à la salade."
+      },
+      {
+       "id": "1-19-7",
+       "en": "onion",
+       "fr": "oignon",
+       "ex": "He cuts the onion.",
+       "exfr": "Il coupe l'oignon."
+      },
+      {
+       "id": "1-19-8",
+       "en": "mango",
+       "fr": "mangue",
+       "ex": "This mango is very sweet.",
+       "exfr": "Cette mangue est très sucrée."
+      },
+      {
+       "id": "1-19-9",
+       "en": "pineapple",
+       "fr": "ananas",
+       "ex": "Pineapple grows in warm countries.",
+       "exfr": "L'ananas pousse dans les pays chauds."
+      },
+      {
+       "id": "1-19-10",
+       "en": "lemon",
+       "fr": "citron",
+       "ex": "Put some lemon in your tea.",
+       "exfr": "Mets du citron dans ton thé."
+      }
+     ]
+    },
+    {
+     "id": "1-20",
+     "titre": "Salle de bain",
+     "emoji": "🚿",
+     "items": [
+      {
+       "id": "1-20-1",
+       "en": "shower",
+       "fr": "douche",
+       "ex": "I take a shower every morning.",
+       "exfr": "Je prends une douche chaque matin."
+      },
+      {
+       "id": "1-20-2",
+       "en": "soap",
+       "fr": "savon",
+       "ex": "Wash your hands with soap.",
+       "exfr": "Lave-toi les mains avec du savon."
+      },
+      {
+       "id": "1-20-3",
+       "en": "toothbrush",
+       "fr": "brosse à dents",
+       "ex": "My toothbrush is blue.",
+       "exfr": "Ma brosse à dents est bleue."
+      },
+      {
+       "id": "1-20-4",
+       "en": "toothpaste",
+       "fr": "dentifrice",
+       "ex": "We need more toothpaste.",
+       "exfr": "Il nous faut plus de dentifrice."
+      },
+      {
+       "id": "1-20-5",
+       "en": "towel",
+       "fr": "serviette",
+       "ex": "Where is my towel?",
+       "exfr": "Où est ma serviette ?"
+      },
+      {
+       "id": "1-20-6",
+       "en": "mirror",
+       "fr": "miroir",
+       "ex": "She looks in the mirror.",
+       "exfr": "Elle se regarde dans le miroir."
+      },
+      {
+       "id": "1-20-7",
+       "en": "comb",
+       "fr": "peigne",
+       "ex": "He uses a comb every day.",
+       "exfr": "Il utilise un peigne tous les jours."
+      },
+      {
+       "id": "1-20-8",
+       "en": "bath",
+       "fr": "bain",
+       "ex": "The baby has a bath at night.",
+       "exfr": "Le bébé prend un bain le soir."
+      },
+      {
+       "id": "1-20-9",
+       "en": "toilet",
+       "fr": "toilettes",
+       "ex": "The toilet is down the hall.",
+       "exfr": "Les toilettes sont au bout du couloir."
+      },
+      {
+       "id": "1-20-10",
+       "en": "shampoo",
+       "fr": "shampooing",
+       "ex": "This shampoo smells nice.",
+       "exfr": "Ce shampooing sent bon."
+      }
+     ]
+    },
+    {
+     "id": "1-21",
+     "titre": "Verbes d'action (2)",
+     "emoji": "🏃",
+     "items": [
+      {
+       "id": "1-21-1",
+       "en": "open",
+       "fr": "ouvrir",
+       "ex": "Please open the door.",
+       "exfr": "Ouvre la porte, s'il te plaît."
+      },
+      {
+       "id": "1-21-2",
+       "en": "close",
+       "fr": "fermer",
+       "ex": "Close the window, it’s cold.",
+       "exfr": "Ferme la fenêtre, il fait froid."
+      },
+      {
+       "id": "1-21-3",
+       "en": "wait",
+       "fr": "attendre",
+       "ex": "I wait for the bus.",
+       "exfr": "J'attends le bus."
+      },
+      {
+       "id": "1-21-4",
+       "en": "start",
+       "fr": "commencer",
+       "ex": "The film starts at eight.",
+       "exfr": "Le film commence à huit heures."
+      },
+      {
+       "id": "1-21-5",
+       "en": "stop",
+       "fr": "arrêter",
+       "ex": "Stop talking, please.",
+       "exfr": "Arrête de parler, s'il te plaît."
+      },
+      {
+       "id": "1-21-6",
+       "en": "help",
+       "fr": "aider",
+       "ex": "Can you help me?",
+       "exfr": "Peux-tu m'aider ?"
+      },
+      {
+       "id": "1-21-7",
+       "en": "ask",
+       "fr": "demander",
+       "ex": "I ask a question.",
+       "exfr": "Je pose une question."
+      },
+      {
+       "id": "1-21-8",
+       "en": "answer",
+       "fr": "répondre",
+       "ex": "Answer the phone, please.",
+       "exfr": "Réponds au téléphone, s'il te plaît."
+      },
+      {
+       "id": "1-21-9",
+       "en": "try",
+       "fr": "essayer",
+       "ex": "Try this cake.",
+       "exfr": "Essaie ce gâteau."
+      },
+      {
+       "id": "1-21-10",
+       "en": "use",
+       "fr": "utiliser",
+       "ex": "I use a map to find the way.",
+       "exfr": "J'utilise une carte pour trouver mon chemin."
+      }
+     ]
     }
    ]
   },
@@ -2711,6 +2942,237 @@
        "exfr": "Plante la graine dans la terre."
       }
      ]
+    },
+    {
+     "id": "2-18",
+     "titre": "Argent et prix",
+     "emoji": "💶",
+     "items": [
+      {
+       "id": "2-18-1",
+       "en": "price",
+       "fr": "prix",
+       "ex": "What is the price of this bag?",
+       "exfr": "Quel est le prix de ce sac ?"
+      },
+      {
+       "id": "2-18-2",
+       "en": "cheap",
+       "fr": "bon marché",
+       "ex": "The tickets are cheap.",
+       "exfr": "Les billets ne sont pas chers."
+      },
+      {
+       "id": "2-18-3",
+       "en": "expensive",
+       "fr": "cher",
+       "ex": "That hotel is very expensive.",
+       "exfr": "Cet hôtel est très cher."
+      },
+      {
+       "id": "2-18-4",
+       "en": "cash",
+       "fr": "argent liquide",
+       "ex": "Do you pay by cash or card?",
+       "exfr": "Vous payez en liquide ou par carte ?"
+      },
+      {
+       "id": "2-18-5",
+       "en": "receipt",
+       "fr": "reçu, ticket",
+       "ex": "Keep the receipt.",
+       "exfr": "Garde le ticket de caisse."
+      },
+      {
+       "id": "2-18-6",
+       "en": "discount",
+       "fr": "réduction",
+       "ex": "There is a discount on shoes.",
+       "exfr": "Il y a une réduction sur les chaussures."
+      },
+      {
+       "id": "2-18-7",
+       "en": "wallet",
+       "fr": "portefeuille",
+       "ex": "I lost my wallet.",
+       "exfr": "J'ai perdu mon portefeuille."
+      },
+      {
+       "id": "2-18-8",
+       "en": "change",
+       "fr": "monnaie",
+       "ex": "Here is your change.",
+       "exfr": "Voici votre monnaie."
+      },
+      {
+       "id": "2-18-9",
+       "en": "coin",
+       "fr": "pièce",
+       "ex": "I have a coin in my pocket.",
+       "exfr": "J'ai une pièce dans ma poche."
+      },
+      {
+       "id": "2-18-10",
+       "en": "afford",
+       "fr": "avoir les moyens de",
+       "ex": "I can’t afford a new car.",
+       "exfr": "Je n'ai pas les moyens d'acheter une voiture neuve."
+      }
+     ]
+    },
+    {
+     "id": "2-19",
+     "titre": "Hôtel et hébergement",
+     "emoji": "🏨",
+     "items": [
+      {
+       "id": "2-19-1",
+       "en": "reservation",
+       "fr": "réservation",
+       "ex": "I have a reservation for two nights.",
+       "exfr": "J'ai une réservation pour deux nuits."
+      },
+      {
+       "id": "2-19-2",
+       "en": "single room",
+       "fr": "chambre simple",
+       "ex": "I’d like a single room, please.",
+       "exfr": "Je voudrais une chambre simple, s'il vous plaît."
+      },
+      {
+       "id": "2-19-3",
+       "en": "key",
+       "fr": "clé",
+       "ex": "Here is your key.",
+       "exfr": "Voici votre clé."
+      },
+      {
+       "id": "2-19-4",
+       "en": "reception",
+       "fr": "réception",
+       "ex": "Ask at the reception.",
+       "exfr": "Demandez à la réception."
+      },
+      {
+       "id": "2-19-5",
+       "en": "breakfast",
+       "fr": "petit-déjeuner",
+       "ex": "Breakfast is included.",
+       "exfr": "Le petit-déjeuner est compris."
+      },
+      {
+       "id": "2-19-6",
+       "en": "check in",
+       "fr": "enregistrer son arrivée",
+       "ex": "You can check in after two o’clock.",
+       "exfr": "Vous pouvez vous enregistrer après quatorze heures."
+      },
+      {
+       "id": "2-19-7",
+       "en": "check out",
+       "fr": "libérer la chambre",
+       "ex": "We check out at eleven.",
+       "exfr": "Nous libérons la chambre à onze heures."
+      },
+      {
+       "id": "2-19-8",
+       "en": "floor",
+       "fr": "étage",
+       "ex": "My room is on the third floor.",
+       "exfr": "Ma chambre est au troisième étage."
+      },
+      {
+       "id": "2-19-9",
+       "en": "lift",
+       "fr": "ascenseur",
+       "ex": "The lift is broken.",
+       "exfr": "L'ascenseur est en panne."
+      },
+      {
+       "id": "2-19-10",
+       "en": "luggage",
+       "fr": "bagages",
+       "ex": "Can you keep my luggage?",
+       "exfr": "Pouvez-vous garder mes bagages ?"
+      }
+     ]
+    },
+    {
+     "id": "2-20",
+     "titre": "Technologie du quotidien",
+     "emoji": "🔋",
+     "items": [
+      {
+       "id": "2-20-1",
+       "en": "battery",
+       "fr": "batterie",
+       "ex": "My phone battery is low.",
+       "exfr": "La batterie de mon téléphone est faible."
+      },
+      {
+       "id": "2-20-2",
+       "en": "charger",
+       "fr": "chargeur",
+       "ex": "I forgot my charger.",
+       "exfr": "J'ai oublié mon chargeur."
+      },
+      {
+       "id": "2-20-3",
+       "en": "screen",
+       "fr": "écran",
+       "ex": "The screen is broken.",
+       "exfr": "L'écran est cassé."
+      },
+      {
+       "id": "2-20-4",
+       "en": "wifi",
+       "fr": "wifi",
+       "ex": "Is there wifi here?",
+       "exfr": "Y a-t-il du wifi ici ?"
+      },
+      {
+       "id": "2-20-5",
+       "en": "app",
+       "fr": "appli",
+       "ex": "This app is free.",
+       "exfr": "Cette appli est gratuite."
+      },
+      {
+       "id": "2-20-6",
+       "en": "website",
+       "fr": "site web",
+       "ex": "Visit our website.",
+       "exfr": "Visitez notre site web."
+      },
+      {
+       "id": "2-20-7",
+       "en": "camera",
+       "fr": "appareil photo",
+       "ex": "The camera is very good.",
+       "exfr": "L'appareil photo est très bon."
+      },
+      {
+       "id": "2-20-8",
+       "en": "headphones",
+       "fr": "casque, écouteurs",
+       "ex": "She wears headphones on the bus.",
+       "exfr": "Elle porte des écouteurs dans le bus."
+      },
+      {
+       "id": "2-20-9",
+       "en": "click",
+       "fr": "cliquer",
+       "ex": "Click on the link.",
+       "exfr": "Clique sur le lien."
+      },
+      {
+       "id": "2-20-10",
+       "en": "turn on",
+       "fr": "allumer",
+       "ex": "Turn on the light, please.",
+       "exfr": "Allume la lumière, s'il te plaît."
+      }
+     ]
     }
    ]
   },
@@ -3952,6 +4414,237 @@
        "exfr": "Chaque foyer partage les tâches."
       }
      ]
+    },
+    {
+     "id": "3-17",
+     "titre": "Santé et médecin",
+     "emoji": "🩺",
+     "items": [
+      {
+       "id": "3-17-1",
+       "en": "symptom",
+       "fr": "symptôme",
+       "ex": "Fever is a common symptom.",
+       "exfr": "La fièvre est un symptôme courant."
+      },
+      {
+       "id": "3-17-2",
+       "en": "prescription",
+       "fr": "ordonnance",
+       "ex": "The doctor wrote a prescription.",
+       "exfr": "Le médecin a rédigé une ordonnance."
+      },
+      {
+       "id": "3-17-3",
+       "en": "appointment",
+       "fr": "rendez-vous",
+       "ex": "I have an appointment at three.",
+       "exfr": "J'ai rendez-vous à quinze heures."
+      },
+      {
+       "id": "3-17-4",
+       "en": "treatment",
+       "fr": "traitement",
+       "ex": "The treatment lasts two weeks.",
+       "exfr": "Le traitement dure deux semaines."
+      },
+      {
+       "id": "3-17-5",
+       "en": "recover",
+       "fr": "se remettre",
+       "ex": "He is recovering from the flu.",
+       "exfr": "Il se remet de la grippe."
+      },
+      {
+       "id": "3-17-6",
+       "en": "injury",
+       "fr": "blessure",
+       "ex": "She has a knee injury.",
+       "exfr": "Elle a une blessure au genou."
+      },
+      {
+       "id": "3-17-7",
+       "en": "allergy",
+       "fr": "allergie",
+       "ex": "I have an allergy to pollen.",
+       "exfr": "J'ai une allergie au pollen."
+      },
+      {
+       "id": "3-17-8",
+       "en": "pharmacy",
+       "fr": "pharmacie",
+       "ex": "The pharmacy closes at seven.",
+       "exfr": "La pharmacie ferme à dix-neuf heures."
+      },
+      {
+       "id": "3-17-9",
+       "en": "ill",
+       "fr": "malade",
+       "ex": "He felt ill after lunch.",
+       "exfr": "Il s'est senti malade après le déjeuner."
+      },
+      {
+       "id": "3-17-10",
+       "en": "cure",
+       "fr": "guérir, remède",
+       "ex": "There is no cure for a cold.",
+       "exfr": "Il n'existe pas de remède contre le rhume."
+      }
+     ]
+    },
+    {
+     "id": "3-18",
+     "titre": "Donner son avis",
+     "emoji": "💬",
+     "items": [
+      {
+       "id": "3-18-1",
+       "en": "agree",
+       "fr": "être d'accord",
+       "ex": "I agree with you.",
+       "exfr": "Je suis d'accord avec toi."
+      },
+      {
+       "id": "3-18-2",
+       "en": "disagree",
+       "fr": "ne pas être d'accord",
+       "ex": "I disagree with this idea.",
+       "exfr": "Je ne suis pas d'accord avec cette idée."
+      },
+      {
+       "id": "3-18-3",
+       "en": "argue",
+       "fr": "se disputer, argumenter",
+       "ex": "They argue about money.",
+       "exfr": "Ils se disputent à propos de l'argent."
+      },
+      {
+       "id": "3-18-4",
+       "en": "opinion",
+       "fr": "opinion",
+       "ex": "In my opinion, it’s too expensive.",
+       "exfr": "À mon avis, c'est trop cher."
+      },
+      {
+       "id": "3-18-5",
+       "en": "convince",
+       "fr": "convaincre",
+       "ex": "She convinced me to come.",
+       "exfr": "Elle m'a convaincu de venir."
+      },
+      {
+       "id": "3-18-6",
+       "en": "prefer",
+       "fr": "préférer",
+       "ex": "I prefer tea to coffee.",
+       "exfr": "Je préfère le thé au café."
+      },
+      {
+       "id": "3-18-7",
+       "en": "suggest",
+       "fr": "suggérer",
+       "ex": "I suggest we leave early.",
+       "exfr": "Je suggère que nous partions tôt."
+      },
+      {
+       "id": "3-18-8",
+       "en": "assume",
+       "fr": "supposer",
+       "ex": "I assume he will be late.",
+       "exfr": "Je suppose qu'il sera en retard."
+      },
+      {
+       "id": "3-18-9",
+       "en": "doubt",
+       "fr": "douter",
+       "ex": "I doubt that it will work.",
+       "exfr": "Je doute que cela marche."
+      },
+      {
+       "id": "3-18-10",
+       "en": "reason",
+       "fr": "raison",
+       "ex": "Give me one good reason.",
+       "exfr": "Donne-moi une bonne raison."
+      }
+     ]
+    },
+    {
+     "id": "3-19",
+     "titre": "Éducation et apprentissage",
+     "emoji": "🎓",
+     "items": [
+      {
+       "id": "3-19-1",
+       "en": "skill",
+       "fr": "compétence",
+       "ex": "Speaking is an important skill.",
+       "exfr": "Parler est une compétence importante."
+      },
+      {
+       "id": "3-19-2",
+       "en": "degree",
+       "fr": "diplôme",
+       "ex": "She has a degree in biology.",
+       "exfr": "Elle a un diplôme de biologie."
+      },
+      {
+       "id": "3-19-3",
+       "en": "course",
+       "fr": "cours, formation",
+       "ex": "I’m taking a course in design.",
+       "exfr": "Je suis une formation en design."
+      },
+      {
+       "id": "3-19-4",
+       "en": "exam",
+       "fr": "examen",
+       "ex": "The exam is on Friday.",
+       "exfr": "L'examen est vendredi."
+      },
+      {
+       "id": "3-19-5",
+       "en": "revise",
+       "fr": "réviser",
+       "ex": "I need to revise for the test.",
+       "exfr": "Je dois réviser pour le contrôle."
+      },
+      {
+       "id": "3-19-6",
+       "en": "graduate",
+       "fr": "obtenir son diplôme",
+       "ex": "He graduated last year.",
+       "exfr": "Il a obtenu son diplôme l'an dernier."
+      },
+      {
+       "id": "3-19-7",
+       "en": "scholarship",
+       "fr": "bourse d'études",
+       "ex": "She won a scholarship.",
+       "exfr": "Elle a obtenu une bourse d'études."
+      },
+      {
+       "id": "3-19-8",
+       "en": "improve",
+       "fr": "s'améliorer",
+       "ex": "My English is improving.",
+       "exfr": "Mon anglais s'améliore."
+      },
+      {
+       "id": "3-19-9",
+       "en": "lecture",
+       "fr": "cours magistral",
+       "ex": "The lecture lasted an hour.",
+       "exfr": "Le cours magistral a duré une heure."
+      },
+      {
+       "id": "3-19-10",
+       "en": "qualification",
+       "fr": "qualification",
+       "ex": "You need a qualification for this job.",
+       "exfr": "Il faut une qualification pour ce poste."
+      }
+     ]
     }
    ]
   },
@@ -5116,6 +5809,237 @@
        "exfr": "Elle enseigne l'artisanat traditionnel."
       }
      ]
+    },
+    {
+     "id": "4-18",
+     "titre": "Équipe et leadership",
+     "emoji": "🤝",
+     "items": [
+      {
+       "id": "4-18-1",
+       "en": "leadership",
+       "fr": "leadership",
+       "ex": "Good leadership builds trust.",
+       "exfr": "Un bon leadership crée la confiance."
+      },
+      {
+       "id": "4-18-2",
+       "en": "delegate",
+       "fr": "déléguer",
+       "ex": "You should delegate more tasks.",
+       "exfr": "Tu devrais déléguer davantage de tâches."
+      },
+      {
+       "id": "4-18-3",
+       "en": "motivate",
+       "fr": "motiver",
+       "ex": "A good manager motivates the team.",
+       "exfr": "Un bon responsable motive l'équipe."
+      },
+      {
+       "id": "4-18-4",
+       "en": "achieve",
+       "fr": "atteindre, réaliser",
+       "ex": "We achieved our goal.",
+       "exfr": "Nous avons atteint notre objectif."
+      },
+      {
+       "id": "4-18-5",
+       "en": "conflict",
+       "fr": "conflit",
+       "ex": "They solved the conflict calmly.",
+       "exfr": "Ils ont résolu le conflit calmement."
+      },
+      {
+       "id": "4-18-6",
+       "en": "feedback",
+       "fr": "retour, commentaires",
+       "ex": "Thank you for your feedback.",
+       "exfr": "Merci pour vos retours."
+      },
+      {
+       "id": "4-18-7",
+       "en": "responsibility",
+       "fr": "responsabilité",
+       "ex": "She takes responsibility for the project.",
+       "exfr": "Elle assume la responsabilité du projet."
+      },
+      {
+       "id": "4-18-8",
+       "en": "collaborate",
+       "fr": "collaborer",
+       "ex": "We collaborate with local artists.",
+       "exfr": "Nous collaborons avec des artistes locaux."
+      },
+      {
+       "id": "4-18-9",
+       "en": "priority",
+       "fr": "priorité",
+       "ex": "Safety is our priority.",
+       "exfr": "La sécurité est notre priorité."
+      },
+      {
+       "id": "4-18-10",
+       "en": "workload",
+       "fr": "charge de travail",
+       "ex": "My workload is heavy this month.",
+       "exfr": "Ma charge de travail est lourde ce mois-ci."
+      }
+     ]
+    },
+    {
+     "id": "4-19",
+     "titre": "Ville et urbanisme",
+     "emoji": "🏗️",
+     "items": [
+      {
+       "id": "4-19-1",
+       "en": "urban",
+       "fr": "urbain",
+       "ex": "Urban areas are crowded.",
+       "exfr": "Les zones urbaines sont encombrées."
+      },
+      {
+       "id": "4-19-2",
+       "en": "suburb",
+       "fr": "banlieue",
+       "ex": "They live in a quiet suburb.",
+       "exfr": "Ils habitent dans une banlieue tranquille."
+      },
+      {
+       "id": "4-19-3",
+       "en": "infrastructure",
+       "fr": "infrastructure",
+       "ex": "The city needs better infrastructure.",
+       "exfr": "La ville a besoin de meilleures infrastructures."
+      },
+      {
+       "id": "4-19-4",
+       "en": "commute",
+       "fr": "trajet domicile-travail",
+       "ex": "My commute takes an hour.",
+       "exfr": "Mon trajet domicile-travail dure une heure."
+      },
+      {
+       "id": "4-19-5",
+       "en": "pedestrian",
+       "fr": "piéton",
+       "ex": "The street is for pedestrians only.",
+       "exfr": "La rue est réservée aux piétons."
+      },
+      {
+       "id": "4-19-6",
+       "en": "traffic jam",
+       "fr": "embouteillage",
+       "ex": "We were stuck in a traffic jam.",
+       "exfr": "Nous étions coincés dans un embouteillage."
+      },
+      {
+       "id": "4-19-7",
+       "en": "neighbourhood",
+       "fr": "quartier",
+       "ex": "It’s a lively neighbourhood.",
+       "exfr": "C'est un quartier animé."
+      },
+      {
+       "id": "4-19-8",
+       "en": "public transport",
+       "fr": "transports en commun",
+       "ex": "I use public transport every day.",
+       "exfr": "J'utilise les transports en commun tous les jours."
+      },
+      {
+       "id": "4-19-9",
+       "en": "housing",
+       "fr": "logement",
+       "ex": "Housing is expensive here.",
+       "exfr": "Le logement est cher ici."
+      },
+      {
+       "id": "4-19-10",
+       "en": "skyscraper",
+       "fr": "gratte-ciel",
+       "ex": "The skyscraper is 200 metres tall.",
+       "exfr": "Le gratte-ciel fait 200 mètres de haut."
+      }
+     ]
+    },
+    {
+     "id": "4-20",
+     "titre": "Émotions nuancées",
+     "emoji": "🎭",
+     "items": [
+      {
+       "id": "4-20-1",
+       "en": "relieved",
+       "fr": "soulagé",
+       "ex": "I was relieved to hear the news.",
+       "exfr": "J'ai été soulagé d'apprendre la nouvelle."
+      },
+      {
+       "id": "4-20-2",
+       "en": "anxious",
+       "fr": "anxieux",
+       "ex": "She feels anxious before exams.",
+       "exfr": "Elle est anxieuse avant les examens."
+      },
+      {
+       "id": "4-20-3",
+       "en": "grateful",
+       "fr": "reconnaissant",
+       "ex": "I’m grateful for your help.",
+       "exfr": "Je suis reconnaissant pour ton aide."
+      },
+      {
+       "id": "4-20-4",
+       "en": "ashamed",
+       "fr": "honteux",
+       "ex": "He felt ashamed of his behaviour.",
+       "exfr": "Il avait honte de son comportement."
+      },
+      {
+       "id": "4-20-5",
+       "en": "overwhelmed",
+       "fr": "dépassé, submergé",
+       "ex": "She felt overwhelmed by work.",
+       "exfr": "Elle se sentait submergée par le travail."
+      },
+      {
+       "id": "4-20-6",
+       "en": "jealous",
+       "fr": "jaloux",
+       "ex": "Don’t be jealous of her success.",
+       "exfr": "Ne sois pas jaloux de son succès."
+      },
+      {
+       "id": "4-20-7",
+       "en": "reluctant",
+       "fr": "réticent",
+       "ex": "He was reluctant to speak.",
+       "exfr": "Il était réticent à parler."
+      },
+      {
+       "id": "4-20-8",
+       "en": "thrilled",
+       "fr": "ravi",
+       "ex": "We were thrilled to win.",
+       "exfr": "Nous étions ravis de gagner."
+      },
+      {
+       "id": "4-20-9",
+       "en": "disappointed",
+       "fr": "déçu",
+       "ex": "I’m disappointed with the result.",
+       "exfr": "Je suis déçu du résultat."
+      },
+      {
+       "id": "4-20-10",
+       "en": "embarrassed",
+       "fr": "gêné",
+       "ex": "She was embarrassed by the mistake.",
+       "exfr": "Elle était gênée par l'erreur."
+      }
+     ]
     }
    ]
   },
@@ -6278,6 +7202,237 @@
        "fr": "fiable",
        "ex": "Check that your sources are reliable.",
        "exfr": "Vérifie que tes sources sont fiables."
+      }
+     ]
+    },
+    {
+     "id": "5-18",
+     "titre": "Langue et communication",
+     "emoji": "🗨️",
+     "items": [
+      {
+       "id": "5-18-1",
+       "en": "nuance",
+       "fr": "nuance",
+       "ex": "There is a nuance in meaning.",
+       "exfr": "Il y a une nuance de sens."
+      },
+      {
+       "id": "5-18-2",
+       "en": "fluent",
+       "fr": "courant, aisé",
+       "ex": "She is fluent in three languages.",
+       "exfr": "Elle parle couramment trois langues."
+      },
+      {
+       "id": "5-18-3",
+       "en": "eloquent",
+       "fr": "éloquent",
+       "ex": "He gave an eloquent speech.",
+       "exfr": "Il a prononcé un discours éloquent."
+      },
+      {
+       "id": "5-18-4",
+       "en": "articulate",
+       "fr": "s'exprimer clairement",
+       "ex": "She is very articulate.",
+       "exfr": "Elle s'exprime très clairement."
+      },
+      {
+       "id": "5-18-5",
+       "en": "jargon",
+       "fr": "jargon",
+       "ex": "Avoid technical jargon.",
+       "exfr": "Évitez le jargon technique."
+      },
+      {
+       "id": "5-18-6",
+       "en": "rhetoric",
+       "fr": "rhétorique",
+       "ex": "The politician used powerful rhetoric.",
+       "exfr": "Le politicien a utilisé une rhétorique puissante."
+      },
+      {
+       "id": "5-18-7",
+       "en": "ambiguity",
+       "fr": "ambiguïté",
+       "ex": "The contract contains an ambiguity.",
+       "exfr": "Le contrat contient une ambiguïté."
+      },
+      {
+       "id": "5-18-8",
+       "en": "paraphrase",
+       "fr": "paraphraser",
+       "ex": "Try to paraphrase the question.",
+       "exfr": "Essaie de paraphraser la question."
+      },
+      {
+       "id": "5-18-9",
+       "en": "connotation",
+       "fr": "connotation",
+       "ex": "The word has a negative connotation.",
+       "exfr": "Le mot a une connotation négative."
+      },
+      {
+       "id": "5-18-10",
+       "en": "coherent",
+       "fr": "cohérent",
+       "ex": "Her argument is clear and coherent.",
+       "exfr": "Son argument est clair et cohérent."
+      }
+     ]
+    },
+    {
+     "id": "5-19",
+     "titre": "Société et inégalités",
+     "emoji": "⚖️",
+     "items": [
+      {
+       "id": "5-19-1",
+       "en": "inequality",
+       "fr": "inégalité",
+       "ex": "Inequality is growing in many countries.",
+       "exfr": "Les inégalités augmentent dans de nombreux pays."
+      },
+      {
+       "id": "5-19-2",
+       "en": "poverty",
+       "fr": "pauvreté",
+       "ex": "They work to reduce poverty.",
+       "exfr": "Ils œuvrent pour réduire la pauvreté."
+      },
+      {
+       "id": "5-19-3",
+       "en": "welfare",
+       "fr": "protection sociale",
+       "ex": "The welfare system supports families.",
+       "exfr": "Le système de protection sociale soutient les familles."
+      },
+      {
+       "id": "5-19-4",
+       "en": "discrimination",
+       "fr": "discrimination",
+       "ex": "Discrimination is against the law.",
+       "exfr": "La discrimination est contraire à la loi."
+      },
+      {
+       "id": "5-19-5",
+       "en": "privilege",
+       "fr": "privilège",
+       "ex": "He grew up with many privileges.",
+       "exfr": "Il a grandi avec beaucoup de privilèges."
+      },
+      {
+       "id": "5-19-6",
+       "en": "marginalised",
+       "fr": "marginalisé",
+       "ex": "Marginalised groups need support.",
+       "exfr": "Les groupes marginalisés ont besoin de soutien."
+      },
+      {
+       "id": "5-19-7",
+       "en": "solidarity",
+       "fr": "solidarité",
+       "ex": "They showed great solidarity.",
+       "exfr": "Ils ont fait preuve d'une grande solidarité."
+      },
+      {
+       "id": "5-19-8",
+       "en": "deprivation",
+       "fr": "privation",
+       "ex": "The study measures social deprivation.",
+       "exfr": "L'étude mesure la privation sociale."
+      },
+      {
+       "id": "5-19-9",
+       "en": "inclusion",
+       "fr": "inclusion",
+       "ex": "The project promotes inclusion.",
+       "exfr": "Le projet favorise l'inclusion."
+      },
+      {
+       "id": "5-19-10",
+       "en": "redistribution",
+       "fr": "redistribution",
+       "ex": "Many debate wealth redistribution.",
+       "exfr": "Beaucoup débattent de la redistribution des richesses."
+      }
+     ]
+    },
+    {
+     "id": "5-20",
+     "titre": "Technologie et société",
+     "emoji": "🤖",
+     "items": [
+      {
+       "id": "5-20-1",
+       "en": "algorithm",
+       "fr": "algorithme",
+       "ex": "The algorithm recommends videos.",
+       "exfr": "L'algorithme recommande des vidéos."
+      },
+      {
+       "id": "5-20-2",
+       "en": "surveillance",
+       "fr": "surveillance",
+       "ex": "Mass surveillance raises concerns.",
+       "exfr": "La surveillance de masse suscite des inquiétudes."
+      },
+      {
+       "id": "5-20-3",
+       "en": "automation",
+       "fr": "automatisation",
+       "ex": "Automation may replace some jobs.",
+       "exfr": "L'automatisation pourrait remplacer certains emplois."
+      },
+      {
+       "id": "5-20-4",
+       "en": "privacy",
+       "fr": "vie privée",
+       "ex": "We must protect our privacy.",
+       "exfr": "Nous devons protéger notre vie privée."
+      },
+      {
+       "id": "5-20-5",
+       "en": "encryption",
+       "fr": "chiffrement",
+       "ex": "Encryption keeps messages secure.",
+       "exfr": "Le chiffrement protège les messages."
+      },
+      {
+       "id": "5-20-6",
+       "en": "innovation",
+       "fr": "innovation",
+       "ex": "Innovation drives economic growth.",
+       "exfr": "L'innovation stimule la croissance économique."
+      },
+      {
+       "id": "5-20-7",
+       "en": "obsolete",
+       "fr": "obsolète",
+       "ex": "This software is now obsolete.",
+       "exfr": "Ce logiciel est maintenant obsolète."
+      },
+      {
+       "id": "5-20-8",
+       "en": "breach",
+       "fr": "faille, violation",
+       "ex": "There was a data breach last week.",
+       "exfr": "Il y a eu une fuite de données la semaine dernière."
+      },
+      {
+       "id": "5-20-9",
+       "en": "addictive",
+       "fr": "addictif",
+       "ex": "Some apps are designed to be addictive.",
+       "exfr": "Certaines applis sont conçues pour être addictives."
+      },
+      {
+       "id": "5-20-10",
+       "en": "regulate",
+       "fr": "réglementer",
+       "ex": "Governments try to regulate big tech.",
+       "exfr": "Les gouvernements tentent de réglementer les géants du numérique."
       }
      ]
     }
