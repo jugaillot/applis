@@ -197,3 +197,14 @@ DIAL.push(
 /* niveau de chaque série de sons (onglets A1 → C1 dans Prononciation, niveau propre dans « Ma progression ») */
 (function(){const N={i:'A1',th:'A1',rl:'A1',jy:'A1',u:'A2',a:'A2',e:'A2',vb:'A2',pb:'A2',sz:'B1',chsh:'B1',wv:'B1',dth:'B1',oa:'B2',ng:'B2',or:'C1',ear:'C1'};
  if(typeof PRON!=='undefined')PRON.forEach(s=>{if(N[s.id])s.niv=N[s.id]});})();
+
+/* séries de sons plus difficiles (B2 et C1) */
+PRON.push(
+{id:'ar',niv:'B2',emoji:'👂',titre:'hat / heart',tip:'« a » court et ouvert (hat, cut) ou « ar » long, bouche grande ouverte, sans rouler le « r » (heart, cart).',pairs:[['hat','heart'],['pack','park'],['cut','cart'],['stuck','stark'],['bud','bard']]},
+{id:'uf',niv:'B2',emoji:'👂',titre:'full / fool',tip:'« u » court et détendu (full, look, could) ou « ou » long et tendu (fool, Luke, cooed).',pairs:[['full','fool'],['pull','pool'],['look','Luke'],['wood','wooed'],['could','cooed']]},
+{id:'jch',niv:'B2',emoji:'👂',titre:'jeep / cheap',tip:'« j » = « dj » avec la voix (jeep, jar) ; « ch » = « tch » sans voix (cheap, char).',pairs:[['jeep','cheap'],['jar','char'],['joke','choke'],['gin','chin'],['edge','etch']]},
+{id:'dv',niv:'C1',emoji:'👂',titre:'bed / bet',tip:'À la fin du mot, la voyelle est plus longue avant un son voisé (bed, seed, rise) et plus courte avant un son sourd (bet, seat, rice).',pairs:[['bed','bet'],['bad','bat'],['seed','seat'],['rise','rice'],['safe','save']]},
+{id:'thf',niv:'C1',emoji:'👂',titre:'cloth / clothe',tip:'Nom en « th » sourd (cloth, bath, teeth) ; verbe en « th » voisé avec un « e » final (clothe, bathe, teethe).',pairs:[['cloth','clothe'],['bath','bathe'],['teeth','teethe'],['wreath','wreathe']]},
+{id:'shzh',niv:'C1',emoji:'👂',titre:'pressure / pleasure',tip:'« sh » = « ch » français sans voix (pressure, fission) ; « zh » = « j » français avec la voix (pleasure, fusion).',pairs:[['pressure','pleasure'],['fission','fusion'],['mesher','measure'],['Asher','azure']]},
+{id:'ngk',niv:'C1',emoji:'👂',titre:'thing / think',tip:'« ng » finit nasal sans « k » (thing, sing) ; « nk » ajoute un petit « k » à la fin (think, sink).',pairs:[['thing','think'],['sing','sink'],['ring','rink'],['wing','wink'],['bang','bank']]}
+);
