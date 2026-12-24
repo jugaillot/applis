@@ -708,9 +708,23 @@ function renderSwatches(){
   let h=`<button class="sw none" data-lay="none" title="Aucun"></button>`;
   const ls=userLayers().slice().reverse();let white=false;
   ls.forEach(l=>{const d=l.data||{},hex=d.ink;if(!hex)return;const i=P.project.layers.indexOf(l);if(hex.toLowerCase()==='#ffffff')white=true;
-    h+=`<button class="sw${l===activeLayer?' act':''}" data-lay="${i}" title="${esc2(l.name||'Encre')}${hex.toLowerCase()==='#ffffff'?' : réserve, ne s’imprime pas':''}" style="background:${hex}"></button>`;});
+    h+=`<button class="sw" data-lay="${i}" title="${esc2(l.name||'Encre')}${hex.toLowerCase()==='#ffffff'?' : réserve, ne s’imprime pas':''}" style="background:${hex}"></button>`;});
   if(!white)h+=`<button class="sw" data-col="#ffffff" title="Blanc : réserve, ne s’imprime pas" style="background:#fff"></button>`;
-  $('#swatches').innerHTML=h;
+  $('#swatches').innerHTML=h;fcSync();
+}
+/* pastille cochée = la valeur réelle de la sélection (Fond ou Contour) : « Aucun » si l'objet n'a pas de contour / de fond */
+function fcSync(){
+  const box=$('#swatches');if(!box)return;
+  const stroke=S.target==='stroke',set=new Set(),idx=l=>String(P.project.layers.indexOf(l));
+  const leaves=sel.length?fcLeaves():[];
+  if(!leaves.length){
+    if(stroke){const h=(S.stroke||'').toLowerCase();if(!h)set.add('none');else userLayers().forEach(l=>{if(((l.data&&l.data.ink)||'').toLowerCase()===h)set.add(idx(l));});}
+    else if(!S.fill)set.add('none');else if(activeLayer)set.add(idx(activeLayer));
+  }else leaves.filter(p=>!(p.data&&p.data.sk)).forEach(p=>{
+    if(!stroke){if(!fcFillable(p))return;set.add(p.fillColor?idx(p.layer):'none');}
+    else{const sk=skOf(p);if(sk.length)sk.forEach(x=>set.add(idx(x.layer)));else set.add(p.strokeColor&&p.strokeWidth>0?idx(p.layer):'none');}});
+  if(!set.size)set.add('none');
+  box.querySelectorAll('[data-lay]').forEach(b=>b.classList.toggle('act',set.has(b.dataset.lay)));
 }
 /* ---- objets liés : un objet peut avoir son fond dans un calque (une encre) et son contour dans un autre (comme Paysage) ---- */
 function roleOf(l){return null;}/* pas de rôles Dessin / Aquarelle ici : un calque = une encre (utilisé par le code commun Vecto / Paysage) */
@@ -1375,8 +1389,8 @@ document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='t'&&!e.ctrlKey
 AtelierOptBar.init({button:'#bRotTool',label:'Rotation',items:['rotL','rotR','flipH','flipV'],run:{rotL:()=>cmd('rotL'),rotR:()=>cmd('rotR'),flipH:()=>cmd('flipH'),flipV:()=>cmd('flipV')}});
 document.querySelectorAll('[data-align]').forEach(b=>b.onclick=()=>align(b.dataset.align));
 document.querySelectorAll('[data-geo]').forEach(i=>i.onchange=()=>setGeo(i.dataset.geo,parseFloat(i.value)));
-$('#tFill').onclick=()=>{S.target='fill';$('#tFill').classList.add('on');$('#tStroke').classList.remove('on');};
-$('#tStroke').onclick=()=>{S.target='stroke';$('#tStroke').classList.add('on');$('#tFill').classList.remove('on');};
+$('#tFill').onclick=()=>{S.target='fill';$('#tFill').classList.add('on');$('#tStroke').classList.remove('on');fcSync();};
+$('#tStroke').onclick=()=>{S.target='stroke';$('#tStroke').classList.add('on');$('#tFill').classList.remove('on');fcSync();};
 {const _rl=renderLayers;renderLayers=function(){_rl.apply(this,arguments);renderSwatches();};}
 $('#swatches').addEventListener('click',e=>{const b=e.target.closest('[data-lay],[data-col]');if(!b)return;if(b.dataset.lay!==undefined)fcPick(b.dataset.lay);else setColor(b.dataset.col||null);});
 $('#swatches').addEventListener('change',e=>{if(e.target.id==='colPick')setColor(e.target.value);});
