@@ -208,3 +208,42 @@ PRON.push(
 {id:'shzh',niv:'C1',emoji:'👂',titre:'pressure / pleasure',tip:'« sh » = « ch » français sans voix (pressure, fission) ; « zh » = « j » français avec la voix (pleasure, fusion).',pairs:[['pressure','pleasure'],['fission','fusion'],['mesher','measure'],['Asher','azure']]},
 {id:'ngk',niv:'C1',emoji:'👂',titre:'thing / think',tip:'« ng » finit nasal sans « k » (thing, sing) ; « nk » ajoute un petit « k » à la fin (think, sink).',pairs:[['thing','think'],['sing','sink'],['ring','rink'],['wing','wink'],['bang','bank']]}
 );
+
+/* prépositions : lieu, mouvement, temps, particules (off / up…), verbes + préposition */
+GRAM.push(
+{id:'lieu',emoji:'🧭',titre:'Où est-ce ? under, over, between, next to…',niv:'A2',rappel:[
+ '<b>under</b> = sous · <b>over / above</b> = au-dessus · <b>between</b> = entre (deux) · <b>among</b> = parmi (plusieurs) · <b>next to / beside</b> = à côté de.',
+ '<b>in front of</b> = devant · <b>behind</b> = derrière · <b>opposite</b> = en face de · <b>near</b> = près de · <b>inside / outside</b> = à l’intérieur / à l’extérieur.',
+ 'The cat is <b>under</b> the table. · The bank is <b>opposite</b> the station.'],
+ qs:[['The cat is sleeping ___ the table. (sous)',['over','under','between'],1,'Sous → <b>under</b>.'],['The pharmacy is ___ the bank and the bakery. (entre les deux)',['between','among','behind'],0,'Entre deux → <b>between</b>.'],['She stood ___ the crowd. (parmi)',['between','among','opposite'],1,'Parmi plusieurs → <b>among</b>.'],
+ ['My house is ___ the school. (à côté)',['next to','under','over'],0,'À côté de → <b>next to</b>.'],['There is a lamp ___ the table. (au-dessus)',['over','between','behind'],0,'Au-dessus → <b>over</b>.'],['The car is ___ the house, in the garden. (derrière)',['in front of','behind','opposite'],1,'Derrière → <b>behind</b>.'],
+ ['The café is ___ the cinema, on the other side of the street.',['opposite','inside','among'],0,'En face de → <b>opposite</b>.'],['It is cold ___ . Let’s go in. (à l’extérieur)',['outside','inside','between'],0,'À l’extérieur → <b>outside</b>.']]},
+{id:'mouvement',emoji:'🚶',titre:'Se déplacer : to, into, from, through…',niv:'A2',rappel:[
+ '<b>to</b> = vers, jusqu’à (go <b>to</b> school) · <b>from</b> = depuis, de (from Paris) · <b>into</b> = dans (entrer) · <b>out of</b> = hors de (sortir).',
+ '<b>through</b> = à travers (a tunnel) · <b>across</b> = de l’autre côté / en traversant · <b>along</b> = le long de · <b>around</b> = autour · <b>past</b> = devant, en passant.',
+ 'Pas de « to » avec <b>home</b> : I go <b>home</b>. · On dit <b>arrive in</b> (ville) / <b>arrive at</b> (lieu précis).'],
+ qs:[['I go ___ work by bus.',['to','into','at'],0,'Direction → <b>to</b>.'],['She walked ___ the room and sat down. (elle est entrée dans)',['into','through','along'],0,'Entrer dans → <b>into</b>.'],['We drove ___ the tunnel.',['through','across','past'],0,'À travers un tunnel → <b>through</b>.'],
+ ['Walk ___ the river for ten minutes. (le long de)',['along','across','into'],0,'Le long de → <b>along</b>.'],['He ran ___ the bakery without stopping. (devant)',['past','to','from'],0,'Passer devant → <b>past</b>.'],['I’m going ___ now. (à la maison)',['to home','home','at home'],1,'Avec home, pas de to → <b>home</b>.'],
+ ['We arrived ___ Paris at noon.',['to','in','into'],1,'Ville → <b>arrive in</b>.'],['He took a book ___ the shelf. (sortir de)',['out of','into','along'],0,'Hors de → <b>out of</b>.']]},
+{id:'tempsprep',emoji:'⏳',titre:'For / since / during / by / until',niv:'B1',rappel:[
+ '<b>for</b> + durée (for two hours) · <b>since</b> + point de départ (since Monday, since 2020) : avec le present perfect.',
+ '<b>during</b> + un événement ou une période (during the meeting) · <b>while</b> + sujet + verbe (while I was cooking).',
+ '<b>by</b> = au plus tard (by Friday) · <b>until / till</b> = jusqu’à (until Friday : l’action dure jusque-là).'],
+ qs:[['I have lived here ___ ten years.',['for','since','during'],0,'Durée → <b>for</b>.'],['I have worked here ___ 2019.',['for','since','by'],1,'Point de départ → <b>since</b>.'],['She fell asleep ___ the film.',['during','while','for'],0,'Devant un nom → <b>during</b>.'],
+ ['He called ___ I was cooking.',['during','while','since'],1,'Devant sujet + verbe → <b>while</b>.'],['Please send it ___ Friday at the latest.',['until','by','during'],1,'Au plus tard → <b>by</b>.'],['I will wait here ___ you come back.',['by','until','since'],1,'Jusqu’à ce que → <b>until</b>.'],
+ ['We have known each other ___ we were children.',['for','since','during'],1,'Point de départ → <b>since</b>.'],['They stayed in Rome ___ three weeks.',['for','since','by'],0,'Durée → <b>for</b>.']]},
+{id:'particules',emoji:'🔛',titre:'On / off / up / down / out dans les verbes',niv:'B1',rappel:[
+ 'Une petite particule change le sens du verbe : <b>turn on / off</b> = allumer / éteindre · <b>put on / take off</b> = enfiler / enlever.',
+ '<b>up</b> = vers le haut, ou « jusqu’au bout » (finish up) · <b>down</b> = vers le bas, ou diminuer (turn down) · <b>out</b> = sortir, ou « complètement » (work out, find out).',
+ 'Avec un nom, on peut dire <b>turn off the light</b> ou <b>turn the light off</b> ; avec un pronom : <b>turn it off</b> (jamais « turn off it »).'],
+ qs:[['It’s dark. Please ___ the light.',['turn on','turn off','turn down'],0,'Allumer → <b>turn on</b>.'],['It’s hot. Please ___ your jacket.',['put off','take off','give up'],1,'Enlever → <b>take off</b>.'],['The music is too loud. Can you ___ ?',['turn it down','turn down it','turn on it'],0,'Avec un pronom : <b>turn it down</b>.'],
+ ['I don’t know the answer. I will ___ .',['find out','find in','find on'],0,'Découvrir → <b>find out</b>.'],['Don’t ___ ! You can do it.',['give up','give on','give off'],0,'Abandonner → <b>give up</b>.'],['Please ___ your phone before the film.',['switch off','switch down','switch out'],0,'Éteindre → <b>switch off</b>.'],
+ ['He ___ the old sofa and bought a new one. (jeter)',['threw away','threw on','threw up'],0,'Jeter → <b>throw away</b>.'],['Quelle phrase est correcte ?',['Turn off it.','Turn it off.','Turn off him it.'],1,'Pronom au milieu : <b>turn it off</b>.']]},
+{id:'verbprep',emoji:'🔗',titre:'Verbes + préposition : depend on, look for…',niv:'B2',rappel:[
+ 'Beaucoup de verbes anglais vont avec une préposition précise, souvent différente du français : <b>depend on</b> (dépendre de) · <b>look for</b> (chercher) · <b>wait for</b> (attendre) · <b>listen to</b> (écouter).',
+ '<b>think about</b> (penser à) · <b>ask for</b> (demander) · <b>agree with</b> (être d’accord avec) · <b>apologise for</b> (s’excuser de) · <b>believe in</b> (croire en).',
+ 'À retenir : on dit <b>look for</b> sans « chercher » : I’m looking <b>for</b> my keys. Après la préposition : un nom ou un verbe en <b>-ing</b>.'],
+ qs:[['It depends ___ the weather.',['of','on','from'],1,'Dépendre de → <b>depend on</b>.'],['I’m looking ___ my keys.',['for','at','to'],0,'Chercher → <b>look for</b>.'],['We are waiting ___ the bus.',['to','for','at'],1,'Attendre → <b>wait for</b>.'],
+ ['She apologised ___ being late.',['for','of','about'],0,'S’excuser de → <b>apologise for</b>.'],['I agree ___ you.',['with','to','on'],0,'Être d’accord avec → <b>agree with</b>.'],['Do you believe ___ ghosts ?',['on','in','at'],1,'Croire en → <b>believe in</b>.'],
+ ['Listen ___ me carefully.',['to','at','for'],0,'Écouter → <b>listen to</b>.'],['He is thinking ___ changing his job.',['of','about','to'],1,'Penser à → <b>think about</b> + -ing.']]}
+);
