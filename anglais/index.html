@@ -141,6 +141,12 @@ dialog::backdrop{background:#0007}
 .ds h3{margin:0 0 8px;display:flex;align-items:center;gap:8px;font-size:18px}
 .ds .rw{display:flex;justify-content:space-between;font-size:15px;margin-top:8px}.ds .rw b{font-size:16px}
 .ds .bar{margin-top:4px}
+.lvbig{display:flex;align-items:baseline;gap:10px;margin:2px 0 8px}.lvbig b{font-size:30px}.lvbig span{color:#667;font-size:15px}
+.lvbar{position:relative;height:16px;border-radius:9px;background:#e3e8df;overflow:hidden}.lvbar i{display:block;height:100%;border-radius:9px}.lvbar u{position:absolute;top:0;bottom:0;width:2px;background:#fff}.lvbar.sm{height:9px;margin:3px 0 4px}
+.lvlab{display:flex;justify-content:space-around;font-size:12px;color:#667;margin-top:3px}
+.calh{display:flex;align-items:center;justify-content:space-between;margin:12px 0 6px}.calh button{border:0;background:#eef2ea;border-radius:10px;padding:6px 12px;font-size:16px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cal em{font-style:normal;font-size:11px;color:#889}
+.cal b{font-weight:400;font-size:13px;padding:6px 0;border-radius:8px;background:#f0f3ee;color:#99a}.cal b.on{background:var(--pc);color:#fff;font-weight:700}.cal b.td{outline:2px solid #222;outline-offset:-2px}
 .chart{display:flex;align-items:flex-end;gap:6px;height:70px;margin-top:10px}
 .chart div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:#667}
 .chart i{display:block;width:100%;background:var(--pc);border-radius:5px 5px 0 0;min-height:2px}
@@ -160,9 +166,9 @@ dialog::backdrop{background:#0007}
     <a class="chip" href="../" title="Retour à La Suite">⌂</a>
     <button class="chip" id="hPl"></button>
     <span class="sp"></span>
-    <span class="chip" id="hXp" title="Points d'expérience"></span>
+    <span class="chip" id="hXp" title="Mon niveau" style="cursor:pointer"></span>
     <span class="chip" id="hSt" title="Jours d'affilée"></span>
-    <button class="chip" id="hDash" title="Tableau de bord">📊</button>
+    <button class="chip" id="hDash" title="Ma progression">📈</button>
     <button class="chip" id="hRk" title="Classement">🏆</button>
     <button class="chip" id="hSnd" title="Sons">🔊</button>
     <button class="chip" id="hSet" title="Réglages et installation">⚙</button>
@@ -213,6 +219,7 @@ dialog::backdrop{background:#0007}
   <label style="display:flex;gap:8px;align-items:center;font-size:16px"><input type="checkbox" id="optLent"> Prononciation lente par défaut</label>
   <label style="display:flex;gap:8px;align-items:center;font-size:16px;margin-top:8px"><input type="checkbox" id="optMute"> Sons coupés</label>
 </div></dialog>
+<dialog id="dProg"><div class="dh"><b>📈 Ma progression</b><button id="prX" aria-label="Fermer">×</button></div><div class="db" id="prB"></div></dialog>
 <dialog id="dDash"><div class="dh"><b>📊 Tableau de bord</b><button id="dsX" aria-label="Fermer">×</button></div><div class="db" id="dsB"></div></dialog>
 <dialog id="dRk"><div class="dh"><b>🏆 Classement</b><button id="rkX" aria-label="Fermer">×</button></div><div class="db"><div class="tabs2"><button data-k="w" class="on">Cette semaine</button><button data-k="t">Depuis le début</button></div><div id="rkL"></div></div></dialog>
 
@@ -252,6 +259,7 @@ function merge(a,b){    /* deux copies (cet appareil + serveur) : on garde le me
     if(p.goal)q.goal=p.goal;
     q.err=q.err||{};for(const k in (p.err||{})){const x=q.err[k],y=p.err[k];if(!x||(y.t||0)>(x.t||0))q.err[k]=y}
     q.pace=(q.pace||[]).concat(p.pace||[]).filter((x,i,a)=>a.findIndex(y=>y.t===x.t)===i).sort((x,y)=>x.t-y.t).slice(-40);
+    q.lvh=Object.assign({},p.lvh||{},q.lvh||{});for(const d in (p.lvh||{}))q.lvh[d]=Math.max(q.lvh[d]||0,p.lvh[d]);
     q.perf=(q.perf||[]).concat(p.perf||[]).filter((x,i,a)=>a.findIndex(y=>y.t===x.t)===i).sort((x,y)=>x.t-y.t).slice(-60);
     if(p.prog&&(!q.prog||(p.prog.d||'')>(q.prog.d||'')))q.prog=p.prog;
     if(p.run&&(!q.run||(p.run.t||0)>(q.run.t||0)))q.run=p.run;
@@ -374,7 +382,7 @@ function viewHome(){
   const p=me();if(!p)return viewPick();
   const L=DATA.niveaux[LV];setColor(L.couleur);
   $('hPl').innerHTML=avatar(p)+esc(p.nom);
-  $('hXp').textContent='⭐ '+xpOf(p);$('hSt').textContent='🔥 '+streak(p);
+  $('hXp').textContent='🎚 Niv. '+f1(lvAll(p));$('hSt').textContent='🔥 '+streak(p);
   $('hSnd').textContent=DEV.mute?'🔇':'🔊';$('lSnd').textContent=DEV.mute?'🔇':'🔊';
   const gd=p.goal.d||0,gw=p.goal.w||0,td=secToday(p),tw=secWeek(p);
   if(gd>0){$('gTxt').textContent='Objectif du jour : '+mn(td)+' / '+gd+' min'+(td>=gd*60?' ✅':'');$('gBar').style.width=Math.min(100,td/(gd*60)*100)+'%'}
@@ -750,7 +758,7 @@ function lowest(list,starFn,seed){
 }
 const NIVI=c=>['A1','A2','B1','B2','C1'].indexOf(c);
 function perf(p,lvIdx,acc,kind){   /* mémorise la réussite (du premier coup) d'un jeu à un niveau */
-  if(lvIdx==null||lvIdx<0)return;norm1(p);p.perf.push({n:lvIdx,a:Math.round(acc*100)/100,t:Date.now(),k:kind||''});p.perf=p.perf.slice(-60);save();
+  if(lvIdx==null||lvIdx<0)return;norm1(p);p.perf.push({n:lvIdx,a:Math.round(acc*100)/100,t:Date.now(),k:kind||''});p.perf=p.perf.slice(-60);lvSnap(p);save();
 }
 /* niveau estimé : on monte d'un cran quand les derniers jeux du niveau sont bien réussis (≥ 80 % sur au moins 2 jeux) ;
    sans assez de résultats, on retombe sur les étoiles du vocabulaire */
@@ -884,6 +892,69 @@ function afterGame(){
   gResult('🏆','Programme du jour terminé !',pg.blocks.map(b=>b.emo+' '+esc(b.lab)).join('<br>')+'<br><br><b>+'+pg.xp+' XP</b>',null);
 }
 
+/* ---------- Ma progression : niveau (1 à 5, au dixième), évolution, niveau par type, calendrier ---------- */
+const KINDS=[['voc','📚','Vocabulaire'],['gram','📘','Grammaire'],['expr','💬','Expressions'],['dial','🎧','Écoute'],['irr','🔀','Verbes irréguliers']];
+const f1=v=>(Math.round(v*10)/10).toFixed(1).replace('.',',');
+/* niveau continu d'un type : niveau atteint (1 à 5) + avancée vers le suivant (réussite moyenne des derniers jeux du niveau en cours) */
+function lvVal(p,kind,perfSub){
+  const q=perfSub?{units:p.units,perf:perfSub}:p,L=progLevel(q,kind).lv,all=q.perf||[],own=all.filter(x=>x.k===kind),P=own.length>=2?own:all;
+  const r=P.filter(x=>x.n===L).slice(-4);let fr=0;
+  if(r.length){const avg=r.reduce((a,x)=>a+x.a,0)/r.length;fr=Math.max(0,Math.min(.99,(avg-.4)/.4))*Math.min(1,r.length/2)}
+  return Math.min(5.99,L+1+fr);
+}
+function lvAll(p,perfSub){const v=KINDS.map(k=>lvVal(p,k[0],perfSub));return v.reduce((a,b)=>a+b,0)/v.length}
+/* évolution : niveaux enregistrés + reconstitués d'après les résultats datés */
+function lvHistory(p){
+  const H={},perf=(p.perf||[]).slice().sort((a,b)=>a.t-b.t);
+  const days=[...new Set(perf.map(x=>new Date(x.t-new Date().getTimezoneOffset()*-0).toISOString().slice(0,10)))];
+  for(const d of days){const end=Date.parse(d+'T23:59:59.999Z');H[d]=lvAll(p,perf.filter(x=>x.t<=end))}
+  Object.assign(H,p.lvh||{});
+  H[TODAY()]=lvAll(p);
+  return H;
+}
+function lvSnap(p){if(!p.lvh)p.lvh={};p.lvh[TODAY()]=Math.round(lvAll(p)*10)/10}
+function bestStreak(p){const ks=Object.keys(p.days||{}).filter(k=>p.days[k]>0).sort();let b=0,c=0,prev=null;for(const k of ks){const n=Math.floor(Date.parse(k+'T00:00:00Z')/864e5);c=prev!==null&&n===prev+1?c+1:1;prev=n;if(c>b)b=c}return b}
+let PCAL=0;
+function openProg(){
+  const p=me();if(!p)return;norm1(p);
+  const t=dayNum(),g=lvAll(p),gi=Math.floor(g)-1,N=DATA.niveaux;
+  const nv=N[Math.max(0,Math.min(4,gi))];
+  const H=lvHistory(p),ks=Object.keys(H).sort().slice(-60);
+  /* graphique */
+  let svg='';
+  if(ks.length>=2){
+    const W=320,Hh=110,px=i=>10+i*(W-20)/(ks.length-1),py=v=>Hh-10-(Math.min(6,Math.max(1,v))-1)/5*(Hh-20);
+    svg='<svg viewBox="0 0 '+W+' '+Hh+'" style="width:100%;height:auto">'
+      +[1,2,3,4,5].map(l=>'<line x1="10" x2="'+(W-10)+'" y1="'+py(l)+'" y2="'+py(l)+'" stroke="#e3e8df"/><text x="0" y="'+(py(l)+3)+'" font-size="8" fill="#889">'+l+'</text>').join('')
+      +'<polyline fill="none" stroke="'+esc(p.col)+'" stroke-width="3" stroke-linejoin="round" points="'+ks.map((k,i)=>px(i)+','+py(H[k])).join(' ')+'"/>'
+      +'<circle cx="'+px(ks.length-1)+'" cy="'+py(H[ks[ks.length-1]])+'" r="4" fill="'+esc(p.col)+'"/></svg>'
+      +'<div class="sub" style="display:flex;justify-content:space-between"><span>'+ks[0].slice(8)+'/'+ks[0].slice(5,7)+'</span><span>aujourd’hui</span></div>';
+  }else svg='<div class="sub">La courbe apparaîtra après quelques jours d’exercices.</div>';
+  /* calendrier */
+  const base=new Date();base.setDate(1);base.setMonth(base.getMonth()+PCAL);
+  const y=base.getFullYear(),m=base.getMonth(),nd=new Date(y,m+1,0).getDate(),off=(new Date(y,m,1).getDay()+6)%7;
+  const pad=n=>String(n).padStart(2,'0'),today=TODAY();
+  let cells='',cnt=0;
+  for(let i=0;i<off;i++)cells+='<i></i>';
+  for(let d=1;d<=nd;d++){const k=y+'-'+pad(m+1)+'-'+pad(d),on=(p.days[k]||0)>0||(p.time[k]||0)>0;if(on)cnt++;cells+='<b class="'+(on?'on':'')+(k===today?' td':'')+'">'+d+'</b>'}
+  const MN=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+  const gd=p.goal.d||0,td=secToday(p);
+  $('prB').innerHTML='<div class="ds" style="--pc:'+esc(p.col)+'"><h3>'+avatar(p)+esc(p.nom)+'<small style="margin-left:auto;font-weight:400;color:#667">'+xpOf(p)+' points au total</small></h3>'
+    +'<div class="lvbig"><b>Niveau '+f1(g)+'</b><span>'+esc(nv.nom)+' · '+esc(nv.code)+'</span></div>'
+    +'<div class="lvbar"><i style="width:'+((g-1)/5*100)+'%;background:'+esc(p.col)+'"></i>'+[1,2,3,4].map(i=>'<u style="left:'+(i*20)+'%"></u>').join('')+'</div>'
+    +'<div class="lvlab">'+N.map(l=>'<span>'+esc(l.code)+'</span>').join('')+'</div></div>'
+    +'<div class="ds"><h3>📈 Évolution du niveau</h3>'+svg+'</div>'
+    +'<div class="ds"><h3>Niveau par type d’exercice</h3>'+KINDS.map(k=>{const v=lvVal(p,k[0]),n=(p.perf||[]).filter(x=>x.k===k[0]).length;return '<div class="rw" style="align-items:center"><span>'+k[1]+' '+k[2]+(n<2?' <small style="color:#99a">(estimé)</small>':'')+'</span><b>'+f1(v)+' · '+esc(N[Math.floor(v)-1].code)+'</b></div><div class="lvbar sm"><i style="width:'+((v-1)/5*100)+'%;background:'+esc(p.col)+'"></i></div>'}).join('')+'</div>'
+    +'<div class="ds"><h3>🗓 Assiduité</h3><div class="rw"><span>Série en cours</span><b>🔥 '+streak(p)+' jour'+(streak(p)>1?'s':'')+'</b></div><div class="rw"><span>Meilleure série</span><b>🏅 '+bestStreak(p)+' jour'+(bestStreak(p)>1?'s':'')+'</b></div>'
+    +'<div class="rw"><span>Aujourd’hui</span><b>'+mn(td)+' min'+(gd?' / '+gd:'')+(gd&&td>=gd*60?' ✅':'')+'</b></div>'
+    +'<div class="calh"><button id="pcP">◀</button><b>'+MN[m]+' '+y+' · '+cnt+' jour'+(cnt>1?'s':'')+'</b><button id="pcN">▶</button></div>'
+    +'<div class="cal" style="--pc:'+esc(p.col)+'">'+['L','M','M','J','V','S','D'].map(x=>'<em>'+x+'</em>').join('')+cells+'</div></div>'
+    +'<button class="alt" id="prAll" style="width:100%">📊 Temps et points de tous les joueurs</button>';
+  $('pcP').onclick=()=>{PCAL--;openProg()};$('pcN').onclick=()=>{if(PCAL<0){PCAL++;openProg()}};
+  $('prAll').onclick=()=>{$('dProg').close();openDash()};
+  if(!$('dProg').open)$('dProg').showModal();
+}
+
 /* ---------- tableau de bord ---------- */
 const JL=['D','L','M','M','J','V','S'];
 function openDash(){
@@ -901,7 +972,7 @@ function openDash(){
   }).join('')+'<div class="sub">Le temps compte quand l’appli est ouverte et utilisée (écran allumé, une action au moins par minute).</div>';
   $('dDash').showModal();
 }
-$('hDash').onclick=openDash;$('dsX').onclick=()=>$('dDash').close();
+$('hDash').onclick=openProg;$('hXp').onclick=openProg;$('prX').onclick=()=>$('dProg').close();$('dsX').onclick=()=>$('dDash').close();
 
 /* ---------- objectifs et rappels (réglages) ---------- */
 function renderGoals(){
