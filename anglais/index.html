@@ -326,11 +326,11 @@ function speak(txt,slow){
 }
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 
-/* ---------- temps passé dans l'appli (actif : écran visible et geste dans la dernière minute) ---------- */
+/* ---------- temps passé dans l'appli (actif : écran visible et geste dans les 30 dernières secondes, ou voix en cours) ---------- */
 let LASTACT=Date.now(),TCNT=0;
 ['pointerdown','keydown','touchstart','scroll','click'].forEach(ev=>addEventListener(ev,()=>{LASTACT=Date.now()},{passive:true,capture:true}));
 setInterval(()=>{
-  const p=me();if(!p||document.hidden||Date.now()-LASTACT>60000||$('vPick').classList.contains('on'))return;
+  const p=me();if(!p||document.hidden||(Date.now()-LASTACT>30000&&!(window.speechSynthesis&&speechSynthesis.speaking))||$('vPick').classList.contains('on'))return;
   const d=TODAY();p.time[d]=(p.time[d]||0)+5;
   if(++TCNT%6===0)save();    /* on enregistre toutes les 30 s */
 },5000);
@@ -1146,7 +1146,7 @@ function openDash(){
      +'<div class="rw"><span>Aujourd’hui</span><b>'+mn(td)+' min'+(gd?' / '+gd:'')+(gd&&td>=gd*60?' ✅':'')+'</b></div>'+bar(td,gd)
      +'<div class="rw"><span>7 derniers jours</span><b>'+mn(tw)+' min'+(gw?' / '+gw:'')+(gw&&tw>=gw*60?' ✅':'')+'</b></div>'+bar(tw,gw)
      +chart(days,mx)+'</div>';
-  }).join('')+'<div class="sub">Le temps compte quand l’appli est ouverte et utilisée (écran allumé, une action au moins par minute).</div>';
+  }).join('')+'<div class="sub">Le temps compte quand l’appli est ouverte et utilisée (écran allumé, une action au moins toutes les 30 secondes, ou une phrase en cours de lecture).</div>';
   $('dsTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;DSV=b.dataset.v;openDash()};
   if(!$('dDash').open)$('dDash').showModal();
 }
