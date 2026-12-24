@@ -19,6 +19,8 @@ button{font:inherit;cursor:pointer}
 /* en-tête */
 header{background:var(--c);color:#fff;padding:env(safe-area-inset-top) 0 0;position:sticky;top:0;z-index:5}
 .hd{display:flex;align-items:center;gap:6px;padding:8px 10px;flex-wrap:wrap}
+.hd>*{order:3}.hd>.hh{order:1}.hd>.brk{display:none;order:2}.hd>#hSet{order:4}
+@media(max-width:640px){.hd>#hSet{order:1}.hd>.brk{display:block;flex-basis:100%;height:0}}
 .hd .sp{flex:1}
 .chip{background:#ffffff26;border:0;color:#fff;border-radius:99px;padding:7px 12px;font-size:15px;display:flex;align-items:center;gap:6px;text-decoration:none}
 .av{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:15px;flex:none;border:2px solid #fff8}
@@ -141,6 +143,7 @@ dialog::backdrop{background:#0007}
 .ds h3{margin:0 0 8px;display:flex;align-items:center;gap:8px;font-size:18px}
 .ds .rw{display:flex;justify-content:space-between;font-size:15px;margin-top:8px}.ds .rw b{font-size:16px}
 .ds .bar{margin-top:4px}
+.how p{margin:8px 0;font-size:15px;line-height:1.4}
 .lvbig{display:flex;align-items:baseline;gap:10px;margin:2px 0 8px}.lvbig b{font-size:30px}.lvbig span{color:#667;font-size:15px}
 .lvbar{position:relative;height:16px;border-radius:9px;background:#e3e8df;overflow:hidden}.lvbar i{display:block;height:100%;border-radius:9px}.lvbar u{position:absolute;top:0;bottom:0;width:2px;background:#fff}.lvbar.sm{height:9px;margin:3px 0 4px}
 .lvlab{display:flex;justify-content:space-around;font-size:12px;color:#667;margin-top:3px}
@@ -163,15 +166,16 @@ dialog::backdrop{background:#0007}
 <!-- ======= Accueil ======= -->
 <section class="v" id="vHome">
   <header><div class="hd">
-    <a class="chip" href="../" title="Retour à La Suite">⌂</a>
-    <button class="chip" id="hPl"></button>
-    <span class="sp"></span>
+    <a class="chip hh" href="../" title="Retour à La Suite">⌂</a>
+    <button class="chip hh" id="hPl"></button>
+    <span class="sp hh"></span>
+    <button class="chip" id="hSet" title="Réglages, fonctionnement et installation">⚙</button>
+    <span class="brk"></span>
     <span class="chip" id="hXp" title="Mon niveau" style="cursor:pointer"></span>
-    <span class="chip" id="hSt" title="Jours d'affilée"></span>
+    <span class="chip" id="hSt" title="Flammes : +1 par jour d'exercices, −3 par jour sans exercice"></span>
     <button class="chip" id="hDash" title="Ma progression">📈</button>
     <button class="chip" id="hRk" title="Classement">🏆</button>
     <button class="chip" id="hSnd" title="Sons">🔊</button>
-    <button class="chip" id="hSet" title="Réglages et installation">⚙</button>
     <span id="bdg"></span>
   </div></header>
   <main>
@@ -215,6 +219,14 @@ dialog::backdrop{background:#0007}
   <div id="objs"></div>
   <h4 style="margin:18px 0 6px">🔔 Rappels</h4>
   <div id="rem"></div>
+  <h4 style="margin:18px 0 6px">ℹ️ Comment ça marche</h4>
+  <div class="how">
+   <p><b>🔥 Flammes</b> — tu en gagnes <b>1 par jour</b> où tu fais au moins un exercice. Un jour sans exercice te fait <b>perdre 3 flammes</b> (jamais en dessous de 0). Le jour en cours n’est pas compté tant qu’il n’est pas fini.</p>
+   <p><b>🎚 Niveau</b> — de 1 (Débutant, A1) à 5 (Avancé, C1), au dixième. C’est la moyenne de tes niveaux en vocabulaire, grammaire, expressions, écoute et verbes irréguliers. Chaque niveau monte quand tu réussis environ 80 % de tes derniers exercices de ce niveau. La page 📈 montre la courbe, le détail par type et le calendrier.</p>
+   <p><b>★ Étoiles des thèmes</b> — 0 à 3 par thème : 3 étoiles sans erreur, 2 avec environ 80 % de réussite, 1 avec environ 60 %. La meilleure note est gardée.</p>
+   <p><b>⭐ Points (XP)</b> — gagnés à chaque exercice : 10 par bonne réponse du premier coup, un bonus si tout est juste (paires : +10 sans erreur ; pendu : +6 par mot). Ils servent au classement 🏆, cette semaine ou au total.</p>
+   <p><b>🎯 Objectif du jour</b> — des minutes passées dans l’appli (écran ouvert et utilisé). Le programme du jour s’adapte à ton rythme pour durer à peu près ce temps.</p>
+  </div>
   <h4 style="margin:18px 0 6px">🔊 Voix</h4>
   <label style="display:flex;gap:8px;align-items:center;font-size:16px"><input type="checkbox" id="optLent"> Prononciation lente par défaut</label>
   <label style="display:flex;gap:8px;align-items:center;font-size:16px;margin-top:8px"><input type="checkbox" id="optMute"> Sons coupés</label>
@@ -246,7 +258,10 @@ function me(){return ST.players.find(p=>p.id===DEV.cur)||null}
 const xpOf=p=>Object.values(p.days).reduce((a,b)=>a+b,0);
 const xpToday=p=>p.days[TODAY()]||0;
 function weekXp(p){const t=dayNum();let s=0;for(let i=0;i<7;i++)s+=p.days[dayStr(t-i)]||0;return s}
-function streak(p){let t=dayNum(),n=0;if(!p.days[dayStr(t)])t--;while(p.days[dayStr(t)]){n++;t--}return n}
+/* flammes : +1 par jour où l'on fait au moins un exercice, −3 par jour sans exercice (jamais sous 0) ; le jour en cours n'est pas pénalisé */
+function streak(p){const ks=Object.keys(p.days||{}).filter(k=>p.days[k]>0).sort();if(!ks.length)return 0;
+  let n=0,d=Math.floor(Date.parse(ks[0]+'T00:00:00Z')/864e5);const t=dayNum();
+  for(;d<=t;d++){if(p.days[dayStr(d)]>0)n++;else if(d<t)n=Math.max(0,n-3)}return n}
 function dueCount(p){const t=dayNum();return Object.keys(p.srs).filter(id=>ITEMS[id]&&p.srs[id][1]<=t&&p.srs[id][0]<5).length}
 
 function merge(a,b){    /* deux copies (cet appareil + serveur) : on garde le meilleur de chaque joueur */
@@ -945,7 +960,7 @@ function openProg(){
     +'<div class="lvlab">'+N.map(l=>'<span>'+esc(l.code)+'</span>').join('')+'</div></div>'
     +'<div class="ds"><h3>📈 Évolution du niveau</h3>'+svg+'</div>'
     +'<div class="ds"><h3>Niveau par type d’exercice</h3>'+KINDS.map(k=>{const v=lvVal(p,k[0]),n=(p.perf||[]).filter(x=>x.k===k[0]).length;return '<div class="rw" style="align-items:center"><span>'+k[1]+' '+k[2]+(n<2?' <small style="color:#99a">(estimé)</small>':'')+'</span><b>'+f1(v)+' · '+esc(N[Math.floor(v)-1].code)+'</b></div><div class="lvbar sm"><i style="width:'+((v-1)/5*100)+'%;background:'+esc(p.col)+'"></i></div>'}).join('')+'</div>'
-    +'<div class="ds"><h3>🗓 Assiduité</h3><div class="rw"><span>Série en cours</span><b>🔥 '+streak(p)+' jour'+(streak(p)>1?'s':'')+'</b></div><div class="rw"><span>Meilleure série</span><b>🏅 '+bestStreak(p)+' jour'+(bestStreak(p)>1?'s':'')+'</b></div>'
+    +'<div class="ds"><h3>🗓 Assiduité</h3><div class="rw"><span>Flammes (+1 par jour, −3 si un jour sans exercice)</span><b>🔥 '+streak(p)+'</b></div><div class="rw"><span>Plus longue série de jours de suite</span><b>🏅 '+bestStreak(p)+' jour'+(bestStreak(p)>1?'s':'')+'</b></div>'
     +'<div class="rw"><span>Aujourd’hui</span><b>'+mn(td)+' min'+(gd?' / '+gd:'')+(gd&&td>=gd*60?' ✅':'')+'</b></div>'
     +'<div class="calh"><button id="pcP">◀</button><b>'+MN[m]+' '+y+' · '+cnt+' jour'+(cnt>1?'s':'')+'</b><button id="pcN">▶</button></div>'
     +'<div class="cal" style="--pc:'+esc(p.col)+'">'+['L','M','M','J','V','S','D'].map(x=>'<em>'+x+'</em>').join('')+cells+'</div></div>'
