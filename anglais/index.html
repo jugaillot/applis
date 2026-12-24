@@ -782,11 +782,15 @@ const _tok=x=>new Set(String(x).toLowerCase().replace(/[’']/g,' ').split(/[^a-
 const _jac=(a,b)=>{if(!a.size||!b.size)return 0;let n=0;a.forEach(w=>{if(b.has(w))n++});return n/(a.size+b.size-n)};
 let _EP=null;
 function exprPool(){if(_EP)return _EP;_EP=[];EXPR.forEach(t=>t.items.forEach(x=>_EP.push({x,t,e:_tok(x.en),f:_tok(x.fr)})));return _EP}
+const _nz=x=>String(x).toLowerCase().replace(/[’']/g,' ').replace(/[^a-zàâäçéèêëîïôöùûüÿœ0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
 function nearItems(it,t,n){
-  const P=exprPool(),me={e:_tok(it.en),f:_tok(it.fr)};
-  const sc=P.filter(o=>o.x!==it&&o.x.en!==it.en&&o.x.fr!==it.fr).map(o=>({o,s:(_jac(me.e,o.e)+_jac(me.f,o.f))/2+Math.random()*.03})).filter(r=>r.s>=.02&&r.s<.85).sort((a,b)=>b.s-a.s);
-  const out=[];sc.forEach(r=>{if(out.length<2&&!out.some(y=>y.fr===r.o.x.fr||y.en===r.o.x.en))out.push(r.o.x)});
-  shuffle(t.items.filter(x=>x!==it&&!out.includes(x))).forEach(x=>{if(out.length<n&&!out.some(y=>y.fr===x.fr||y.en===x.en))out.push(x)});
+  const P=exprPool(),me={e:_tok(it.en),f:_tok(it.fr)},nzE=_nz(it.en),nzF=_nz(it.fr);
+  /* jamais la même phrase (à la ponctuation près) ni une phrase presque identique : ce serait une bonne réponse de plus */
+  const same=o=>_nz(o.x.en)===nzE||_nz(o.x.fr)===nzF||_jac(me.f,o.f)>=.8||_jac(me.e,o.e)>=.8;
+  const sc=P.filter(o=>o.x!==it&&!same(o)).map(o=>({o,s:(_jac(me.e,o.e)+_jac(me.f,o.f))/2+Math.random()*.03})).filter(r=>r.s>=.02&&r.s<.85).sort((a,b)=>b.s-a.s);
+  const out=[],dup=x=>_nz(x.en)===nzE||_nz(x.fr)===nzF||out.some(y=>_nz(y.fr)===_nz(x.fr)||_nz(y.en)===_nz(x.en));
+  sc.forEach(r=>{if(out.length<2&&!dup(r.o.x))out.push(r.o.x)});
+  shuffle(t.items.filter(x=>x!==it&&!out.includes(x))).forEach(x=>{if(out.length<n&&!dup(x)&&!(_jac(me.f,_tok(x.fr))>=.8))out.push(x)});
   return out.slice(0,n);
 }
 function startExpr(t){
