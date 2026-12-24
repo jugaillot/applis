@@ -1110,20 +1110,45 @@ function openProg(){
 
 /* ---------- tableau de bord ---------- */
 const JL=['D','L','M','M','J','V','S'];
+let DSV='j';
+const MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 function openDash(){
-  const t=dayNum();
-  $('dsB').innerHTML=ST.players.map(p=>{
+  const t=dayNum(),sumD=(p,a,b)=>{let x=0;for(let n=a;n<=b;n++)x+=(p.time[dayStr(n)]||0);return x};
+  const dow=(new Date(t*864e5).getUTCDay()+6)%7,w0=t-dow;           /* lundi de cette semaine */
+  const mkey=n=>{const d=new Date(n*864e5);return d.getUTCFullYear()*12+d.getUTCMonth()};
+  const tabs='<div class="tabs2" id="dsTabs">'+[['j','Jour'],['s','Semaine'],['m','Mois']].map(([k,l])=>'<button data-v="'+k+'" class="'+(DSV===k?'on':'')+'">'+l+'</button>').join('')+'</div>';
+  $('dsB').innerHTML=tabs+ST.players.map(p=>{
     norm1(p);const gd=p.goal.d||0,gw=p.goal.w||0,td=secToday(p),tw=secWeek(p);
+    const bar=(v,g)=>g>0?'<div class="bar"><i style="width:'+Math.min(100,v/(g*60)*100)+'%;background:'+esc(p.col)+'"></i></div>':'';
+    const head='<div class="ds" style="--pc:'+esc(p.col)+'"><h3>'+avatar(p)+esc(p.nom)+'<small style="margin-left:auto;font-weight:400;color:#667">'+(streak(p)?'🔥 '+streak(p):'')+'</small></h3>';
+    const chart=(arr,mx)=>'<div class="chart">'+arr.map(d=>'<div title="'+mn(d.s)+' min"><i style="height:'+Math.round(d.s/mx*100)+'%"></i>'+d.l+'</div>').join('')+'</div>';
+    if(DSV==='s'){
+      const wk=[...Array(8)].map((_,i)=>{const a=w0-7*(7-i),d=new Date(a*864e5);return{l:('0'+d.getUTCDate()).slice(-2)+'/'+('0'+(d.getUTCMonth()+1)).slice(-2),s:sumD(p,a,a+6)}});
+      const cur=wk[7].s,prev=wk[6].s,mx=Math.max(60,...wk.map(d=>d.s),gw*60),moy=wk.slice(0,7).reduce((a,d)=>a+d.s,0)/7;
+      return head+'<div class="rw"><span>Cette semaine (depuis lundi)</span><b>'+mn(cur)+' min'+(gw?' / '+gw:'')+(gw&&cur>=gw*60?' ✅':'')+'</b></div>'+bar(cur,gw)
+       +'<div class="rw"><span>Semaine dernière</span><b>'+mn(prev)+' min</b></div>'
+       +'<div class="rw"><span>Moyenne des 7 semaines d’avant</span><b>'+mn(moy)+' min</b></div>'
+       +chart(wk,mx)+'<div class="sub" style="margin:4px 0 0">8 dernières semaines (date du lundi)</div></div>';
+    }
+    if(DSV==='m'){
+      const k0=mkey(t),mo=[...Array(6)].map((_,i)=>{const k=k0-(5-i);return{k,l:MOIS[((k%12)+12)%12],s:0,j:0}});
+      for(let n=t-200;n<=t;n++){const sec=p.time[dayStr(n)]||0;if(!sec)continue;const m=mo.find(x=>x.k===mkey(n));if(m){m.s+=sec;m.j++}}
+      const cur=mo[5],prev=mo[4],mx=Math.max(60,...mo.map(d=>d.s));
+      return head+'<div class="rw"><span>Ce mois-ci</span><b>'+mn(cur.s)+' min</b></div>'
+       +'<div class="rw"><span>Jours pratiqués ce mois-ci</span><b>'+cur.j+'</b></div>'
+       +'<div class="rw"><span>Moyenne par jour pratiqué</span><b>'+(cur.j?mn(cur.s/cur.j):0)+' min</b></div>'
+       +'<div class="rw"><span>Mois dernier</span><b>'+mn(prev.s)+' min</b></div>'
+       +chart(mo,mx)+'<div class="sub" style="margin:4px 0 0">6 derniers mois</div></div>';
+    }
     const days=[...Array(7)].map((_,i)=>{const n=t-6+i,k=dayStr(n);return{l:JL[new Date(n*864e5).getUTCDay()],s:(p.time[k]||0),x:(p.days[k]||0)}});
     const mx=Math.max(60,...days.map(d=>d.s),gd*60);
-    const xw=days.reduce((a,d)=>a+d.x,0);
-    const bar=(v,g)=>g>0?'<div class="bar"><i style="width:'+Math.min(100,v/(g*60)*100)+'%;background:'+esc(p.col)+'"></i></div>':'';
-    return '<div class="ds" style="--pc:'+esc(p.col)+'"><h3>'+avatar(p)+esc(p.nom)+'<small style="margin-left:auto;font-weight:400;color:#667">'+(streak(p)?'🔥 '+streak(p):'')+'</small></h3>'
+    return head
      +'<div class="rw"><span>Aujourd’hui</span><b>'+mn(td)+' min'+(gd?' / '+gd:'')+(gd&&td>=gd*60?' ✅':'')+'</b></div>'+bar(td,gd)
      +'<div class="rw"><span>7 derniers jours</span><b>'+mn(tw)+' min'+(gw?' / '+gw:'')+(gw&&tw>=gw*60?' ✅':'')+'</b></div>'+bar(tw,gw)
-     +'<div class="chart">'+days.map(d=>'<div title="'+mn(d.s)+' min"><i style="height:'+Math.round(d.s/mx*100)+'%"></i>'+d.l+'</div>').join('')+'</div></div>';
+     +chart(days,mx)+'</div>';
   }).join('')+'<div class="sub">Le temps compte quand l’appli est ouverte et utilisée (écran allumé, une action au moins par minute).</div>';
-  $('dDash').showModal();
+  $('dsTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;DSV=b.dataset.v;openDash()};
+  if(!$('dDash').open)$('dDash').showModal();
 }
 $('hXp').onclick=openProg;$('prX').onclick=()=>$('dProg').close();$('dsX').onclick=()=>$('dDash').close();
 
