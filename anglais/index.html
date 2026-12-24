@@ -223,6 +223,7 @@ dialog::backdrop{background:#0007}
    <p><b>🔥 Flammes</b> — tu en gagnes <b>1 par jour</b> où tu fais au moins un exercice. Un jour sans exercice te fait <b>perdre 3 flammes</b> (jamais en dessous de 0). Le jour en cours n’est pas compté tant qu’il n’est pas fini.</p>
    <p><b>🎚 Niveau</b> — de 1 (Débutant, A1) à 5 (Avancé, C1), au dixième. C’est la moyenne de tes niveaux en vocabulaire, grammaire, expressions, écoute et verbes irréguliers. Pour passer au niveau suivant, il faut réussir environ 80 % de tes derniers exercices du niveau <b>et</b> en avoir bien couvert au moins 70 % : 70 % des mots réussis deux fois de suite pour le vocabulaire, 70 % des thèmes, règles ou dialogues à 2 étoiles ou plus pour le reste. Touche « 🎚 Niv. » pour voir la courbe, le détail par type et le calendrier.</p>
    <p><b>★ Étoiles des thèmes</b> — 0 à 3 par thème : 3 étoiles sans erreur, 2 avec environ 80 % de réussite, 1 avec environ 60 %. La meilleure note est gardée.</p>
+   <p><b>🧩 Mes erreurs</b> — tes questions ratées (vocabulaire, grammaire, verbes, expressions, écoute, prononciation) sont gardées. Une question disparaît quand tu la réussis <b>2 fois, à 2 jours différents</b>. Rater de nouveau remet le compteur à zéro.</p>
    <p><b>🎯 Objectif du jour</b> — des minutes passées dans l’appli (écran ouvert et utilisé). Le programme du jour s’adapte à ton rythme pour durer à peu près ce temps.</p>
   </div>
   <h4 style="margin:18px 0 6px">🔊 Voix</h4>
@@ -676,14 +677,22 @@ function startGram(g){
 
 
 /* ---------- erreurs à revoir (toutes les parties) ---------- */
-function errList(p){return Object.keys(p.err||{}).filter(k=>p.err[k]&&!p.err[k].d)}
+/* une erreur disparaît après 2 réussites à 2 jours différents (la réussite du jour même de l'erreur ne compte pas) ;
+   errList = celles à revoir maintenant (ni ratée ni réussie aujourd'hui), errPending = toutes celles qui restent */
+const errPending=p=>Object.keys(p.err||{}).filter(k=>p.err[k]&&!p.err[k].d);
+function errList(p){const d=TODAY();return errPending(p).filter(k=>{const e=p.err[k];return e.f!==d&&!(e.ok&&e.ok[e.ok.length-1]===d)})}
 const errCount=p=>errList(p).length;
 function errAdd(p,key,q){
-  norm1(p);p.err[key]={q,t:Date.now(),d:0};
-  const L=errList(p);if(L.length>80){L.sort((a,b)=>p.err[a].t-p.err[b].t).slice(0,L.length-80).forEach(k=>{p.err[k]={t:Date.now(),d:1}})}
+  norm1(p);p.err[key]={q,t:Date.now(),d:0,f:TODAY(),ok:[]};
+  const L=errPending(p);if(L.length>100){L.sort((a,b)=>p.err[a].t-p.err[b].t).slice(0,L.length-100).forEach(k=>{p.err[k]={t:Date.now(),d:1}})}
   save();
 }
-function errDone(p,key){if(p.err&&p.err[key]&&!p.err[key].d){p.err[key]={t:Date.now(),d:1};save()}}
+function errDone(p,key){const e=p.err&&p.err[key];if(!e||e.d)return;const d=TODAY();if(e.f===d)return;
+  e.ok=e.ok||[];if(!e.ok.includes(d))e.ok.push(d);e.t=Date.now();if(e.ok.length>=2)e.d=1;save()}
+/* vocabulaire : un mot raté entre dans « Mes erreurs » sous forme de question à choix */
+function wordErr(p,id,ok){const it=ITEMS[id];if(!it)return;const key='w:'+id;if(ok){errDone(p,key);return}
+  const opts=[it.fr];shuffle(pool(it)).forEach(x=>{if(opts.length<4&&!opts.includes(x.fr))opts.push(x.fr)});
+  errAdd(p,key,{src:'Vocabulaire',small:'Que veut dire ce mot ?',prompt:it.en,say:it.en,opts,ans:it.fr,exp:'<b>'+esc(it.en)+'</b> = '+esc(it.fr)+'<br><small>'+esc(it.ex||'')+'</small>'})}
 
 /* ---------- moteur de questions à choix (expressions, écoute, prononciation, erreurs) ---------- */
 function speakSeq(lines,slow){
@@ -769,8 +778,8 @@ function renderSecX(p){
   if(S){setColor(S.col);$('xSub').textContent=S.sub;let LST=S.list();
     if(SEC!=='pron'){lvTabs('xLv',SEC,p);$('xLv').style.display='';LST=LST.filter(t=>NIVI(t.niv)===secLv(p,SEC));$('xSub').textContent=S.sub+' — '+LST.filter(t=>((p.units[S.pre+t.id]||{}).best||0)>=2).length+'/'+LST.length+' bien maîtrisés à ce niveau'}
     $('xU').innerHTML=LST.map(t=>{const b=(p.units[S.pre+t.id]||{}).best||0;return '<button class="u" data-id="'+t.id+'"><span class="em">'+t.emoji+'</span><b>'+esc(t.titre)+'</b><span class="st">'+stars(b)+'</span><small>'+esc(S.sub2(t))+'</small></button>'}).join('')}
-  if(SEC==='err'){setColor('#c0562b');const n=errCount(p),d=dueCount(p);$('xSub').textContent='Reprends ce que tu as raté : une fois réussi, ça disparaît de la liste.';
-    $('xU').innerHTML='<button class="u" data-id="err" '+(n?'':'disabled style="opacity:.55"')+'><span class="em">🧩</span><b>Mes erreurs</b><span class="st" style="font-size:16px;letter-spacing:0;color:#c0562b">'+(n?n+' à revoir':'Rien à revoir 🎉')+'</span><small>Grammaire, verbes, expressions, écoute, prononciation</small></button>'
+  if(SEC==='err'){setColor('#c0562b');const n=errCount(p),d=dueCount(p);$('xSub').textContent='Reprends ce que tu as raté : une question disparaît quand tu la réussis 2 fois, à 2 jours différents.';
+    $('xU').innerHTML='<button class="u" data-id="err" '+(n?'':'disabled style="opacity:.55"')+'><span class="em">🧩</span><b>Mes erreurs</b><span class="st" style="font-size:16px;letter-spacing:0;color:#c0562b">'+(n?n+' à revoir':errPending(p).length?'À revoir demain':'Rien à revoir 🎉')+'</span><small>Vocabulaire, grammaire, verbes, expressions, écoute, prononciation</small></button>'
      +'<button class="u" data-id="rev" '+(d?'':'disabled style="opacity:.55"')+'><span class="em">🔁</span><b>Mots à revoir</b><span class="st" style="font-size:16px;letter-spacing:0;color:#c0562b">'+(d?d+' mot'+(d>1?'s':''):'Rien à revoir 🎉')+'</span><small>Vocabulaire (répétition espacée)</small></button>'}
 }
 $('xU').onclick=e=>{const b=e.target.closest('.u');if(!b||b.disabled)return;const id=b.dataset.id;
@@ -1131,6 +1140,7 @@ function addXp(n){LS.xp+=n;const p=me(),d=TODAY();p.days[d]=(p.days[d]||0)+n}
 function srsUpdate(id,ok){
   const p=me(),t=dayNum(),cur=p.srs[id];let box=cur?cur[0]:0;
   box=ok?Math.min(5,box+1):0;p.srs[id]=[box,t+INT[box],Date.now()];
+  wordErr(p,id,ok);
 }
 function next(first){
   $('fb').className='';$('fb').style.display='';
