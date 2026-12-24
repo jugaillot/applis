@@ -54,7 +54,7 @@ header .pgs,#vRes .pgs{display:flex;align-items:center;justify-content:space-bet
 .pgs .sg{display:flex;gap:3px;flex:1;max-width:60%}
 .pgs .sg i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.35)}
 #vLes header .pgs .sg i,#vRes .pgs .sg i{background:#d8ddd4}
-.pgs .sg i.d{background:#fff}.pgs .sg i.c{background:#ffd54a}
+.pgs .sg i.s{background:#ff9f43}.pgs .sg i.d{background:#fff}.pgs .sg i.c{background:#ffd54a}
 #vLes header .pgs .sg i.d,#vRes .pgs .sg i.d{background:#2f7d4f}#vLes header .pgs .sg i.c,#vRes .pgs .sg i.c{background:#e0a800}
 #vLes header{background:#fff;color:#223;border-bottom:1px solid #e1e6dd}
 .lt{display:flex;align-items:center;gap:10px;padding:10px 12px}
@@ -340,7 +340,7 @@ let CURLES=null;   /* leçon de l'exercice en cours (fonction qui rend le HTML) 
 let SESS=0;   /* numéro de partie : en quittant un jeu il change, et tout ce qui tournait encore s'arrête */
 /* avancement du programme du jour, en haut de chaque exercice */
 function pgsHtml(){const n=PROG.blocks.length,i=PROG.i;
-  return '<div class="pgs"><span>🗓 Programme · étape '+(i+1)+' / '+n+'</span><span class="sg">'+PROG.blocks.map((b,k)=>'<i class="'+(k<i?'d':k===i?'c':'')+'"></i>').join('')+'</span></div>'}
+  return '<div class="pgs"><span>🗓 Programme · étape '+(i+1)+' / '+n+'</span><span class="sg">'+PROG.blocks.map((b,k)=>'<i class="'+(k===i?'c':b.st==='skip'?'s':b.st==='done'?'d':'')+'"></i>').join('')+'</span></div>'}
 function updPgs(){
   document.querySelectorAll('.pgs').forEach(x=>x.remove());
   if(!PROG)return;
@@ -935,7 +935,8 @@ function runBlock(b){
   gOpen2(b.emo+' '+b.lab,'#2f7d4f');
   $('gm').innerHTML='<div class="q"><small>Étape '+(PROG.i+1)+' / '+PROG.blocks.length+(b.lvc?' · niveau '+esc(b.lvc):'')+'</small>'+esc(blockName(b))+'</div>'
     +'<div id="lsn" hidden class="card3 rap" style="text-align:left;max-height:55vh;overflow:auto"></div>'
-    +'<button class="go" id="pgLs" style="background:#fff;color:#2f7d4f;border:2px solid #2f7d4f">📖 Voir la leçon</button><button class="go" id="pgGo">▶ Commencer l’exercice</button><button class="go" id="pgSk" style="background:#889">⏭ Passer cette étape</button>';
+    +'<button class="go" id="pgLs" style="background:#fff;color:#2f7d4f;border:2px solid #2f7d4f">📖 Voir la leçon</button><button class="go" id="pgGo">▶ Commencer l’exercice</button><button class="go" id="pgSk" style="background:#889">⏭ Passer cette étape</button>'+(skippedIdx().length?'<button class="go" id="pgBk" style="background:#fff;color:#c26a00;border:2px solid #ff9f43">↩ Revenir à une étape passée ('+skippedIdx().length+')</button>':'');
+  if($('pgBk'))$('pgBk').onclick=backList;
   $('pgLs').onclick=()=>{const l=$('lsn');l.hidden=!l.hidden;if(!l.hidden)l.innerHTML=lessonHtml(b);$('pgLs').textContent=l.hidden?'📖 Voir la leçon':'📖 Masquer la leçon'};
   $('pgGo').onclick=()=>startBlock(b);$('pgSk').onclick=skipStep;
 }
@@ -968,28 +969,45 @@ function progToast(){
 }
 /* programme en cours gardé sur l'appareil et le serveur (p.run) : on le reprend où on l'a quitté */
 function runSave(fin){const p=me();if(!PROG&&!fin)return;
-  p.run=fin?{d:TODAY(),t:Date.now(),fin:true}:{d:TODAY(),t:Date.now(),i:PROG.i,xp:PROG.xp,b:PROG.blocks.map(b=>({t:b.t,emo:b.emo,lab:b.lab,est:b.est,eb:b.eb||b.est,lvc:b.lvc||'',a:b.arg&&typeof b.arg==='object'?{id:b.arg.id}:(b.arg==null?null:{v:b.arg})}))};save()}
+  p.run=fin?{d:TODAY(),t:Date.now(),fin:true}:{d:TODAY(),t:Date.now(),i:PROG.i,xp:PROG.xp,b:PROG.blocks.map(b=>({t:b.t,emo:b.emo,lab:b.lab,est:b.est,eb:b.eb||b.est,lvc:b.lvc||'',st:b.st||'',a:b.arg&&typeof b.arg==='object'?{id:b.arg.id}:(b.arg==null?null:{v:b.arg})}))};save()}
 function runLoad(p){
   const r=p.run;if(!r||r.fin||r.d!==TODAY()||!r.b||!r.b.length)return null;
   const find=(t,a)=>{if(t==='rev'||t==='err'||t==='rat')return null;if(!a)return undefined;if(a.v!==undefined)return a.v;
     if(t==='voc'){for(const l of DATA.niveaux){const u=l.units.find(x=>x.id===a.id);if(u)return u}return undefined}
     if(t==='gram')return GRAM.find(x=>x.id===a.id);if(t==='expr'||t==='parl')return EXPR.find(x=>x.id===a.id);if(t==='dial')return DIAL.find(x=>x.id===a.id);
     if(t==='pron')return a.id==='piege'?PIEGE_SET:PRON.find(x=>x.id===a.id)};
-  const blocks=[];for(const x of r.b){const arg=find(x.t,x.a);if(arg===undefined)return null;blocks.push({t:x.t,emo:x.emo,lab:x.lab,est:x.est,eb:x.eb||x.est,lvc:x.lvc,arg})}
+  const blocks=[];for(const x of r.b){const arg=find(x.t,x.a);if(arg===undefined)return null;blocks.push({t:x.t,emo:x.emo,lab:x.lab,est:x.est,eb:x.eb||x.est,lvc:x.lvc,st:x.st||undefined,arg})}
   if(r.i>=blocks.length)return null;return{blocks,i:r.i,xp:r.xp||0}}
 function startProg(resume){
   SEC=null;const p=me();
   if(resume===true){const r=runLoad(p);if(r){PROG=r;return runBlock(PROG.blocks[PROG.i])}}
   const pl=buildProg(p);PROG={blocks:pl.blocks,i:0,xp:0};runSave();runBlock(PROG.blocks[0]);
 }
-function okLabel(){return PROG?(PROG.i+1<PROG.blocks.length?'Étape suivante ('+(PROG.i+2)+' / '+PROG.blocks.length+')':'Terminer le programme'):'Continuer'}
+/* étapes : st = 'done' (faite) ou 'skip' (passée) ; on peut revenir aux étapes passées */
+function nextPend(){for(let k=PROG.i+1;k<PROG.blocks.length;k++)if(!PROG.blocks[k].st)return k;return -1}
+function skippedIdx(){return PROG.blocks.map((b,k)=>b.st==='skip'&&k!==PROG.i?k:-1).filter(k=>k>=0)}
+function okLabel(){if(!PROG)return 'Continuer';const n=nextPend();return n>=0?'Étape suivante ('+(n+1)+' / '+PROG.blocks.length+')':skippedIdx().length?'Revenir aux étapes passées ('+skippedIdx().length+')':'Terminer le programme'}
+function goStep(k){try{speechSynthesis.cancel()}catch(e){};SESS++;PROG.i=k;PROG.sk=false;runSave();runBlock(PROG.blocks[k])}
+function backList(){
+  const L=skippedIdx();if(!L.length)return;
+  gOpen2('↩ Étapes passées','#2f7d4f');
+  $('gm').innerHTML='<div class="q"><small>Programme du jour</small>Quelle étape veux-tu faire maintenant ?</div>'
+    +L.map(k=>'<button class="go" data-k="'+k+'" style="background:#fff;color:#2f7d4f;border:2px solid #2f7d4f">'+esc(blockName(PROG.blocks[k]))+' <small>(étape '+(k+1)+')</small></button>').join('')
+    +'<button class="go" id="bkEnd" style="background:#889">Terminer le programme sans elles</button>';
+  $('gm').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>goStep(+b.dataset.k));
+  $('bkEnd').onclick=()=>endProg();
+}
+function endProg(){
+  const p=me(),pg=PROG;PROG=null;p.prog={d:TODAY(),n:pg.blocks.length};runSave(true);save();
+  gResult('🏆','Programme du jour terminé !',pg.blocks.map(b=>(b.st==='skip'?'⏭ ':'')+b.emo+' '+esc(b.lab)).join('<br>')+'',null);
+}
 function afterGame(){
   if(!PROG)return viewHome();
-  paceRec();PROG.sk=false;
-  PROG.i++;
-  if(PROG.i<PROG.blocks.length){runSave();return runBlock(PROG.blocks[PROG.i])}
-  const p=me(),pg=PROG;PROG=null;p.prog={d:TODAY(),n:pg.blocks.length};runSave(true);save();
-  gResult('🏆','Programme du jour terminé !',pg.blocks.map(b=>b.emo+' '+esc(b.lab)).join('<br>')+'',null);
+  paceRec();const cur=PROG.blocks[PROG.i];if(cur)cur.st=PROG.sk?'skip':'done';PROG.sk=false;
+  const n=nextPend();
+  if(n>=0){PROG.i=n;runSave();return runBlock(PROG.blocks[n])}
+  if(skippedIdx().length){runSave();return backList()}
+  endProg();
 }
 
 /* ---------- Ma progression : niveau (1 à 5, au dixième), évolution, niveau par type, calendrier ---------- */
