@@ -54,6 +54,7 @@ header .pgs,#vRes .pgs{display:flex;align-items:center;justify-content:space-bet
 .pgs .sg{display:flex;gap:3px;flex:1;max-width:60%}
 .pgs .sg i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.35)}
 #vLes header .pgs .sg i,#vRes .pgs .sg i{background:#d8ddd4}
+.note20{font-size:15px;margin:6px 0 12px}.note20 b{font-size:44px;color:#2f7d4f}.note20 small{display:block;font-size:14px;color:#556}.lvup{background:#fff3c4;border:2px solid #e0a800;border-radius:12px;padding:10px;margin:8px 0;font-weight:700;color:#7a5a00}.lvup small{font-weight:600}
 .pgs .sg i.s{background:#ff9f43}.pgs .sg i.d{background:#fff}.pgs .sg i.c{background:#ffd54a}
 #vLes header .pgs .sg i.d,#vRes .pgs .sg i.d{background:#2f7d4f}#vLes header .pgs .sg i.c,#vRes .pgs .sg i.c{background:#e0a800}
 #vLes header{background:#fff;color:#223;border-bottom:1px solid #e1e6dd}
@@ -438,6 +439,7 @@ function unitStar(p,id,st){const u=p.units[id]||{best:0,n:0};u.best=Math.max(u.b
 function gxp(p,n){const d=TODAY();p.days[d]=(p.days[d]||0)+n;save()}
 function gOpen(u,t){CURLES=()=>lessonHtml({t:'voc',arg:u});$('gm').className='';$('gX').onclick=quitG;$('gm').onclick=null;setColor(DATA.niveaux[+u.id.split('-')[0]-1].couleur);$('gT').textContent=t+' · '+u.emoji+' '+u.titre;show('vGame')}
 function gResult(emo,titre,lignes,again){
+  if(window.LVUP&&window.LVUP.length){lignes=lvupHtml(window.LVUP)+lignes;window.LVUP=[]}
   $('res').innerHTML='<div class="big">'+emo+'</div><h1>'+titre+'</h1><div class="xpb">'+lignes+'</div><button id="rOk">Continuer</button>'+(again?'<button class="alt" id="rAg">Rejouer</button>':'');
   show('vRes');$('rOk').onclick=afterGame;$('rOk').textContent=okLabel();if(again)$('rAg').onclick=again;sEnd();
 }
@@ -855,8 +857,16 @@ function lowest(list,starFn,seed){
 }
 const NIVI=c=>['A1','A2','B1','B2','C1'].indexOf(c);
 function perf(p,lvIdx,acc,kind){   /* mémorise la réussite (du premier coup) d'un jeu à un niveau */
-  if(lvIdx==null||lvIdx<0)return;norm1(p);p.perf.push({n:lvIdx,a:Math.round(acc*100)/100,t:Date.now(),k:kind||''});p.perf=p.perf.slice(-60);lvSnap(p);save();
+  if(lvIdx==null||lvIdx<0)return;norm1(p);
+  let before=null;try{if(kind)before=progLevel(p,kind).lv}catch(e){}
+  p.perf.push({n:lvIdx,a:Math.round(acc*100)/100,t:Date.now(),k:kind||''});p.perf=p.perf.slice(-60);lvSnap(p);save();
+  if(PROG&&PROG.blocks[PROG.i])PROG.blocks[PROG.i].sc=acc;     /* note de l'étape (pour le score sur 20) */
+  try{if(before!=null){const after=progLevel(p,kind).lv;
+    if(after>before){const u={kind,from:before,to:after};(window.LVUP=window.LVUP||[]).push(u);if(PROG)(PROG.ups=PROG.ups||[]).push(u)}}}catch(e){}
 }
+function lvupHtml(L){if(!L||!L.length)return '';
+  return L.map(u=>{const kn=(KINDS.find(k=>k[0]===u.kind)||[0,'⭐',u.kind]),a=DATA.niveaux[u.from],b=DATA.niveaux[u.to];
+    return '<div class="lvup">🎉 Niveau supérieur en '+kn[1]+' '+esc(kn[2])+' !<br><small>Tu passes de '+esc(a.code)+' à '+esc(b.code)+' · '+esc(b.nom||'')+'</small></div>'}).join('')}
 /* niveau estimé : on monte d'un cran quand les derniers jeux du niveau sont bien réussis (≥ 80 % sur au moins 2 jeux) ;
    sans assez de résultats, on retombe sur les étoiles du vocabulaire */
 /* part du niveau réellement acquise : vocabulaire = mots réussis au moins 2 fois de suite ; autres = thèmes / règles / dialogues à 2 étoiles ou plus */
@@ -982,15 +992,15 @@ function progToast(){
 }
 /* programme en cours gardé sur l'appareil et le serveur (p.run) : on le reprend où on l'a quitté */
 function runSave(fin){const p=me();if(!PROG&&!fin)return;
-  p.run=fin?{d:TODAY(),t:Date.now(),fin:true}:{d:TODAY(),t:Date.now(),i:PROG.i,xp:PROG.xp,b:PROG.blocks.map(b=>({t:b.t,emo:b.emo,lab:b.lab,est:b.est,eb:b.eb||b.est,lvc:b.lvc||'',st:b.st||'',a:b.arg&&typeof b.arg==='object'?{id:b.arg.id}:(b.arg==null?null:{v:b.arg})}))};save()}
+  p.run=fin?{d:TODAY(),t:Date.now(),fin:true}:{d:TODAY(),t:Date.now(),i:PROG.i,xp:PROG.xp,ups:PROG.ups||[],b:PROG.blocks.map(b=>({t:b.t,emo:b.emo,lab:b.lab,est:b.est,eb:b.eb||b.est,lvc:b.lvc||'',st:b.st||'',sc:b.sc,a:b.arg&&typeof b.arg==='object'?{id:b.arg.id}:(b.arg==null?null:{v:b.arg})}))};save()}
 function runLoad(p){
   const r=p.run;if(!r||r.fin||r.d!==TODAY()||!r.b||!r.b.length)return null;
   const find=(t,a)=>{if(t==='rev'||t==='err'||t==='rat')return null;if(!a)return undefined;if(a.v!==undefined)return a.v;
     if(t==='voc'){for(const l of DATA.niveaux){const u=l.units.find(x=>x.id===a.id);if(u)return u}return undefined}
     if(t==='gram')return GRAM.find(x=>x.id===a.id);if(t==='expr'||t==='parl')return EXPR.find(x=>x.id===a.id);if(t==='dial')return DIAL.find(x=>x.id===a.id);
     if(t==='pron')return a.id==='piege'?PIEGE_SET:PRON.find(x=>x.id===a.id)};
-  const blocks=[];for(const x of r.b){const arg=find(x.t,x.a);if(arg===undefined)return null;blocks.push({t:x.t,emo:x.emo,lab:x.lab,est:x.est,eb:x.eb||x.est,lvc:x.lvc,st:x.st||undefined,arg})}
-  if(r.i>=blocks.length)return null;return{blocks,i:r.i,xp:r.xp||0}}
+  const blocks=[];for(const x of r.b){const arg=find(x.t,x.a);if(arg===undefined)return null;blocks.push({t:x.t,emo:x.emo,lab:x.lab,est:x.est,eb:x.eb||x.est,lvc:x.lvc,st:x.st||undefined,sc:x.sc,arg})}
+  if(r.i>=blocks.length)return null;return{blocks,i:r.i,xp:r.xp||0,ups:r.ups||[]}}
 function startProg(resume){
   SEC=null;const p=me();
   if(resume===true){const r=runLoad(p);if(r){PROG=r;return runBlock(PROG.blocks[PROG.i])}}
@@ -1012,7 +1022,14 @@ function backList(){
 }
 function endProg(){
   const p=me(),pg=PROG;PROG=null;p.prog={d:TODAY(),n:pg.blocks.length};runSave(true);save();
-  gResult('🏆','Programme du jour terminé !',pg.blocks.map(b=>(b.st==='skip'?'⏭ ':'')+b.emo+' '+esc(b.lab)).join('<br>')+'',null);
+  const sc=pg.blocks.filter(b=>b.st==='done'&&typeof b.sc==='number');
+  let top='';
+  if(sc.length){const m=sc.reduce((a,b)=>a+b.sc,0)/sc.length,n20=Math.round(m*20*2)/2,fr=String(n20).replace('.',',');
+    const mot=n20>=16?'Excellent !':n20>=13?'Très bien !':n20>=10?'Bien, continue !':'Courage, ça va venir !';
+    top='<div class="note20"><b>'+fr+'</b> / 20<small>'+mot+'</small></div>'}
+  const lines=pg.blocks.map(b=>(b.st==='skip'?'⏭ ':'')+b.emo+' '+esc(b.lab)+(b.st==='done'&&typeof b.sc==='number'?' · '+Math.round(b.sc*100)+' %':'')).join('<br>');
+  const ups=lvupHtml(pg.ups);
+  gResult('🏆','Programme du jour terminé !',top+ups+lines,null);
 }
 function afterGame(){
   if(!PROG)return viewHome();
@@ -1350,6 +1367,7 @@ function finish(){
   const rev=!LS.unitId;
   $('res').innerHTML='<div class="big">'+(pc>=1?'🏆':pc>=.8?'🎉':pc>=.6?'👍':'💪')+'</div><h1>'+(pc>=.8?'Bravo '+esc(p.nom)+' !':pc>=.6?'Bien joué !':'On continue !')+'</h1>'+(rev?'':'<div class="stars">'+stars(st)+'</div>')+'<div class="xpb">'+LS.good+' / '+LS.graded+' du premier coup</div><button id="rOk">Continuer</button>'+(LS.unitId?'<button class="alt" id="rAg">Refaire cette leçon</button>':'');
   show('vRes');
+  if(window.LVUP&&window.LVUP.length){const x=$('res').querySelector('.xpb');if(x)x.insertAdjacentHTML('afterbegin',lvupHtml(window.LVUP));window.LVUP=[]}
   $('rOk').onclick=afterGame;$('rOk').textContent=okLabel();
   if(LS.unitId)$('rAg').onclick=()=>startLesson(LS.ids,LS.unitId,LS.titre);
 }
