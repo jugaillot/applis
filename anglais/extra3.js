@@ -140,3 +140,35 @@ PRON.push(
 {id:'wv',emoji:'👂',titre:'west / vest',tip:'« w » : lèvres arrondies, sans toucher les dents ; « v » : dents du haut sur la lèvre du bas.',pairs:[['west','vest'],['wine','vine'],['worse','verse'],['wary','very'],['wheel','veal']]},
 {id:'ear',emoji:'👂',titre:'beer / bear',tip:'« eer » finit sur un « eu » (beer, hear) ; « air » finit sur un « è » long (bear, hair).',pairs:[['beer','bear'],['hear','hair'],['deer','dare'],['fear','fair'],['peer','pair']]}
 );
+
+/* Verbes irréguliers en plus : insérés à leur place dans la liste (du plus courant au plus rare), les anciens verbes gardent leur identifiant */
+(function(){
+ const ADD=[ /* [après le verbe, [[inf,passé,participe,fr],…]] */
+  ['tell',[['become','became','become','devenir'],['sell','sold','sold','vendre'],['mean','meant','meant','signifier, vouloir dire']]],
+  ['put',[['let','let','let','laisser, permettre'],['set','set','set','poser, régler'],['hit','hit','hit','frapper'],['hurt','hurt','hurt','faire mal, blesser']]],
+  ['meet',[['lay','laid','laid','poser, étendre'],['beat','beat','beaten','battre'],['bet','bet','bet','parier'],['deal','dealt','dealt','traiter, s’occuper de']]],
+  ['lose',[['light','lit','lit','allumer, éclairer'],['shine','shone','shone','briller'],['stick','stuck','stuck','coller, rester coincé'],['spread','spread','spread','étaler, se répandre'],['split','split','split','fendre, partager']]],
+  ['shake',[['bend','bent','bent','plier, courber'],['bear','bore','borne','supporter, porter'],['seek','sought','sought','chercher, rechercher'],['slide','slid','slid','glisser'],['spin','spun','spun','faire tourner'],['strike','struck','struck','frapper, heurter']]],
+  ['lie',[['bind','bound','bound','lier, attacher'],['bleed','bled','bled','saigner'],['breed','bred','bred','élever, faire naître'],['burst','burst','burst','éclater'],['cling','clung','clung','s’accrocher'],['creep','crept','crept','ramper, se glisser'],['flee','fled','fled','fuir'],['grind','ground','ground','moudre, broyer'],['kneel','knelt','knelt','s’agenouiller'],['leap','leapt','leapt','bondir'],['shrink','shrank','shrunk','rétrécir'],['spring','sprang','sprung','jaillir, bondir'],['sting','stung','stung','piquer'],['swing','swung','swung','se balancer'],['withdraw','withdrew','withdrawn','retirer, se retirer'],['overcome','overcame','overcome','surmonter'],['undergo','underwent','undergone','subir'],['forbid','forbade','forbidden','interdire'],['spit','spat','spat','cracher'],['wring','wrung','wrung','tordre, essorer']]]
+ ];
+ if(typeof IRR==='undefined'||IRR.some(v=>v.inf==='become'))return;
+ let n=0;
+ ADD.forEach(([after,vs])=>{let i=IRR.findIndex(v=>v.inf===after);if(i<0)i=IRR.length-1;
+  IRR.splice(i+1,0,...vs.map(v=>({id:'x'+(n++),lvl:1,inf:v[0],p:v[1],pp:v[2],fr:v[3]})));});
+ IRR.forEach((v,i)=>{v.lvl=Math.floor(i*5/IRR.length)+1;});
+})();
+
+EXPR.push(...[
+{id:'resto2',emoji:'🍽️',titre:'Commander au restaurant',niv:'A1',items:[
+ ['Can I see the menu, please?','Puis-je voir la carte, s’il vous plaît ?'],['I’d like the fish, please.','Je voudrais le poisson, s’il vous plaît.'],['Just water for me, thanks.','Juste de l’eau pour moi, merci.'],['Is it spicy?','Est-ce que c’est épicé ?'],['The bill, please.','L’addition, s’il vous plaît.'],['It was delicious!','C’était délicieux !']]},
+{id:'direction2',emoji:'🧭',titre:'Demander son chemin',niv:'A1',items:[
+ ['Excuse me, where is the station?','Excusez-moi, où est la gare ?'],['Is it far from here?','C’est loin d’ici ?'],['Turn left at the corner.','Tournez à gauche au coin.'],['Go straight on for two hundred metres.','Continuez tout droit sur deux cents mètres.'],['It’s next to the bank.','C’est à côté de la banque.'],['Could you show me on the map?','Pourriez-vous me le montrer sur la carte ?']]},
+{id:'rdv',emoji:'📅',titre:'Fixer un rendez-vous',niv:'A2',items:[
+ ['Are you free on Tuesday?','Es-tu libre mardi ?'],['Shall we meet at ten?','On se retrouve à dix heures ?'],['Let me check my diary.','Laisse-moi regarder mon agenda.'],['Could we move it to Thursday?','Pourrait-on le décaler à jeudi ?'],['I’m running a bit late.','Je suis un peu en retard.'],['See you there!','On se voit là-bas !']]},
+{id:'parlreu',emoji:'💼',titre:'Parler en réunion',niv:'B1',items:[
+ ['Let’s get started.','Commençons.'],['Could you go over that again?','Pourriez-vous reprendre cela ?'],['I’d like to add something.','J’aimerais ajouter quelque chose.'],['That’s a fair point.','C’est un argument valable.'],['Let’s move on to the next item.','Passons au point suivant.'],['We’ll follow up by email.','Nous ferons un suivi par mail.']]},
+{id:'projet',emoji:'🎨',titre:'Présenter son projet',niv:'B2',items:[
+ ['The project aims to raise awareness about the environment.','Le projet vise à sensibiliser à l’environnement.'],['We work with local communities.','Nous travaillons avec les communautés locales.'],['What makes it unique is the way it reuses materials.','Ce qui le rend unique, c’est sa façon de réutiliser les matériaux.'],['We are looking for partners and funding.','Nous cherchons des partenaires et des financements.'],['It has been running for three years.','Il existe depuis trois ans.'],['I’d be happy to answer any questions.','Je répondrai volontiers à vos questions.']]},
+{id:'nuance2',emoji:'🎯',titre:'Nuancer son propos',niv:'C1',items:[
+ ['To a certain extent, that’s true.','Dans une certaine mesure, c’est vrai.'],['That said, we shouldn’t overlook the risks.','Cela dit, il ne faut pas négliger les risques.'],['It’s not as clear-cut as it seems.','Ce n’est pas aussi tranché qu’il y paraît.'],['I’m inclined to think otherwise.','J’aurais plutôt tendance à penser le contraire.'],['By and large, the results are encouraging.','Dans l’ensemble, les résultats sont encourageants.'],['Admittedly, there is room for improvement.','Certes, il y a une marge de progression.']]}
+].map(t=>({id:t.id,emoji:t.emoji,titre:t.titre,niv:t.niv,items:t.items.map((x,i)=>({id:t.id+i,en:x[0],fr:x[1]}))})));
