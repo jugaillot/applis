@@ -1162,6 +1162,237 @@
        "exfr": "Le policier est sympathique."
       }
      ]
+    },
+    {
+     "id": "1-16",
+     "titre": "Lieux de la ville",
+     "emoji": "🏙️",
+     "items": [
+      {
+       "id": "1-16-1",
+       "en": "bank",
+       "fr": "banque",
+       "ex": "The bank opens at nine.",
+       "exfr": "La banque ouvre à neuf heures."
+      },
+      {
+       "id": "1-16-2",
+       "en": "post office",
+       "fr": "bureau de poste",
+       "ex": "I need to go to the post office.",
+       "exfr": "Je dois aller à la poste."
+      },
+      {
+       "id": "1-16-3",
+       "en": "hospital",
+       "fr": "hôpital",
+       "ex": "The hospital is near the park.",
+       "exfr": "L'hôpital est près du parc."
+      },
+      {
+       "id": "1-16-4",
+       "en": "library",
+       "fr": "bibliothèque",
+       "ex": "She reads books in the library.",
+       "exfr": "Elle lit des livres à la bibliothèque."
+      },
+      {
+       "id": "1-16-5",
+       "en": "supermarket",
+       "fr": "supermarché",
+       "ex": "We buy food at the supermarket.",
+       "exfr": "Nous achetons à manger au supermarché."
+      },
+      {
+       "id": "1-16-6",
+       "en": "bakery",
+       "fr": "boulangerie",
+       "ex": "The bakery smells so good.",
+       "exfr": "La boulangerie sent si bon."
+      },
+      {
+       "id": "1-16-7",
+       "en": "market",
+       "fr": "marché",
+       "ex": "I buy fruit at the market.",
+       "exfr": "J'achète des fruits au marché."
+      },
+      {
+       "id": "1-16-8",
+       "en": "school",
+       "fr": "école",
+       "ex": "The children are at school.",
+       "exfr": "Les enfants sont à l'école."
+      },
+      {
+       "id": "1-16-9",
+       "en": "station",
+       "fr": "gare",
+       "ex": "The station is very busy.",
+       "exfr": "La gare est très animée."
+      },
+      {
+       "id": "1-16-10",
+       "en": "church",
+       "fr": "église",
+       "ex": "The church is next to the square.",
+       "exfr": "L'église est à côté de la place."
+      }
+     ]
+    },
+    {
+     "id": "1-17",
+     "titre": "Au bureau et à l'école",
+     "emoji": "✏️",
+     "items": [
+      {
+       "id": "1-17-1",
+       "en": "pen",
+       "fr": "stylo",
+       "ex": "Can I borrow your pen?",
+       "exfr": "Puis-je emprunter ton stylo ?"
+      },
+      {
+       "id": "1-17-2",
+       "en": "pencil",
+       "fr": "crayon",
+       "ex": "I draw with a pencil.",
+       "exfr": "Je dessine au crayon."
+      },
+      {
+       "id": "1-17-3",
+       "en": "notebook",
+       "fr": "cahier",
+       "ex": "Write it in your notebook.",
+       "exfr": "Écris-le dans ton cahier."
+      },
+      {
+       "id": "1-17-4",
+       "en": "desk",
+       "fr": "bureau (meuble)",
+       "ex": "My desk is by the window.",
+       "exfr": "Mon bureau est près de la fenêtre."
+      },
+      {
+       "id": "1-17-5",
+       "en": "computer",
+       "fr": "ordinateur",
+       "ex": "He works on a computer.",
+       "exfr": "Il travaille sur un ordinateur."
+      },
+      {
+       "id": "1-17-6",
+       "en": "teacher",
+       "fr": "professeur",
+       "ex": "The teacher is very kind.",
+       "exfr": "Le professeur est très gentil."
+      },
+      {
+       "id": "1-17-7",
+       "en": "lesson",
+       "fr": "leçon",
+       "ex": "Today’s lesson is easy.",
+       "exfr": "La leçon d'aujourd'hui est facile."
+      },
+      {
+       "id": "1-17-8",
+       "en": "homework",
+       "fr": "devoirs",
+       "ex": "I do my homework after school.",
+       "exfr": "Je fais mes devoirs après l'école."
+      },
+      {
+       "id": "1-17-9",
+       "en": "paper",
+       "fr": "papier",
+       "ex": "I need a sheet of paper.",
+       "exfr": "J'ai besoin d'une feuille de papier."
+      },
+      {
+       "id": "1-17-10",
+       "en": "bag",
+       "fr": "sac",
+       "ex": "Her bag is heavy.",
+       "exfr": "Son sac est lourd."
+      }
+     ]
+    },
+    {
+     "id": "1-18",
+     "titre": "Position et direction",
+     "emoji": "🧭",
+     "items": [
+      {
+       "id": "1-18-1",
+       "en": "left",
+       "fr": "gauche",
+       "ex": "Turn left at the corner.",
+       "exfr": "Tournez à gauche au coin."
+      },
+      {
+       "id": "1-18-2",
+       "en": "right",
+       "fr": "droite",
+       "ex": "The shop is on the right.",
+       "exfr": "Le magasin est sur la droite."
+      },
+      {
+       "id": "1-18-3",
+       "en": "near",
+       "fr": "près de",
+       "ex": "The hotel is near the beach.",
+       "exfr": "L'hôtel est près de la plage."
+      },
+      {
+       "id": "1-18-4",
+       "en": "far",
+       "fr": "loin",
+       "ex": "The station is far from here.",
+       "exfr": "La gare est loin d'ici."
+      },
+      {
+       "id": "1-18-5",
+       "en": "behind",
+       "fr": "derrière",
+       "ex": "The cat is behind the sofa.",
+       "exfr": "Le chat est derrière le canapé."
+      },
+      {
+       "id": "1-18-6",
+       "en": "between",
+       "fr": "entre",
+       "ex": "The bank is between two shops.",
+       "exfr": "La banque est entre deux magasins."
+      },
+      {
+       "id": "1-18-7",
+       "en": "opposite",
+       "fr": "en face de",
+       "ex": "The café is opposite the school.",
+       "exfr": "Le café est en face de l'école."
+      },
+      {
+       "id": "1-18-8",
+       "en": "next to",
+       "fr": "à côté de",
+       "ex": "I sit next to my friend.",
+       "exfr": "Je suis assis à côté de mon ami."
+      },
+      {
+       "id": "1-18-9",
+       "en": "under",
+       "fr": "sous",
+       "ex": "The ball is under the table.",
+       "exfr": "La balle est sous la table."
+      },
+      {
+       "id": "1-18-10",
+       "en": "above",
+       "fr": "au-dessus de",
+       "ex": "The clock is above the door.",
+       "exfr": "L'horloge est au-dessus de la porte."
+      }
+     ]
     }
    ]
   },
@@ -2249,6 +2480,237 @@
        "exfr": "Puis-je apporter quelque chose ?"
       }
      ]
+    },
+    {
+     "id": "2-15",
+     "titre": "Ustensiles de cuisine",
+     "emoji": "🍴",
+     "items": [
+      {
+       "id": "2-15-1",
+       "en": "fork",
+       "fr": "fourchette",
+       "ex": "Use a fork for the salad.",
+       "exfr": "Utilise une fourchette pour la salade."
+      },
+      {
+       "id": "2-15-2",
+       "en": "knife",
+       "fr": "couteau",
+       "ex": "Be careful with the knife.",
+       "exfr": "Fais attention au couteau."
+      },
+      {
+       "id": "2-15-3",
+       "en": "spoon",
+       "fr": "cuillère",
+       "ex": "I eat soup with a spoon.",
+       "exfr": "Je mange la soupe avec une cuillère."
+      },
+      {
+       "id": "2-15-4",
+       "en": "plate",
+       "fr": "assiette",
+       "ex": "Put the food on the plate.",
+       "exfr": "Mets la nourriture sur l'assiette."
+      },
+      {
+       "id": "2-15-5",
+       "en": "bowl",
+       "fr": "bol",
+       "ex": "She has a bowl of rice.",
+       "exfr": "Elle a un bol de riz."
+      },
+      {
+       "id": "2-15-6",
+       "en": "pan",
+       "fr": "poêle",
+       "ex": "Heat the oil in a pan.",
+       "exfr": "Fais chauffer l'huile dans une poêle."
+      },
+      {
+       "id": "2-15-7",
+       "en": "pot",
+       "fr": "casserole",
+       "ex": "The soup is in the pot.",
+       "exfr": "La soupe est dans la casserole."
+      },
+      {
+       "id": "2-15-8",
+       "en": "oven",
+       "fr": "four",
+       "ex": "Put the cake in the oven.",
+       "exfr": "Mets le gâteau au four."
+      },
+      {
+       "id": "2-15-9",
+       "en": "cup",
+       "fr": "tasse",
+       "ex": "He drinks tea from a cup.",
+       "exfr": "Il boit du thé dans une tasse."
+      },
+      {
+       "id": "2-15-10",
+       "en": "towel",
+       "fr": "torchon, serviette",
+       "ex": "Dry your hands with a towel.",
+       "exfr": "Sèche-toi les mains avec une serviette."
+      }
+     ]
+    },
+    {
+     "id": "2-16",
+     "titre": "Fêtes et cadeaux",
+     "emoji": "🎁",
+     "items": [
+      {
+       "id": "2-16-1",
+       "en": "birthday",
+       "fr": "anniversaire",
+       "ex": "Today is my birthday.",
+       "exfr": "Aujourd'hui, c'est mon anniversaire."
+      },
+      {
+       "id": "2-16-2",
+       "en": "present",
+       "fr": "cadeau",
+       "ex": "I bought her a present.",
+       "exfr": "Je lui ai acheté un cadeau."
+      },
+      {
+       "id": "2-16-3",
+       "en": "party",
+       "fr": "fête",
+       "ex": "We are having a party tonight.",
+       "exfr": "Nous faisons une fête ce soir."
+      },
+      {
+       "id": "2-16-4",
+       "en": "guest",
+       "fr": "invité",
+       "ex": "Every guest brought a dessert.",
+       "exfr": "Chaque invité a apporté un dessert."
+      },
+      {
+       "id": "2-16-5",
+       "en": "candle",
+       "fr": "bougie",
+       "ex": "She blew out the candles.",
+       "exfr": "Elle a soufflé les bougies."
+      },
+      {
+       "id": "2-16-6",
+       "en": "wedding",
+       "fr": "mariage",
+       "ex": "Their wedding was beautiful.",
+       "exfr": "Leur mariage était magnifique."
+      },
+      {
+       "id": "2-16-7",
+       "en": "celebrate",
+       "fr": "fêter",
+       "ex": "We celebrate New Year with friends.",
+       "exfr": "Nous fêtons le Nouvel An avec des amis."
+      },
+      {
+       "id": "2-16-8",
+       "en": "surprise",
+       "fr": "surprise",
+       "ex": "It was a big surprise.",
+       "exfr": "C'était une grande surprise."
+      },
+      {
+       "id": "2-16-9",
+       "en": "invite",
+       "fr": "inviter",
+       "ex": "I want to invite you to dinner.",
+       "exfr": "Je veux vous inviter à dîner."
+      },
+      {
+       "id": "2-16-10",
+       "en": "decoration",
+       "fr": "décoration",
+       "ex": "The decorations are colourful.",
+       "exfr": "Les décorations sont colorées."
+      }
+     ]
+    },
+    {
+     "id": "2-17",
+     "titre": "Jardin et nature",
+     "emoji": "🌳",
+     "items": [
+      {
+       "id": "2-17-1",
+       "en": "garden",
+       "fr": "jardin",
+       "ex": "We grow vegetables in the garden.",
+       "exfr": "Nous cultivons des légumes dans le jardin."
+      },
+      {
+       "id": "2-17-2",
+       "en": "tree",
+       "fr": "arbre",
+       "ex": "The tree is very old.",
+       "exfr": "L'arbre est très vieux."
+      },
+      {
+       "id": "2-17-3",
+       "en": "flower",
+       "fr": "fleur",
+       "ex": "She picked a flower.",
+       "exfr": "Elle a cueilli une fleur."
+      },
+      {
+       "id": "2-17-4",
+       "en": "grass",
+       "fr": "herbe",
+       "ex": "The grass is wet.",
+       "exfr": "L'herbe est mouillée."
+      },
+      {
+       "id": "2-17-5",
+       "en": "river",
+       "fr": "rivière",
+       "ex": "We swam in the river.",
+       "exfr": "Nous avons nagé dans la rivière."
+      },
+      {
+       "id": "2-17-6",
+       "en": "mountain",
+       "fr": "montagne",
+       "ex": "They climbed the mountain.",
+       "exfr": "Ils ont escaladé la montagne."
+      },
+      {
+       "id": "2-17-7",
+       "en": "forest",
+       "fr": "forêt",
+       "ex": "The forest is full of birds.",
+       "exfr": "La forêt est pleine d'oiseaux."
+      },
+      {
+       "id": "2-17-8",
+       "en": "lake",
+       "fr": "lac",
+       "ex": "The lake is calm.",
+       "exfr": "Le lac est calme."
+      },
+      {
+       "id": "2-17-9",
+       "en": "plant",
+       "fr": "plante",
+       "ex": "Water the plants every day.",
+       "exfr": "Arrose les plantes tous les jours."
+      },
+      {
+       "id": "2-17-10",
+       "en": "seed",
+       "fr": "graine",
+       "ex": "Plant the seed in the soil.",
+       "exfr": "Plante la graine dans la terre."
+      }
+     ]
     }
    ]
   },
@@ -3259,6 +3721,237 @@
        "exfr": "La date limite est vendredi."
       }
      ]
+    },
+    {
+     "id": "3-14",
+     "titre": "Verbes à particule (3)",
+     "emoji": "🧩",
+     "items": [
+      {
+       "id": "3-14-1",
+       "en": "give up",
+       "fr": "abandonner",
+       "ex": "Don’t give up now.",
+       "exfr": "N'abandonne pas maintenant."
+      },
+      {
+       "id": "3-14-2",
+       "en": "look after",
+       "fr": "s'occuper de",
+       "ex": "She looks after her grandmother.",
+       "exfr": "Elle s'occupe de sa grand-mère."
+      },
+      {
+       "id": "3-14-3",
+       "en": "find out",
+       "fr": "découvrir, apprendre",
+       "ex": "I found out the truth yesterday.",
+       "exfr": "J'ai découvert la vérité hier."
+      },
+      {
+       "id": "3-14-4",
+       "en": "turn down",
+       "fr": "refuser",
+       "ex": "He turned down the job offer.",
+       "exfr": "Il a refusé l'offre d'emploi."
+      },
+      {
+       "id": "3-14-5",
+       "en": "put off",
+       "fr": "reporter",
+       "ex": "They put off the meeting.",
+       "exfr": "Ils ont reporté la réunion."
+      },
+      {
+       "id": "3-14-6",
+       "en": "carry on",
+       "fr": "continuer",
+       "ex": "Please carry on with your work.",
+       "exfr": "Continuez votre travail, s'il vous plaît."
+      },
+      {
+       "id": "3-14-7",
+       "en": "break down",
+       "fr": "tomber en panne",
+       "ex": "Our car broke down on the way.",
+       "exfr": "Notre voiture est tombée en panne en route."
+      },
+      {
+       "id": "3-14-8",
+       "en": "get along",
+       "fr": "s'entendre",
+       "ex": "I get along well with my neighbours.",
+       "exfr": "Je m'entends bien avec mes voisins."
+      },
+      {
+       "id": "3-14-9",
+       "en": "set up",
+       "fr": "mettre en place",
+       "ex": "We set up a small business.",
+       "exfr": "Nous avons monté une petite entreprise."
+      },
+      {
+       "id": "3-14-10",
+       "en": "run out of",
+       "fr": "manquer de",
+       "ex": "We have run out of milk.",
+       "exfr": "Nous n'avons plus de lait."
+      }
+     ]
+    },
+    {
+     "id": "3-15",
+     "titre": "Messages et réseaux",
+     "emoji": "📱",
+     "items": [
+      {
+       "id": "3-15-1",
+       "en": "message",
+       "fr": "message",
+       "ex": "I sent you a message.",
+       "exfr": "Je t'ai envoyé un message."
+      },
+      {
+       "id": "3-15-2",
+       "en": "reply",
+       "fr": "répondre",
+       "ex": "Please reply as soon as possible.",
+       "exfr": "Réponds dès que possible, s'il te plaît."
+      },
+      {
+       "id": "3-15-3",
+       "en": "post",
+       "fr": "publication",
+       "ex": "Her post got a lot of likes.",
+       "exfr": "Sa publication a eu beaucoup de mentions J'aime."
+      },
+      {
+       "id": "3-15-4",
+       "en": "follow",
+       "fr": "suivre",
+       "ex": "I follow several artists online.",
+       "exfr": "Je suis plusieurs artistes en ligne."
+      },
+      {
+       "id": "3-15-5",
+       "en": "share",
+       "fr": "partager",
+       "ex": "Can you share the link?",
+       "exfr": "Peux-tu partager le lien ?"
+      },
+      {
+       "id": "3-15-6",
+       "en": "password",
+       "fr": "mot de passe",
+       "ex": "I forgot my password.",
+       "exfr": "J'ai oublié mon mot de passe."
+      },
+      {
+       "id": "3-15-7",
+       "en": "notification",
+       "fr": "notification",
+       "ex": "I turned off the notifications.",
+       "exfr": "J'ai désactivé les notifications."
+      },
+      {
+       "id": "3-15-8",
+       "en": "attachment",
+       "fr": "pièce jointe",
+       "ex": "Open the attachment, please.",
+       "exfr": "Ouvrez la pièce jointe, s'il vous plaît."
+      },
+      {
+       "id": "3-15-9",
+       "en": "download",
+       "fr": "télécharger",
+       "ex": "You can download the file here.",
+       "exfr": "Tu peux télécharger le fichier ici."
+      },
+      {
+       "id": "3-15-10",
+       "en": "delete",
+       "fr": "supprimer",
+       "ex": "Don’t delete this email.",
+       "exfr": "Ne supprime pas ce courriel."
+      }
+     ]
+    },
+    {
+     "id": "3-16",
+     "titre": "Tâches de la maison",
+     "emoji": "🧹",
+     "items": [
+      {
+       "id": "3-16-1",
+       "en": "chore",
+       "fr": "corvée",
+       "ex": "Washing dishes is my least favourite chore.",
+       "exfr": "Faire la vaisselle est la corvée que j'aime le moins."
+      },
+      {
+       "id": "3-16-2",
+       "en": "laundry",
+       "fr": "linge, lessive",
+       "ex": "I do the laundry on Sundays.",
+       "exfr": "Je fais la lessive le dimanche."
+      },
+      {
+       "id": "3-16-3",
+       "en": "iron",
+       "fr": "repasser",
+       "ex": "He irons his shirts every week.",
+       "exfr": "Il repasse ses chemises chaque semaine."
+      },
+      {
+       "id": "3-16-4",
+       "en": "sweep",
+       "fr": "balayer",
+       "ex": "Please sweep the floor.",
+       "exfr": "Balaie le sol, s'il te plaît."
+      },
+      {
+       "id": "3-16-5",
+       "en": "dust",
+       "fr": "épousseter",
+       "ex": "She dusts the shelves on Fridays.",
+       "exfr": "Elle époussette les étagères le vendredi."
+      },
+      {
+       "id": "3-16-6",
+       "en": "tidy",
+       "fr": "ranger",
+       "ex": "Tidy your room before dinner.",
+       "exfr": "Range ta chambre avant le dîner."
+      },
+      {
+       "id": "3-16-7",
+       "en": "rubbish",
+       "fr": "ordures",
+       "ex": "Take out the rubbish, please.",
+       "exfr": "Sors les poubelles, s'il te plaît."
+      },
+      {
+       "id": "3-16-8",
+       "en": "repair",
+       "fr": "réparer",
+       "ex": "I can repair the chair myself.",
+       "exfr": "Je peux réparer la chaise moi-même."
+      },
+      {
+       "id": "3-16-9",
+       "en": "cleaning",
+       "fr": "ménage",
+       "ex": "Cleaning takes me two hours.",
+       "exfr": "Le ménage me prend deux heures."
+      },
+      {
+       "id": "3-16-10",
+       "en": "household",
+       "fr": "foyer, ménage",
+       "ex": "Every household shares the tasks.",
+       "exfr": "Chaque foyer partage les tâches."
+      }
+     ]
     }
    ]
   },
@@ -4192,6 +4885,237 @@
        "exfr": "Il y a une longue file d'attente à la poste."
       }
      ]
+    },
+    {
+     "id": "4-15",
+     "titre": "Verbes à particule (4)",
+     "emoji": "🧩",
+     "items": [
+      {
+       "id": "4-15-1",
+       "en": "come up with",
+       "fr": "trouver (une idée)",
+       "ex": "She came up with a clever plan.",
+       "exfr": "Elle a trouvé un plan astucieux."
+      },
+      {
+       "id": "4-15-2",
+       "en": "bring up",
+       "fr": "évoquer, élever",
+       "ex": "He brought up an important issue.",
+       "exfr": "Il a évoqué un problème important."
+      },
+      {
+       "id": "4-15-3",
+       "en": "point out",
+       "fr": "souligner",
+       "ex": "I’d like to point out one detail.",
+       "exfr": "Je voudrais souligner un détail."
+      },
+      {
+       "id": "4-15-4",
+       "en": "carry out",
+       "fr": "mener à bien",
+       "ex": "They carried out a survey.",
+       "exfr": "Ils ont mené une enquête."
+      },
+      {
+       "id": "4-15-5",
+       "en": "look into",
+       "fr": "examiner",
+       "ex": "We’ll look into the problem.",
+       "exfr": "Nous allons examiner le problème."
+      },
+      {
+       "id": "4-15-6",
+       "en": "back up",
+       "fr": "soutenir, sauvegarder",
+       "ex": "Please back up your files.",
+       "exfr": "Sauvegarde tes fichiers, s'il te plaît."
+      },
+      {
+       "id": "4-15-7",
+       "en": "turn out",
+       "fr": "s'avérer",
+       "ex": "It turned out to be a mistake.",
+       "exfr": "Cela s'est avéré être une erreur."
+      },
+      {
+       "id": "4-15-8",
+       "en": "take on",
+       "fr": "se charger de",
+       "ex": "She took on extra responsibilities.",
+       "exfr": "Elle s'est chargée de responsabilités supplémentaires."
+      },
+      {
+       "id": "4-15-9",
+       "en": "cut down on",
+       "fr": "réduire",
+       "ex": "I’m cutting down on sugar.",
+       "exfr": "Je réduis le sucre."
+      },
+      {
+       "id": "4-15-10",
+       "en": "go through",
+       "fr": "traverser, examiner",
+       "ex": "We went through a difficult period.",
+       "exfr": "Nous avons traversé une période difficile."
+      }
+     ]
+    },
+    {
+     "id": "4-16",
+     "titre": "Cause et conséquence",
+     "emoji": "🔗",
+     "items": [
+      {
+       "id": "4-16-1",
+       "en": "therefore",
+       "fr": "par conséquent",
+       "ex": "It was raining; therefore, we stayed in.",
+       "exfr": "Il pleuvait ; par conséquent, nous sommes restés."
+      },
+      {
+       "id": "4-16-2",
+       "en": "consequently",
+       "fr": "en conséquence",
+       "ex": "Sales fell; consequently, prices dropped.",
+       "exfr": "Les ventes ont baissé ; en conséquence, les prix ont chuté."
+      },
+      {
+       "id": "4-16-3",
+       "en": "due to",
+       "fr": "en raison de",
+       "ex": "The flight was cancelled due to fog.",
+       "exfr": "Le vol a été annulé en raison du brouillard."
+      },
+      {
+       "id": "4-16-4",
+       "en": "as a result",
+       "fr": "en conséquence",
+       "ex": "As a result, we changed our plans.",
+       "exfr": "En conséquence, nous avons changé nos plans."
+      },
+      {
+       "id": "4-16-5",
+       "en": "owing to",
+       "fr": "à cause de",
+       "ex": "Owing to the strike, trains were late.",
+       "exfr": "À cause de la grève, les trains étaient en retard."
+      },
+      {
+       "id": "4-16-6",
+       "en": "lead to",
+       "fr": "mener à",
+       "ex": "Stress can lead to illness.",
+       "exfr": "Le stress peut mener à la maladie."
+      },
+      {
+       "id": "4-16-7",
+       "en": "result in",
+       "fr": "entraîner",
+       "ex": "The storm resulted in floods.",
+       "exfr": "La tempête a entraîné des inondations."
+      },
+      {
+       "id": "4-16-8",
+       "en": "because of",
+       "fr": "à cause de",
+       "ex": "We left early because of the heat.",
+       "exfr": "Nous sommes partis tôt à cause de la chaleur."
+      },
+      {
+       "id": "4-16-9",
+       "en": "thus",
+       "fr": "ainsi",
+       "ex": "Thus, the experiment failed.",
+       "exfr": "Ainsi, l'expérience a échoué."
+      },
+      {
+       "id": "4-16-10",
+       "en": "hence",
+       "fr": "d'où",
+       "ex": "The roads are icy, hence the delays.",
+       "exfr": "Les routes sont verglacées, d'où les retards."
+      }
+     ]
+    },
+    {
+     "id": "4-17",
+     "titre": "Culture et arts",
+     "emoji": "🎭",
+     "items": [
+      {
+       "id": "4-17-1",
+       "en": "exhibition",
+       "fr": "exposition",
+       "ex": "The exhibition opens next week.",
+       "exfr": "L'exposition ouvre la semaine prochaine."
+      },
+      {
+       "id": "4-17-2",
+       "en": "gallery",
+       "fr": "galerie",
+       "ex": "We visited a small gallery.",
+       "exfr": "Nous avons visité une petite galerie."
+      },
+      {
+       "id": "4-17-3",
+       "en": "sculpture",
+       "fr": "sculpture",
+       "ex": "The sculpture is made of wood.",
+       "exfr": "La sculpture est en bois."
+      },
+      {
+       "id": "4-17-4",
+       "en": "performance",
+       "fr": "spectacle",
+       "ex": "The performance lasted two hours.",
+       "exfr": "Le spectacle a duré deux heures."
+      },
+      {
+       "id": "4-17-5",
+       "en": "audience",
+       "fr": "public",
+       "ex": "The audience applauded loudly.",
+       "exfr": "Le public a applaudi bruyamment."
+      },
+      {
+       "id": "4-17-6",
+       "en": "rehearsal",
+       "fr": "répétition",
+       "ex": "The rehearsal starts at six.",
+       "exfr": "La répétition commence à dix-huit heures."
+      },
+      {
+       "id": "4-17-7",
+       "en": "masterpiece",
+       "fr": "chef-d'œuvre",
+       "ex": "This painting is a masterpiece.",
+       "exfr": "Ce tableau est un chef-d'œuvre."
+      },
+      {
+       "id": "4-17-8",
+       "en": "critic",
+       "fr": "critique",
+       "ex": "The critic loved the film.",
+       "exfr": "Le critique a adoré le film."
+      },
+      {
+       "id": "4-17-9",
+       "en": "heritage",
+       "fr": "patrimoine",
+       "ex": "We protect our cultural heritage.",
+       "exfr": "Nous protégeons notre patrimoine culturel."
+      },
+      {
+       "id": "4-17-10",
+       "en": "craft",
+       "fr": "artisanat",
+       "ex": "She teaches traditional craft.",
+       "exfr": "Elle enseigne l'artisanat traditionnel."
+      }
+     ]
     }
    ]
   },
@@ -5123,6 +6047,237 @@
        "fr": "malgré, nonobstant",
        "ex": "Notwithstanding the cost, we went ahead.",
        "exfr": "Malgré le coût, nous avons continué."
+      }
+     ]
+    },
+    {
+     "id": "5-15",
+     "titre": "Verbes de parole",
+     "emoji": "🗣️",
+     "items": [
+      {
+       "id": "5-15-1",
+       "en": "murmur",
+       "fr": "murmurer",
+       "ex": "She murmured a few words.",
+       "exfr": "Elle a murmuré quelques mots."
+      },
+      {
+       "id": "5-15-2",
+       "en": "insist",
+       "fr": "insister",
+       "ex": "He insisted on paying.",
+       "exfr": "Il a insisté pour payer."
+      },
+      {
+       "id": "5-15-3",
+       "en": "hint",
+       "fr": "laisser entendre",
+       "ex": "She hinted that she might leave.",
+       "exfr": "Elle a laissé entendre qu'elle pourrait partir."
+      },
+      {
+       "id": "5-15-4",
+       "en": "admit",
+       "fr": "admettre",
+       "ex": "I admit that I was wrong.",
+       "exfr": "J'admets que j'avais tort."
+      },
+      {
+       "id": "5-15-5",
+       "en": "claim",
+       "fr": "prétendre",
+       "ex": "He claims to know the mayor.",
+       "exfr": "Il prétend connaître le maire."
+      },
+      {
+       "id": "5-15-6",
+       "en": "urge",
+       "fr": "exhorter",
+       "ex": "Experts urge governments to act.",
+       "exfr": "Les experts exhortent les gouvernements à agir."
+      },
+      {
+       "id": "5-15-7",
+       "en": "reassure",
+       "fr": "rassurer",
+       "ex": "The doctor reassured the patient.",
+       "exfr": "Le médecin a rassuré le patient."
+      },
+      {
+       "id": "5-15-8",
+       "en": "object",
+       "fr": "s'opposer",
+       "ex": "Several members objected to the plan.",
+       "exfr": "Plusieurs membres se sont opposés au plan."
+      },
+      {
+       "id": "5-15-9",
+       "en": "concede",
+       "fr": "concéder",
+       "ex": "I concede that you have a point.",
+       "exfr": "Je concède que tu as raison."
+      },
+      {
+       "id": "5-15-10",
+       "en": "elaborate",
+       "fr": "développer, détailler",
+       "ex": "Could you elaborate on that?",
+       "exfr": "Pourriez-vous développer ce point ?"
+      }
+     ]
+    },
+    {
+     "id": "5-16",
+     "titre": "Éthique et philosophie",
+     "emoji": "⚖️",
+     "items": [
+      {
+       "id": "5-16-1",
+       "en": "moral",
+       "fr": "moral",
+       "ex": "It’s a moral dilemma.",
+       "exfr": "C'est un dilemme moral."
+      },
+      {
+       "id": "5-16-2",
+       "en": "duty",
+       "fr": "devoir",
+       "ex": "We have a duty to help.",
+       "exfr": "Nous avons le devoir d'aider."
+      },
+      {
+       "id": "5-16-3",
+       "en": "fairness",
+       "fr": "équité",
+       "ex": "Fairness matters to everyone.",
+       "exfr": "L'équité compte pour tout le monde."
+      },
+      {
+       "id": "5-16-4",
+       "en": "virtue",
+       "fr": "vertu",
+       "ex": "Patience is a virtue.",
+       "exfr": "La patience est une vertu."
+      },
+      {
+       "id": "5-16-5",
+       "en": "consent",
+       "fr": "consentement",
+       "ex": "Medical treatment requires consent.",
+       "exfr": "Un traitement médical exige le consentement."
+      },
+      {
+       "id": "5-16-6",
+       "en": "bias",
+       "fr": "parti pris, biais",
+       "ex": "The report shows a clear bias.",
+       "exfr": "Le rapport montre un net parti pris."
+      },
+      {
+       "id": "5-16-7",
+       "en": "integrity",
+       "fr": "intégrité",
+       "ex": "He is known for his integrity.",
+       "exfr": "Il est connu pour son intégrité."
+      },
+      {
+       "id": "5-16-8",
+       "en": "dilemma",
+       "fr": "dilemme",
+       "ex": "She faced a difficult dilemma.",
+       "exfr": "Elle a fait face à un dilemme difficile."
+      },
+      {
+       "id": "5-16-9",
+       "en": "accountable",
+       "fr": "responsable",
+       "ex": "Leaders must be accountable.",
+       "exfr": "Les dirigeants doivent rendre des comptes."
+      },
+      {
+       "id": "5-16-10",
+       "en": "conscience",
+       "fr": "conscience",
+       "ex": "My conscience is clear.",
+       "exfr": "J'ai la conscience tranquille."
+      }
+     ]
+    },
+    {
+     "id": "5-17",
+     "titre": "Médias et influence",
+     "emoji": "📰",
+     "items": [
+      {
+       "id": "5-17-1",
+       "en": "headline",
+       "fr": "gros titre",
+       "ex": "The headline caught my eye.",
+       "exfr": "Le gros titre a attiré mon attention."
+      },
+      {
+       "id": "5-17-2",
+       "en": "coverage",
+       "fr": "couverture médiatique",
+       "ex": "The coverage was extensive.",
+       "exfr": "La couverture médiatique était importante."
+      },
+      {
+       "id": "5-17-3",
+       "en": "broadcast",
+       "fr": "diffuser",
+       "ex": "The match will be broadcast live.",
+       "exfr": "Le match sera diffusé en direct."
+      },
+      {
+       "id": "5-17-4",
+       "en": "outlet",
+       "fr": "média, organe de presse",
+       "ex": "Several outlets reported the story.",
+       "exfr": "Plusieurs médias ont relaté l'affaire."
+      },
+      {
+       "id": "5-17-5",
+       "en": "propaganda",
+       "fr": "propagande",
+       "ex": "The film was pure propaganda.",
+       "exfr": "Le film était de la pure propagande."
+      },
+      {
+       "id": "5-17-6",
+       "en": "misinformation",
+       "fr": "désinformation",
+       "ex": "Misinformation spreads quickly online.",
+       "exfr": "La désinformation se propage vite en ligne."
+      },
+      {
+       "id": "5-17-7",
+       "en": "censorship",
+       "fr": "censure",
+       "ex": "They fought against censorship.",
+       "exfr": "Ils ont lutté contre la censure."
+      },
+      {
+       "id": "5-17-8",
+       "en": "influence",
+       "fr": "influencer",
+       "ex": "Advertising can influence our choices.",
+       "exfr": "La publicité peut influencer nos choix."
+      },
+      {
+       "id": "5-17-9",
+       "en": "viral",
+       "fr": "viral",
+       "ex": "The video went viral overnight.",
+       "exfr": "La vidéo est devenue virale en une nuit."
+      },
+      {
+       "id": "5-17-10",
+       "en": "reliable",
+       "fr": "fiable",
+       "ex": "Check that your sources are reliable.",
+       "exfr": "Vérifie que tes sources sont fiables."
       }
      ]
     }
