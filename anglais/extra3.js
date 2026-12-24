@@ -193,3 +193,7 @@ DIAL.push(
  fr:'Nora et Ravi débattent du télétravail : brouillage vie privée/travail contre souplesse ; l’animateur conclut à un équilibre.',
  qs:[['Quel risque Nora mentionne-t-elle ?',['Le coût','L’isolement des plus jeunes','Le bruit'],1,'« isolation is a real concern for younger employees ».'],['Quel avantage cite Ravi ?',['Plus de productivité','Des salaires plus hauts','Moins de réunions'],0,'« more productive and less stressed ».'],['Quelle est la conclusion de l’animateur ?',['Tout le monde en présentiel','Un équilibre entre les deux','Arrêter le télétravail'],1,'« a balance between the two ».']]}
 );
+
+/* niveau de chaque série de sons (onglets A1 → C1 dans Prononciation, niveau propre dans « Ma progression ») */
+(function(){const N={i:'A1',th:'A1',rl:'A1',jy:'A1',u:'A2',a:'A2',e:'A2',vb:'A2',pb:'A2',sz:'B1',chsh:'B1',wv:'B1',dth:'B1',oa:'B2',ng:'B2',or:'C1',ear:'C1'};
+ if(typeof PRON!=='undefined')PRON.forEach(s=>{if(N[s.id])s.niv=N[s.id]});})();
