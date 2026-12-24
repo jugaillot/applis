@@ -774,9 +774,22 @@ function runQuiz(c){
   }
   if(c.pre)c.pre(step);else step();
 }
+/* mauvaises réponses « qui ressemblent » : les phrases les plus proches (mots communs) de toutes les expressions, complétées par le même thème */
+const _STW=new Set('the a an to of in on at is are am be do does did you your i me my we it he she they this that and or for with can could would will please s t de la le les un une des du et à au aux en est que qui je tu il elle on nous vous ils pour avec dans ce cette ne pas se sur mon ma mes ton ta tes votre vos d l j n m c qu'.split(' '));
+const _tok=x=>new Set(String(x).toLowerCase().replace(/[’']/g,' ').split(/[^a-zàâäçéèêëîïôöùûüÿœ]+/).filter(w=>w.length>1&&!_STW.has(w)));
+const _jac=(a,b)=>{if(!a.size||!b.size)return 0;let n=0;a.forEach(w=>{if(b.has(w))n++});return n/(a.size+b.size-n)};
+let _EP=null;
+function exprPool(){if(_EP)return _EP;_EP=[];EXPR.forEach(t=>t.items.forEach(x=>_EP.push({x,t,e:_tok(x.en),f:_tok(x.fr)})));return _EP}
+function nearItems(it,t,n){
+  const P=exprPool(),me={e:_tok(it.en),f:_tok(it.fr)};
+  const sc=P.filter(o=>o.x!==it&&o.x.en!==it.en&&o.x.fr!==it.fr).map(o=>({o,s:(_jac(me.e,o.e)+_jac(me.f,o.f))/2+Math.random()*.03})).filter(r=>r.s>=.02&&r.s<.85).sort((a,b)=>b.s-a.s);
+  const out=[];sc.forEach(r=>{if(out.length<2&&!out.some(y=>y.fr===r.o.x.fr||y.en===r.o.x.en))out.push(r.o.x)});
+  shuffle(t.items.filter(x=>x!==it&&!out.includes(x))).forEach(x=>{if(out.length<n&&!out.some(y=>y.fr===x.fr||y.en===x.en))out.push(x)});
+  return out.slice(0,n);
+}
 function startExpr(t){
   const qs=shuffle(t.items).map((it,i)=>{
-    const others=shuffle(t.items.filter(x=>x!==it)).slice(0,3);
+    const others=nearItems(it,t,3);
     return i%2===0?{key:'e:'+it.id+':f',src:t.titre,small:'Comment dit-on en anglais ?',prompt:it.fr,opts:[it.en,...others.map(x=>x.en)],ans:it.en,exp:'<b>'+esc(it.en)+'</b><br>'+esc(it.fr)}
       :{key:'e:'+it.id+':e',src:t.titre,small:'Que veut dire cette phrase ?',prompt:it.en,say:it.en,opts:[it.fr,...others.map(x=>x.fr)],ans:it.fr,exp:'<b>'+esc(it.en)+'</b><br>'+esc(it.fr)};
   });
