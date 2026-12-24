@@ -736,11 +736,11 @@ function runQuiz(c){
   }
   /* question « écoute, puis répète à voix haute » : le micro vérifie ; sans micro (ou si on préfère), on se note soi-même */
   function stepRep(r){
-    $('gm').innerHTML='<div class="q"><small>Phrase '+Math.min(i+1,q.length)+' / '+q.length+(r.retry?' · on la redit':'')+(r.src?' · '+esc(r.src):'')+'</small><small style="margin-top:-2px">Écoute, puis répète à voix haute</small>'+esc(r.rep)+'<br><span style="font-size:15px;font-weight:400;opacity:.7">'+esc(r.fr||'')+'</span></div>'
+    $('gm').innerHTML='<div class="q"><small>Phrase '+Math.min(i+1,q.length)+' / '+q.length+(r.retry?' · on la redit':'')+(r.src?' · '+esc(r.src):'')+'</small><small style="margin-top:-2px">'+(r.ctx?'🎭 Jeu de rôle · tu es '+esc(r.me)+' : réponds à voix haute':'Écoute, puis répète à voix haute')+'</small>'+(r.ctx?'<span style="display:block;font-size:15px;font-weight:400;opacity:.8;margin:2px 0 8px">'+esc(r.ctx[0])+' : « '+esc(r.ctx[1])+' »</span>':'')+esc(r.rep)+'<br><span style="font-size:15px;font-weight:400;opacity:.7">'+esc(r.fr||'')+'</span></div>'
       +'<div class="say"><button class="sbtn" id="a1">🔊</button><button class="sbtn slow" id="a2">🐢</button></div>'
       +(SR?'<button class="go" id="mic">🎤 Appuie et parle</button><div id="heard" class="sub"></div><button class="go sk" id="selfB">Pas de micro ? Je me note moi-même</button>':'')
       +'<div id="self" '+(SR?'hidden':'')+'><div class="sub">Dis la phrase à voix haute, puis note-toi :</div><button class="go" id="s1">✔ Je l’ai dite sans hésiter</button><button class="go sk" id="s0">✖ Pas encore</button></div><div id="fbx"></div>';
-    $('a1').onclick=()=>speak(r.rep);$('a2').onclick=()=>speak(r.rep,true);setTimeout(()=>{if(my===SESS)speak(r.rep)},250);
+    const sp=slow=>r.ctx?speakSeq([r.ctx],slow):speak(r.rep,slow);$('a1').onclick=()=>sp();$('a2').onclick=()=>sp(true);setTimeout(()=>{if(my===SESS)sp()},250);
     let done=false;
     const verdict=(ok,heard)=>{if(done||my!==SESS)return;done=true;
       if(!r.retry&&ok)good++;if(!ok&&!r.retry)q.push(Object.assign({},r,{retry:true}));
@@ -790,11 +790,17 @@ function startDial(d){
   const qs=d.qs.map((x,i)=>({key:'l:'+d.id+':'+i,src:d.titre,prompt:x[0],opts:x[1],ans:x[1][x[2]],exp:esc(x[3])}));
   runQuiz({les:()=>lessonHtml({t:'dial',arg:d}),title:d.emoji+' '+d.titre,col:'#2e86c1',lv:NIVI(d.niv),kind:'dial',qs,star:'dia-'+d.id,again:()=>startDial(d),lines:d.lines,replay:slow=>speakSeq(d.lines,slow),
     pre:cb=>{
-      $('gm').innerHTML='<div class="q"><small>Niveau '+d.niv+' · écoute</small>'+esc(d.titre)+'</div><div class="say" style="justify-content:center"><button class="sbtn" id="pl">▶ Écouter</button><button class="sbtn slow" id="ps">🐢</button></div><p style="text-align:center;opacity:.8">Écoute le dialogue, puis réponds aux questions. Tu peux le réécouter autant de fois que tu veux.</p><button class="go" id="sh" style="background:#889">👁 Voir le texte</button><div id="tx" hidden style="margin:10px 0;text-align:left"></div><button class="go" id="rd">J’ai écouté, aux questions</button>';
+      $('gm').innerHTML='<div class="q"><small>Niveau '+d.niv+' · écoute</small>'+esc(d.titre)+'</div><div class="say" style="justify-content:center"><button class="sbtn" id="pl">▶ Écouter</button><button class="sbtn slow" id="ps">🐢</button></div><p style="text-align:center;opacity:.8">Écoute le dialogue, puis réponds aux questions. Tu peux le réécouter autant de fois que tu veux.</p><button class="go" id="rl" style="background:#d1495b">🎭 Jouer le rôle de '+esc(d.lines[1][0])+'</button><button class="go" id="sh" style="background:#889">👁 Voir le texte</button><div id="tx" hidden style="margin:10px 0;text-align:left"></div><button class="go" id="rd">J’ai écouté, aux questions</button>';
       $('pl').onclick=()=>speakSeq(d.lines);$('ps').onclick=()=>speakSeq(d.lines,true);setTimeout(()=>speakSeq(d.lines),300);
       $('sh').onclick=()=>{const t=$('tx');t.hidden=!t.hidden;t.innerHTML=d.lines.map(l=>'<p><b>'+esc(l[0])+' :</b> '+esc(l[1])+'</p>').join('')+'<p style="opacity:.7"><i>'+esc(d.fr)+'</i></p>'};
-      $('rd').onclick=()=>{try{speechSynthesis.cancel()}catch(e){}cb()};
+      $('rd').onclick=()=>{try{speechSynthesis.cancel()}catch(e){}cb()};$('rl').onclick=()=>{try{speechSynthesis.cancel()}catch(e){}startRole(d)};
     }});
+}
+/* jeu de rôle : on joue le 2e personnage d'un dialogue, l'autre parle puis on répond à voix haute */
+function startRole(d){
+  const me2=d.lines[1][0],qs=[];
+  d.lines.forEach((l,i)=>{if(l[0]===me2)qs.push({src:d.titre,rep:l[1],fr:'',me:me2,ctx:i>0&&d.lines[i-1][0]!==me2?d.lines[i-1]:null})});
+  runQuiz({les:()=>lessonHtml({t:'dial',arg:d}),title:'🎭 '+d.titre,col:'#2e86c1',qs,again:()=>startRole(d)});
 }
 function startPron(s){
   let qs;
