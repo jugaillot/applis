@@ -548,14 +548,14 @@ let SEC=null;
 const NCOL='#8e5bd1',SCOL='#246270';
 const gstars=(p,k)=>stars((p.units[k]||{}).best||0);
 function renderSpec(){
-  $('spec').innerHTML='<button class="mode" data-s="voc"><span class="e">📚</span><span><b>Vocabulaire</b><small>5 niveaux, <span id="nThm">60</span> thèmes : leçons, paires, pendu, duel</small></span></button><button class="mode" data-s="gram"><span class="e">📘</span><span><b>Grammaire</b><small>La règle en bref, puis des questions</small></span></button><button class="mode" data-s="irr"><span class="e">🔀</span><span><b>Verbes irréguliers</b><small>Complète les 3 formes : infinitif, passé, participe</small></span></button><button class="mode" data-s="expr"><span class="e">💬</span><span><b>Expressions utiles</b><small>Restaurant, voyage, téléphone, santé…</small></span></button><button class="mode" data-s="dial"><span class="e">🎧</span><span><b>Écoute</b><small>Dialogues à écouter, puis des questions</small></span></button><button class="mode" data-s="pron"><span class="e">🗣️</span><span><b>Prononciation</b><small>Sons qui se ressemblent, mots piégeux</small></span></button><button class="mode" data-s="err"><span class="e">🧩</span><span><b>Mes erreurs</b><small id="errN">Reprends ce que tu as raté</small></span></button>';
+  $('spec').innerHTML='<button class="mode" data-s="voc"><span class="e">📚</span><span><b>Vocabulaire</b><small>5 niveaux, <span id="nThm">60</span> thèmes : leçons, paires, pendu, duel</small></span></button><button class="mode" data-s="gram"><span class="e">📘</span><span><b>Grammaire</b><small>La règle en bref, puis des questions</small></span></button><button class="mode" data-s="irr"><span class="e">🔀</span><span><b>Verbes irréguliers</b><small>Complète les 3 formes : infinitif, passé, participe</small></span></button><button class="mode" data-s="expr"><span class="e">💬</span><span><b>Expressions utiles</b><small>Restaurant, voyage, téléphone, santé…</small></span></button><button class="mode" data-s="dial"><span class="e">🎧</span><span><b>Écoute</b><small>Dialogues à écouter, puis des questions</small></span></button><button class="mode" data-s="pron"><span class="e">🗣️</span><span><b>Prononciation</b><small>Sons qui se ressemblent, mots piégeux</small></span></button><button class="mode" data-s="parl"><span class="e">🎤</span><span><b>Parler</b><small>Écoute une phrase, puis répète-la à voix haute</small></span></button><button class="mode" data-s="err"><span class="e">🧩</span><span><b>Mes erreurs</b><small id="errN">Reprends ce que tu as raté</small></span></button>';
   {const nt=DATA.niveaux.reduce((a,l)=>a+l.units.length,0);if($('nThm'))$('nThm').textContent=nt}
   {const pe=me();if(pe&&$('errN')){const n=errCount(pe);$('errN').textContent=n?n+' à revoir':'Rien à revoir pour l’instant'}}
 }
 /* niveau affiché dans une catégorie : par défaut celui du joueur pour ce type d'exercice, modifiable par les onglets A1 → C1 */
 const SECLV={};
-function secLv(p,k){return SECLV[k]!=null?SECLV[k]:Math.min(4,Math.max(0,progLevel(p,k).lv))}
-function lvTabs(id,k,p){const cur=secLv(p,k);$(id).innerHTML=DATA.niveaux.map((l,i)=>'<button style="--lc:'+l.couleur+'" class="'+(i===cur?'on':'')+'" data-i="'+i+'"><b>'+l.n+' · '+esc(l.nom)+'</b><small>'+l.code+(i===progLevel(p,k).lv?' · ton niveau':'')+'</small></button>').join('');
+function secLv(p,k){return SECLV[k]!=null?SECLV[k]:Math.min(4,Math.max(0,progLevel(p,k==='parl'?'expr':k).lv))}
+function lvTabs(id,k,p){const cur=secLv(p,k);$(id).innerHTML=DATA.niveaux.map((l,i)=>'<button style="--lc:'+l.couleur+'" class="'+(i===cur?'on':'')+'" data-i="'+i+'"><b>'+l.n+' · '+esc(l.nom)+'</b><small>'+l.code+(i===progLevel(p,k==='parl'?'expr':k).lv?' · ton niveau':'')+'</small></button>').join('');
   const on=$(id).querySelector('.on');if(on&&on.scrollIntoView)try{on.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}}
 ['gramLv:gram','xLv:X','irrLv:irr'].forEach(x=>{const [id,k]=x.split(':');$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;SECLV[k==='X'?SEC:k]=+b.dataset.i;viewHome()}});
 $('spec').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;SEC=b.dataset.s;delete SECLV[SEC];if(SEC==='voc')LV=progLevel(me(),'voc').lv;viewHome();window.scrollTo(0,0)};
@@ -708,6 +708,7 @@ function runQuiz(c){
     if(my!==SESS)return;
     if(i>=q.length)return fin();
     const r=q[i];
+    if(r.rep)return stepRep(r);
     $('gm').innerHTML='<div class="q"><small>Question '+Math.min(i+1,q.length)+' / '+q.length+(r.retry?' · on la revoit':'')+(r.src?' · '+esc(r.src):'')+'</small>'+(r.small?'<small style="margin-top:-2px">'+esc(r.small)+'</small>':'')+esc(r.prompt)+'</div>'
       +((r.say||c.replay)?'<div class="say"><button class="sbtn" id="a1">🔊</button><button class="sbtn slow" id="a2">🐢</button>'+(c.lines?'<button class="sbtn slow" id="a3" style="font-size:16px">👁 Texte</button>':'')+'</div>'+(c.lines?'<div id="a4" hidden class="card3" style="margin:8px 0;text-align:left"></div>':''):'')
       +'<div class="ch" id="ch"></div><div id="fbx"></div>';
@@ -727,6 +728,37 @@ function runQuiz(c){
     window.scrollTo(0,0);
     const mySt=i;healCheck($('gm'),()=>my===SESS&&i===mySt&&!!$('gm').querySelector('.q'),()=>{if(my===SESS&&i===mySt)step()});
   }
+  /* question « écoute, puis répète à voix haute » : le micro vérifie ; sans micro (ou si on préfère), on se note soi-même */
+  function stepRep(r){
+    $('gm').innerHTML='<div class="q"><small>Phrase '+Math.min(i+1,q.length)+' / '+q.length+(r.retry?' · on la redit':'')+(r.src?' · '+esc(r.src):'')+'</small><small style="margin-top:-2px">Écoute, puis répète à voix haute</small>'+esc(r.rep)+'<br><span style="font-size:15px;font-weight:400;opacity:.7">'+esc(r.fr||'')+'</span></div>'
+      +'<div class="say"><button class="sbtn" id="a1">🔊</button><button class="sbtn slow" id="a2">🐢</button></div>'
+      +(SR?'<button class="go" id="mic">🎤 Appuie et parle</button><div id="heard" class="sub"></div><button class="go sk" id="selfB">Pas de micro ? Je me note moi-même</button>':'')
+      +'<div id="self" '+(SR?'hidden':'')+'><div class="sub">Dis la phrase à voix haute, puis note-toi :</div><button class="go" id="s1">✔ Je l’ai dite sans hésiter</button><button class="go sk" id="s0">✖ Pas encore</button></div><div id="fbx"></div>';
+    $('a1').onclick=()=>speak(r.rep);$('a2').onclick=()=>speak(r.rep,true);setTimeout(()=>{if(my===SESS)speak(r.rep)},250);
+    let done=false;
+    const verdict=(ok,heard)=>{if(done||my!==SESS)return;done=true;
+      if(!r.retry&&ok)good++;if(!ok&&!r.retry)q.push(Object.assign({},r,{retry:true}));
+      ok?sOk():sKo();
+      ['mic','selfB','self'].forEach(x=>{if($(x))$(x).style.display='none'});
+      $('fbx').innerHTML='<div class="fi '+(ok?'ok':'ko')+'"><b>'+(ok?'Bravo !':'Pas tout à fait…')+'</b><div><b>'+esc(r.rep)+'</b><br>'+esc(r.fr||'')+(heard?'<br><small>J’ai entendu : « '+esc(heard)+' »</small>':'')+'</div><button id="nx">'+(i+1<q.length?'Continuer':'Voir le résultat')+'</button></div>';
+      $('nx').onclick=()=>{i++;step()};$('fbx').scrollIntoView({block:'end',behavior:'smooth'})};
+    $('s1').onclick=()=>verdict(true);$('s0').onclick=()=>verdict(false);
+    if(SR){
+      $('selfB').onclick=()=>{$('self').hidden=false;$('selfB').style.display='none'};
+      let busy=false;
+      $('mic').onclick=()=>{
+        if(busy||done)return;busy=true;try{speechSynthesis.cancel()}catch(e){}$('mic').textContent='… je t’écoute';
+        let rc;try{rc=new SR();rc.lang='en-GB';rc.maxAlternatives=3;rc.interimResults=false}catch(e){busy=false;$('self').hidden=false;return}
+        rc.onresult=e=>{
+          const alts=[...e.results[0]].map(a=>norm(a.transcript)),t=normW(r.rep),tw=t.split(' ');
+          const ok=alts.some(a=>{const w=a.split(' ');return a===t||(t.length>=5&&lev(a,t)<=Math.max(1,Math.floor(t.length/12)))||(tw.length>2&&tw.filter(x=>w.includes(x)).length/tw.length>=.8)});
+          busy=false;verdict(ok,alts[0])};
+        rc.onerror=()=>{busy=false;$('mic').textContent='🎤 Réessayer';$('heard').textContent='Je n’ai pas bien entendu. Réessaie, ou note-toi toi-même.'};
+        rc.onend=()=>{if(busy&&!done){busy=false;$('mic').textContent='🎤 Réessayer'}};
+        try{rc.start()}catch(e){busy=false;$('mic').textContent='🎤 Réessayer'}
+      };
+    }
+  }
   function fin(){
     const pc=total?good/total:1,st=pc>=1?3:pc>=.8?2:pc>=.6?1:0,xp=good*10+15+(pc>=1?10:0);
     gxp(p,xp);if(c.lv!=null)perf(p,c.lv,pc,c.kind);
@@ -743,6 +775,10 @@ function startExpr(t){
       :{key:'e:'+it.id+':e',src:t.titre,small:'Que veut dire cette phrase ?',prompt:it.en,say:it.en,opts:[it.fr,...others.map(x=>x.fr)],ans:it.fr,exp:'<b>'+esc(it.en)+'</b><br>'+esc(it.fr)};
   });
   runQuiz({les:()=>lessonHtml({t:'expr',arg:t}),title:t.emoji+' '+t.titre,col:'#e08a1e',lv:NIVI(t.niv),kind:'expr',qs,star:'exp-'+t.id,again:()=>startExpr(t)});
+}
+function startParl(t){
+  const qs=shuffle(t.items).map(it=>({src:t.titre,rep:it.en,fr:it.fr}));
+  runQuiz({les:()=>lessonHtml({t:'expr',arg:t}),title:'🎤 '+t.titre,col:'#d1495b',qs,star:'par-'+t.id,again:()=>startParl(t)});
 }
 function startDial(d){
   const qs=d.qs.map((x,i)=>({key:'l:'+d.id+':'+i,src:d.titre,prompt:x[0],opts:x[1],ans:x[1][x[2]],exp:esc(x[3])}));
@@ -771,6 +807,7 @@ function startErr(){
 const PIEGE_SET={id:'piege',emoji:'⚠️',titre:'Mots piégeux',tip:''};
 const SECS={expr:{list:()=>EXPR,pre:'exp-',col:'#e08a1e',sub:'Des phrases toutes faites pour se débrouiller',sub2:t=>'Niveau '+t.niv+' · '+t.items.length+' phrases',run:startExpr},
             dial:{list:()=>DIAL,pre:'dia-',col:'#2e86c1',sub:'Écoute un dialogue, puis réponds aux questions',sub2:t=>'Niveau '+t.niv+' · '+t.qs.length+' questions',run:startDial},
+            parl:{list:()=>EXPR,pre:'par-',col:'#d1495b',sub:'Écoute une phrase, puis dis-la à voix haute',sub2:t=>'Niveau '+t.niv+' · '+t.items.length+' phrases à dire',run:startParl},
             pron:{list:()=>PRON.concat([PIEGE_SET]),pre:'pro-',col:'#b0398f',sub:'Distingue les sons qui se ressemblent',sub2:t=>t.id==='piege'?'10 mots à prononcer':t.pairs.length+' paires de sons',run:startPron}};
 function renderSecX(p){
   const S=SECS[SEC];
@@ -1120,6 +1157,11 @@ function stepsFor(it,p){
   const b=p.srs[it.id]?p.srs[it.id][0]:-1,canOrder=toks(it.ex).length>=4;
   if(b<0)return[{t:'mcq_en_fr'},{t:'mcq_fr_en',late:true}];   /* mot nouveau : on devine d'abord, la traduction est dévoilée après la réponse */
   if(b<=1)return[{t:'mcq_fr_en'}];
+  if(it.lvl>=3&&canOrder){   /* à partir de B1 : la phrase entière plutôt que le mot isolé */
+    if(b===2)return[{t:(SR&&Math.random()<.5)?'saysent':'cloze'}];
+    if(b===3)return[{t:'order'}];
+    const pk=['cloze','order','dictee'];if(SR)pk.push('saysent');return[{t:pk[Math.floor(Math.random()*pk.length)]}];
+  }
   if(b===2)return[{t:(SR&&Math.random()<.4)?'say':'listen'}];
   if(b===3)return[{t:canOrder?'order':'dictee'}];
   return[{t:Math.random()<.5?'dictee':(canOrder?'order':'dictee')}];
@@ -1148,7 +1190,7 @@ function next(first){
   bar();
   if(LS.i>=LS.steps.length)return finish();
   const s=LS.steps[LS.i],it=ITEMS[s.id];
-  const R={card:exCard,mcq_en_fr:exMcq,mcq_fr_en:exMcq,listen:exListen,dictee:exDictee,order:exOrder,say:exSay}[s.t];
+  const R={card:exCard,mcq_en_fr:exMcq,mcq_fr_en:exMcq,listen:exListen,dictee:exDictee,order:exOrder,say:exSay,saysent:exSay,cloze:exCloze}[s.t];
   $('ex').innerHTML='';R(s,it,$('ex'));
   window.scrollTo(0,0);
   {const my=LS,i0=LS.i;healCheck($('ex'),()=>LS===my&&LS.i===i0&&/^(mcq|listen)/.test(s.t)&&!!$('ex').querySelector('.q'),()=>{if(LS===my&&LS.i===i0){$('ex').innerHTML='';R(s,it,$('ex'))}})}
@@ -1219,18 +1261,29 @@ function exOrder(s,it,el){
   };
   draw();
 }
+/* phrase à trous : le mot manque dans la phrase d'exemple (si on ne le retrouve pas tel quel, on bascule sur l'écoute) */
+function exCloze(s,it,el){
+  const w=normW(it.en),esc2=w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),m=new RegExp("(^|[^A-Za-z’'])("+esc2+")(?![A-Za-z])",'i').exec(it.ex);
+  if(!m||m[2].toLowerCase()!==w){s.t='listen';return exListen(s,it,el)}
+  const gap=it.ex.slice(0,m.index+m[1].length)+'_____'+it.ex.slice(m.index+m[1].length+m[2].length);
+  const opts=shuffle([w,...distract(it,'en').map(normW)]);
+  el.innerHTML='<div class="q"><small>Complète la phrase</small>'+esc(gap)+'</div><div style="opacity:.7;margin:-4px 0 10px">'+esc(it.exfr)+'</div><div class="ch" id="ch"></div>';
+  $('ch').innerHTML=opts.map(o=>'<button>'+esc(o)+'</button>').join('');
+  [...$('ch').children].forEach(b=>b.onclick=()=>{const ok=b.textContent===w;[...$('ch').children].forEach(x=>{x.disabled=true;if(x.textContent===w)x.classList.add('ok')});if(!ok)b.classList.add('ko');speak(it.ex);feedback(s,it,ok,w)});
+}
 function exSay(s,it,el){
-  el.innerHTML='<div class="q"><small>À toi de parler</small>Dis à voix haute :<br><span style="color:var(--lc)">'+esc(it.en)+'</span></div><div class="say"><button class="sbtn slow" id="a1">🔊 Écouter</button></div><button class="go" id="gr">🎤 Appuie et parle</button><div id="heard" class="sub"></div><button class="go sk" id="sk">Passer (pas de micro)</button>';
-  $('a1').onclick=()=>speak(it.en);
+  const T=s.t==='saysent'?it.ex:it.en;
+  el.innerHTML='<div class="q"><small>À toi de parler</small>Dis à voix haute :<br><span style="color:var(--lc)">'+esc(T)+'</span></div><div class="say"><button class="sbtn slow" id="a1">🔊 Écouter</button></div><button class="go" id="gr">🎤 Appuie et parle</button><div id="heard" class="sub"></div><button class="go sk" id="sk">Passer (pas de micro)</button>';
+  $('a1').onclick=()=>speak(T);
   let busy=false;
   $('sk').onclick=()=>{s.t='listen';next(true)};     /* le micro ne marche pas : on remplace par un exercice d'écoute */
   $('gr').onclick=()=>{
     if(busy)return;busy=true;$('gr').textContent='… je t’écoute';
     let r;try{r=new SR();r.lang='en-GB';r.maxAlternatives=3;r.interimResults=false}catch(e){s.t='listen';return next(true)}
     r.onresult=e=>{
-      const alts=[...e.results[0]].map(a=>norm(a.transcript)),t=normW(it.en);
+      const alts=[...e.results[0]].map(a=>norm(a.transcript)),t=normW(T);
       const ok=alts.some(a=>{const w=a.replace(/^to /,'');return w===t||(t.length>=5&&lev(w,t)<=1)||(t.split(' ').length>2&&t.split(' ').filter(x=>w.split(' ').includes(x)).length/t.split(' ').length>=.8)});
-      $('heard').textContent='J’ai entendu : « '+alts[0]+' »';$('gr').style.display='none';$('sk').style.display='none';feedback(s,it,ok,it.en);
+      $('heard').textContent='J’ai entendu : « '+alts[0]+' »';$('gr').style.display='none';$('sk').style.display='none';feedback(s,it,ok,T);
     };
     r.onerror=()=>{busy=false;$('gr').textContent='🎤 Réessayer';$('heard').textContent='Je n’ai pas bien entendu. Réessaie, ou passe.'};
     r.onend=()=>{if(busy&&!$('fb').className){busy=false;$('gr').textContent='🎤 Réessayer'}};
