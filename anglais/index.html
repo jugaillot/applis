@@ -39,7 +39,9 @@ main{width:100%;max-width:760px;margin:0 auto;padding:12px 12px 90px}
 .lv button.on{background:var(--lc);color:#fff}
 .sub{font-size:14px;color:#556;margin:2px 2px 10px}
 .units{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.u{background:#fff;border:2px solid #dfe6dc;border-radius:16px;padding:12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;border-bottom-width:5px}
+.u.rec{box-shadow:0 0 0 3px #f2b84b88}
+.u .reco{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:#f2b84b;color:#4a3300;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.u{position:relative;background:#fff;border:2px solid #dfe6dc;border-radius:16px;padding:12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;border-bottom-width:5px}
 .u:active{transform:translateY(2px)}
 .u .em{font-size:36px;line-height:1.1}
 .u b{font-size:15px;line-height:1.2}
@@ -396,6 +398,9 @@ $('pg').onclick=e=>{
 };
 $('pAdd').onclick=()=>{const n=prompt('Prénom du nouveau joueur ?');if(!n||!n.trim())return;ST.players.push({id:'p'+Date.now().toString(36),nom:n.trim(),col:COLS[ST.players.length%COLS.length],days:{},time:{},goal:{d:10,w:0},units:{},srs:{}});save();viewPick()};
 
+/* thèmes non maîtrisés (moins de 2 étoiles) d'abord, le 1er est « conseillé » */
+function ordU(L,sf){return L.map((x,i)=>({x,i,s:sf(x)})).sort((a,b)=>((a.s>=2)-(b.s>=2))||a.i-b.i).map(o=>o.x)}
+function recB(i,s){return i===0&&s<2?'<span class="reco">👉 Conseillé</span>':''}
 function stars(n){return '★'.repeat(n)+'<s>'+'★'.repeat(3-n)+'</s>'}
 function viewHome(){
   const p=me();if(!p)return viewPick();
@@ -411,7 +416,7 @@ function viewHome(){
   $('lv').innerHTML=DATA.niveaux.map((l,i)=>'<button style="--lc:'+l.couleur+'" class="'+(i===LV?'on':'')+'" data-i="'+i+'"><b>'+l.n+' · '+esc(l.nom)+'</b><small>'+l.code+(i===progLevel(p,'voc').lv?' · ton niveau':'')+'</small></button>').join('');
   const done=L.units.filter(u=>(p.units[u.id]||{}).best>=2).length;
   $('lvSub').textContent=L.sous+' — '+done+'/'+L.units.length+' thèmes bien maîtrisés';
-  $('units').innerHTML=L.units.map(u=>{const s=(p.units[u.id]||{}).best||0;return '<button class="u" style="border-color:'+(s?L.couleur+'66':'')+'" data-u="'+u.id+'"><span class="em">'+u.emoji+'</span><b>'+esc(u.titre)+'</b><span class="st">'+stars(s)+'</span><small>'+u.items.length+' mots</small></button>'}).join('');
+  const vS=u=>(p.units[u.id]||{}).best||0;$('units').innerHTML=ordU(L.units,vS).map((u,ix)=>{const s=vS(u);return '<button class="u'+(ix===0&&s<2?' rec':'')+'" style="border-color:'+(s?L.couleur+'66':'')+'" data-u="'+u.id+'">'+recB(ix,s)+'<span class="em">'+u.emoji+'</span><b>'+esc(u.titre)+'</b><span class="st">'+stars(s)+'</span><small>'+u.items.length+' mots</small></button>'}).join('');
   renderSpec();renderSec(p);
   show('vHome');
 }
@@ -579,7 +584,7 @@ function renderSec(p){
   $('vocab').style.display=SEC==='voc'?'':'none';$('gramP').style.display=SEC==='gram'?'':'none';$('irrP').style.display=SEC==='irr'?'':'none';$('spec').style.display=SEC?'none':'';
   if(SEC==='gram'){setColor(SCOL);lvTabs('gramLv','gram',p);const GL=GRAM.filter(g=>NIVI(g.niv)===secLv(p,'gram')),done=GL.filter(g=>((p.units['gram-'+g.id]||{}).best||0)>=2).length;
     $('gramSub').textContent='La règle en bref, puis des questions — '+done+'/'+GL.length+' règles bien maîtrisées à ce niveau';
-    $('gramU').innerHTML=GL.map(g=>{const b=(p.units['gram-'+g.id]||{}).best||0;return '<button class="u" style="border-color:'+(b?SCOL+'66':'')+'" data-g="'+g.id+'"><span class="em">'+g.emoji+'</span><b>'+esc(g.titre)+'</b><span class="st">'+stars(b)+'</span><small>Niveau '+g.niv+' · '+g.qs.length+' questions</small></button>'}).join('')}
+    const gS=g=>(p.units['gram-'+g.id]||{}).best||0;$('gramU').innerHTML=ordU(GL,gS).map((g,ix)=>{const b=gS(g);return '<button class="u'+(ix===0&&b<2?' rec':'')+'" style="border-color:'+(b?SCOL+'66':'')+'" data-g="'+g.id+'">'+recB(ix,b)+'<span class="em">'+g.emoji+'</span><b>'+esc(g.titre)+'</b><span class="st">'+stars(b)+'</span><small>Niveau '+g.niv+' · '+g.qs.length+' questions</small></button>'}).join('')}
   if(SEC==='irr'){setColor(NCOL);lvTabs('irrLv','irr',p);const nb=l=>IRR.filter(v=>v.lvl===l).length,cl=secLv(p,'irr')+1;
     $('irrSub').textContent='Complète les 3 formes : infinitif, passé, participe passé';
     const T=[['lesson','📖','Leçon : tous les verbes',IRR.length+' verbes classés par niveau'],...IRRG.filter(g=>g[0]===cl).map(g=>[g[0],g[1],'Niveau '+g[3]+' · '+g[2],nb(g[0])+' verbes · QCM']),['w','✍️','En écrivant','tous niveaux · tu tapes les formes']];
@@ -815,7 +820,7 @@ function renderSecX(p){
   $('xLv').style.display='none';
   if(S){setColor(S.col);$('xSub').textContent=S.sub;let LST=S.list();
     if(SEC!=='pron'){lvTabs('xLv',SEC,p);$('xLv').style.display='';LST=LST.filter(t=>NIVI(t.niv)===secLv(p,SEC));$('xSub').textContent=S.sub+' — '+LST.filter(t=>((p.units[S.pre+t.id]||{}).best||0)>=2).length+'/'+LST.length+' bien maîtrisés à ce niveau'}
-    $('xU').innerHTML=LST.map(t=>{const b=(p.units[S.pre+t.id]||{}).best||0;return '<button class="u" data-id="'+t.id+'"><span class="em">'+t.emoji+'</span><b>'+esc(t.titre)+'</b><span class="st">'+stars(b)+'</span><small>'+esc(S.sub2(t))+'</small></button>'}).join('')}
+    const xS=t=>(p.units[S.pre+t.id]||{}).best||0;if(SEC!=='pron')LST=ordU(LST,xS);$('xU').innerHTML=LST.map((t,ix)=>{const b=xS(t);return '<button class="u'+(SEC!=='pron'&&ix===0&&b<2?' rec':'')+'" data-id="'+t.id+'">'+(SEC!=='pron'?recB(ix,b):'')+'<span class="em">'+t.emoji+'</span><b>'+esc(t.titre)+'</b><span class="st">'+stars(b)+'</span><small>'+esc(S.sub2(t))+'</small></button>'}).join('')}
   if(SEC==='err'){setColor('#c0562b');const n=errCount(p),d=dueCount(p);$('xSub').textContent='Reprends ce que tu as raté : une question disparaît quand tu la réussis 2 fois, à 2 jours différents.';
     $('xU').innerHTML='<button class="u" data-id="err" '+(n?'':'disabled style="opacity:.55"')+'><span class="em">🧩</span><b>Mes erreurs</b><span class="st" style="font-size:16px;letter-spacing:0;color:#c0562b">'+(n?n+' à revoir':errPending(p).length?'À revoir demain':'Rien à revoir 🎉')+'</span><small>Vocabulaire, grammaire, verbes, expressions, écoute, prononciation</small></button>'
      +'<button class="u" data-id="rev" '+(d?'':'disabled style="opacity:.55"')+'><span class="em">🔁</span><b>Mots à revoir</b><span class="st" style="font-size:16px;letter-spacing:0;color:#c0562b">'+(d?d+' mot'+(d>1?'s':''):'Rien à revoir 🎉')+'</span><small>Vocabulaire (répétition espacée)</small></button>'}
