@@ -3,7 +3,7 @@ const EXPR=[
 {id:'resto',emoji:'🍽️',titre:'Au restaurant',niv:'A1',items:[
  ['Could I see the menu, please?','Puis-je voir la carte, s’il vous plaît ?'],['I’d like the soup, please.','Je voudrais la soupe, s’il vous plaît.'],['What do you recommend?','Que recommandez-vous ?'],['Is this dish vegetarian?','Ce plat est-il végétarien ?'],
  ['Could we have the bill, please?','L’addition, s’il vous plaît ?'],['Do you accept cards?','Acceptez-vous les cartes ?'],['I have an allergy to nuts.','Je suis allergique aux noix.'],['A table for two, please.','Une table pour deux, s’il vous plaît.']]},
-{id:'tel',emoji:'📞',titre:'Au téléphone',niv:'A2',items:[
+{id:'tel',emoji:'📞',titre:'Appeler une entreprise',niv:'A2',items:[
  ['Hello, this is Julien speaking.','Allô, ici Julien.'],['Could I speak to Mr Smith?','Puis-je parler à M. Smith ?'],['Hold on, please.','Ne quittez pas, s’il vous plaît.'],['I’m sorry, he’s not available.','Désolé, il n’est pas disponible.'],
  ['Can I take a message?','Puis-je prendre un message ?'],['Could you repeat that, please?','Pouvez-vous répéter, s’il vous plaît ?'],['I’ll call you back later.','Je vous rappellerai plus tard.'],['You have the wrong number.','Vous vous êtes trompé de numéro.']]},
 {id:'dir',emoji:'🧭',titre:'Demander son chemin',niv:'A1',items:[

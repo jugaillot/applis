@@ -88,5 +88,33 @@ const GRAM=[
  'Mots-clés : ever, never, already, yet. Jamais avec une date passée précise (yesterday) : là on utilise le passé simple.'],
  qs:[['I have never ___ sushi.',['ate','eaten','eat'],1,'have + participe passé : <b>eaten</b>.'],['She ___ lived here for ten years.',['have','has','is'],1,'she → <b>has</b>.'],['We’ve known each other ___ 2015.',['for','since','ago'],1,'Point de départ → <b>since</b>.'],
  ['He has worked here ___ three years.',['for','since','from'],0,'Durée → <b>for</b>.'],['Have you ___ been to London ?',['ever','already','last'],0,'Question d’expérience → <b>ever</b>.'],['I ___ finished my homework yet.',['haven’t','didn’t','am not'],0,'« yet » + négation → <b>haven’t</b>.'],
- ['They ___ to Spain twice.',['have been','went','go'],0,'Expérience → <b>have been</b>.'],['Quelle phrase est correcte ?',['I have seen him yesterday.','I saw him yesterday.','I see him yesterday.'],1,'« yesterday » = date précise → passé simple : <b>I saw him</b>.']]}
+ ['They ___ to Spain twice.',['have been','went','go'],0,'Expérience → <b>have been</b>.'],['Quelle phrase est correcte ?',['I have seen him yesterday.','I saw him yesterday.','I see him yesterday.'],1,'« yesterday » = date précise → passé simple : <b>I saw him</b>.']]},
+{id:'cond',emoji:'🔀',titre:'Conditionnel : if… would',niv:'B2',rappel:[
+ '<b>Type 1</b> (réel) : if + présent, <b>will</b> + verbe — If it rains, I <b>will</b> stay home.',
+ '<b>Type 2</b> (irréel, présent) : if + passé, <b>would</b> + verbe — If I had time, I <b>would</b> travel.',
+ '<b>Type 3</b> (irréel, passé) : if + <b>had</b> + participe, <b>would have</b> + participe — If I had known, I would have called.'],
+ qs:[['If it rains tomorrow, we ___ at home.',['will stay','would stay','stayed'],0,'Situation réelle → if + présent, <b>will</b>.'],['If I ___ rich, I would buy a boat.',['am','were','will be'],1,'Irréel du présent → if + passé : <b>were</b> (ou was).'],['If she had studied, she ___ the exam.',['would pass','would have passed','will pass'],1,'Irréel du passé → <b>would have</b> + participe.'],
+ ['If I ___ you, I would apologise.',['am','was','were'],2,'« If I were you » : conseil, on emploie <b>were</b>.'],['I would travel more if I ___ more money.',['have','had','would have'],1,'Après if, pas de would : <b>had</b>.'],['If you heat ice, it ___ .',['melts','would melt','will have melted'],0,'Vérité générale → présent des deux côtés : <b>melts</b>.'],
+ ['If we had left earlier, we ___ the train.',['would catch','would have caught','caught'],1,'Type 3 → <b>would have caught</b>.'],['Quelle phrase est correcte ?',['If I would know, I would tell you.','If I knew, I would tell you.','If I know, I would tell you.'],1,'Type 2 : <b>If I knew, I would tell</b>.']]},
+{id:'passif',emoji:'🔁',titre:'Le passif',niv:'B2',rappel:[
+ 'Passif = <b>to be</b> (au bon temps) + <b>participe passé</b> : The window <b>was broken</b>.',
+ 'Présent : is made · passé : was made · futur : will be made · present perfect : has been made.',
+ 'L’auteur de l’action s’ajoute avec <b>by</b> : The book was written <b>by</b> a child.'],
+ qs:[['English ___ in many countries.',['speaks','is spoken','is speaking'],1,'Sujet qui subit l’action → <b>is spoken</b>.'],['The house ___ in 1990.',['built','was built','is built'],1,'Passé → <b>was built</b>.'],['The report ___ by tomorrow.',['will finish','will be finished','is finishing'],1,'Futur passif → <b>will be finished</b>.'],
+ ['My bike ___ stolen.',['has been','have been','is being been'],0,'Present perfect passif → <b>has been</b> stolen.'],['The letter was written ___ my uncle.',['from','by','with'],1,'L’auteur se marque avec <b>by</b>.'],['Cars ___ here every day.',['are made','is made','make'],0,'Pluriel → <b>are made</b>.'],
+ ['The cake ___ eaten yet.',['hasn’t been','wasn’t being','isn’t be'],0,'« yet » + passif → <b>hasn’t been</b> eaten.'],['Quelle phrase est au passif ?',['They cleaned the room.','The room was cleaned.','The room cleans well.'],1,'<b>was cleaned</b> = be + participe passé.']]},
+{id:'rapporte',emoji:'💬',titre:'Le discours rapporté',niv:'B2',rappel:[
+ 'On <b>recule d’un temps</b> : présent → passé, will → <b>would</b>, can → <b>could</b>, passé simple → past perfect.',
+ '“I am tired.” → He said (that) he <b>was</b> tired.',
+ 'Les repères changent : today → that day, tomorrow → the next day, here → there. Pour une question : <b>asked if</b> + sujet + verbe (sans « do »).'],
+ qs:[['“I like tea.” → She said she ___ tea.',['likes','liked','will like'],1,'Présent → passé : <b>liked</b>.'],['“I will call you.” → He said he ___ call me.',['will','would','is going'],1,'will → <b>would</b>.'],['“I can swim.” → She said she ___ swim.',['can','could','able'],1,'can → <b>could</b>.'],
+ ['“Are you ready?” → He asked me ___ ready.',['if I was','was I','that I am'],0,'Question rapportée : <b>if I was</b> (pas d’inversion).'],['“I saw him.” → She said she ___ him.',['saw','had seen','has seen'],1,'Passé simple → <b>had seen</b>.'],['“I’m leaving tomorrow.” → He said he was leaving ___ .',['tomorrow','the next day','yesterday'],1,'tomorrow → <b>the next day</b>.'],
+ ['“Where do you live?” → She asked where I ___ .',['lived','do live','live do'],0,'Pas de « do » : <b>lived</b>.'],['Quelle phrase est correcte ?',['He said me he was late.','He told me he was late.','He told he was late.'],1,'<b>told</b> + personne ; <b>said</b> sans personne.']]},
+{id:'relatif',emoji:'🔗',titre:'Les pronoms relatifs',niv:'C1',rappel:[
+ '<b>who</b> = personne · <b>which</b> = chose · <b>that</b> = personne ou chose · <b>whose</b> = « dont » (possession).',
+ 'Défini (sans virgule) : The man <b>who</b> called is my boss. Non défini (avec virgules) : My boss, <b>who</b> is kind, called. Ici, « that » est impossible.',
+ 'Quand le relatif n’est pas sujet, on peut l’omettre : The book (that) I read was long.'],
+ qs:[['The woman ___ lives next door is a nurse.',['who','which','whose'],0,'Personne sujet → <b>who</b>.'],['This is the car ___ I bought last year.',['who','which','whose'],1,'Chose → <b>which</b> (ou that).'],['He is the writer ___ book won a prize.',['who','which','whose'],2,'« dont le livre » → <b>whose</b>.'],
+ ['My brother, ___ lives in Paris, is a chef.',['that','who','whose'],1,'Avec virgules, « that » est impossible → <b>who</b>.'],['The film ___ we saw was great.',['that','whose','what'],0,'<b>that</b> est possible (ou which, ou rien).'],['Dans « The book I read was long », le relatif est…',['obligatoire','omis, c’est possible','interdit'],1,'Relatif complément → on peut l’<b>omettre</b>.'],
+ ['That’s the house ___ roof was damaged.',['which','that','whose'],2,'Possession → <b>whose</b>.'],['Everything ___ he said was true.',['which','that','who'],1,'Après « everything », on emploie <b>that</b>.']]}
 ];
