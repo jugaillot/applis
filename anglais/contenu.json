@@ -3173,6 +3173,83 @@
        "exfr": "Allume la lumière, s'il te plaît."
       }
      ]
+    },
+    {
+     "id": "2-21",
+     "titre": "Verbes à particule (2)",
+     "emoji": "🔤",
+     "items": [
+      {
+       "id": "2-21-1",
+       "en": "get up",
+       "fr": "se lever",
+       "ex": "I get up at six every day.",
+       "exfr": "Je me lève à six heures tous les jours."
+      },
+      {
+       "id": "2-21-2",
+       "en": "sit down",
+       "fr": "s'asseoir",
+       "ex": "Please sit down.",
+       "exfr": "Asseyez-vous, s'il vous plaît."
+      },
+      {
+       "id": "2-21-3",
+       "en": "stand up",
+       "fr": "se lever, se mettre debout",
+       "ex": "Everyone stood up when she came in.",
+       "exfr": "Tout le monde s'est levé quand elle est entrée."
+      },
+      {
+       "id": "2-21-4",
+       "en": "come in",
+       "fr": "entrer",
+       "ex": "Come in and close the door.",
+       "exfr": "Entre et ferme la porte."
+      },
+      {
+       "id": "2-21-5",
+       "en": "go out",
+       "fr": "sortir",
+       "ex": "We go out on Saturday nights.",
+       "exfr": "Nous sortons le samedi soir."
+      },
+      {
+       "id": "2-21-6",
+       "en": "look for",
+       "fr": "chercher",
+       "ex": "I’m looking for my keys.",
+       "exfr": "Je cherche mes clés."
+      },
+      {
+       "id": "2-21-7",
+       "en": "put on",
+       "fr": "mettre (un vêtement)",
+       "ex": "Put on your coat, it’s cold.",
+       "exfr": "Mets ton manteau, il fait froid."
+      },
+      {
+       "id": "2-21-8",
+       "en": "take off",
+       "fr": "enlever",
+       "ex": "Take off your shoes, please.",
+       "exfr": "Enlève tes chaussures, s'il te plaît."
+      },
+      {
+       "id": "2-21-9",
+       "en": "turn off",
+       "fr": "éteindre",
+       "ex": "Turn off the TV before bed.",
+       "exfr": "Éteins la télé avant de dormir."
+      },
+      {
+       "id": "2-21-10",
+       "en": "wake up",
+       "fr": "se réveiller",
+       "ex": "I wake up early on Sundays.",
+       "exfr": "Je me réveille tôt le dimanche."
+      }
+     ]
     }
    ]
   },
@@ -4645,6 +4722,83 @@
        "exfr": "Il faut une qualification pour ce poste."
       }
      ]
+    },
+    {
+     "id": "3-20",
+     "titre": "Verbes à particule (3 bis)",
+     "emoji": "🧷",
+     "items": [
+      {
+       "id": "3-20-1",
+       "en": "give up",
+       "fr": "abandonner",
+       "ex": "Never give up on your dreams.",
+       "exfr": "N'abandonne jamais tes rêves."
+      },
+      {
+       "id": "3-20-2",
+       "en": "find out",
+       "fr": "découvrir, se renseigner",
+       "ex": "Let’s find out the opening hours.",
+       "exfr": "Renseignons-nous sur les horaires d'ouverture."
+      },
+      {
+       "id": "3-20-3",
+       "en": "carry on",
+       "fr": "continuer",
+       "ex": "Carry on with your work.",
+       "exfr": "Continuez votre travail."
+      },
+      {
+       "id": "3-20-4",
+       "en": "look after",
+       "fr": "s'occuper de",
+       "ex": "She looks after her grandmother.",
+       "exfr": "Elle s'occupe de sa grand-mère."
+      },
+      {
+       "id": "3-20-5",
+       "en": "run out of",
+       "fr": "ne plus avoir de",
+       "ex": "We’ve run out of milk.",
+       "exfr": "Nous n'avons plus de lait."
+      },
+      {
+       "id": "3-20-6",
+       "en": "set up",
+       "fr": "mettre en place, installer",
+       "ex": "They set up a small business.",
+       "exfr": "Ils ont monté une petite entreprise."
+      },
+      {
+       "id": "3-20-7",
+       "en": "sort out",
+       "fr": "régler, trier",
+       "ex": "I’ll sort out the problem tomorrow.",
+       "exfr": "Je réglerai le problème demain."
+      },
+      {
+       "id": "3-20-8",
+       "en": "work out",
+       "fr": "résoudre, s'entraîner",
+       "ex": "I work out three times a week.",
+       "exfr": "Je m'entraîne trois fois par semaine."
+      },
+      {
+       "id": "3-20-9",
+       "en": "break down",
+       "fr": "tomber en panne",
+       "ex": "Our car broke down on the way.",
+       "exfr": "Notre voiture est tombée en panne en route."
+      },
+      {
+       "id": "3-20-10",
+       "en": "get along",
+       "fr": "s'entendre",
+       "ex": "They get along really well.",
+       "exfr": "Ils s'entendent vraiment bien."
+      }
+     ]
     }
    ]
   },
@@ -6040,6 +6194,83 @@
        "exfr": "Elle était gênée par l'erreur."
       }
      ]
+    },
+    {
+     "id": "4-21",
+     "titre": "Verbes à particule (4 bis)",
+     "emoji": "🪢",
+     "items": [
+      {
+       "id": "4-21-1",
+       "en": "put off",
+       "fr": "reporter",
+       "ex": "We had to put off the meeting.",
+       "exfr": "Nous avons dû reporter la réunion."
+      },
+      {
+       "id": "4-21-2",
+       "en": "come up with",
+       "fr": "trouver (une idée)",
+       "ex": "She came up with a clever solution.",
+       "exfr": "Elle a trouvé une solution astucieuse."
+      },
+      {
+       "id": "4-21-3",
+       "en": "turn down",
+       "fr": "refuser, baisser",
+       "ex": "He turned down the job offer.",
+       "exfr": "Il a refusé l'offre d'emploi."
+      },
+      {
+       "id": "4-21-4",
+       "en": "take on",
+       "fr": "accepter, embaucher",
+       "ex": "The studio took on two new designers.",
+       "exfr": "Le studio a embauché deux nouveaux designers."
+      },
+      {
+       "id": "4-21-5",
+       "en": "bring up",
+       "fr": "évoquer, élever",
+       "ex": "Don’t bring up that subject again.",
+       "exfr": "N'évoque plus ce sujet."
+      },
+      {
+       "id": "4-21-6",
+       "en": "carry out",
+       "fr": "mener, exécuter",
+       "ex": "They carried out a survey.",
+       "exfr": "Ils ont mené une enquête."
+      },
+      {
+       "id": "4-21-7",
+       "en": "fall apart",
+       "fr": "s'effondrer",
+       "ex": "The plan fell apart.",
+       "exfr": "Le plan s'est effondré."
+      },
+      {
+       "id": "4-21-8",
+       "en": "point out",
+       "fr": "souligner",
+       "ex": "He pointed out several mistakes.",
+       "exfr": "Il a souligné plusieurs erreurs."
+      },
+      {
+       "id": "4-21-9",
+       "en": "cut down on",
+       "fr": "réduire",
+       "ex": "I’m cutting down on sugar.",
+       "exfr": "Je réduis le sucre."
+      },
+      {
+       "id": "4-21-10",
+       "en": "look into",
+       "fr": "examiner, enquêter sur",
+       "ex": "We’ll look into the matter.",
+       "exfr": "Nous allons examiner la question."
+      }
+     ]
     }
    ]
   },
@@ -7433,6 +7664,160 @@
        "fr": "réglementer",
        "ex": "Governments try to regulate big tech.",
        "exfr": "Les gouvernements tentent de réglementer les géants du numérique."
+      }
+     ]
+    },
+    {
+     "id": "5-21",
+     "titre": "Verbes à particule (5)",
+     "emoji": "🧵",
+     "items": [
+      {
+       "id": "5-21-1",
+       "en": "bring about",
+       "fr": "provoquer, entraîner",
+       "ex": "The reforms brought about real change.",
+       "exfr": "Les réformes ont entraîné un vrai changement."
+      },
+      {
+       "id": "5-21-2",
+       "en": "call off",
+       "fr": "annuler",
+       "ex": "The festival was called off because of rain.",
+       "exfr": "Le festival a été annulé à cause de la pluie."
+      },
+      {
+       "id": "5-21-3",
+       "en": "get across",
+       "fr": "faire passer (un message)",
+       "ex": "It’s hard to get the idea across.",
+       "exfr": "Il est difficile de faire passer l'idée."
+      },
+      {
+       "id": "5-21-4",
+       "en": "hold back",
+       "fr": "retenir, freiner",
+       "ex": "Fear holds many people back.",
+       "exfr": "La peur freine beaucoup de gens."
+      },
+      {
+       "id": "5-21-5",
+       "en": "phase out",
+       "fr": "supprimer progressivement",
+       "ex": "Plastic bags will be phased out.",
+       "exfr": "Les sacs plastiques seront progressivement supprimés."
+      },
+      {
+       "id": "5-21-6",
+       "en": "play down",
+       "fr": "minimiser",
+       "ex": "Don’t play down the risks.",
+       "exfr": "Ne minimise pas les risques."
+      },
+      {
+       "id": "5-21-7",
+       "en": "pull off",
+       "fr": "réussir (un coup difficile)",
+       "ex": "They pulled off an amazing show.",
+       "exfr": "Ils ont réussi un spectacle formidable."
+      },
+      {
+       "id": "5-21-8",
+       "en": "scale back",
+       "fr": "réduire",
+       "ex": "The company scaled back its plans.",
+       "exfr": "L'entreprise a réduit ses projets."
+      },
+      {
+       "id": "5-21-9",
+       "en": "stem from",
+       "fr": "provenir de",
+       "ex": "His anxiety stems from childhood.",
+       "exfr": "Son anxiété vient de l'enfance."
+      },
+      {
+       "id": "5-21-10",
+       "en": "weigh up",
+       "fr": "peser, évaluer",
+       "ex": "Weigh up the pros and cons.",
+       "exfr": "Pèse le pour et le contre."
+      }
+     ]
+    },
+    {
+     "id": "5-22",
+     "titre": "Argent et économie",
+     "emoji": "📈",
+     "items": [
+      {
+       "id": "5-22-1",
+       "en": "budget",
+       "fr": "budget",
+       "ex": "We are working with a tight budget.",
+       "exfr": "Nous travaillons avec un budget serré."
+      },
+      {
+       "id": "5-22-2",
+       "en": "invest",
+       "fr": "investir",
+       "ex": "They invest in renewable energy.",
+       "exfr": "Ils investissent dans les énergies renouvelables."
+      },
+      {
+       "id": "5-22-3",
+       "en": "income",
+       "fr": "revenu",
+       "ex": "Her income depends on commissions.",
+       "exfr": "Ses revenus dépendent des commissions."
+      },
+      {
+       "id": "5-22-4",
+       "en": "expenses",
+       "fr": "dépenses",
+       "ex": "Travel expenses are reimbursed.",
+       "exfr": "Les frais de déplacement sont remboursés."
+      },
+      {
+       "id": "5-22-5",
+       "en": "profit",
+       "fr": "bénéfice",
+       "ex": "The shop made a small profit.",
+       "exfr": "La boutique a fait un petit bénéfice."
+      },
+      {
+       "id": "5-22-6",
+       "en": "debt",
+       "fr": "dette",
+       "ex": "The debt keeps growing.",
+       "exfr": "La dette ne cesse de croître."
+      },
+      {
+       "id": "5-22-7",
+       "en": "inflation",
+       "fr": "inflation",
+       "ex": "Inflation has pushed prices up.",
+       "exfr": "L'inflation a fait monter les prix."
+      },
+      {
+       "id": "5-22-8",
+       "en": "subsidy",
+       "fr": "subvention",
+       "ex": "The farm receives a state subsidy.",
+       "exfr": "La ferme reçoit une subvention de l'État."
+      },
+      {
+       "id": "5-22-9",
+       "en": "invoice",
+       "fr": "facture",
+       "ex": "I’ll send you the invoice tomorrow.",
+       "exfr": "Je vous enverrai la facture demain."
+      },
+      {
+       "id": "5-22-10",
+       "en": "afford",
+       "fr": "se permettre",
+       "ex": "We can’t afford such a big space.",
+       "exfr": "Nous ne pouvons pas nous offrir un si grand espace."
       }
      ]
     }
