@@ -881,7 +881,7 @@ function paceRec(){
 function buildProg(p){
   norm1(p);const goal=p.goal.d>0?p.goal.d:10,seed=dayNum()+Math.max(0,ST.players.indexOf(p));
   const st=k=>(p.units[k]||{}).best||0,pl=progLevel(p,'voc'),lcode=DATA.niveaux[pl.lv].code;
-  const LV5={voc:pl.lv,gram:progLevel(p,'gram').lv,expr:progLevel(p,'expr').lv,dial:progLevel(p,'dial').lv,irr:progLevel(p,'irr').lv};
+  const LV5={voc:pl.lv,gram:progLevel(p,'gram').lv,expr:progLevel(p,'expr').lv,dial:progLevel(p,'dial').lv,irr:progLevel(p,'irr').lv};LV5.parl=LV5.expr;
   const code=t=>LV5[t]==null?'':DATA.niveaux[LV5[t]].code;
   const pf=paceFactor(p),mk=(t,emo,lab,est,arg)=>({t,emo,lab,est:Math.max(1,Math.round(est*pf(t)*10)/10),eb:est,arg});
   /* pour chaque partie : les éléments adaptés au niveau, les moins bien réussis d'abord, puis du plus facile au plus dur */
@@ -889,18 +889,18 @@ function buildProg(p){
   const cands=(list,key,nivOf,li)=>list.filter(x=>nivOf(x)<=li).map(x=>({x,s:st(key(x)),n:nivOf(x)})).sort(srt).map(o=>o.x);
   const vocU=[];DATA.niveaux.forEach((l,i)=>{if(i<=LV5.voc)l.units.forEach(u=>vocU.push({x:u,s:st(u.id),n:i}))});
   const vocC=vocU.sort(srt).map(o=>o.x);
-  const gramC=cands(GRAM,g=>'gram-'+g.id,g=>NIVI(g.niv),LV5.gram),expC=cands(EXPR,t=>'exp-'+t.id,t=>NIVI(t.niv),LV5.expr),diaC=cands(DIAL,d=>'dia-'+d.id,d=>NIVI(d.niv),LV5.dial);
+  const gramC=cands(GRAM,g=>'gram-'+g.id,g=>NIVI(g.niv),LV5.gram),expC=cands(EXPR,t=>'exp-'+t.id,t=>NIVI(t.niv),LV5.expr),diaC=cands(DIAL,d=>'dia-'+d.id,d=>NIVI(d.niv),LV5.dial),parC=cands(EXPR,t=>'par-'+t.id,t=>NIVI(t.niv),LV5.expr);
   const irrMax=Math.min(5,LV5.irr+1),irrC=[1,2,3,4,5].filter(l=>l<=irrMax).sort((a,b)=>(st('irr-'+a)>=2)-(st('irr-'+b)>=2)||b-a);if(irrC.every(l=>st('irr-'+l)>=2))irrC.push('w');
   const proC=PRON.concat([PIEGE_SET]).slice().sort((a,b)=>st('pro-'+a.id)-st('pro-'+b.id));
   const rot1=(arr,key)=>{if(arr.length<2)return arr;const m=st(key(arr[0])),n=arr.filter(x=>st(key(x))===m).length,k=seed%n;return arr.slice(k,n).concat(arr.slice(0,k),arr.slice(n))};
-  const vocR=rot1(vocC,u=>u.id),gramR=rot1(gramC,g=>'gram-'+g.id),expR=rot1(expC,t=>'exp-'+t.id),diaR=rot1(diaC,d=>'dia-'+d.id),proR=rot1(proC,t=>'pro-'+t.id);
+  const vocR=rot1(vocC,u=>u.id),gramR=rot1(gramC,g=>'gram-'+g.id),expR=rot1(expC,t=>'exp-'+t.id),diaR=rot1(diaC,d=>'dia-'+d.id),parR=rot1(parC,t=>'par-'+t.id),proR=rot1(proC,t=>'pro-'+t.id);
   const first=[];
   if(dueCount(p)>0)first.push(mk('rev','🔁','Révision',3));
   if(errCount(p)>0)first.push(mk('err','🧩','Mes erreurs',3));
   if(ratIds(p).length>=3)first.push(mk('rat','📥','Mots à rattraper',3));
   const out=first.slice();let sum=first.reduce((a,b)=>a+b.est,0);
   for(let r=0;sum<goal&&r<8;r++){
-    const rot=[['voc','📚','Vocabulaire',4,vocR],['gram','📘','Grammaire',3,gramR],['expr','💬','Expressions',3,expR],['irr','🔀','Verbes irréguliers',3,irrC],['dial','🎧','Écoute',3,diaR],['pron','🗣️','Prononciation',2,proR]];
+    const rot=[['voc','📚','Vocabulaire',4,vocR],['gram','📘','Grammaire',3,gramR],['expr','💬','Expressions',3,expR],['parl','🎤','Parler',3,parR],['irr','🔀','Verbes irréguliers',3,irrC],['dial','🎧','Écoute',3,diaR],['pron','🗣️','Prononciation',2,proR]];
     const o=(seed+r)%rot.length;
     for(let k=0;k<rot.length&&sum<goal;k++){
       const [t,e,l,est,arr]=rot[(o+k)%rot.length],it=r<arr.length?arr[r]:null;   /* 2e tour : l'élément suivant */
@@ -915,7 +915,7 @@ function lessonHtml(b){
   const a=b.arg,it=x=>esc(x);
   if(b.t==='voc')return a.items.map(i=>'<p><b>'+it(i.en)+'</b> — '+it(i.fr)+'<br><small style="opacity:.75">'+it(i.ex)+' · '+it(i.exfr)+'</small></p>').join('');
   if(b.t==='gram')return a.rappel.map(x=>'<p>'+x+'</p>').join('');
-  if(b.t==='expr')return a.items.map(i=>'<p><b>'+it(i.en)+'</b><br>'+it(i.fr)+'</p>').join('');
+  if(b.t==='expr'||b.t==='parl')return a.items.map(i=>'<p><b>'+it(i.en)+'</b><br>'+it(i.fr)+'</p>').join('');
   if(b.t==='irr')return '<p style="opacity:.7">infinitif – passé – participe passé</p>'+IRR.filter(v=>a==='w'||v.lvl===a).map(v=>'<p><b>'+it(v.inf)+'</b> – '+it(v.p)+' – '+it(v.pp)+' <small style="opacity:.7">('+it(v.fr)+')</small></p>').join('');
   if(b.t==='dial')return a.lines.map(l=>'<p><b>'+it(l[0])+' :</b> '+it(l[1])+'</p>').join('')+'<p style="opacity:.75"><i>'+it(a.fr)+'</i></p>';
   if(b.t==='pron')return a.id==='piege'?PIEGE.map(x=>'<p><b>'+it(x[0])+'</b> → '+it(x[1][x[2]])+'<br><small style="opacity:.75">'+it(x[3])+'</small></p>').join(''):'<p>'+it(a.tip)+'</p>'+a.pairs.map(x=>'<p><b>'+it(x[0])+'</b> / <b>'+it(x[1])+'</b></p>').join('');
@@ -948,6 +948,7 @@ function startBlock(b){
   else if(b.t==='voc')startLesson(b.arg.items.map(i=>i.id),b.arg.id,b.arg.titre);
   else if(b.t==='gram')startGram(b.arg);
   else if(b.t==='expr')startExpr(b.arg);
+  else if(b.t==='parl')startParl(b.arg);
   else if(b.t==='irr')startIrr(b.arg);
   else if(b.t==='dial')startDial(b.arg);
   else if(b.t==='pron')startPron(b.arg);
@@ -964,7 +965,7 @@ function runLoad(p){
   const r=p.run;if(!r||r.fin||r.d!==TODAY()||!r.b||!r.b.length)return null;
   const find=(t,a)=>{if(t==='rev'||t==='err'||t==='rat')return null;if(!a)return undefined;if(a.v!==undefined)return a.v;
     if(t==='voc'){for(const l of DATA.niveaux){const u=l.units.find(x=>x.id===a.id);if(u)return u}return undefined}
-    if(t==='gram')return GRAM.find(x=>x.id===a.id);if(t==='expr')return EXPR.find(x=>x.id===a.id);if(t==='dial')return DIAL.find(x=>x.id===a.id);
+    if(t==='gram')return GRAM.find(x=>x.id===a.id);if(t==='expr'||t==='parl')return EXPR.find(x=>x.id===a.id);if(t==='dial')return DIAL.find(x=>x.id===a.id);
     if(t==='pron')return a.id==='piege'?PIEGE_SET:PRON.find(x=>x.id===a.id)};
   const blocks=[];for(const x of r.b){const arg=find(x.t,x.a);if(arg===undefined)return null;blocks.push({t:x.t,emo:x.emo,lab:x.lab,est:x.est,eb:x.eb||x.est,lvc:x.lvc,arg})}
   if(r.i>=blocks.length)return null;return{blocks,i:r.i,xp:r.xp||0}}
