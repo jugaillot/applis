@@ -595,7 +595,7 @@ function renderSec(p){
 function renderProgCard(p){
   const c=$('prog');c.style.display=SEC?'none':'';if(SEC)return;
   const pl=buildProg(p),done=p.prog&&p.prog.d===TODAY(),rs=runLoad(p);
-  c.innerHTML='<b>🗓 Programme du jour'+(done?' ✅':'')+'</b><div class="sub" style="margin:4px 0 8px">'+(done?'Déjà fait aujourd’hui. Tu peux en refaire un autre. ':'')+'Environ '+Math.round(pl.min)+' min : '+pl.blocks.map(b=>b.emo+' '+esc(b.lab)+(b.lvc?' <b>'+b.lvc+'</b>':'')).join(' · ')+'</div>'+(rs?'<button class="go" id="bRes" style="width:100%;margin-bottom:6px">▶ Reprendre où tu t’étais arrêté (étape '+(rs.i+1)+' / '+rs.blocks.length+')</button>':'')+'<button class="go" id="bProg" style="width:100%'+(rs?';background:#fff;color:#2f7d4f;border:2px solid #2f7d4f':'')+'">'+(rs?'Recommencer à zéro':done?'Refaire un programme':'▶ Commencer')+'</button>';
+  c.innerHTML='<b>🗓 Programme du jour'+(done?' ✅':'')+'</b><div class="sub" style="margin:4px 0 8px">'+(done?'Déjà fait aujourd’hui. Tu peux en refaire un autre. ':'')+'Environ '+Math.round(pl.min)+' min, adapté à ton niveau.</div>'+(rs?'<button class="go" id="bRes" style="width:100%;margin-bottom:6px">▶ Reprendre où tu t’étais arrêté (étape '+(rs.i+1)+' / '+rs.blocks.length+')</button>':'')+'<button class="go" id="bProg" style="width:100%'+(rs?';background:#fff;color:#2f7d4f;border:2px solid #2f7d4f':'')+'">'+(rs?'Recommencer à zéro':done?'Refaire un programme':'▶ Commencer')+'</button>';
   if(rs)$('bRes').onclick=()=>startProg(true);
   $('bProg').onclick=()=>startProg();
 }
