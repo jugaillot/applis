@@ -515,7 +515,28 @@ function inkPaint(it,ink){
         if(it.strokeColor&&!isWhite(it.strokeColor)&&it.strokeColor.toCSS(true).toLowerCase()!==ink)it.strokeColor=new P.Color(ink);}catch(e){}}
 }
 function enforceInks(){userLayers().forEach(l=>{const k=l.data&&l.data.ink;if(!k)return;const ink=k.toLowerCase();l.children.forEach(c=>inkPaint(c,ink));});}
-function enforceColors(){enforceInks();}
+/* calque Blanc : toujours présent (créé aussi dans les anciens documents), et tout ce qui est blanc (fond ou contour) y va tout seul, comme dans Paysage.
+   Un objet à fond blanc et contour d'une encre : le fond passe dans Blanc, le contour reste dans son calque (copie liée, comme « Fond / Contour »). */
+const isWhiteHex=h=>!!h&&String(h).toLowerCase()==='#ffffff';
+function whiteLayer(){return userLayers().find(l=>isWhiteHex(l.data&&l.data.ink))||null;}
+function ensureWhiteLayer(){let w=whiteLayer();if(w)return w;const keep=activeLayer;w=newLayer('Blanc');setLayerInk(w,WHITE_INK);if(keep&&keep.project)activeLayer=keep;return w;}
+const wcol=c=>{try{return !!c&&c.type==='rgb'&&c.toCSS(true).toLowerCase()==='#ffffff';}catch(e){return false;}};
+function sortWhites(){
+  const W=ensureWhiteLayer();let moved=0;
+  userLayers().forEach(L=>{if(L===W)return;
+    L.children.slice().forEach(top=>{if(top.data&&top.data.sys)return;
+      leafPaths(top).forEach(p=>{
+        if(!(p instanceof P.Path||p instanceof P.CompoundPath)||!p.parent||(p.data&&p.data.sys)||inTF(p)||isOutline(p))return;
+        const hasFill=!!p.fillColor,fW=hasFill&&wcol(p.fillColor),hasSt=!!p.strokeColor&&p.strokeWidth>0,sW=hasSt&&wcol(p.strokeColor);
+        if(hasFill&&fW){
+          if(hasSt&&!sW&&!skOf(p).length){makeSk(p,p.layer,p.strokeColor.toCSS(true),p.strokeWidth);p.strokeColor=null;p.strokeWidth=0;}
+          placeInLayer(p,W);moved++;}
+        else if(!hasFill&&sW){placeInLayer(p,W);moved++;}
+        else if(hasFill&&!fW&&sW&&!(p.data&&p.data.sk)){makeSk(p,W,'#ffffff',p.strokeWidth);p.strokeColor=null;p.strokeWidth=0;moved++;}
+      });});});
+  return moved;
+}
+function enforceColors(){try{sortWhites();}catch(e){console.error(e);}enforceInks();}
 function inkSyncTools(){
   const k=activeInk();if(!k)return;
   if(S.fill&&S.fill.toLowerCase()!=='#ffffff')S.fill=k.hex;
@@ -1818,7 +1839,7 @@ LY.addEventListener('click',e=>{
   if(act==='lock'){l.locked=!l.locked;setSel(sel.filter(selectable));commit();return;}
   if(act==='up'){const above=l.nextSibling;if(above&&!isSys(above)){l.insertAbove(above);commit();}return;}
   if(act==='down'){const below=l.previousSibling;if(below&&!isSys(below)){l.insertBelow(below);commit();}return;}
-  if(act==='del'){if(userLayers().length<=1)return alert('Il faut au moins un calque.');if(l.children.length&&!confirm('Supprimer « '+l.name+' » et son contenu ?'))return;l.remove();if(activeLayer===l)activeLayer=null;ensureLayer();setSel(sel.filter(s=>s.parent));commit();return;}
+  if(act==='del'){if(userLayers().length<=1)return alert('Il faut au moins un calque.');if(l===whiteLayer())return alert('Le calque Blanc reste toujours là : il garde tout ce qui est blanc.');if(l.children.length&&!confirm('Supprimer « '+l.name+' » et son contenu ?'))return;l.remove();if(activeLayer===l)activeLayer=null;ensureLayer();setSel(sel.filter(s=>s.parent));commit();return;}
   if(act==='name'||act==='ink')return;
   if(S.tool!=='bucket'){const mv=movableSelection();if(mv.length&&!mv.every(it=>it.layer===l)){moveToLayer(mv,l);return;}}
   setActive(l);ensureLayer();renderLayers();if(S.tool==='bucket')bkLayerChanged();
