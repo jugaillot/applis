@@ -87,7 +87,7 @@
     },
     {
      "id": "1-2",
-     "titre": "Nombres et couleurs",
+     "titre": "Chiffres 1 à 5 et couleurs",
      "emoji": "🔢",
      "items": [
       {
@@ -2095,6 +2095,160 @@
        "exfr": "C'est un bel homme."
       }
      ]
+    },
+    {
+     "id": "2-13",
+     "titre": "Au téléphone",
+     "emoji": "📞",
+     "items": [
+      {
+       "id": "2-13-1",
+       "en": "to call",
+       "fr": "appeler",
+       "ex": "I will call you tonight.",
+       "exfr": "Je t’appellerai ce soir."
+      },
+      {
+       "id": "2-13-2",
+       "en": "to hang up",
+       "fr": "raccrocher",
+       "ex": "Don’t hang up, please.",
+       "exfr": "Ne raccroche pas, s’il te plaît."
+      },
+      {
+       "id": "2-13-3",
+       "en": "to leave a message",
+       "fr": "laisser un message",
+       "ex": "Can I leave a message?",
+       "exfr": "Puis-je laisser un message ?"
+      },
+      {
+       "id": "2-13-4",
+       "en": "Hold on",
+       "fr": "Ne quittez pas",
+       "ex": "Hold on, I’ll get him.",
+       "exfr": "Ne quittez pas, je vais le chercher."
+      },
+      {
+       "id": "2-13-5",
+       "en": "wrong number",
+       "fr": "mauvais numéro",
+       "ex": "Sorry, wrong number.",
+       "exfr": "Désolé, mauvais numéro."
+      },
+      {
+       "id": "2-13-6",
+       "en": "to call back",
+       "fr": "rappeler",
+       "ex": "Can you call me back later?",
+       "exfr": "Peux-tu me rappeler plus tard ?"
+      },
+      {
+       "id": "2-13-7",
+       "en": "busy",
+       "fr": "occupé",
+       "ex": "The line is busy.",
+       "exfr": "La ligne est occupée."
+      },
+      {
+       "id": "2-13-8",
+       "en": "Who’s calling?",
+       "fr": "Qui est à l’appareil ?",
+       "ex": "Hello, who’s calling?",
+       "exfr": "Allô, qui est à l’appareil ?"
+      },
+      {
+       "id": "2-13-9",
+       "en": "to speak up",
+       "fr": "parler plus fort",
+       "ex": "Could you speak up, please?",
+       "exfr": "Pouvez-vous parler plus fort, s’il vous plaît ?"
+      },
+      {
+       "id": "2-13-10",
+       "en": "a bad connection",
+       "fr": "une mauvaise connexion",
+       "ex": "We have a bad connection.",
+       "exfr": "La connexion est mauvaise."
+      }
+     ]
+    },
+    {
+     "id": "2-14",
+     "titre": "Inviter et proposer",
+     "emoji": "🎉",
+     "items": [
+      {
+       "id": "2-14-1",
+       "en": "to invite",
+       "fr": "inviter",
+       "ex": "I want to invite you to dinner.",
+       "exfr": "Je veux t’inviter à dîner."
+      },
+      {
+       "id": "2-14-2",
+       "en": "Would you like to…?",
+       "fr": "Aimerais-tu… ?",
+       "ex": "Would you like to come with us?",
+       "exfr": "Aimerais-tu venir avec nous ?"
+      },
+      {
+       "id": "2-14-3",
+       "en": "Let’s…",
+       "fr": "Et si on… ?",
+       "ex": "Let’s go to the beach!",
+       "exfr": "Allons à la plage !"
+      },
+      {
+       "id": "2-14-4",
+       "en": "to accept",
+       "fr": "accepter",
+       "ex": "She accepted the invitation.",
+       "exfr": "Elle a accepté l’invitation."
+      },
+      {
+       "id": "2-14-5",
+       "en": "to refuse",
+       "fr": "refuser",
+       "ex": "He refused politely.",
+       "exfr": "Il a refusé poliment."
+      },
+      {
+       "id": "2-14-6",
+       "en": "I’d love to",
+       "fr": "avec plaisir",
+       "ex": "I’d love to, thank you!",
+       "exfr": "Avec plaisir, merci !"
+      },
+      {
+       "id": "2-14-7",
+       "en": "I’m afraid I can’t",
+       "fr": "je crains de ne pas pouvoir",
+       "ex": "I’m afraid I can’t come on Friday.",
+       "exfr": "Je crains de ne pas pouvoir venir vendredi."
+      },
+      {
+       "id": "2-14-8",
+       "en": "What about…?",
+       "fr": "Et si… ?",
+       "ex": "What about Saturday?",
+       "exfr": "Et samedi ?"
+      },
+      {
+       "id": "2-14-9",
+       "en": "a party",
+       "fr": "une fête",
+       "ex": "The party starts at eight.",
+       "exfr": "La fête commence à huit heures."
+      },
+      {
+       "id": "2-14-10",
+       "en": "to bring",
+       "fr": "apporter",
+       "ex": "Can I bring something?",
+       "exfr": "Puis-je apporter quelque chose ?"
+      }
+     ]
     }
    ]
   },
@@ -3028,6 +3182,83 @@
        "exfr": "Chauffe le four à 180 degrés."
       }
      ]
+    },
+    {
+     "id": "3-13",
+     "titre": "Rendez-vous et réservations",
+     "emoji": "📅",
+     "items": [
+      {
+       "id": "3-13-1",
+       "en": "an appointment",
+       "fr": "un rendez-vous",
+       "ex": "I have an appointment at ten.",
+       "exfr": "J’ai un rendez-vous à dix heures."
+      },
+      {
+       "id": "3-13-2",
+       "en": "to book",
+       "fr": "réserver",
+       "ex": "I’d like to book a table.",
+       "exfr": "Je voudrais réserver une table."
+      },
+      {
+       "id": "3-13-3",
+       "en": "a reservation",
+       "fr": "une réservation",
+       "ex": "I have a reservation for two.",
+       "exfr": "J’ai une réservation pour deux."
+      },
+      {
+       "id": "3-13-4",
+       "en": "to cancel",
+       "fr": "annuler",
+       "ex": "I need to cancel my appointment.",
+       "exfr": "Je dois annuler mon rendez-vous."
+      },
+      {
+       "id": "3-13-5",
+       "en": "to postpone",
+       "fr": "reporter",
+       "ex": "Can we postpone the meeting?",
+       "exfr": "Peut-on reporter la réunion ?"
+      },
+      {
+       "id": "3-13-6",
+       "en": "available",
+       "fr": "disponible",
+       "ex": "Are you available on Monday?",
+       "exfr": "Es-tu disponible lundi ?"
+      },
+      {
+       "id": "3-13-7",
+       "en": "to confirm",
+       "fr": "confirmer",
+       "ex": "Please confirm by email.",
+       "exfr": "Merci de confirmer par e-mail."
+      },
+      {
+       "id": "3-13-8",
+       "en": "a schedule",
+       "fr": "un emploi du temps",
+       "ex": "My schedule is full this week.",
+       "exfr": "Mon emploi du temps est chargé cette semaine."
+      },
+      {
+       "id": "3-13-9",
+       "en": "to reschedule",
+       "fr": "changer la date de",
+       "ex": "Could we reschedule for Tuesday?",
+       "exfr": "Pourrait-on changer pour mardi ?"
+      },
+      {
+       "id": "3-13-10",
+       "en": "a deadline",
+       "fr": "une date limite",
+       "ex": "The deadline is Friday.",
+       "exfr": "La date limite est vendredi."
+      }
+     ]
     }
    ]
   },
@@ -3810,7 +4041,7 @@
     },
     {
      "id": "4-13",
-     "titre": "Émotions et personnalité",
+     "titre": "Personnalité et attitudes",
      "emoji": "🎭",
      "items": [
       {
@@ -4435,7 +4666,7 @@
     },
     {
      "id": "5-9",
-     "titre": "Économie avancée",
+     "titre": "Macroéconomie",
      "emoji": "💹",
      "items": [
       {
@@ -4589,7 +4820,7 @@
     },
     {
      "id": "5-11",
-     "titre": "Science et recherche",
+     "titre": "Méthode scientifique",
      "emoji": "🧪",
      "items": [
       {
