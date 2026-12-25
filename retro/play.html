@@ -213,7 +213,7 @@ async function saveGame(silent){
  if(!CI||!VER)return;
  try{
   const b=await CI.persist(true);
-  if(!b||!b.length)return silent||toast('Rien de nouveau à sauvegarder');
+  if(!b||!b.length)return silent||toast('Rien à sauvegarder : enregistre d’abord ta partie dans le jeu (menu Jeu > Sauvegarder)');
   await AtelierSync.saveBlob('retro-save-'+VER.id,new Blob([b]));
   if(!silent)toast('Partie sauvegardée');
  }catch(e){console.warn(e);if(!silent)toast('Sauvegarde impossible : '+(e&&e.message||e))}
@@ -237,7 +237,7 @@ async function playDos(game,ver,blob){
   }
   props.dosboxConf=conf;
   props.initFs=new Uint8Array(await blob.arrayBuffer());
-  try{const sv=await AtelierSync.getBlob('retro-save-'+ver.id);if(sv&&sv.size>22){const sb=new Uint8Array(await sv.arrayBuffer());if(sb[0]===80&&sb[1]===75)props.initFs=[props.initFs,sb]}}catch(e){}
+  try{const sv=await AtelierSync.getBlob('retro-save-'+ver.id);if(sv&&sv.size>22){const sb=new Uint8Array(await sv.arrayBuffer());if(sb[0]===80&&sb[1]===75){props.initFs=[props.initFs,sb];setTimeout(()=>toast('Partie sauvegardée retrouvée'),4000)}}}catch(e){}
  }
  initPad();
  window.__dos=Dos(E('dos'),props);
