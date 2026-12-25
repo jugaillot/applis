@@ -20,7 +20,7 @@ body.padded #pad{display:block}
 .pk.rd{border-radius:50%}
 .pk.sq{border-radius:12px}
 #fk{position:absolute;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-#fk .pk{position:static;min-width:46px;height:38px;padding:0 10px;font-size:14px}
+#fk .pk{position:static;min-width:40px;height:36px;padding:0 8px;font-size:13px}
 #pad{--u:min(16vw,66px)}
 #dp{position:absolute;width:calc(var(--u)*3);height:calc(var(--u)*3)}
 #dp .pk{width:var(--u);height:var(--u);font-size:calc(var(--u)*.4)}
@@ -45,7 +45,7 @@ body.padded #pad{display:block}
 
 /* profil Stratégie : souris tactile + pavé 8 directions + ordres */
 #tm{display:none}
-body.strat #dp,body.strat #ab,body.strat #fkhide,body.strat #fk [data-k="13"],body.strat #fk [data-k="112"],body.strat #fk [data-k="89"],body.strat #fk [data-k="78"],body.strat #fk [data-k="27"]{display:none}
+body.strat #dp,body.strat #ab,body.strat #fkhide,body.strat #fk [data-k="13"],body.strat #fk [data-k="112"],body.strat #fk [data-k="113"],body.strat #fk [data-k="121"],body.strat #fk [data-k="80"],body.strat #fk [data-k="89"],body.strat #fk [data-k="78"],body.strat #fk [data-k="27"]{display:none}
 body.strat #tm{display:block;position:fixed;left:0;top:0;width:100%;height:100%;z-index:5;touch-action:none}
 #sp{display:none}
 body.strat.padded #sp{display:block}
@@ -112,7 +112,7 @@ body.nofk .fkb{display:none!important}
 
   </div>
  </div>
- <div id="fk"><span class="pk sq" data-k="27">Échap</span><span class="pk sq" data-k="13">Entrée</span><span class="pk sq fkb" data-k="49">1</span><span class="pk sq fkb" data-k="50">2</span><span class="pk sq fkb" data-k="51">3</span><span class="pk sq fkb" data-k="52">4</span><span class="pk sq" data-k="112">F1</span><span class="pk sq" data-k="89">Y</span><span class="pk sq" data-k="78">N</span><span class="pk sq" id="fkhide">🎮</span></div>
+ <div id="fk"><span class="pk sq" data-k="27">Échap</span><span class="pk sq" data-k="13">Entrée</span><span class="pk sq fkb" data-k="49">1</span><span class="pk sq fkb" data-k="50">2</span><span class="pk sq fkb" data-k="51">3</span><span class="pk sq fkb" data-k="52">4</span><span class="pk sq" data-k="112">F1</span><span class="pk sq" data-k="113">F2</span><span class="pk sq" data-k="121">F10</span><span class="pk sq" data-k="80">P</span><span class="pk sq" data-k="89">Y</span><span class="pk sq" data-k="78">N</span><span class="pk sq" id="fkhide">🎮</span></div>
  <div id="dp"><span class="pk rd" data-k="38" style="left:var(--u);top:0">▲</span><span class="pk rd" data-k="37" style="left:0;top:var(--u)">◀</span><span class="pk rd" data-k="39" style="right:0;top:var(--u)">▶</span><span class="pk rd" data-k="40" style="left:var(--u);bottom:0">▼</span></div>
  <div id="ab"><span class="pk rd" data-k="17" data-l="1" style="right:0;top:0">Ctrl<br>tir</span><span class="pk rd" data-k="32" style="left:0;top:calc(var(--u)*.85)">Espace</span><span class="pk rd" data-k="18" data-l="1" style="right:calc(var(--u)*.05);bottom:0">Alt</span></div>
 </div>
