@@ -141,11 +141,11 @@ let PROF='action',VER=null,CI=null;
  const blob=await AtelierSync.getBlob(ver.k);
  if(!blob)return msg('Le fichier du jeu n’est pas disponible sur cet appareil.<br><small>'+(AtelierSync.blobWhy||'')+'</small>',true);
  let bios=null;
- const bi=(S.bios||{})[ver.sys];
+ let bi=(S.bios||{})[ver.sys];
  if(bi){try{bios=await AtelierSync.getBlob(bi.k)}catch(e){}}
  PROF=game.profil||(/civiliz|sim ?city|colonization|railroad|tycoon|populous|master of orion|dune ?ii|warcraft|command ?& ?conquer|theme park|syndicate/i.test(game.titre)?'strat':'action');VER=ver;
  const run={dos:playDos,amiga:playEjs,c64:playEjs,cpc:playEjs,st:playSt}[ver.sys];
- try{await run(game,ver,blob,bios,bi)}catch(e){console.error(e);msg('Impossible de lancer ce jeu.<br><small>'+String(e&&e.message||e)+'</small>',true)}
+ try{if(bios){const h=new Uint8Array(await bios.slice(0,2).arrayBuffer());if(h[0]===80&&h[1]===75){const f=await unzipFirst(bios,/\.(img|rom|bin|tos|a\d+)$/i)||await unzipFirst(bios,/[^\/]$/);if(!f)throw new Error('Le zip du fichier système est vide ou illisible.');bios=f.blob;bi=Object.assign({},bi,{n:f.name})}}await run(game,ver,blob,bios,bi)}catch(e){console.error(e);msg('Impossible de lancer ce jeu.<br><small>'+String(e&&e.message||e)+'</small>',true)}
 })();
 
 const loadScript=src=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('Fichier manquant : '+src));document.head.appendChild(s)});
