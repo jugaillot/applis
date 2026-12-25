@@ -45,7 +45,7 @@ body.padded #pad{display:block}
 
 /* profil Stratégie : souris tactile + pavé 8 directions + ordres */
 #tm{display:none}
-body.strat #dp,body.strat #ab,body.strat #fkhide,body.strat #fk [data-k="13"],body.strat #fk [data-k="112"],body.strat #fk [data-k="89"],body.strat #fk [data-k="78"]{display:none}
+body.strat #dp,body.strat #ab,body.strat #fkhide,body.strat #fk [data-k="13"],body.strat #fk [data-k="112"],body.strat #fk [data-k="89"],body.strat #fk [data-k="78"],body.strat #fk [data-k="27"]{display:none}
 body.strat #tm{display:block;position:fixed;left:0;top:0;width:100%;height:100%;z-index:5;touch-action:none}
 #sp{display:none}
 body.strat.padded #sp{display:block}
@@ -56,7 +56,8 @@ body.strat.padded #sp{display:block}
 #od .pk small{display:block;font-size:10px;font-weight:500;opacity:.8}
 #pad{--su:min(15vw,54px)}
 #ph{display:none;position:fixed!important;right:calc(8px + 50px);top:calc(8px + env(safe-area-inset-top));width:46px;height:36px;z-index:31;opacity:.85;pointer-events:auto}
-body.strat.padded #ph{display:flex}
+body.strat.padded #ph,body.strat.padded #esc{display:flex}
+#esc{display:none;position:fixed!important;right:calc(8px + 100px);top:calc(8px + env(safe-area-inset-top));width:58px;height:36px;z-index:31;opacity:.9;pointer-events:auto;font-size:13px}
 #back{display:none}
 #gr{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;z-index:32;width:42px;height:36px;border-radius:10px;background:#000a;color:#fff;border:1px solid #fff4;font-size:20px;line-height:1;cursor:pointer;padding:0}
 #gm{position:fixed;top:calc(48px + env(safe-area-inset-top));right:8px;z-index:32;display:none;flex-direction:column;gap:6px;background:#000d;border:1px solid #fff4;border-radius:12px;padding:8px}
@@ -96,7 +97,7 @@ body.nofk .fkb{display:none!important}
 <div id="dos" hidden></div>
 <div id="game" hidden></div>
 
-<div id="rc"></div><span class="pk" id="ph">🎮</span><div id="tm"></div><div id="ring"></div>
+<div id="rc"></div><span class="pk" id="ph">🎮</span><span class="pk" id="esc">Échap</span><div id="tm"></div><div id="ring"></div>
 <button id="gr" aria-label="Réglages">⚙</button><div id="gm"><button id="gkb">⌨ Clavier</button><button id="g123">1·2·3</button><a id="gback" href="./">← Mes jeux</a></div><div id="toast"></div>
 <div id="pad">
 
@@ -107,11 +108,11 @@ body.nofk .fkb{display:none!important}
    <span class="pk" data-k="97" data-l="3">↙</span><span class="pk" data-k="98" data-l="3">↓</span><span class="pk" data-k="99" data-l="3">↘</span>
   </div>
   <div id="od">
-   <span class="pk" data-k="32">Espace<small>passer</small></span><span class="pk" data-k="79">O</span><span class="pk" data-k="78">N</span>
-   <span class="pk" id="spz">⤢<small>zoom</small></span>
+   <span class="pk" data-k="32">Espace<small>passer</small></span>
+
   </div>
  </div>
- <div id="fk"><span class="pk sq fkb" data-k="27">Échap</span><span class="pk sq" data-k="13">Entrée</span><span class="pk sq fkb" data-k="49">1</span><span class="pk sq fkb" data-k="50">2</span><span class="pk sq fkb" data-k="51">3</span><span class="pk sq fkb" data-k="52">4</span><span class="pk sq" data-k="112">F1</span><span class="pk sq" data-k="89">Y</span><span class="pk sq" data-k="78">N</span><span class="pk sq" id="fkhide">🎮</span></div>
+ <div id="fk"><span class="pk sq" data-k="27">Échap</span><span class="pk sq" data-k="13">Entrée</span><span class="pk sq fkb" data-k="49">1</span><span class="pk sq fkb" data-k="50">2</span><span class="pk sq fkb" data-k="51">3</span><span class="pk sq fkb" data-k="52">4</span><span class="pk sq" data-k="112">F1</span><span class="pk sq" data-k="89">Y</span><span class="pk sq" data-k="78">N</span><span class="pk sq" id="fkhide">🎮</span></div>
  <div id="dp"><span class="pk rd" data-k="38" style="left:var(--u);top:0">▲</span><span class="pk rd" data-k="37" style="left:0;top:var(--u)">◀</span><span class="pk rd" data-k="39" style="right:0;top:var(--u)">▶</span><span class="pk rd" data-k="40" style="left:var(--u);bottom:0">▼</span></div>
  <div id="ab"><span class="pk rd" data-k="17" data-l="1" style="right:0;top:0">Ctrl<br>tir</span><span class="pk rd" data-k="32" style="left:0;top:calc(var(--u)*.85)">Espace</span><span class="pk rd" data-k="18" data-l="1" style="right:calc(var(--u)*.05);bottom:0">Alt</span></div>
 </div>
@@ -168,6 +169,7 @@ function initPad(){
  });
  E('pad').addEventListener('pointerup',up);E('pad').addEventListener('pointercancel',up);
  E('ph').onclick=()=>{const h=document.body.classList.toggle('nopad');['np','od','fk','rc'].forEach(i=>E(i).style.display=h?'none':'')};
+ {const e=E('esc');e.addEventListener('pointerdown',ev=>{ev.preventDefault();e.classList.add('on');sendKey(27,true,0)});const u=()=>{if(e.classList.contains('on')){e.classList.remove('on');sendKey(27,false,0)}};e.addEventListener('pointerup',u);e.addEventListener('pointercancel',u);e.addEventListener('pointerleave',u)}
  E('g123').onclick=()=>{const h=document.body.classList.toggle('nofk');E('g123').classList.toggle('off',h)};
  E('fkhide').onclick=()=>{const h=document.body.classList.toggle('nopad');['dp','ab'].forEach(i=>E(i).style.display=h?'none':'')};
 }
@@ -187,7 +189,6 @@ function initStrat(){
  let z={s:1,x:0,y:0};
  const applyZ=()=>{box.style.transformOrigin='0 0';box.style.transform=z.s===1&&!z.x&&!z.y?'':`translate(${z.x}px,${z.y}px) scale(${z.s})`};
  const clampZ=()=>{const r={w:box.offsetWidth,h:box.offsetHeight};z.s=Math.max(1,Math.min(4,z.s));z.x=Math.min(0,Math.max(r.w-r.w*z.s,z.x));z.y=Math.min(0,Math.max(r.h-r.h*z.s,z.y))};
- E('spz').onclick=()=>{z={s:1,x:0,y:0};applyZ();toast('Zoom remis à zéro (pince pour agrandir)')};
  const ptr=new Map();let pinch=null,tap=null;
  const sync=()=>{ // le rectangle de la zone de jeu suit la mise en page
   const r=box.getBoundingClientRect();tm.style.height=Math.round(box.offsetHeight)+'px'
