@@ -24,6 +24,7 @@ header h1 span{color:var(--acc)}
 .btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
 .btn.accent{background:var(--acc);color:#fff;border-color:var(--acc)}
 .btn.sm{padding:3px 7px;font-size:12px}
+#toolBar .btn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .btn.danger{color:#b3261e}
 #ghState{font-size:12px;color:var(--mute);cursor:pointer;white-space:nowrap}
 #ghState.err{color:#b3261e}
@@ -1115,12 +1116,21 @@ function setEdTool(t){
   if(t==='list')h='<b>Liste</b>'+[['none','Sans liste','<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01M3 3l18 18"/>'],['bulletList','Liste à puces','<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/>'],['orderedList','Liste numérotée','<path d="M10 6h10M10 12h10M10 18h10M4 4.5 5.2 4v4.5M3.6 15.4c.3-1 2.6-1.200 2.600.2 0 .8-1.400 1.600-2.700 3.4h2.9"/>'],['taskList','Cases à cocher','<rect x="3" y="3.5" width="6.500" height="6.500" rx="1.200"/><rect x="3" y="14" width="6.500" height="6.500" rx="1.200"/><path d="m4.600 6.700 1.400 1.400 2.200-2.500M13 7h8M13 17h8"/>']].map(([k,n,p])=>`<button class="btn sm lico" data-l="${k}" title="${n}" aria-label="${n}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${p}</svg></button>`).join('')+'<span class="muted">S’applique aux paragraphes sélectionnés. Reclique sur puces ou numéros pour changer de style.</span>';
   if(t==='table')h='<b>Tableau</b><label>Colonnes <input type="number" id="tCols" min="1" max="12" value="3"></label><label>Lignes <input type="number" id="tRows" min="1" max="50" value="3"></label><button class="btn sm primary" id="tIns">Insérer</button><span class="muted">Le tableau s’insère à l’endroit du curseur.</span>';
   if(t==='char')h='<b>Caractères</b><div class="chars">'+[...'→←↑↓↔⇒➜↳•·–—…«»“”’§°×÷±≈≠≤≥²³½¼¾€©®™№✓✗★☐☑ÉÈÊÀÂÇÙÎÔœŒæ'].map(c=>`<button type="button" data-ch="${c}" title="Insérer ${c}">${c}</button>`).join('')+'</div>';
-  tb.innerHTML=h;tb.hidden=!h;
+  tb.innerHTML=h;tb.hidden=!h;headSync();
 }
 /* panneau de droite ouvert/fermé (téléphone) : état gardé d'un document à l'autre */
 /* du texte (ou des cases de tableau) est sélectionné */
 function hasSel(){if(editor.getSelectedText())return true;if(editor.isWysiwygMode()){const s=editor.wwEditor.view.state.selection;return !s.empty||s.ranges.length>1;}return false;}
 function setPropsOpen(on,save=true){document.body.classList.toggle('propsOpen',on);if(save)try{localStorage.setItem('atelierDossiers.props',on?'1':'0');}catch(e){}}
+/* menu Titres ouvert : le bouton du style appliqué à la sélection (ou au curseur) est marqué */
+function headSync(){
+  const tb=document.getElementById('toolBar');if(!tb||S.edTool!=='heading')return;
+  let lv=null;
+  try{if(editor&&editor.isWysiwygMode()){const st=editor.wwEditor.view.state,{from,to}=st.selection,set=new Set();
+      st.doc.nodesBetween(from,to,n=>{if(n.isTextblock){set.add(n.type.name==='heading'?n.attrs.level:0);return false;}});
+      if(set.size===1)lv=[...set][0];}}catch(e){}
+  tb.querySelectorAll('[data-h]').forEach(b=>b.classList.toggle('on',lv!==null&&+b.dataset.h===lv));
+}
 /* titre sur une partie de paragraphe : seul le texte sélectionné change de style, le reste du paragraphe est découpé */
 function headPart(level){
   try{if(!editor.isWysiwygMode())return false;const v=editor.wwEditor.view,st=v.state,{from,to,empty}=st.selection;if(empty)return false;
@@ -1273,7 +1283,7 @@ function initEdTools(){
     v.dispatch(st.tr.setStoredMarks(ms.filter(m=>m.type!==mt)));}catch(e){}};
   $('#edBox').addEventListener('keydown',e=>{if(e.key.length===1&&!e.ctrlKey&&!e.metaKey)unstick();},true);
   /* outils de mise en forme : actifs seulement quand du texte est sélectionné */
-  const selSync=()=>setTimeout(()=>{let has=false;try{has=hasSel();}catch(e){}document.body.classList.toggle('nosel',!has);},0);
+  const selSync=()=>setTimeout(()=>{let has=false;try{has=hasSel();}catch(e){}document.body.classList.toggle('nosel',!has);headSync();},0);
   ['mouseup','keyup'].forEach(ev=>$('#edBox').addEventListener(ev,selSync));document.addEventListener('selectionchange',selSync);editor.on('change',selSync);editor.on('change',()=>{if(window.qRefresh)window.qRefresh();});selSync();
   $('#edBox').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='h'){e.preventDefault();if(highlight(false))setEdTool('hl');else toast('Sélectionne d’abord le texte');}});
 }
