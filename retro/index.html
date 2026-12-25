@@ -119,9 +119,9 @@ async function zipNames(blob){ // noms des fichiers d'un zip (lecture du répert
  }catch(e){return null}
 }
 function bootCands(names){ // programmes DOS lançables (bat, exe, com), les plus proches de la racine d'abord
- const bad=/(^|\/)(setup|install|config|uninst|readme|help|pkunzip|cwsdpmi)[^/]*$/i;
+ const bad=/(^|\/)(setup|install|config|uninst|readme|help|pkunzip|cwsdpmi)[^/]*$/i,aux=/(graphic|driver|misc|sound|music|patch)[^/]*$/i;
  return names.filter(n=>/\.(bat|exe|com)$/i.test(n)&&!/\/$/.test(n)).sort((a,b)=>{
-  const sa=(bad.test(a)?100:0)+a.split('/').length*10+({bat:0,exe:1,com:2}[ext(a)]),sb=(bad.test(b)?100:0)+b.split('/').length*10+({bat:0,exe:1,com:2}[ext(b)]);return sa-sb});
+  const sa=(bad.test(a)?100:0)+(aux.test(a)?50:0)+a.split('/').length*10+({bat:0,exe:1,com:2}[ext(a)]),sb=(bad.test(b)?100:0)+(aux.test(b)?50:0)+b.split('/').length*10+({bat:0,exe:1,com:2}[ext(b)]);return sa-sb});
 }
 function guessTitle(n){
  let t=n.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/\b(disk|disc|side)\s*\w\b/ig,' ').replace(/\s+/g,' ').trim();
@@ -143,7 +143,6 @@ $('list').onclick=e=>{
  const m=e.target.closest('[data-more]');if(m){e.stopPropagation();return editSheet(m.dataset.more)}
  const c=e.target.closest('.card');if(!c)return;
  const g=ST.jeux.find(x=>x.id===c.dataset.id);if(!g)return;
- if(g.versions.length===1)return play(g.versions[0]);
  playSheet(g);
 };
 function play(v){location.href='play.html?v='+encodeURIComponent(v.id)}
@@ -153,16 +152,21 @@ function sheet(html){
  const b=document.createElement('div');b.className='back';b.innerHTML='<div class="sheet">'+html+'</div>';
  b.onclick=e=>{if(e.target===b)b.remove()};document.body.appendChild(b);return b;
 }
+function profilDe(g){return g.profil||(/civiliz|sim ?city|colonization|railroad|tycoon|populous|master of orion|dune ?ii|warcraft|command ?& ?conquer|theme park|syndicate/i.test(g.titre)?'strat':'action')}
 function playSheet(g){
- const s=sheet(`<h2>${esc(g.titre)}</h2><div class="note">Choisis la version à lancer :</div>`+g.versions.map(v=>`<div class="v"><button class="btn" data-v="${v.id}"><span class="chip" style="background:${SYS[v.sys].col}">${esc(SYS[v.sys].nom)}</span> &nbsp;▶ Jouer</button></div>`).join('')+'<div class="row"><button class="btn" id="x">Fermer</button></div>');
- s.onclick=e=>{const b=e.target.closest('[data-v]');if(b){play(g.versions.find(v=>v.id===b.dataset.v))}else if(e.target.id==='x'||e.target===s)s.remove()};
+ const pf=profilDe(g);
+ const s=sheet(`<h2>${esc(g.titre)}</h2><div class="note">Choisis la version à lancer :</div>`+g.versions.map(v=>`<div class="v"><button class="btn" data-v="${v.id}"><span class="chip" style="background:${SYS[v.sys].col}">${esc(SYS[v.sys].nom)}</span> &nbsp;▶ Jouer</button></div>`).join('')+
+ `<label>Commandes sur écran tactile</label><select id="pf"><option value="action"${pf==='action'?' selected':''}>Action : croix, tir, quelques touches</option><option value="strat"${pf==='strat'?' selected':''}>Stratégie : souris tactile, 8 directions, ordres</option></select>
+ <div class="row"><button class="btn" id="vig">🖼 Charger une vignette…</button><button class="btn" id="x">Fermer</button></div>`);
+ $('pf').onchange=()=>{g.profil=$('pf').value;persist()};
+ s.onclick=e=>{const b=e.target.closest('[data-v]');if(b){if(!g.profil&&pf==='strat'){g.profil='strat';persist()}play(g.versions.find(v=>v.id===b.dataset.v))}else if(e.target.id==='vig'){pickImg(g,()=>s.remove())}else if(e.target.id==='x'||e.target===s)s.remove()};
 }
 function editSheet(id){
  const g=ST.jeux.find(x=>x.id===id);if(!g)return;
  const s=sheet(`<h2>${esc(g.titre)}</h2>
  <label>Titre</label><input type="text" id="et" value="${esc(g.titre)}">
  <div class="note">Versions : ${g.versions.map(v=>`<span class="chip" style="background:${SYS[v.sys].col}">${esc(SYS[v.sys].nom)}</span> <a href="#" data-dv="${v.id}" style="color:#f0b35a">retirer</a>`).join(' &nbsp; ')}</div>
- <div class="row"><button class="btn" id="ok">Enregistrer le titre</button><button class="btn" id="cv">🖼 Pochette…</button></div>
+ <div class="row"><button class="btn" id="ok">Enregistrer le titre</button><button class="btn" id="cv">🖼 Vignette…</button></div>
  <div class="row"><button class="btn" id="add">+ Ajouter une version (autre machine)</button></div>
  <div class="row"><button class="btn red" id="del">Supprimer le jeu</button><button class="btn" id="x">Fermer</button></div>`);
  s.onclick=async e=>{
@@ -175,11 +179,11 @@ function editSheet(id){
   if(t.id==='add'){s.remove();ADD_FOR=g.titre;$('fFiles').click()}
  };
 }
-function pickImg(g){
+function pickImg(g,done){
  $('fImg').onchange=async()=>{
   const f=$('fImg').files[0];$('fImg').value='';if(!f)return;
   const im=await createImageBitmap(f),w=360,h=Math.round(im.height*w/im.width),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);
-  g.couv=c.toDataURL('image/jpeg',0.8);persist();render();toast('Pochette enregistrée');
+  g.couv=c.toDataURL('image/jpeg',0.8);persist();render();toast('Vignette enregistrée');if(done)done();
  };
  $('fImg').click();
 }
@@ -267,5 +271,5 @@ $('bSys').onclick=()=>{
 })();
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).then(r=>r.update()).catch(()=>{}));let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}})}
 </script>
-<div style="text-align:center;color:#666;font-size:11px;padding:20px">version v871</div>
+<div style="text-align:center;color:#666;font-size:11px;padding:20px">version v872</div>
 </body></html>

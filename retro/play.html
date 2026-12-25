@@ -38,16 +38,66 @@ body.padded #pad{display:block}
  body.padded #pad{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:.6}
  body.padded #pad .pk,body.padded #pad #fk{pointer-events:auto}
  #fk{left:60px;right:140px;top:6px}
+ body.strat #fk{right:300px}
  #dp{left:64px;bottom:max(10px,env(safe-area-inset-bottom))}
  #ab{right:14px;bottom:max(10px,env(safe-area-inset-bottom))}
+}
+
+/* profil Stratégie : souris tactile + pavé 8 directions + ordres */
+#tm{display:none}
+body.strat #dp,body.strat #ab,body.strat #fkhide{display:none}
+body.strat #tm{display:block;position:fixed;left:0;top:0;width:100%;height:100%;z-index:5;touch-action:none}
+#sp{display:none}
+body.strat.padded #sp{display:block}
+#np{position:absolute;display:grid;grid-template-columns:repeat(3,var(--su));grid-auto-rows:var(--su);gap:4px}
+#od{position:absolute;display:grid;gap:5px}
+#sp .pk{position:static;width:auto;height:auto;font-size:calc(var(--su)*.34);border-radius:12px;line-height:1.05;text-align:center;padding:0 2px}
+#od .pk{font-size:13px;flex-direction:column}
+#od .pk small{display:block;font-size:10px;font-weight:500;opacity:.8}
+#pad{--su:min(15vw,54px)}
+#ph{display:none;position:fixed!important;right:calc(8px + 232px);top:calc(8px + env(safe-area-inset-top));width:46px;height:36px;z-index:31;opacity:.85;pointer-events:auto}
+body.strat.padded #ph{display:flex}
+#ring{position:fixed;width:46px;height:46px;margin:-23px 0 0 -23px;border:3px solid #e8a317;border-radius:50%;pointer-events:none;z-index:7;display:none}
+#ring.rc{border-color:#ff5a4a;background:#ff5a4a44}
+#svb{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(8px + 112px);z-index:30;background:#000a;color:#fff;border:1px solid #fff4;border-radius:10px;padding:7px 12px;font:600 14px system-ui;display:none;cursor:pointer}
+body.dosgame #svb{display:block}
+#toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(52px + env(safe-area-inset-top));z-index:40;background:#000c;color:#fff;border-radius:10px;padding:8px 14px;font:600 14px system-ui;display:none}
+@media (orientation:portrait){
+ body.strat #np{left:8px;bottom:max(18px,env(safe-area-inset-bottom))}
+ body.strat #od{left:calc(var(--su)*3 + 24px);right:8px;bottom:max(18px,env(safe-area-inset-bottom));grid-template-columns:repeat(3,1fr)}
+ body.strat #od .pk{height:calc(var(--su)*.85)}
+}
+@media (orientation:landscape){
+ body.strat #pad{--su:min(14vh,50px)}
+ body.strat #np{left:60px;bottom:max(10px,env(safe-area-inset-bottom))}
+ body.strat #od{right:12px;bottom:max(10px,env(safe-area-inset-bottom));grid-template-columns:repeat(4,calc(var(--su)*1.15))}
+ body.strat #od .pk{height:calc(var(--su)*.78)}
+ body.strat #sp .pk{pointer-events:auto}
 }
 </style></head><body>
 <a id="back" href="./">← Mes jeux</a>
 <div id="msg">Chargement…</div>
 <div id="dos" hidden></div>
 <div id="game" hidden></div>
+
+<span class="pk" id="ph">🎮</span><div id="tm"></div><div id="ring"></div>
+<button id="svb">💾 Sauver</button><div id="toast"></div>
 <div id="pad">
- <div id="fk"><span class="pk sq" data-k="27">Échap</span><span class="pk sq" data-k="13">Entrée</span><span class="pk sq" data-k="49">1</span><span class="pk sq" data-k="50">2</span><span class="pk sq" data-k="51">3</span><span class="pk sq" data-k="52">4</span><span class="pk sq" data-k="112">F1</span><span class="pk sq" data-k="89">O</span><span class="pk sq" data-k="78">N</span><span class="pk sq" id="fkhide">🎮</span></div>
+
+ <div id="sp">
+  <div id="np">
+   <span class="pk" data-k="103" data-l="3">↖</span><span class="pk" data-k="104" data-l="3">↑</span><span class="pk" data-k="105" data-l="3">↗</span>
+   <span class="pk" data-k="100" data-l="3">←</span><span class="pk" data-k="101" data-l="3">5</span><span class="pk" data-k="102" data-l="3">→</span>
+   <span class="pk" data-k="97" data-l="3">↙</span><span class="pk" data-k="98" data-l="3">↓</span><span class="pk" data-k="99" data-l="3">↘</span>
+  </div>
+  <div id="od">
+   <span class="pk" data-k="66">B<small>ville</small></span><span class="pk" data-k="70">F<small>fortifier</small></span><span class="pk" data-k="83">S<small>veille</small></span><span class="pk" data-k="87">W<small>attendre</small></span>
+   <span class="pk" data-k="82">R<small>route</small></span><span class="pk" data-k="73">I<small>irriguer</small></span><span class="pk" data-k="77">M<small>mine</small></span><span class="pk" data-k="80">P<small>piller</small></span>
+   <span class="pk" data-k="13">Entrée<small>fin de tour</small></span><span class="pk" data-k="32">Espace<small>passer</small></span><span class="pk" data-k="27">Échap</span><span class="pk" data-k="79">O</span>
+   <span class="pk" id="spz">⤢<small>zoom</small></span>
+  </div>
+ </div>
+ <div id="fk"><span class="pk sq" data-k="27">Échap</span><span class="pk sq" data-k="13">Entrée</span><span class="pk sq" data-k="49">1</span><span class="pk sq" data-k="50">2</span><span class="pk sq" data-k="51">3</span><span class="pk sq" data-k="52">4</span><span class="pk sq" data-k="112">F1</span><span class="pk sq" data-k="89">Y</span><span class="pk sq" data-k="78">N</span><span class="pk sq" id="fkhide">🎮</span></div>
  <div id="dp"><span class="pk rd" data-k="38" style="left:var(--u);top:0">▲</span><span class="pk rd" data-k="37" style="left:0;top:var(--u)">◀</span><span class="pk rd" data-k="39" style="right:0;top:var(--u)">▶</span><span class="pk rd" data-k="40" style="left:var(--u);bottom:0">▼</span></div>
  <div id="ab"><span class="pk rd" data-k="17" data-l="1" style="right:0;top:0">Ctrl<br>tir</span><span class="pk rd" data-k="32" style="left:0;top:calc(var(--u)*.85)">Espace</span><span class="pk rd" data-k="18" data-l="1" style="right:calc(var(--u)*.05);bottom:0">Alt</span></div>
 </div>
@@ -58,6 +108,7 @@ const msg=(h,err)=>{const m=E('msg');m.className=err?'err':'';m.style.display='f
 const hide=()=>{E('msg').style.display='none'};
 const vid=new URLSearchParams(location.search).get('v');
 const BIOS_EXT={amiga:'rom',st:'img'};
+let PROF='action',VER=null,CI=null;
 (async()=>{
  let S=null;
  try{S=await AtelierSync.load('reglages.retro')}catch(e){}
@@ -71,6 +122,7 @@ const BIOS_EXT={amiga:'rom',st:'img'};
  let bios=null;
  const bi=(S.bios||{})[ver.sys];
  if(bi){try{bios=await AtelierSync.getBlob(bi.k)}catch(e){}}
+ PROF=game.profil||(/civiliz|sim ?city|colonization|railroad|tycoon|populous|master of orion|dune ?ii|warcraft|command ?& ?conquer|theme park|syndicate/i.test(game.titre)?'strat':'action');VER=ver;
  const run={dos:playDos,amiga:playEjs,c64:playEjs,cpc:playEjs,st:playSt}[ver.sys];
  try{await run(game,ver,blob,bios,bi)}catch(e){console.error(e);msg('Impossible de lancer ce jeu.<br><small>'+String(e&&e.message||e)+'</small>',true)}
 })();
@@ -85,6 +137,7 @@ function sendKey(code,down,loc){
 function initPad(){
  if(!matchMedia('(pointer:coarse)').matches&&!/[?&]pad=1/.test(location.search))return;
  document.body.classList.add('padded');
+ if(PROF==='strat'&&VER&&VER.sys==='dos'){document.body.classList.add('strat');initStrat()}
  const held=new Map();
  const up=e=>{const el=held.get(e.pointerId);if(!el)return;held.delete(e.pointerId);el.classList.remove('on');sendKey(+el.dataset.k,false,+el.dataset.l||0)};
  E('pad').addEventListener('pointerdown',e=>{
@@ -94,7 +147,76 @@ function initPad(){
   if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){}
  });
  E('pad').addEventListener('pointerup',up);E('pad').addEventListener('pointercancel',up);
+ E('ph').onclick=()=>{const h=document.body.classList.toggle('nopad');['np','od','fk'].forEach(i=>E(i).style.display=h?'none':'')};
  E('fkhide').onclick=()=>{const h=document.body.classList.toggle('nopad');['dp','ab'].forEach(i=>E(i).style.display=h?'none':'')};
+}
+
+
+/* ---------- profil Stratégie : le doigt = la souris ---------- */
+function toast(t){const e=E('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200)}
+function gameCanvas(){let b=null;document.querySelectorAll('#dos canvas').forEach(c=>{if(!b||c.width*c.height>b.width*b.height)b=c});return b}
+function mouseAt(type,x,y,btn){
+ const c=gameCanvas();if(!c)return;
+ const o={bubbles:true,cancelable:true,clientX:x,clientY:y,screenX:x,screenY:y,button:btn||0,buttons:type==='mousedown'?(btn===2?2:1):0,view:window};
+ c.dispatchEvent(new MouseEvent(type,o));
+ try{c.dispatchEvent(new PointerEvent(type.replace('mouse','pointer'),Object.assign({pointerId:1,pointerType:'mouse',isPrimary:true},o)))}catch(_){}
+}
+function initStrat(){
+ const tm=E('tm'),ring=E('ring'),box=E('dos');
+ let z={s:1,x:0,y:0};
+ const applyZ=()=>{box.style.transformOrigin='0 0';box.style.transform=z.s===1&&!z.x&&!z.y?'':`translate(${z.x}px,${z.y}px) scale(${z.s})`};
+ const clampZ=()=>{const r={w:box.offsetWidth,h:box.offsetHeight};z.s=Math.max(1,Math.min(4,z.s));z.x=Math.min(0,Math.max(r.w-r.w*z.s,z.x));z.y=Math.min(0,Math.max(r.h-r.h*z.s,z.y))};
+ E('spz').onclick=()=>{z={s:1,x:0,y:0};applyZ();toast('Zoom remis à zéro (pince pour agrandir)')};
+ const ptr=new Map();let pinch=null,tap=null;
+ const sync=()=>{ // le rectangle de la zone de jeu suit la mise en page
+  const r=box.getBoundingClientRect();tm.style.height=Math.round(box.offsetHeight)+'px'
+ };
+ const ptrs=()=>[...ptr.values()];
+ tm.addEventListener('pointerdown',e=>{
+  e.preventDefault();try{tm.setPointerCapture(e.pointerId)}catch(_){}
+  ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptr.size===2){ // pincement : on annule le clic en cours
+   if(tap){clearTimeout(tap.t);tap=null;ring.style.display='none'}
+   const [a,b]=ptrs();pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,z:{...z}};return;
+  }
+  if(ptr.size>2)return;
+  tap={id:e.pointerId,x:e.clientX,y:e.clientY,t0:Date.now(),right:false,t:setTimeout(()=>{if(tap){tap.right=true;ring.classList.add('rc');if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}}},500)};
+  ring.classList.remove('rc');ring.style.left=e.clientX+'px';ring.style.top=e.clientY+'px';ring.style.display='block';
+  mouseAt('mousemove',e.clientX,e.clientY);
+ });
+ tm.addEventListener('pointermove',e=>{
+  if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptr.size>=2){
+   const [a,b]=ptrs(),d=Math.hypot(a.x-b.x,a.y-b.y)||1,cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
+   const ns=Math.max(1,Math.min(4,pinch.z.s*d/pinch.d)),k=ns/pinch.z.s;
+   z.s=ns;z.x=cx-(pinch.cx-pinch.z.x)*k;z.y=cy-(pinch.cy-pinch.z.y)*k;clampZ();applyZ();return;
+  }
+  if(tap&&e.pointerId===tap.id){tap.x=e.clientX;tap.y=e.clientY;ring.style.left=e.clientX+'px';ring.style.top=e.clientY+'px';mouseAt('mousemove',e.clientX,e.clientY)}
+ });
+ const end=e=>{
+  if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);
+  if(pinch){if(ptr.size<2)pinch=ptr.size?null:null;return}
+  if(!tap||e.pointerId!==tap.id)return;
+  clearTimeout(tap.t);ring.style.display='none';
+  const t=tap;tap=null;if(e.type==='pointercancel')return;
+  const btn=t.right?2:0;
+  mouseAt('mousemove',t.x,t.y);mouseAt('mousedown',t.x,t.y,btn);
+  setTimeout(()=>{mouseAt('mouseup',t.x,t.y,btn);if(btn===2)mouseAt('contextmenu',t.x,t.y,2)},40);
+ };
+ tm.addEventListener('pointerup',end);tm.addEventListener('pointercancel',end);
+ const fit=()=>{tm.style.height=document.body.classList.contains('padded')&&matchMedia('(orientation:portrait)').matches?Math.min(innerWidth*.78,innerHeight*.52)+'px':'100%'};
+ fit();addEventListener('resize',()=>{fit();z={s:1,x:0,y:0};applyZ()});
+}
+
+/* ---------- sauvegardes des parties DOS (stockées avec le jeu, sur le serveur) ---------- */
+async function saveGame(silent){
+ if(!CI||!VER)return;
+ try{
+  const b=await CI.persist(true);
+  if(!b||!b.length)return silent||toast('Rien de nouveau à sauvegarder');
+  await AtelierSync.saveBlob('retro-save-'+VER.id,new Blob([b]));
+  if(!silent)toast('Partie sauvegardée');
+ }catch(e){console.warn(e);if(!silent)toast('Sauvegarde impossible : '+(e&&e.message||e))}
 }
 
 /* ---------- DOS (js-dos / DOSBox) ---------- */
@@ -102,11 +224,12 @@ async function playDos(game,ver,blob){
  await loadScript('jsdos/js-dos.js');
  E('dos').hidden=false;hide();
  const tail=await blob.slice(Math.max(0,blob.size-200000)).text();
- const props={pathPrefix:'/retro/jsdos/emulators/',autoStart:true,noCloud:true,kiosk:false,mouseCapture:false};
+ const props={pathPrefix:'/retro/jsdos/emulators/',autoStart:true,noCloud:true,kiosk:false,mouseCapture:false,onEvent:(n,a)=>{if(n==='ci-ready')CI=a}};
+ document.body.classList.add('dosgame');
  if(/\.jsdos\/dosbox\.conf/.test(tail)){ // paquet js-dos déjà prêt : on le lance tel quel
   props.url=URL.createObjectURL(blob);
  }else{
-  let conf='[sdl]\nautolock=false\n[cpu]\ncycles=auto\n[autoexec]\nmount c .\nc:\n';
+  let conf='[sdl]\nautolock=false\n[cpu]\ncycles='+(PROF==='strat'?'max':'auto')+'\n[autoexec]\nmount c .\nc:\n';
   if(ver.boot){
    const parts=ver.boot.split('/'),file=parts.pop();
    if(parts.length)conf+='cd '+parts.join('\\')+'\n';
@@ -114,9 +237,14 @@ async function playDos(game,ver,blob){
   }
   props.dosboxConf=conf;
   props.initFs=new Uint8Array(await blob.arrayBuffer());
+  try{const sv=await AtelierSync.getBlob('retro-save-'+ver.id);if(sv&&sv.size>22){const sb=new Uint8Array(await sv.arrayBuffer());if(sb[0]===80&&sb[1]===75)props.initFs=[props.initFs,sb]}}catch(e){}
  }
  initPad();
  window.__dos=Dos(E('dos'),props);
+ E('svb').onclick=()=>saveGame();
+ E('back').onclick=async e=>{e.preventDefault();await saveGame(true);location.href='./'};
+ setInterval(()=>saveGame(true),180000);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame(true)});
 }
 
 /* ---------- Amiga, C64, Amstrad CPC (EmulatorJS) ---------- */
