@@ -1131,6 +1131,21 @@ function headSync(){
       if(set.size===1)lv=[...set][0];}}catch(e){}
   tb.querySelectorAll('[data-h]').forEach(b=>b.classList.toggle('on',lv!==null&&+b.dataset.h===lv));
 }
+/* boutons de mise en forme (gras, italique, barré, surligneur, commentaire, lien, citation, liste) : allumés quand la sélection ou le curseur les a */
+function fmtSync(){
+  const T=document.getElementById('tools');if(!T)return;
+  const on={};
+  try{if(editor&&editor.isWysiwygMode()){const st=editor.wwEditor.view.state,{from,to,empty,$from}=st.selection,mk=st.schema.marks;
+    const hasM=(n,test)=>{const t=mk[n];if(!t)return false;
+      if(empty)return (st.storedMarks||$from.marks()).some(m=>m.type===t&&(!test||test(m)));
+      let any=false,all=true;st.doc.nodesBetween(from,to,nd=>{if(nd.isText&&nd.text.length){any=true;if(!nd.marks.some(m=>m.type===t&&(!test||test(m))))all=false;}});return any&&all;};
+    const isCom=m=>/hl-com/.test((m.attrs.htmlAttrs||{}).class||'');
+    on.bold=hasM('strong');on.italic=hasM('emph');on.strike=hasM('strike');on.link=hasM('link');
+    on.comment=hasM('mark',isCom);on.hl=hasM('mark',m=>!isCom(m));
+    for(let d=$from.depth;d>0;d--){const n=$from.node(d).type.name;if(n==='blockQuote')on.blockQuote=true;if(n==='bulletList'||n==='orderedList')on.list=true;}}}catch(e){}
+  T.querySelectorAll('[data-ea]').forEach(b=>b.classList.toggle('on',!!on[b.dataset.ea]));
+  T.querySelectorAll('[data-et]').forEach(b=>{const k=b.dataset.et;if(k==='hl'||k==='list')b.classList.toggle('on',!!on[k]||S.edTool===k);});
+}
 /* titre sur une partie de paragraphe : seul le texte sélectionné change de style, le reste du paragraphe est découpé */
 function headPart(level){
   try{if(!editor.isWysiwygMode())return false;const v=editor.wwEditor.view,st=v.state,{from,to,empty}=st.selection;if(empty)return false;
@@ -1283,7 +1298,7 @@ function initEdTools(){
     v.dispatch(st.tr.setStoredMarks(ms.filter(m=>m.type!==mt)));}catch(e){}};
   $('#edBox').addEventListener('keydown',e=>{if(e.key.length===1&&!e.ctrlKey&&!e.metaKey)unstick();},true);
   /* outils de mise en forme : actifs seulement quand du texte est sélectionné */
-  const selSync=()=>setTimeout(()=>{let has=false;try{has=hasSel();}catch(e){}document.body.classList.toggle('nosel',!has);headSync();},0);
+  const selSync=()=>setTimeout(()=>{let has=false;try{has=hasSel();}catch(e){}document.body.classList.toggle('nosel',!has);headSync();fmtSync();},0);
   ['mouseup','keyup'].forEach(ev=>$('#edBox').addEventListener(ev,selSync));document.addEventListener('selectionchange',selSync);editor.on('change',selSync);editor.on('change',()=>{if(window.qRefresh)window.qRefresh();});selSync();
   $('#edBox').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='h'){e.preventDefault();if(highlight(false))setEdTool('hl');else toast('Sélectionne d’abord le texte');}});
 }
