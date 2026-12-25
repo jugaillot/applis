@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>Rétro — jouer</title>
+<link rel="manifest" href="/retro/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="stylesheet" href="jsdos/js-dos.css">
+<script src="../lib/sync.js"></script>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#eee;font-family:system-ui,sans-serif;overflow:hidden}
+#game,#dos{position:fixed;inset:0;width:100%;height:100%}
+#msg{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;line-height:1.6;z-index:5;font-size:16px;pointer-events:none}
+#msg.err{pointer-events:auto}
+#msg small{color:#aaa;font-size:13px}
+#back{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;z-index:30;background:#000a;color:#fff;border:1px solid #fff4;border-radius:10px;padding:7px 12px;font:600 14px system-ui;text-decoration:none}
+</style></head><body>
+<a id="back" href="./">← Mes jeux</a>
+<div id="msg">Chargement…</div>
+<div id="dos" hidden></div>
+<div id="game" hidden></div>
+<script>
+(function(){'use strict';
+const E=id=>document.getElementById(id);
+const msg=(h,err)=>{const m=E('msg');m.className=err?'err':'';m.style.display='flex';m.innerHTML=h};
+const hide=()=>{E('msg').style.display='none'};
+const vid=new URLSearchParams(location.search).get('v');
+const BIOS_EXT={amiga:'rom',st:'img'};
+(async()=>{
+ let S=null;
+ try{S=await AtelierSync.load('reglages.retro')}catch(e){}
+ if(!S){try{S=JSON.parse(localStorage.getItem('retro_etat')||'null')}catch(e){}}
+ let game=null,ver=null;
+ if(S)for(const g of S.jeux||[])for(const v of g.versions)if(v.id===vid){game=g;ver=v}
+ if(!ver)return msg('Jeu introuvable.<br><small>Si tu viens d’ajouter ce jeu sur un autre appareil, attends la synchronisation puis reviens à la liste.</small>',true);
+ document.title=game.titre;
+ const blob=await AtelierSync.getBlob(ver.k);
+ if(!blob)return msg('Le fichier du jeu n’est pas disponible sur cet appareil.<br><small>'+(AtelierSync.blobWhy||'')+'</small>',true);
+ let bios=null;
+ const bi=(S.bios||{})[ver.sys];
+ if(bi){try{bios=await AtelierSync.getBlob(bi.k)}catch(e){}}
+ const run={dos:playDos,amiga:playEjs,c64:playEjs,cpc:playEjs,st:playSt}[ver.sys];
+ try{await run(game,ver,blob,bios,bi)}catch(e){console.error(e);msg('Impossible de lancer ce jeu.<br><small>'+String(e&&e.message||e)+'</small>',true)}
+})();
+
+const loadScript=src=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('Fichier manquant : '+src));document.head.appendChild(s)});
+
+/* ---------- DOS (js-dos / DOSBox) ---------- */
+async function playDos(game,ver,blob){
+ await loadScript('jsdos/js-dos.js');
+ E('dos').hidden=false;hide();
+ const tail=await blob.slice(Math.max(0,blob.size-200000)).text();
+ const props={pathPrefix:'/retro/jsdos/emulators/',autoStart:true,noCloud:true,kiosk:false,mouseCapture:false};
+ if(/\.jsdos\/dosbox\.conf/.test(tail)){ // paquet js-dos déjà prêt : on le lance tel quel
+  props.url=URL.createObjectURL(blob);
+ }else{
+  let conf='[sdl]\nautolock=false\n[cpu]\ncycles=auto\n[autoexec]\nmount c .\nc:\n';
+  if(ver.boot){
+   const parts=ver.boot.split('/'),file=parts.pop();
+   if(parts.length)conf+='cd '+parts.join('\\')+'\n';
+   conf+=file+'\n';
+  }
+  props.dosboxConf=conf;
+  props.initFs=new Uint8Array(await blob.arrayBuffer());
+ }
+ window.__dos=Dos(E('dos'),props);
+}
+
+/* ---------- Amiga, C64, Amstrad CPC (EmulatorJS) ---------- */
+async function playEjs(game,ver,blob,bios,bi){
+ const core={amiga:'amiga',c64:'c64',cpc:'cap32'}[ver.sys];
+ E('game').hidden=false;
+ window.EJS_player='#game';
+ window.EJS_core=core;
+ window.EJS_gameName=game.titre+' ('+ver.sys+')';
+ window.EJS_gameUrl=new File([blob],ver.n||'jeu.zip');
+ window.EJS_pathtodata='/retro/ejs/data/';
+ window.EJS_DEBUG_XX=true;
+ window.EJS_language='en-US';
+ window.EJS_startOnLoaded=true;
+ window.EJS_threads=false;
+ window.EJS_color='#e8a317';
+ window.EJS_disableDatabases=false;
+ if(bios&&ver.sys==='amiga')window.EJS_biosUrl=new File([bios],bi.n||'kick.rom');
+ window.EJS_ready=()=>hide();
+ window.EJS_onGameStart=()=>hide();
+ hide();
+ await loadScript('/retro/ejs/data/loader.js');
+}
+
+/* ---------- Atari ST (PCE.js) ---------- */
+async function unzipFirst(blob,re){ // premier fichier du zip dont le nom correspond (méthodes « stocké » et « deflate »)
+ const n=blob.size,tail=new Uint8Array(await blob.slice(Math.max(0,n-65600),n).arrayBuffer()),dv=new DataView(tail.buffer);
+ let p=tail.length-22;while(p>=0&&dv.getUint32(p,true)!==0x06054b50)p--;if(p<0)return null;
+ const cnt=dv.getUint16(p+10,true),cdSize=dv.getUint32(p+12,true),cdOff=dv.getUint32(p+16,true);
+ const cd=new Uint8Array(await blob.slice(cdOff,cdOff+cdSize).arrayBuffer()),d2=new DataView(cd.buffer);let q=0;
+ for(let i=0;i<cnt&&q+46<=cd.length;i++){
+  const meth=d2.getUint16(q+10,true),csz=d2.getUint32(q+20,true),nl=d2.getUint16(q+28,true),xl=d2.getUint16(q+30,true),cl=d2.getUint16(q+32,true),lo=d2.getUint32(q+42,true);
+  const name=new TextDecoder().decode(cd.slice(q+46,q+46+nl));q+=46+nl+xl+cl;
+  if(!re.test(name))continue;
+  const lh=new DataView(await blob.slice(lo,lo+30).arrayBuffer()),start=lo+30+lh.getUint16(26,true)+lh.getUint16(28,true);
+  const raw=blob.slice(start,start+csz);
+  if(meth===0)return{name:name.split('/').pop(),blob:raw};
+  if(meth===8&&window.DecompressionStream)return{name:name.split('/').pop(),blob:await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob()};
+ }
+ return null;
+}
+async function playSt(game,ver,blob,bios){
+ if(!bios)throw new Error('Il manque le fichier TOS de l’Atari ST : dans la liste des jeux, touche ⚙ et choisis-le.');
+ await loadScript('st/pcejs-atarist.umd.js');
+ let disk=blob,name=ver.n||'jeu.st';
+ if(/\.zip$/i.test(name)){
+  const f=await unzipFirst(blob,/\.(st|msa|img|dim|psi|stx)$/i);
+  if(!f)throw new Error('Aucune disquette (.st, .msa…) trouvée dans l’archive.');
+  disk=f.blob;name=f.name;
+ }
+ const ex=(name.split('.').pop()||'st').toLowerCase();
+ const big=bios.size>196608,rom=big?{a:'0xe00000',s:Math.round(bios.size/1024)+'K'}:{a:'0xfc0000',s:'192K'};
+ const cfg=`system {\n model = "st"\n fastboot = 1\n mono = 0\n rtc = 1\n frame_skip = 1\n}\ncpu {\n model = "68000"\n speed = 1\n}\nram {\n address = 0\n size = 1024K\n}\nrom {\n file = "tos.rom"\n address = ${rom.a}\n size = ${rom.s}\n default = 0xff\n}\nterminal {\n driver = "sdl"\n scale = 1\n border = 0\n}\npsg {\n driver = "sdl"\n sample_rate = 48000\n highpass = 1\n lowpass = 8000\n}\nfdc {\n id0 = 0\n id1 = 1\n}\ndisk {\n drive = 0\n type = "auto"\n file = "fd0.${ex}"\n optional = 1\n}\n`;
+ const files={'pce-config.cfg':new TextEncoder().encode(cfg),'tos.rom':new Uint8Array(await bios.arrayBuffer())};
+ files['fd0.'+ex]=new Uint8Array(await disk.arrayBuffer());
+ const cv=document.createElement('canvas');cv.className='pcejs-canvas';cv.oncontextmenu=e=>e.preventDefault();
+ cv.style.cssText='position:fixed;inset:0;margin:auto;max-width:100%;max-height:100%;border:0;background:#000';
+ E('game').hidden=false;E('game').appendChild(cv);hide();
+ const mod={
+  arguments:['-c','pce-config.cfg','-r'],canvas:cv,
+  print:console.log.bind(console),printErr:console.warn.bind(console),
+  locateFile:p=>'/retro/st/'+p,
+  preRun:[function(){for(const k in files)window.__st.FS_createPreloadedFile('/',k,URL.createObjectURL(new Blob([files[k]])),true,true)}]
+ };
+ window.__st=window.PCEJSAtariST(mod);
+ const unlock=()=>{try{window.__st.audioContext&&window.__st.audioContext.resume()}catch(e){}};
+ window.addEventListener('pointerdown',unlock);window.addEventListener('keydown',unlock);
+}
+})();
+</script></body></html>

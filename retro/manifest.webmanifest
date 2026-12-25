@@ -1,0 +1,17 @@
+{
+  "name": "Rétro — mes jeux",
+  "short_name": "Rétro",
+  "description": "Mes jeux DOS, Amiga, Commodore 64, Amstrad CPC et Atari ST, classés par jeu.",
+  "lang": "fr",
+  "id": "/retro/",
+  "start_url": "/retro/",
+  "scope": "/retro/",
+  "display": "standalone",
+  "background_color": "#1d1b26",
+  "theme_color": "#1d1b26",
+  "icons": [
+    {"src": "/icons/retro-icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/icons/retro-icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/icons/retro-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

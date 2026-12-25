@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d1b26">
+<title>Rétro — mes jeux</title>
+<link rel="apple-touch-icon" href="/icons/retro-icon-192.png">
+<link rel="manifest" href="/retro/manifest.webmanifest" crossorigin="use-credentials">
+<script src="../lib/sync.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#1d1b26;color:#eee;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;background:#14131b;padding:env(safe-area-inset-top) 12px 0;border-bottom:1px solid #ffffff14}
+.top{display:flex;align-items:center;gap:8px;padding:10px 0}
+.top h1{font-size:18px;margin:0;flex:1;font-weight:700;letter-spacing:.3px}
+#bdg span{color:#bbb!important}
+button,input,select{font:inherit;color:inherit}
+.btn{background:#2c2a3a;border:1px solid #ffffff22;border-radius:10px;padding:9px 12px;font-size:15px;cursor:pointer}
+.btn.acc{background:#e8a317;color:#1d1b26;border-color:#e8a317;font-weight:700}
+.btn.red{background:#7d2a2a;border-color:#a33}
+.bar{display:flex;gap:8px;padding:0 0 10px}
+.bar input{flex:1;min-width:0;background:#2c2a3a;border:1px solid #ffffff22;border-radius:10px;padding:10px 12px;font-size:16px}
+main{padding:12px;max-width:900px;margin:auto;padding-bottom:90px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{background:#2a2838;border-radius:12px;overflow:hidden;cursor:pointer;border:1px solid #ffffff14;display:flex;flex-direction:column}
+.cv{aspect-ratio:4/3;background:linear-gradient(135deg,#3b3752,#23212f);display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:800;color:#ffffff40;overflow:hidden;position:relative}
+.cv img{width:100%;height:100%;object-fit:cover;display:block}
+.inf{padding:8px 10px 10px}
+.inf b{display:block;font-size:15px;line-height:1.25;margin-bottom:6px;word-break:break-word}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;color:#fff;white-space:nowrap}
+.more{position:absolute;top:6px;right:6px;background:#000a;border:0;color:#fff;border-radius:8px;width:32px;height:32px;font-size:18px;line-height:1;cursor:pointer}
+.vide{text-align:center;color:#aaa;padding:50px 20px;line-height:1.6}
+.vide b{color:#fff;font-size:18px}
+.back{position:fixed;inset:0;background:#000b;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#25232f;border-radius:16px 16px 0 0;width:min(560px,100%);max-height:90vh;overflow:auto;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.back{align-items:center}.sheet{border-radius:16px}}
+.sheet h2{margin:0 0 12px;font-size:18px}
+.sheet label{display:block;font-size:13px;color:#bbb;margin:12px 0 4px}
+.sheet input[type=text],.sheet select{width:100%;background:#1d1b26;border:1px solid #ffffff2a;border-radius:10px;padding:10px 12px;font-size:16px}
+.row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.row .btn{flex:1;min-width:120px}
+.v{display:flex;align-items:center;gap:8px;margin-top:8px}
+.v .btn{flex:1;text-align:left}
+.note{font-size:13px;color:#aaa;margin:8px 0;line-height:1.45}
+.warn{color:#f0b35a}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#e8a317;color:#1d1b26;font-weight:700;padding:10px 16px;border-radius:10px;z-index:40;max-width:90vw}
+</style></head><body>
+<header>
+ <div class="top"><h1>🕹️ Rétro</h1><span id="bdg"></span><button class="btn" id="bSys" title="Fichiers système (Kickstart Amiga, TOS Atari ST)">⚙</button><button class="btn acc" id="bAdd">+ Ajouter</button></div>
+ <div class="bar"><input id="q" type="search" placeholder="Chercher un jeu…" autocomplete="off"></div>
+</header>
+<main><div id="list"></div></main>
+<input type="file" id="fFiles" multiple hidden>
+<input type="file" id="fDir" webkitdirectory hidden>
+<input type="file" id="fImg" accept="image/*" hidden>
+<input type="file" id="fBios" hidden>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const rid=()=>Math.random().toString(36).slice(2,10);
+const SYS={
+ dos:{nom:'DOS',col:'#3d7cc9'},
+ amiga:{nom:'Amiga',col:'#d4452f'},
+ c64:{nom:'Commodore 64',court:'C64',col:'#7a64b8'},
+ cpc:{nom:'Amstrad CPC',court:'CPC',col:'#2f9e6a'},
+ st:{nom:'Atari ST',court:'ST',col:'#b98712'}
+};
+const EXT={adf:'amiga',adz:'amiga',dms:'amiga',ipf:'amiga',lha:'amiga',hdf:'amiga',uae:'amiga',
+ d64:'c64',d71:'c64',d81:'c64',g64:'c64',t64:'c64',prg:'c64',tap:'c64',crt:'c64',x64:'c64',p00:'c64',
+ dsk:'cpc',cdt:'cpc',cpr:'cpc',st:'st',msa:'st',stx:'st',dim:'st',exe:'dos',com:'dos',bat:'dos',jsdos:'dos'};
+const ext=n=>(n.split('.').pop()||'').toLowerCase();
+
+/* ---------- état (jeux, fichiers système) ---------- */
+let ST={jeux:[],bios:{}};
+function persist(){
+ try{localStorage.setItem('retro_etat',JSON.stringify(ST))}catch(e){}
+ if(window.AtelierSync){try{AtelierSync.save('reglages','reglages.retro','Rétro — mes jeux',ST)}catch(e){}}
+}
+async function loadState(){
+ let s=null;
+ try{if(window.AtelierSync)s=await AtelierSync.load('reglages.retro')}catch(e){}
+ if(!s){try{s=JSON.parse(localStorage.getItem('retro_etat')||'null')}catch(e){}}
+ if(s)ST=Object.assign({jeux:[],bios:{}},s);
+}
+
+/* ---------- petits outils zip (sans bibliothèque) ---------- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+async function makeZip(items){ // items : [{name, blob}] — stockage sans compression
+ const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+ for(const it of items){
+  const data=new Uint8Array(await it.blob.arrayBuffer()),nm=enc.encode(it.name),crc=crc32(data);
+  const h=new DataView(new ArrayBuffer(30));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,0,true);h.setUint16(12,0x21,true);
+  h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+  parts.push(h.buffer,nm,data);
+  const c=new DataView(new ArrayBuffer(46));
+  c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,0,true);c.setUint16(14,0x21,true);
+  c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+  cd.push(c.buffer,nm);off+=30+nm.length+data.length;
+ }
+ const cdl=cd.reduce((a,b)=>a+b.byteLength,0),e=new DataView(new ArrayBuffer(22));
+ e.setUint32(0,0x06054b50,true);e.setUint16(8,items.length,true);e.setUint16(10,items.length,true);e.setUint32(12,cdl,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cd,e.buffer],{type:'application/zip'});
+}
+async function zipNames(blob){ // noms des fichiers d'un zip (lecture du répertoire central)
+ try{
+  const n=blob.size,tail=new Uint8Array(await blob.slice(Math.max(0,n-65600),n).arrayBuffer()),dv=new DataView(tail.buffer);
+  let p=tail.length-22;while(p>=0&&dv.getUint32(p,true)!==0x06054b50)p--;if(p<0)return null;
+  const cnt=dv.getUint16(p+10,true),cdSize=dv.getUint32(p+12,true),cdOff=dv.getUint32(p+16,true);
+  const cd=new Uint8Array(await blob.slice(cdOff,cdOff+cdSize).arrayBuffer()),d2=new DataView(cd.buffer),out=[];let q=0;
+  for(let i=0;i<cnt&&q+46<=cd.length;i++){
+   const fl=d2.getUint16(q+8,true),nl=d2.getUint16(q+28,true),xl=d2.getUint16(q+30,true),cl=d2.getUint16(q+32,true);
+   out.push(new TextDecoder(fl&0x800?'utf-8':'latin1').decode(cd.slice(q+46,q+46+nl)));q+=46+nl+xl+cl;
+  }
+  return out;
+ }catch(e){return null}
+}
+function bootCands(names){ // programmes DOS lançables (bat, exe, com), les plus proches de la racine d'abord
+ const bad=/(^|\/)(setup|install|config|uninst|readme|help|pkunzip|cwsdpmi)[^/]*$/i;
+ return names.filter(n=>/\.(bat|exe|com)$/i.test(n)&&!/\/$/.test(n)).sort((a,b)=>{
+  const sa=(bad.test(a)?100:0)+a.split('/').length*10+({bat:0,exe:1,com:2}[ext(a)]),sb=(bad.test(b)?100:0)+b.split('/').length*10+({bat:0,exe:1,com:2}[ext(b)]);return sa-sb});
+}
+function guessTitle(n){
+ let t=n.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/\b(disk|disc|side)\s*\w\b/ig,' ').replace(/\s+/g,' ').trim();
+ return t?t[0].toUpperCase()+t.slice(1):n;
+}
+
+/* ---------- affichage ---------- */
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3500)}
+const chipsOf=g=>[...new Set(g.versions.map(v=>v.sys))].map(s=>`<span class="chip" style="background:${SYS[s].col}">${esc(SYS[s].court||SYS[s].nom)}</span>`).join('');
+function render(){
+ const q=norm($('q').value),L=ST.jeux.filter(g=>!q||norm(g.titre).includes(q)).sort((a,b)=>norm(a.titre).localeCompare(norm(b.titre)));
+ if(!ST.jeux.length){
+  $('list').innerHTML='<div class="vide"><b>Aucun jeu pour l’instant</b><br>Appuie sur « + Ajouter » pour importer une disquette, une cassette ou un dossier de jeu DOS.<br>Un même jeu disponible sur plusieurs machines reste une seule fiche.</div>';return}
+ if(!L.length){$('list').innerHTML='<div class="vide">Aucun jeu ne correspond.</div>';return}
+ $('list').innerHTML='<div class="grid">'+L.map(g=>`<div class="card" data-id="${g.id}"><div class="cv">${g.couv?`<img src="${g.couv}" alt="">`:esc((g.titre||'?')[0].toUpperCase())}<button class="more" data-more="${g.id}" aria-label="Options">⋯</button></div><div class="inf"><b>${esc(g.titre)}</b><div class="chips">${chipsOf(g)}</div></div></div>`).join('')+'</div>';
+}
+$('q').oninput=render;
+$('list').onclick=e=>{
+ const m=e.target.closest('[data-more]');if(m){e.stopPropagation();return editSheet(m.dataset.more)}
+ const c=e.target.closest('.card');if(!c)return;
+ const g=ST.jeux.find(x=>x.id===c.dataset.id);if(!g)return;
+ if(g.versions.length===1)return play(g.versions[0]);
+ playSheet(g);
+};
+function play(v){location.href='play.html?v='+encodeURIComponent(v.id)}
+
+/* ---------- fenêtres ---------- */
+function sheet(html){
+ const b=document.createElement('div');b.className='back';b.innerHTML='<div class="sheet">'+html+'</div>';
+ b.onclick=e=>{if(e.target===b)b.remove()};document.body.appendChild(b);return b;
+}
+function playSheet(g){
+ const s=sheet(`<h2>${esc(g.titre)}</h2><div class="note">Choisis la version à lancer :</div>`+g.versions.map(v=>`<div class="v"><button class="btn" data-v="${v.id}"><span class="chip" style="background:${SYS[v.sys].col}">${esc(SYS[v.sys].nom)}</span> &nbsp;▶ Jouer</button></div>`).join('')+'<div class="row"><button class="btn" id="x">Fermer</button></div>');
+ s.onclick=e=>{const b=e.target.closest('[data-v]');if(b){play(g.versions.find(v=>v.id===b.dataset.v))}else if(e.target.id==='x'||e.target===s)s.remove()};
+}
+function editSheet(id){
+ const g=ST.jeux.find(x=>x.id===id);if(!g)return;
+ const s=sheet(`<h2>${esc(g.titre)}</h2>
+ <label>Titre</label><input type="text" id="et" value="${esc(g.titre)}">
+ <div class="note">Versions : ${g.versions.map(v=>`<span class="chip" style="background:${SYS[v.sys].col}">${esc(SYS[v.sys].nom)}</span> <a href="#" data-dv="${v.id}" style="color:#f0b35a">retirer</a>`).join(' &nbsp; ')}</div>
+ <div class="row"><button class="btn" id="ok">Enregistrer le titre</button><button class="btn" id="cv">🖼 Pochette…</button></div>
+ <div class="row"><button class="btn" id="add">+ Ajouter une version (autre machine)</button></div>
+ <div class="row"><button class="btn red" id="del">Supprimer le jeu</button><button class="btn" id="x">Fermer</button></div>`);
+ s.onclick=async e=>{
+  const t=e.target;
+  if(t.dataset.dv){e.preventDefault();if(!confirm('Retirer cette version ?'))return;g.versions=g.versions.filter(v=>v.id!==t.dataset.dv);if(!g.versions.length)ST.jeux=ST.jeux.filter(x=>x!==g);persist();render();s.remove();return}
+  if(t.id==='x'||t===s)return s.remove();
+  if(t.id==='ok'){const n=$('et').value.trim();if(n){g.titre=n;persist();render();s.remove()}return}
+  if(t.id==='del'){if(confirm('Supprimer « '+g.titre+' » et toutes ses versions ?')){ST.jeux=ST.jeux.filter(x=>x!==g);persist();render();s.remove()}return}
+  if(t.id==='cv'){pickImg(g);return}
+  if(t.id==='add'){s.remove();ADD_FOR=g.titre;$('fFiles').click()}
+ };
+}
+function pickImg(g){
+ $('fImg').onchange=async()=>{
+  const f=$('fImg').files[0];$('fImg').value='';if(!f)return;
+  const im=await createImageBitmap(f),w=360,h=Math.round(im.height*w/im.width),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);
+  g.couv=c.toDataURL('image/jpeg',0.8);persist();render();toast('Pochette enregistrée');
+ };
+ $('fImg').click();
+}
+
+/* ---------- ajout d'un jeu ---------- */
+let ADD_FOR=null;
+$('bAdd').onclick=()=>{
+ const s=sheet(`<h2>Ajouter un jeu</h2><div class="note">Disquette (.adf, .st, .msa, .d64, .dsk…), cassette, ou archive .zip. Pour un jeu DOS, un .zip ou le dossier du jeu.</div>
+ <div class="row"><button class="btn acc" id="f">Choisir des fichiers…</button></div>
+ <div class="row"><button class="btn" id="d">Choisir un dossier (jeu DOS)…</button></div>
+ <div class="row"><button class="btn" id="x">Annuler</button></div>`);
+ s.onclick=e=>{const t=e.target;if(t.id==='f'){s.remove();ADD_FOR=null;$('fFiles').click()}else if(t.id==='d'){s.remove();ADD_FOR=null;$('fDir').click()}else if(t.id==='x'||t===s)s.remove()};
+};
+$('fFiles').onchange=()=>{const f=[...$('fFiles').files];$('fFiles').value='';if(f.length)prepare(f.map(x=>({name:x.name,blob:x})),false)};
+$('fDir').onchange=()=>{const f=[...$('fDir').files];$('fDir').value='';if(f.length)prepare(f.map(x=>({name:(x.webkitRelativePath||x.name),blob:x})),true)};
+
+async function prepare(files,isDir){
+ let blob,nom,sys,names=null,title;
+ if(isDir){
+  const root=files[0].name.split('/')[0];
+  blob=await makeZip(files.filter(f=>!/(^|\/)(\.|Thumbs\.db)/.test(f.name)).map(f=>({name:f.name,blob:f.blob})));
+  nom=root+'.zip';sys='dos';title=root;names=await zipNames(blob);
+ }else if(files.length===1){
+  blob=files[0].blob;nom=files[0].name;title=guessTitle(nom);
+  if(ext(nom)==='zip'){names=await zipNames(blob);
+   if(names){const c={};names.forEach(n=>{const s=EXT[ext(n)];if(s)c[s]=(c[s]||0)+1});
+    sys=(c.dos&&!c.amiga&&!c.c64&&!c.cpc&&!c.st)?'dos':Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||'dos'}else sys='dos';
+  }else sys=EXT[ext(nom)]||'dos';
+ }else{
+  const ss=[...new Set(files.map(f=>EXT[ext(f.name)]).filter(Boolean))];
+  sys=ss.length===1?ss[0]:'dos';
+  blob=await makeZip(files.map(f=>({name:f.name,blob:f.blob})));
+  nom=guessTitle(files[0].name)+'.zip';title=guessTitle(files[0].name);names=files.map(f=>f.name);
+ }
+ if(ADD_FOR){title=ADD_FOR}
+ confirmAdd({blob,nom,sys,names,title});
+}
+function confirmAdd(p){
+ const cands=p.names?bootCands(p.names):[];
+ const s=sheet(`<h2>Nouveau jeu</h2>
+ <label>Titre</label><input type="text" id="t" value="${esc(p.title)}">
+ <label>Machine</label><select id="s">${Object.keys(SYS).map(k=>`<option value="${k}"${k===p.sys?' selected':''}>${esc(SYS[k].nom)}</option>`).join('')}</select>
+ <div id="bootw"></div>
+ <div class="note" id="info">${esc(p.nom)} · ${(p.blob.size/1048576).toFixed(2)} Mo</div>
+ <div class="row"><button class="btn acc" id="ok">Ajouter</button><button class="btn" id="x">Annuler</button></div>`);
+ const upd=()=>{
+  const sy=$('s').value;
+  $('bootw').innerHTML=sy==='dos'&&cands.length?`<label>Programme à lancer</label><select id="b">${cands.map(n=>`<option>${esc(n)}</option>`).join('')}</select>`:(sy==='dos'?'<div class="note warn">Aucun programme (.exe, .com, .bat) repéré dans l’archive : tu pourras taper la commande à la main dans l’émulateur.</div>':'');
+  $('info').innerHTML=esc(p.nom)+' · '+(p.blob.size/1048576).toFixed(2)+' Mo'+(sy==='st'?'<br><span class="warn">Atari ST : émulateur plus ancien, moins compatible. Il faut le fichier TOS dans ⚙.</span>':'')+(sy==='amiga'?'<br>Sans fichier Kickstart (⚙), un système de remplacement libre est utilisé : certains jeux ne démarrent pas.':'');
+ };
+ $('s').onchange=upd;upd();
+ s.onclick=async e=>{
+  if(e.target.id==='x'||e.target===s)return s.remove();
+  if(e.target.id!=='ok')return;
+  const title=$('t').value.trim()||p.title,sy=$('s').value,boot=sy==='dos'&&$('b')?$('b').value:'';
+  e.target.disabled=true;e.target.textContent='Enregistrement…';
+  const id=rid(),k='retro-'+id;
+  try{await AtelierSync.saveBlob(k,p.blob)}catch(err){alert('Impossible d’enregistrer le fichier : '+(err.message||err));return s.remove()}
+  const v={id,sys:sy,k,n:p.nom,s:p.blob.size,boot};
+  let g=ST.jeux.find(x=>norm(x.titre)===norm(title));
+  if(g){g.versions=g.versions.filter(x=>x.sys!==sy);g.versions.push(v);toast('Ajouté à « '+g.titre+' » : version '+SYS[sy].nom)}
+  else{ST.jeux.push({id:rid(),titre:title,versions:[v]});toast('Jeu ajouté')}
+  ADD_FOR=null;persist();render();s.remove();
+ };
+}
+
+/* ---------- fichiers système ---------- */
+$('bSys').onclick=()=>{
+ const rows=[['amiga','Amiga — Kickstart (facultatif)','Fichier .rom du système Amiga, si tu en as un.'],['st','Atari ST — TOS (nécessaire)','Fichier .img ou .rom du TOS (ou EmuTOS).']];
+ const s=sheet('<h2>Fichiers système</h2>'+rows.map(([k,t,d])=>{const b=ST.bios[k];return `<div class="note"><b style="color:#fff">${t}</b><br>${d}<br>${b?`Actuel : ${esc(b.n)} <a href="#" data-rm="${k}" style="color:#f0b35a">retirer</a>`:'Aucun'}</div><div class="row" style="margin-top:4px"><button class="btn" data-pick="${k}">Choisir un fichier…</button></div>`}).join('')+'<div class="row"><button class="btn" id="x">Fermer</button></div>');
+ s.onclick=e=>{
+  const t=e.target;
+  if(t.dataset.rm){e.preventDefault();delete ST.bios[t.dataset.rm];persist();s.remove();return $('bSys').click()}
+  if(t.dataset.pick){const k=t.dataset.pick;$('fBios').onchange=async()=>{const f=$('fBios').files[0];$('fBios').value='';if(!f)return;const kk='retro-sys-'+k;await AtelierSync.saveBlob(kk,f);ST.bios[k]={k:kk,n:f.name,s:f.size};persist();s.remove();toast('Fichier enregistré');$('bSys').click()};$('fBios').click();return}
+  if(t.id==='x'||t===s)s.remove();
+ };
+};
+
+/* ---------- démarrage ---------- */
+(async()=>{
+ await loadState();
+ if(window.AtelierSync)$('bdg').appendChild(AtelierSync.badge());
+ render();
+ if(window.AtelierSync&&AtelierSync.onStatus){let first=true;AtelierSync.onStatus(async s=>{if(s.state==='ok'&&first){first=false;const old=JSON.stringify(ST);await loadState();if(JSON.stringify(ST)!==old)render()}})}
+})();
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).then(r=>r.update()).catch(()=>{}));let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}})}
+</script>
+<div style="text-align:center;color:#666;font-size:11px;padding:20px">version v870</div>
+</body></html>
