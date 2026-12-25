@@ -45,7 +45,7 @@ body.padded #pad{display:block}
 
 /* profil Stratégie : souris tactile + pavé 8 directions + ordres */
 #tm{display:none}
-body.strat #dp,body.strat #ab,body.strat #fkhide{display:none}
+body.strat #dp,body.strat #ab,body.strat #fkhide,body.strat #fk [data-k="13"],body.strat #fk [data-k="112"],body.strat #fk [data-k="89"],body.strat #fk [data-k="78"]{display:none}
 body.strat #tm{display:block;position:fixed;left:0;top:0;width:100%;height:100%;z-index:5;touch-action:none}
 #sp{display:none}
 body.strat.padded #sp{display:block}
@@ -87,13 +87,11 @@ body.dosgame #svb{display:block}
  <div id="sp">
   <div id="np">
    <span class="pk" data-k="103" data-l="3">↖</span><span class="pk" data-k="104" data-l="3">↑</span><span class="pk" data-k="105" data-l="3">↗</span>
-   <span class="pk" data-k="100" data-l="3">←</span><span class="pk" data-k="101" data-l="3">5</span><span class="pk" data-k="102" data-l="3">→</span>
+   <span class="pk" data-k="100" data-l="3">←</span><span class="pk" data-k="13" style="font-size:calc(var(--su)*.24)">Fin de tour</span><span class="pk" data-k="102" data-l="3">→</span>
    <span class="pk" data-k="97" data-l="3">↙</span><span class="pk" data-k="98" data-l="3">↓</span><span class="pk" data-k="99" data-l="3">↘</span>
   </div>
   <div id="od">
-   <span class="pk" data-k="66">B<small>ville</small></span><span class="pk" data-k="70">F<small>fortifier</small></span><span class="pk" data-k="83">S<small>veille</small></span><span class="pk" data-k="87">W<small>attendre</small></span>
-   <span class="pk" data-k="82">R<small>route</small></span><span class="pk" data-k="73">I<small>irriguer</small></span><span class="pk" data-k="77">M<small>mine</small></span><span class="pk" data-k="80">P<small>piller</small></span>
-   <span class="pk" data-k="13">Entrée<small>fin de tour</small></span><span class="pk" data-k="32">Espace<small>passer</small></span><span class="pk" data-k="27">Échap</span><span class="pk" data-k="79">O</span>
+   <span class="pk" data-k="32">Espace<small>passer</small></span><span class="pk" data-k="79">O</span><span class="pk" data-k="78">N</span>
    <span class="pk" id="spz">⤢<small>zoom</small></span>
   </div>
  </div>
