@@ -38,7 +38,7 @@ body.padded #pad{display:block}
  body.padded #pad{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:.6}
  body.padded #pad .pk,body.padded #pad #fk{pointer-events:auto}
  #fk{left:60px;right:140px;top:6px}
- body.strat #fk{right:300px}
+ body.strat #fk{right:360px}
  #dp{left:64px;bottom:max(10px,env(safe-area-inset-bottom))}
  #ab{right:14px;bottom:max(10px,env(safe-area-inset-bottom))}
 }
@@ -56,7 +56,9 @@ body.strat.padded #sp{display:block}
 #od .pk small{display:block;font-size:10px;font-weight:500;opacity:.8}
 #pad{--su:min(15vw,54px)}
 #ph{display:none;position:fixed!important;right:calc(8px + 232px);top:calc(8px + env(safe-area-inset-top));width:46px;height:36px;z-index:31;opacity:.85;pointer-events:auto}
-body.strat.padded #ph{display:flex}
+#ph2{display:none;position:fixed!important;right:calc(8px + 284px);top:calc(8px + env(safe-area-inset-top));width:58px;height:36px;z-index:31;opacity:.85;pointer-events:auto;font-size:13px}
+body.strat.padded #ph,body.strat.padded #ph2{display:flex}
+body.nofk #fk{display:none!important}
 #ring{position:fixed;width:46px;height:46px;margin:-23px 0 0 -23px;border:3px solid #e8a317;border-radius:50%;pointer-events:none;z-index:7;display:none}
 #ring.rc{border-color:#ff5a4a;background:#ff5a4a44}
 #svb{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(8px + 112px);z-index:30;background:#000a;color:#fff;border:1px solid #fff4;border-radius:10px;padding:7px 12px;font:600 14px system-ui;display:none;cursor:pointer}
@@ -80,7 +82,7 @@ body.dosgame #svb{display:block}
 <div id="dos" hidden></div>
 <div id="game" hidden></div>
 
-<span class="pk" id="ph">🎮</span><div id="tm"></div><div id="ring"></div>
+<span class="pk" id="ph">🎮</span><span class="pk" id="ph2">1·2·3</span><div id="tm"></div><div id="ring"></div>
 <button id="svb">💾 Sauver</button><div id="toast"></div>
 <div id="pad">
 
@@ -146,6 +148,7 @@ function initPad(){
  });
  E('pad').addEventListener('pointerup',up);E('pad').addEventListener('pointercancel',up);
  E('ph').onclick=()=>{const h=document.body.classList.toggle('nopad');['np','od','fk'].forEach(i=>E(i).style.display=h?'none':'')};
+ E('ph2').onclick=()=>{const h=document.body.classList.toggle('nofk');E('ph2').style.opacity=h?'.5':''};
  E('fkhide').onclick=()=>{const h=document.body.classList.toggle('nopad');['dp','ab'].forEach(i=>E(i).style.display=h?'none':'')};
 }
 
