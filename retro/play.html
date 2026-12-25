@@ -67,6 +67,8 @@ body.strat.padded #ph,body.strat.padded #esc{display:flex}
 body.padded .jsdos-rso .sidebar,body.padded .jsdos-rso .sidebar-thin{display:none!important}
 body:not(.strat) #g123{display:none}
 body:not(.dosgame) #gkb{display:none}
+body:not(.st) #gjoy{display:none}
+body.st #fk [data-k="27"]{display:none}
 body.nofk #fk{display:none!important}
 #ring{position:fixed;width:46px;height:46px;margin:-23px 0 0 -23px;border:3px solid #e8a317;border-radius:50%;pointer-events:none;z-index:7;display:none}
 #ring.rc{border-color:#ff5a4a;background:#ff5a4a44}
@@ -98,7 +100,7 @@ body.nofk .fkb{display:none!important}
 <div id="game" hidden></div>
 
 <div id="rc"></div><span class="pk" id="ph">🎮</span><span class="pk" id="esc">Échap</span><div id="tm"></div><div id="ring"></div>
-<button id="gr" aria-label="Réglages">⚙</button><div id="gm"><button id="gkb">⌨ Clavier</button><button id="g123">1·2·3</button><a id="gback" href="./">← Mes jeux</a></div><div id="toast"></div>
+<button id="gr" aria-label="Réglages">⚙</button><div id="gm"><button id="gkb">⌨ Clavier</button><button id="g123">1·2·3</button><button id="gjoy">🕹 Joystick</button><a id="gback" href="./">← Mes jeux</a></div><div id="toast"></div>
 <div id="pad">
 
  <div id="sp">
@@ -119,8 +121,16 @@ body.nofk .fkb{display:none!important}
 <script>
 (function(){'use strict';
 const E=id=>document.getElementById(id);
+let stJoyN=0;
+async function stJoy(silent){ // séquence de l'émulateur : Échap puis pavé 5 = clavier → joystick 1 → joystick 0 → clavier
+ const w=ms=>new Promise(r=>setTimeout(r,ms));
+ sendKey(27,true,0);await w(70);sendKey(27,false,0);await w(70);sendKey(101,true,3);await w(70);sendKey(101,false,3);
+ stJoyN=(stJoyN+1)%3;
+ if(!silent)toast(['Mode clavier','Joystick 1 (port des jeux)','Joystick 0 (port souris)'][stJoyN]);
+}
 addEventListener('DOMContentLoaded',()=>{
  const gm=E('gm');
+ E('gjoy').onclick=()=>{stJoy();gm.classList.remove('open')};
  E('gr').onclick=e=>{e.stopPropagation();gm.classList.toggle('open')};
  document.addEventListener('pointerdown',e=>{if(!gm.contains(e.target)&&e.target!==E('gr'))gm.classList.remove('open')});
  E('gkb').onclick=()=>{const b=document.querySelector('.jsdos-rso .sidebar .sidebar-button');if(b)b.click();gm.classList.remove('open')};
@@ -153,12 +163,18 @@ const loadScript=src=>new Promise((ok,ko)=>{const s=document.createElement('scri
 /* ---------- manette tactile (touches du clavier envoyées à l'émulateur) ---------- */
 function sendKey(code,down,loc){
  const ev=new KeyboardEvent(down?'keydown':'keyup',{bubbles:true,cancelable:true,keyCode:code,which:code,location:loc||0});
- window.dispatchEvent(ev);
+ document.dispatchEvent(ev); // sur document : remonte jusqu'à window (js-dos) et atteint aussi SDL (Atari ST)
 }
 function initPad(){
  if(!matchMedia('(pointer:coarse)').matches&&!/[?&]pad=1/.test(location.search))return;
  document.body.classList.add('padded');
  if(PROF==='strat'&&VER&&VER.sys==='dos'){document.body.classList.add('strat');initStrat()}
+ if(VER&&VER.sys==='st'){ // Atari ST : le « joystick » de l'émulateur = le pavé numérique (flèches = 8 4 6 2, tir = 0)
+  document.body.classList.add('st');
+  const m={38:104,40:98,37:100,39:102,17:96};
+  document.querySelectorAll('#dp .pk,#ab .pk[data-k="17"]').forEach(n=>{const k=+n.dataset.k;if(m[k]){n.dataset.k=m[k];n.dataset.l=3}});
+  const t=document.querySelector('#ab .pk[data-k="96"]');if(t)t.innerHTML='Tir';
+ }
  const held=new Map();
  const up=e=>{const el=held.get(e.pointerId);if(!el)return;held.delete(e.pointerId);el.classList.remove('on');sendKey(+el.dataset.k,false,+el.dataset.l||0)};
  E('pad').addEventListener('pointerdown',e=>{
@@ -352,6 +368,7 @@ async function playSt(game,ver,blob,bios){
  window.__st=window.PCEJSAtariST(mod);
  const unlock=()=>{try{window.__st.audioContext&&window.__st.audioContext.resume()}catch(e){}};
  window.addEventListener('pointerdown',unlock);window.addEventListener('keydown',unlock);
+ setTimeout(()=>{if(document.body.classList.contains('padded')){stJoy(true);toast('Joystick activé (menu ⚙ pour changer)')}},4500);
 }
 })();
 </script></body></html>
