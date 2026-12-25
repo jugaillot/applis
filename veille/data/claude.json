@@ -1,6 +1,33 @@
 {
- "maj": "2026-12-24",
+ "maj": "2026-12-25",
  "articles": [
+  {
+   "titre": "En Macédoine, une immense mosaïque de galets dans le gymnase royal où Aristote aurait enseigné",
+   "url": "https://archaeology.org/news/2026/12/22/pebble-mosaic-floor-unearthed-in-northern-greece/",
+   "source": "Archaeology Magazine",
+   "theme": "Archéologie",
+   "date": "2026-12-22",
+   "resume": "À Mieza, dans le nord de la Grèce, les archéologues ont dégagé le sol en galets de la salle de banquet d'un gymnase royal du milieu du IVe siècle av. J.-C. La mosaïque couvre environ 150 m², dont la moitié seulement est déjà fouillée, sous la direction d'Angeliki Kottaridi. La salle aurait accueilli les banquets et cérémonies de Philippe II. Le lieu est réputé être celui où Aristote aurait enseigné au jeune Alexandre le Grand et à d'autres nobles macédoniens.",
+   "image": "https://archaeology.org/wp-content/uploads/2026/12/News-20261222-Greece-Mieza-Mosaic-Featured.jpg"
+  },
+  {
+   "titre": "Cent vingt vers inédits retrouvés pour l'épopée mésopotamienne d'Erra",
+   "url": "https://archaeology.org/news/2026/12/17/120-lines-of-text-added-to-ancient-mesopotamian-literary-work/",
+   "source": "Archaeology Magazine",
+   "theme": "Archéologie",
+   "date": "2026-12-17",
+   "resume": "En étudiant des tablettes cunéiformes rangées au Musée national d'Irak à Bagdad, Enrique Jiménez et Anmar Fadhil ont reconstitué environ 120 vers inconnus de l'épopée d'Erra, dont un discours du dieu Marduk ordonnant la destruction de son propre pays. De petits fragments ont été identifiés à l'aide d'outils d'intelligence artificielle, et le texte serait maintenant complet à environ 90 %. Selon Jiménez, c'est la plus importante extension de ce poème depuis un siècle. L'œuvre évoque les troubles qui ont suivi l'effondrement de l'âge du Bronze récent.",
+   "image": "https://archaeology.org/wp-content/uploads/2026/12/News-20261217-Iraq-Erra-Epic-Detail.jpg"
+  },
+  {
+   "titre": "En Amazonie, des pains enterrés révèlent une tradition alimentaire autochtone de 750 ans",
+   "url": "https://archaeologymag.com/2026/12/amazon-breads-750-year-old-food-tradition/",
+   "source": "Archaeology News Online Magazine",
+   "theme": "Archéologie",
+   "date": "2026-12-11",
+   "resume": "Sur des sites d'Amazonie brésilienne comme Punaenã, des pains fermentés et enterrés, faits de manioc, patate douce, igname, maïs ou palmiers, datent d'environ 1200 de notre ère. Datation au radiocarbone, analyses d'amidon, de lipides et tomographie montrent des recettes proches de celles que des communautés autochtones utilisent encore. L'étude publiée dans Science conclut que le pain a été inventé de façon indépendante en Amazonie, sans céréales. Cela renouvelle l'idée qu'on se fait de l'histoire du pain.",
+   "image": "https://archaeologymag.com/wp-content/uploads/amazon-breads-food-tradition-1.webp"
+  },
   {
    "titre": "Pendant sept ans, il a ramassé 1,6 tonne de plastique sur les côtes du Portugal",
    "url": "https://www.goodnewsnetwork.org/man-spent-7-years-picking-up-plastic-on-portugals-coastline-1-6-tons-and-a-million-cigarettes/",
