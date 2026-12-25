@@ -55,15 +55,21 @@ body.strat.padded #sp{display:block}
 #od .pk{font-size:13px;flex-direction:column}
 #od .pk small{display:block;font-size:10px;font-weight:500;opacity:.8}
 #pad{--su:min(15vw,54px)}
-#ph{display:none;position:fixed!important;right:calc(8px + 232px);top:calc(8px + env(safe-area-inset-top));width:46px;height:36px;z-index:31;opacity:.85;pointer-events:auto}
-#ph2{display:none;position:fixed!important;right:calc(8px + 284px);top:calc(8px + env(safe-area-inset-top));width:58px;height:36px;z-index:31;opacity:.85;pointer-events:auto;font-size:13px}
-body.strat.padded #ph,body.strat.padded #ph2{display:flex}
+#ph{display:none;position:fixed!important;right:calc(8px + 50px);top:calc(8px + env(safe-area-inset-top));width:46px;height:36px;z-index:31;opacity:.85;pointer-events:auto}
+body.strat.padded #ph{display:flex}
+#back{display:none}
+#gr{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;z-index:32;width:42px;height:36px;border-radius:10px;background:#000a;color:#fff;border:1px solid #fff4;font-size:20px;line-height:1;cursor:pointer;padding:0}
+#gm{position:fixed;top:calc(48px + env(safe-area-inset-top));right:8px;z-index:32;display:none;flex-direction:column;gap:6px;background:#000d;border:1px solid #fff4;border-radius:12px;padding:8px}
+#gm.open{display:flex}
+#gm button,#gm a{background:#2a2838;color:#fff;border:1px solid #fff4;border-radius:10px;padding:10px 14px;font:600 14px system-ui;text-align:left;text-decoration:none;cursor:pointer;white-space:nowrap}
+#gm .off{opacity:.55}
+body.padded .jsdos-rso .sidebar,body.padded .jsdos-rso .sidebar-thin{display:none!important}
+body:not(.strat) #g123{display:none}
+body:not(.dosgame) #gkb{display:none}
 body.nofk #fk{display:none!important}
 #ring{position:fixed;width:46px;height:46px;margin:-23px 0 0 -23px;border:3px solid #e8a317;border-radius:50%;pointer-events:none;z-index:7;display:none}
 #ring.rc{border-color:#ff5a4a;background:#ff5a4a44}
-#svb{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(8px + 112px);z-index:30;background:#000a;color:#fff;border:1px solid #fff4;border-radius:10px;padding:7px 12px;font:600 14px system-ui;display:none;cursor:pointer}
-body.dosgame #svb{display:block}
-#toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(52px + env(safe-area-inset-top));z-index:40;background:#000c;color:#fff;border-radius:10px;padding:8px 14px;font:600 14px system-ui;display:none}
+body.dosgame #toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(52px + env(safe-area-inset-top));z-index:40;background:#000c;color:#fff;border-radius:10px;padding:8px 14px;font:600 14px system-ui;display:none}
 @media (orientation:portrait){
  body.strat #np{left:8px;bottom:max(18px,env(safe-area-inset-bottom))}
  body.strat #od{left:calc(var(--su)*3 + 24px);right:8px;bottom:max(18px,env(safe-area-inset-bottom));grid-template-columns:repeat(3,1fr)}
@@ -84,15 +90,14 @@ body.dosgame #svb{display:block}
  body.strat #rc .pk small{display:none}
 }
 body.nofk .fkb{display:none!important}
-@media (orientation:portrait){body.strat #ph,body.strat #ph2{top:calc(min(78vw,52vh) + 62px);bottom:auto}body.strat #ph{right:8px}body.strat #ph2{right:62px}}
 </style></head><body>
 <a id="back" href="./">← Mes jeux</a>
 <div id="msg">Chargement…</div>
 <div id="dos" hidden></div>
 <div id="game" hidden></div>
 
-<div id="rc"></div><span class="pk" id="ph">🎮</span><span class="pk" id="ph2">1·2·3</span><div id="tm"></div><div id="ring"></div>
-<button id="svb">💾 Sauver</button><div id="toast"></div>
+<div id="rc"></div><span class="pk" id="ph">🎮</span><div id="tm"></div><div id="ring"></div>
+<button id="gr" aria-label="Réglages">⚙</button><div id="gm"><button id="gkb">⌨ Clavier</button><button id="g123">1·2·3</button><a id="gback" href="./">← Mes jeux</a></div><div id="toast"></div>
 <div id="pad">
 
  <div id="sp">
@@ -113,6 +118,12 @@ body.nofk .fkb{display:none!important}
 <script>
 (function(){'use strict';
 const E=id=>document.getElementById(id);
+addEventListener('DOMContentLoaded',()=>{
+ const gm=E('gm');
+ E('gr').onclick=e=>{e.stopPropagation();gm.classList.toggle('open')};
+ document.addEventListener('pointerdown',e=>{if(!gm.contains(e.target)&&e.target!==E('gr'))gm.classList.remove('open')});
+ E('gkb').onclick=()=>{const b=document.querySelector('.jsdos-rso .sidebar .sidebar-button');if(b)b.click();gm.classList.remove('open')};
+});
 const msg=(h,err)=>{const m=E('msg');m.className=err?'err':'';m.style.display='flex';m.innerHTML=h};
 const hide=()=>{E('msg').style.display='none'};
 const vid=new URLSearchParams(location.search).get('v');
@@ -157,7 +168,7 @@ function initPad(){
  });
  E('pad').addEventListener('pointerup',up);E('pad').addEventListener('pointercancel',up);
  E('ph').onclick=()=>{const h=document.body.classList.toggle('nopad');['np','od','fk','rc'].forEach(i=>E(i).style.display=h?'none':'')};
- E('ph2').onclick=()=>{const h=document.body.classList.toggle('nofk');E('ph2').style.opacity=h?'.5':''};
+ E('g123').onclick=()=>{const h=document.body.classList.toggle('nofk');E('g123').classList.toggle('off',h)};
  E('fkhide').onclick=()=>{const h=document.body.classList.toggle('nopad');['dp','ab'].forEach(i=>E(i).style.display=h?'none':'')};
 }
 
@@ -262,8 +273,7 @@ async function playDos(game,ver,blob){
  }
  initPad();
  window.__dos=Dos(E('dos'),props);
- E('svb').onclick=()=>saveGame();
- E('back').onclick=async e=>{e.preventDefault();await saveGame(true);location.href='./'};
+  E('gback').onclick=async e=>{e.preventDefault();await saveGame(true);location.href='./'};
  setInterval(()=>saveGame(true),180000);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame(true)});
 }
