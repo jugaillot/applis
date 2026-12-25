@@ -76,13 +76,22 @@ body.dosgame #svb{display:block}
  body.strat #od .pk{height:calc(var(--su)*.78)}
  body.strat #sp .pk{pointer-events:auto}
 }
+
+#rc{display:none}
+@media (orientation:landscape){
+ body.strat.padded.land #rc{display:flex;position:fixed;right:6px;top:calc(54px + env(safe-area-inset-top));bottom:6px;width:58px;flex-direction:column;gap:3px;pointer-events:none;z-index:6}
+ body.strat #rc .pk{position:static;flex:1 1 0;max-height:42px;min-height:22px;width:auto;height:auto;font-size:12px;border-radius:9px;padding:0 2px;pointer-events:auto}
+ body.strat #rc .pk small{display:none}
+}
+body.nofk .fkb{display:none!important}
+@media (orientation:portrait){body.strat #ph,body.strat #ph2{top:calc(min(78vw,52vh) + 62px);bottom:auto}body.strat #ph{right:8px}body.strat #ph2{right:62px}}
 </style></head><body>
 <a id="back" href="./">← Mes jeux</a>
 <div id="msg">Chargement…</div>
 <div id="dos" hidden></div>
 <div id="game" hidden></div>
 
-<span class="pk" id="ph">🎮</span><span class="pk" id="ph2">1·2·3</span><div id="tm"></div><div id="ring"></div>
+<div id="rc"></div><span class="pk" id="ph">🎮</span><span class="pk" id="ph2">1·2·3</span><div id="tm"></div><div id="ring"></div>
 <button id="svb">💾 Sauver</button><div id="toast"></div>
 <div id="pad">
 
@@ -97,7 +106,7 @@ body.dosgame #svb{display:block}
    <span class="pk" id="spz">⤢<small>zoom</small></span>
   </div>
  </div>
- <div id="fk"><span class="pk sq" data-k="27">Échap</span><span class="pk sq" data-k="13">Entrée</span><span class="pk sq" data-k="49">1</span><span class="pk sq" data-k="50">2</span><span class="pk sq" data-k="51">3</span><span class="pk sq" data-k="52">4</span><span class="pk sq" data-k="112">F1</span><span class="pk sq" data-k="89">Y</span><span class="pk sq" data-k="78">N</span><span class="pk sq" id="fkhide">🎮</span></div>
+ <div id="fk"><span class="pk sq fkb" data-k="27">Échap</span><span class="pk sq" data-k="13">Entrée</span><span class="pk sq fkb" data-k="49">1</span><span class="pk sq fkb" data-k="50">2</span><span class="pk sq fkb" data-k="51">3</span><span class="pk sq fkb" data-k="52">4</span><span class="pk sq" data-k="112">F1</span><span class="pk sq" data-k="89">Y</span><span class="pk sq" data-k="78">N</span><span class="pk sq" id="fkhide">🎮</span></div>
  <div id="dp"><span class="pk rd" data-k="38" style="left:var(--u);top:0">▲</span><span class="pk rd" data-k="37" style="left:0;top:var(--u)">◀</span><span class="pk rd" data-k="39" style="right:0;top:var(--u)">▶</span><span class="pk rd" data-k="40" style="left:var(--u);bottom:0">▼</span></div>
  <div id="ab"><span class="pk rd" data-k="17" data-l="1" style="right:0;top:0">Ctrl<br>tir</span><span class="pk rd" data-k="32" style="left:0;top:calc(var(--u)*.85)">Espace</span><span class="pk rd" data-k="18" data-l="1" style="right:calc(var(--u)*.05);bottom:0">Alt</span></div>
 </div>
@@ -147,7 +156,7 @@ function initPad(){
   if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){}
  });
  E('pad').addEventListener('pointerup',up);E('pad').addEventListener('pointercancel',up);
- E('ph').onclick=()=>{const h=document.body.classList.toggle('nopad');['np','od','fk'].forEach(i=>E(i).style.display=h?'none':'')};
+ E('ph').onclick=()=>{const h=document.body.classList.toggle('nopad');['np','od','fk','rc'].forEach(i=>E(i).style.display=h?'none':'')};
  E('ph2').onclick=()=>{const h=document.body.classList.toggle('nofk');E('ph2').style.opacity=h?'.5':''};
  E('fkhide').onclick=()=>{const h=document.body.classList.toggle('nopad');['dp','ab'].forEach(i=>E(i).style.display=h?'none':'')};
 }
@@ -206,7 +215,18 @@ function initStrat(){
  };
  tm.addEventListener('pointerup',end);tm.addEventListener('pointercancel',end);
  const fit=()=>{tm.style.height=document.body.classList.contains('padded')&&matchMedia('(orientation:portrait)').matches?Math.min(innerWidth*.78,innerHeight*.52)+'px':'100%'};
- fit();addEventListener('resize',()=>{fit();z={s:1,x:0,y:0};applyZ()});
+ fit();
+ // paysage : tous les boutons hors déplacement passent dans une colonne à droite
+ const rc=E('rc'),moved=[];
+ const order=()=>[...document.querySelectorAll('#fk .fkb')].concat([...document.querySelectorAll('#od .pk')]);
+ const layout=()=>{
+  const land=matchMedia('(orientation:landscape)').matches;
+  document.body.classList.toggle('land',land);
+  if(land&&!moved.length){order().forEach(n=>{moved.push({n,p:n.parentNode,x:n.nextSibling});rc.appendChild(n)})}
+  else if(!land&&moved.length){while(moved.length){const m=moved.pop();m.p.insertBefore(m.n,m.x&&m.x.parentNode===m.p?m.x:null)}}
+ };
+ layout();addEventListener('resize',layout);
+ addEventListener('resize',()=>{fit();z={s:1,x:0,y:0};applyZ()});
 }
 
 /* ---------- sauvegardes des parties DOS (stockées avec le jeu, sur le serveur) ---------- */
