@@ -24,6 +24,10 @@ body.padded #pad{display:block}
 #pad{--u:min(16vw,66px)}
 #dp{position:absolute;width:calc(var(--u)*3);height:calc(var(--u)*3)}
 #dp .pk{width:var(--u);height:var(--u);font-size:calc(var(--u)*.4)}
+#dp .pk{display:none}
+#js{position:absolute;left:0;top:0;width:calc(var(--u)*3);height:calc(var(--u)*3);border-radius:50%;background:#2a2838aa;border:2px solid #ffffff55;touch-action:none;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+#jk{position:absolute;left:50%;top:50%;width:calc(var(--u)*1.2);height:calc(var(--u)*1.2);margin:calc(var(--u)*-.6) 0 0 calc(var(--u)*-.6);border-radius:50%;background:#e8a317cc;border:2px solid #fff;pointer-events:none}
+#ab .tirb{width:calc(var(--u)*1.55)!important;height:calc(var(--u)*1.55)!important;font-size:calc(var(--u)*.32)!important}
 #ab{position:absolute;width:calc(var(--u)*2.4);height:calc(var(--u)*3)}
 #ab .pk{width:calc(var(--u)*1.15);height:calc(var(--u)*1.15);font-size:calc(var(--u)*.24)}
 @media (orientation:portrait){
@@ -45,7 +49,7 @@ body.padded #pad{display:block}
 
 /* profil Stratégie : souris tactile + pavé 8 directions + ordres */
 #tm{display:none}
-body.strat #dp,body.strat #ab,body.strat #fkhide,body.strat #fk [data-k="13"],body.strat #fk [data-k="112"],body.strat #fk [data-k="113"],body.strat #fk [data-k="121"],body.strat #fk [data-k="80"],body.strat #fk [data-k="89"],body.strat #fk [data-k="78"],body.strat #fk [data-k="27"]{display:none}
+body.strat #dp,body.strat #ab,body.strat #js,body.strat #fkhide,body.strat #fk [data-k="13"],body.strat #fk [data-k="112"],body.strat #fk [data-k="113"],body.strat #fk [data-k="121"],body.strat #fk [data-k="80"],body.strat #fk [data-k="89"],body.strat #fk [data-k="78"],body.strat #fk [data-k="27"]{display:none}
 body.strat #tm{display:block;position:fixed;left:0;top:0;width:100%;height:100%;z-index:5;touch-action:none}
 #sp{display:none}
 body.strat.padded #sp{display:block}
@@ -116,8 +120,8 @@ body.nofk .fkb{display:none!important}
   </div>
  </div>
  <div id="fk"><span class="pk sq" data-k="27">Échap</span><span class="pk sq" data-k="13">Entrée</span><span class="pk sq fkb" data-k="49">1</span><span class="pk sq fkb" data-k="50">2</span><span class="pk sq fkb" data-k="51">3</span><span class="pk sq fkb" data-k="52">4</span><span class="pk sq fkb" data-k="67">C</span><span class="pk sq" data-k="112">F1</span><span class="pk sq" data-k="113">F2</span><span class="pk sq" data-k="121">F10</span><span class="pk sq" data-k="80">P</span><span class="pk sq" data-k="89">Y</span><span class="pk sq" data-k="78">N</span><span class="pk sq" id="fkhide">🎮</span></div>
- <div id="dp"><span class="pk rd" data-k="38" style="left:var(--u);top:0">▲</span><span class="pk rd" data-k="37" style="left:0;top:var(--u)">◀</span><span class="pk rd" data-k="39" style="right:0;top:var(--u)">▶</span><span class="pk rd" data-k="40" style="left:var(--u);bottom:0">▼</span></div>
- <div id="ab"><span class="pk rd" data-k="17" data-l="1" style="right:0;top:0">Ctrl<br>tir</span><span class="pk rd" data-k="32" style="left:0;top:calc(var(--u)*.85)">Espace</span><span class="pk rd" data-k="18" data-l="1" style="right:calc(var(--u)*.05);bottom:0">Alt</span></div>
+ <div id="dp"><div id="js"><div id="jk"></div></div><span class="pk rd" data-k="38" style="left:var(--u);top:0">▲</span><span class="pk rd" data-k="37" style="left:0;top:var(--u)">◀</span><span class="pk rd" data-k="39" style="right:0;top:var(--u)">▶</span><span class="pk rd" data-k="40" style="left:var(--u);bottom:0">▼</span></div>
+ <div id="ab"><span class="pk rd tirb" data-k="17" data-l="1" style="right:0;top:calc(var(--u)*.1)">Ctrl<br>tir</span><span class="pk rd" data-k="32" style="left:0;top:calc(var(--u)*.85)">Espace</span><span class="pk rd" data-k="18" data-l="1" style="right:calc(var(--u)*.05);bottom:0">Alt</span></div>
 </div>
 <script>
 (function(){'use strict';
@@ -176,15 +180,29 @@ function initPad(){
   document.querySelectorAll('#dp .pk,#ab .pk[data-k="17"]').forEach(n=>{const k=+n.dataset.k;if(m[k]){n.dataset.k=m[k];n.dataset.l=3}});
   const t=document.querySelector('#ab .pk[data-k="96"]');if(t)t.innerHTML='Tir';
  }
+ { // joystick rond : toucher et glisser, la direction reste enfoncée tant qu'on tient (diagonales comprises)
+  const js=E('js'),kn=E('jk'),dk=[...document.querySelectorAll('#dp .pk')],on=new Set();let act=null; // 0 haut, 1 gauche, 2 droite, 3 bas
+  const set=w=>{for(let i=0;i<4;i++){const has=on.has(i),want=w.has(i);if(want&&!has){on.add(i);sendKey(+dk[i].dataset.k,true,+dk[i].dataset.l||0)}else if(!want&&has){on.delete(i);sendKey(+dk[i].dataset.k,false,+dk[i].dataset.l||0)}}};
+  const move=e=>{const r=js.getBoundingClientRect(),R=r.width/2,dx=e.clientX-(r.left+R),dy=e.clientY-(r.top+R),d=Math.hypot(dx,dy),c=Math.min(d,R*.55);
+   kn.style.transform=d?`translate(${dx/d*c}px,${dy/d*c}px)`:'';
+   const t=R*.2,w=new Set();let ax=Math.abs(dx),ay=Math.abs(dy);
+   if(ax>2.2*ay)ay=0;else if(ay>2.2*ax)ax=0;
+   if(ax>t)w.add(dx<0?1:2);if(ay>t)w.add(dy<0?0:3);set(w)};
+  js.addEventListener('pointerdown',e=>{e.preventDefault();try{js.setPointerCapture(e.pointerId)}catch(_){}act=e.pointerId;move(e)});
+  js.addEventListener('pointermove',e=>{if(e.pointerId===act)move(e)});
+  const end=e=>{if(e.pointerId!==act)return;act=null;kn.style.transform='';set(new Set())};
+  js.addEventListener('pointerup',end);js.addEventListener('pointercancel',end);
+ }
  const held=new Map();
  const up=e=>{const el=held.get(e.pointerId);if(!el)return;held.delete(e.pointerId);el.classList.remove('on');sendKey(+el.dataset.k,false,+el.dataset.l||0)};
- E('pad').addEventListener('pointerdown',e=>{
+ const dn=e=>{
   const el=e.target.closest('.pk[data-k]');if(!el)return;
   e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}
   held.set(e.pointerId,el);el.classList.add('on');sendKey(+el.dataset.k,true,+el.dataset.l||0);
   if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){}
- });
- E('pad').addEventListener('pointerup',up);E('pad').addEventListener('pointercancel',up);
+ };
+ // #rc (colonne de droite en paysage) est hors de #pad : mêmes gestionnaires des deux côtés
+ for(const n of [E('pad'),E('rc')]){n.addEventListener('pointerdown',dn);n.addEventListener('pointerup',up);n.addEventListener('pointercancel',up)}
  E('ph').onclick=()=>{const h=document.body.classList.toggle('nopad');['np','od','fk','rc'].forEach(i=>E(i).style.display=h?'none':'')};
  {const e=E('esc');e.addEventListener('pointerdown',ev=>{ev.preventDefault();e.classList.add('on');sendKey(27,true,0)});const u=()=>{if(e.classList.contains('on')){e.classList.remove('on');sendKey(27,false,0)}};e.addEventListener('pointerup',u);e.addEventListener('pointercancel',u);e.addEventListener('pointerleave',u)}
  E('g123').onclick=()=>{const h=document.body.classList.toggle('nofk');E('g123').classList.toggle('off',h)};
