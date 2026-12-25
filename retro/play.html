@@ -295,8 +295,16 @@ async function playEjs(game,ver,blob,bios,bi){
  window.EJS_color='#e8a317';
  window.EJS_disableDatabases=false;
  if(bios&&ver.sys==='amiga')window.EJS_biosUrl=new File([bios],bi.n||'kick.rom');
- window.EJS_ready=()=>hide();
- window.EJS_onGameStart=()=>hide();
+ window.EJS_VirtualGamepadSettings=[
+  {type:'button',text:'Tir',id:'b',location:'right',left:10,top:40,bold:true,fontSize:22,input_value:0},
+  {type:'button',text:'2',id:'a',location:'right',left:95,top:40,bold:true,fontSize:22,input_value:8},
+  {type:'zone',id:'dpad',location:'left',left:'50%',top:'50%',joystickInput:false,inputValues:[4,5,6,7]},
+  {type:'button',text:'Start',id:'start',location:'center',left:60,fontSize:15,block:true,input_value:3},
+  {type:'button',text:'Select',id:'select',location:'center',left:-5,fontSize:15,block:true,input_value:2}];
+ const showPad=()=>{ // la manette d'EmulatorJS n'apparaît que si un appui tactile a été vu : on l'affiche d'office sur écran tactile
+  try{const em=window.EJS_emulator;if(em&&em.virtualGamepad&&(matchMedia('(pointer:coarse)').matches||/[?&]pad=1/.test(location.search))){em.touch=true;em.virtualGamepad.style.display=''}}catch(e){}};
+ window.EJS_ready=()=>{hide();showPad()};
+ window.EJS_onGameStart=()=>{hide();showPad();setTimeout(showPad,1500)};
  hide();
  await loadScript('/retro/ejs/data/loader.js');
 }
