@@ -1054,7 +1054,12 @@ function endProg(){
     top='<div class="note20"><b>'+fr+'</b> / 20<small>'+mot+'</small></div>'}
   const lines=pg.blocks.map(b=>(b.st==='skip'?'⏭ ':'')+b.emo+' '+esc(b.lab)+(b.st==='done'&&typeof b.sc==='number'?' · '+Math.round(b.sc*100)+' %':'')).join('<br>');
   const ups=lvupHtml(pg.ups);
-  gResult('🏆','Programme du jour terminé !',top+ups+lines,null);
+  const N=DATA.niveaux,g=lvAll(p),nv=N[Math.max(0,Math.min(4,Math.floor(g)-1))];
+  const niv='<div class="ds" style="text-align:left;margin:12px 0 0"><div class="lvbig"><b>Niveau '+f1(g)+'</b><span>'+esc(nv.nom)+' · '+esc(nv.code)+'</span></div>'
+    +'<div class="lvbar"><i style="width:'+((g-1)/5*100)+'%;background:'+esc(p.col)+'"></i>'+[1,2,3,4].map(i=>'<u style="left:'+(i*20)+'%"></u>').join('')+'</div>'
+    +'<div class="lvlab">'+N.map(l=>'<span>'+esc(l.code)+'</span>').join('')+'</div>'
+    +KINDS.map(k=>{const v=lvVal(p,k[0]);return '<div class="rw"><span>'+k[1]+' '+k[2]+'</span><b>'+f1(v)+' · '+esc(N[Math.floor(v)-1].code)+'</b></div><div class="lvbar sm"><i style="width:'+((v-1)/5*100)+'%;background:'+esc(p.col)+'"></i></div>'}).join('')+'</div>';
+  gResult('🏆','Programme du jour terminé !',top+ups+lines+niv,null);
 }
 function afterGame(){
   if(!PROG)return viewHome();
