@@ -230,6 +230,8 @@ dialog::backdrop{background:#0007}
    <p><b>🎯 Objectif du jour</b> — des minutes passées dans l’appli (écran ouvert et utilisé). Le programme du jour s’adapte à ton rythme pour durer à peu près ce temps.</p>
   </div>
   <h4 style="margin:18px 0 6px">🔊 Voix</h4>
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><select id="optVoice" style="flex:1;font-size:15px;padding:6px"></select><button class="alt" id="optVoiceT" style="margin:0;padding:8px 12px">🔊 Essayer</button></div>
+  <div class="sub" style="font-size:13px;opacity:.7;margin:-2px 0 10px">Les voix « Natural », « Online » ou « Google » sonnent plus naturelles. Les voix disponibles dépendent de ton appareil.</div>
   <label style="display:flex;gap:8px;align-items:center;font-size:16px"><input type="checkbox" id="optLent"> Prononciation lente par défaut</label>
   <label style="display:flex;gap:8px;align-items:center;font-size:16px;margin-top:8px"><input type="checkbox" id="optMute"> Sons coupés</label>
 </div></dialog>
@@ -319,10 +321,20 @@ function beep(seq){
 }
 const sOk=()=>beep([[660,.12],[880,.18]]),sKo=()=>beep([[220,.25,'sawtooth']]),sEnd=()=>beep([[523,.12],[659,.12],[784,.12],[1047,.3]]);
 let VOICE=null;
-function pickVoice(){const v=speechSynthesis.getVoices();VOICE=v.find(x=>/^en[-_]GB/i.test(x.lang))||v.find(x=>/^en[-_]US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null}
+/* voix la plus naturelle disponible sur l'appareil (les voix « naturelles / en ligne / Google » sonnent bien moins robot) ; on peut en choisir une autre dans ⚙ */
+let VOICE2=null;
+const vScore=x=>{let s=/^en[-_]GB/i.test(x.lang)?3:/^en[-_]US/i.test(x.lang)?2.5:/^en[-_](AU|IE|ZA|CA|NZ)/i.test(x.lang)?2:1;
+  if(/natural|neural|online|enhanced|premium|wavenet/i.test(x.name))s+=8;if(/google/i.test(x.name))s+=5;if(/siri|samantha|daniel|serena|karen/i.test(x.name))s+=3;
+  if(x.localService===false)s+=1;if(/compact|espeak|robot|novelty|bad news|bubbles|whisper/i.test(x.name))s-=8;return s};
+const vFem=x=>/female|zira|hazel|susan|samantha|libby|sonia|aria|jenny|karen|serena|fiona|moira|tessa|emma|amy|\bgba\b|\bgbb\b/i.test(x.name),vMal=x=>/\bmale\b|george|ryan|daniel|david|mark|guy|thomas|alex|fred|oliver|james|\bgbc\b|\bgbd\b/i.test(x.name);
+function pickVoice(){const all=speechSynthesis.getVoices(),v=all.filter(x=>/^en/i.test(x.lang)).sort((a,b)=>vScore(b)-vScore(a));
+  VOICE=(DEV.voice&&all.find(x=>x.name===DEV.voice))||v[0]||null;
+  /* 2e personnage d'un dialogue : une autre vraie voix, de préférence de l'autre genre */
+  const o=v.filter(x=>VOICE&&x.name!==VOICE.name&&vScore(x)>=vScore(VOICE)-4);
+  VOICE2=(VOICE&&(vFem(VOICE)?o.find(vMal):vMal(VOICE)?o.find(vFem):null))||o[0]||null}
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
 function speak(txt,slow){
-  if(!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang=VOICE?VOICE.lang:'en-GB';if(VOICE)u.voice=VOICE;u.rate=slow||DEV.lent?.62:.9;speechSynthesis.speak(u)}catch(e){}
+  if(!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang=VOICE?VOICE.lang:'en-GB';if(VOICE)u.voice=VOICE;u.rate=slow||DEV.lent?.62:.95;speechSynthesis.speak(u)}catch(e){}
 }
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 
@@ -708,7 +720,8 @@ function wordErr(p,id,ok){const it=ITEMS[id];if(!it)return;const key='w:'+id;if(
 function speakSeq(lines,slow){
   if(!('speechSynthesis' in window))return;
   try{speechSynthesis.cancel();const who=[...new Set(lines.map(l=>l[0]))];
-    lines.forEach(([w,t])=>{const u=new SpeechSynthesisUtterance(t);u.lang=VOICE?VOICE.lang:'en-GB';if(VOICE)u.voice=VOICE;u.rate=slow?.62:.9;u.pitch=who.indexOf(w)%2?1.3:.8;speechSynthesis.speak(u)})}catch(e){}
+    lines.forEach(([w,t])=>{const u=new SpeechSynthesisUtterance(t),second=who.indexOf(w)%2===1,V=second&&VOICE2?VOICE2:VOICE;u.lang=V?V.lang:'en-GB';if(V)u.voice=V;u.rate=slow?.62:.95;
+      u.pitch=second&&!VOICE2?1.12:(!second&&!VOICE2?.9:1);speechSynthesis.speak(u)})}catch(e){}
 }
 function runQuiz(c){
   const p=me();gOpen2(c.title,c.col);if(c.les){CURLES=c.les;show('vGame')}const my=++SESS;
@@ -1225,6 +1238,12 @@ function openSet(){
 }
 $('hSet').onclick=$('pSet').onclick=openSet;$('setX').onclick=()=>$('dSet').close();
 $('optLent').onchange=e=>{DEV.lent=e.target.checked;save()};
+function fillVoices(){const sel=$('optVoice');if(!sel||!('speechSynthesis' in window))return;
+  const v=speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang)).sort((a,b)=>vScore(b)-vScore(a));
+  sel.innerHTML='<option value="">Automatique (la plus naturelle)</option>'+v.map(x=>'<option value="'+esc(x.name)+'">'+esc(x.name.replace(/^(Microsoft|Google) /,'')+' · '+x.lang)+'</option>').join('');sel.value=DEV.voice||''}
+$('optVoice').onchange=e=>{DEV.voice=e.target.value||'';pickVoice();save();speak('Hello! Nice to meet you. How are you today?')};
+$('optVoiceT').onclick=()=>speak('Hello! Nice to meet you. How are you today?');
+if('speechSynthesis' in window){fillVoices();const ov=speechSynthesis.onvoiceschanged;speechSynthesis.onvoiceschanged=()=>{pickVoice();fillVoices()}}
 $('optMute').onchange=e=>{DEV.mute=e.target.checked;save();$('hSnd').textContent=$('lSnd').textContent=DEV.mute?'🔇':'🔊'};
 
 /* ---------- classement ---------- */
