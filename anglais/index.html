@@ -755,14 +755,16 @@ function runQuiz(c){
     $('s1').onclick=()=>verdict(true);$('s0').onclick=()=>verdict(false);
     if(SR){
       $('selfB').onclick=()=>{$('self').hidden=false;$('selfB').style.display='none'};
-      let busy=false;
+      let busy=false,mt=0;
       $('mic').onclick=()=>{
         if(busy||done)return;busy=true;try{speechSynthesis.cancel()}catch(e){}$('mic').textContent='… je t’écoute';
         let rc;try{rc=new SR();rc.lang='en-GB';rc.maxAlternatives=3;rc.interimResults=false}catch(e){busy=false;$('self').hidden=false;return}
         rc.onresult=e=>{
           const alts=[...e.results[0]].map(a=>norm(a.transcript)),t=normW(r.rep),tw=t.split(' ');
           const ok=alts.some(a=>{const w=a.split(' ');return a===t||(t.length>=5&&lev(a,t)<=Math.max(1,Math.floor(t.length/12)))||(tw.length>2&&tw.filter(x=>w.includes(x)).length/tw.length>=.8)});
-          busy=false;verdict(ok,alts[0])};
+          busy=false;
+          if(!ok&&++mt<2){$('mic').textContent='🎤 Réessayer';$('heard').textContent='J’ai entendu : « '+alts[0]+' » — pas tout à fait. Réessaie, ou note-toi toi-même.';$('self').hidden=false;return}
+          verdict(ok,alts[0])};
         rc.onerror=()=>{busy=false;$('mic').textContent='🎤 Réessayer';$('heard').textContent='Je n’ai pas bien entendu. Réessaie, ou note-toi toi-même.'};
         rc.onend=()=>{if(busy&&!done){busy=false;$('mic').textContent='🎤 Réessayer'}};
         try{rc.start()}catch(e){busy=false;$('mic').textContent='🎤 Réessayer'}
@@ -1371,9 +1373,10 @@ function exCloze(s,it,el){
 }
 function exSay(s,it,el){
   const T=s.t==='saysent'?it.ex:it.en;
-  el.innerHTML='<div class="q"><small>À toi de parler</small>Dis à voix haute :<br><span style="color:var(--lc)">'+esc(T)+'</span></div><div class="say"><button class="sbtn slow" id="a1">🔊 Écouter</button></div><button class="go" id="gr">🎤 Appuie et parle</button><div id="heard" class="sub"></div><button class="go sk" id="sk">Passer (pas de micro)</button>';
+  el.innerHTML='<div class="q"><small>À toi de parler</small>Dis à voix haute :<br><span style="color:var(--lc)">'+esc(T)+'</span></div><div class="say"><button class="sbtn slow" id="a1">🔊 Écouter</button></div><button class="go" id="gr">🎤 Appuie et parle</button><div id="heard" class="sub"></div><button class="go sk" id="sk">Passer (pas de micro)</button><button class="go sk" id="okSelf" style="display:none">✔ Je l’ai bien dit</button>';
   $('a1').onclick=()=>speak(T);
-  let busy=false;
+  let busy=false,tries=0;
+  $('okSelf').onclick=()=>{$('gr').style.display='none';$('sk').style.display='none';$('okSelf').style.display='none';feedback(s,it,true,T)};
   $('sk').onclick=()=>{s.t='listen';next(true)};     /* le micro ne marche pas : on remplace par un exercice d'écoute */
   $('gr').onclick=()=>{
     if(busy)return;busy=true;$('gr').textContent='… je t’écoute';
@@ -1381,7 +1384,9 @@ function exSay(s,it,el){
     r.onresult=e=>{
       const alts=[...e.results[0]].map(a=>norm(a.transcript)),t=normW(T);
       const ok=alts.some(a=>{const w=a.replace(/^to /,'');return w===t||(t.length>=5&&lev(w,t)<=1)||(t.split(' ').length>2&&t.split(' ').filter(x=>w.split(' ').includes(x)).length/t.split(' ').length>=.8)});
-      $('heard').textContent='J’ai entendu : « '+alts[0]+' »';$('gr').style.display='none';$('sk').style.display='none';feedback(s,it,ok,T);
+      $('heard').textContent='J’ai entendu : « '+alts[0]+' »';busy=false;
+      if(!ok&&++tries<2){$('gr').textContent='🎤 Réessayer';$('heard').textContent+=' — pas tout à fait. Réessaie, ou valide-toi si tu l’as bien dit.';$('okSelf').style.display='';return}   /* le micro se trompe souvent sur les mots courts : une 2e chance */
+      $('gr').style.display='none';$('sk').style.display='none';$('okSelf').style.display='none';feedback(s,it,ok,T);
     };
     r.onerror=()=>{busy=false;$('gr').textContent='🎤 Réessayer';$('heard').textContent='Je n’ai pas bien entendu. Réessaie, ou passe.'};
     r.onend=()=>{if(busy&&!$('fb').className){busy=false;$('gr').textContent='🎤 Réessayer'}};
