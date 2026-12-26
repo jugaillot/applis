@@ -775,7 +775,7 @@ function runQuiz(c){
         if(busy||done)return;busy=true;try{speechSynthesis.cancel()}catch(e){}$('mic').textContent='… je t’écoute';
         let rc;try{rc=new SR();rc.lang='en-GB';rc.maxAlternatives=3;rc.interimResults=false}catch(e){busy=false;$('self').hidden=false;return}
         rc.onresult=e=>{
-          const alts=[...e.results[0]].map(a=>norm(a.transcript)),t=normW(r.rep),tw=t.split(' ');
+          const alts=[...e.results[0]].map(a=>spkN(a.transcript)),t=spkW(r.rep),tw=t.split(' ');
           const ok=alts.some(a=>{const w=a.split(' ');return a===t||(t.length>=5&&lev(a,t)<=Math.max(1,Math.floor(t.length/12)))||(tw.length>2&&tw.filter(x=>w.includes(x)).length/tw.length>=.8)});
           busy=false;
           if(!ok&&++mt<2){$('mic').textContent='🎤 Réessayer';$('heard').textContent='J’ai entendu : « '+alts[0]+' » — pas tout à fait. Réessaie, ou note-toi toi-même.';$('self').hidden=false;return}
@@ -1262,6 +1262,19 @@ document.querySelector('.tabs2').onclick=e=>{const b=e.target.closest('button');
 let LS=null;     /* état de la leçon en cours */
 const norm=s=>String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/[.,!?;:"«»()]/g,' ').replace(/\s+/g,' ').trim();
 const normW=s=>norm(s).replace(/^to /,'');
+/* le micro écrit « 200 m », « 5 km », « £3 » : on ramène tout en mots pour comparer avec la phrase attendue */
+const N1=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],N10=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+function numW(n){if(n<20)return N1[n];if(n<100)return N10[Math.floor(n/10)]+(n%10?' '+N1[n%10]:'');if(n<1000)return N1[Math.floor(n/100)]+' hundred'+(n%100?' '+numW(n%100):'');if(n<1e6)return numW(Math.floor(n/1000))+' thousand'+(n%1000?' '+numW(n%1000):'');return String(n)}
+function spk(s){
+  let t=String(s).toLowerCase().replace(/[’‘]/g,"'");
+  t=t.replace(/([£$€])\s?(\d+)/g,(m,c,n)=>n+' '+({'£':'pounds','$':'dollars','€':'euros'})[c]).replace(/(\d+)\s?%/g,'$1 percent').replace(/&/g,' and ');
+  t=t.replace(/(\d+)(st|nd|rd|th)\b/g,(m,n)=>{const O={one:'first',two:'second',three:'third',five:'fifth',eight:'eighth',nine:'ninth',twelve:'twelfth'},w=numW(+n).split(' '),l=w.pop();return w.concat(O[l]||(/y$/.test(l)?l.slice(0,-1)+'ieth':l+'th')).join(' ')});
+  t=t.replace(/(\d+)\s?(km|kilometres|kilometers|kilometre|kilometer)\b/g,'$1 kilometres').replace(/(\d+)\s?(cm)\b/g,'$1 centimetres').replace(/(\d+)\s?(kg)\b/g,'$1 kilograms').replace(/(\d+)\s?(mm)\b/g,'$1 millimetres').replace(/(\d+)\s?(m|metres|meters|metre|meter)\b/g,'$1 metres').replace(/(\d+)\s?(g)\b/g,'$1 grams').replace(/(\d+)\s?(l)\b/g,'$1 litres').replace(/(\d+)\s?(min|mins)\b/g,'$1 minutes').replace(/(\d+)\s?(hrs|hr)\b/g,'$1 hours');
+  t=t.replace(/(\d+):(\d\d)/g,(m,h,mi)=>h+' '+(mi==='00'?'':mi)).replace(/(\d{1,6})/g,(m,n)=>numW(+n));
+  t=t.replace(/\bmr\b\.?/g,'mister').replace(/\bmrs\b\.?/g,'missus').replace(/\bdr\b\.?/g,'doctor').replace(/\bst\b\.?/g,'street').replace(/\bmetres\b|\bmeters\b|\bmetre\b|\bmeter\b/g,'metres').replace(/\bcolour\b/g,'color').replace(/\bcentre\b/g,'center');
+  return t.replace(/-/g,' ')}
+const spkN=s=>norm(spk(s));
+const spkW=s=>spkN(s).replace(/^to /,'');
 function lev(a,b){const m=[...Array(a.length+1)].map((_,i)=>[i,...Array(b.length).fill(0)]);for(let j=1;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length]}
 function pool(it){return Object.values(ITEMS).filter(x=>x.lvl===it.lvl&&x.id!==it.id)}
 function distract(it,key,n=3){
@@ -1403,7 +1416,7 @@ function exSay(s,it,el){
     if(busy)return;busy=true;$('gr').textContent='… je t’écoute';
     let r;try{r=new SR();r.lang='en-GB';r.maxAlternatives=3;r.interimResults=false}catch(e){s.t='listen';return next(true)}
     r.onresult=e=>{
-      const alts=[...e.results[0]].map(a=>norm(a.transcript)),t=normW(T);
+      const alts=[...e.results[0]].map(a=>spkN(a.transcript)),t=spkW(T);
       const ok=alts.some(a=>{const w=a.replace(/^to /,'');return w===t||(t.length>=5&&lev(w,t)<=1)||(t.split(' ').length>2&&t.split(' ').filter(x=>w.split(' ').includes(x)).length/t.split(' ').length>=.8)});
       $('heard').textContent='J’ai entendu : « '+alts[0]+' »';busy=false;
       if(!ok&&++tries<2){$('gr').textContent='🎤 Réessayer';$('heard').textContent+=' — pas tout à fait. Réessaie, ou valide-toi si tu l’as bien dit.';$('okSelf').style.display='';return}   /* le micro se trompe souvent sur les mots courts : une 2e chance */
