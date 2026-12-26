@@ -1,6 +1,85 @@
 {
- "maj": "2026-12-25",
+ "maj": "2026-12-26",
  "articles": [
+  {
+   "titre": "Une inscription ibérique sur os vieille de 2 000 ans, une première en France",
+   "url": "https://archaeologymag.com/2026/12/2000-year-old-iberian-writing-on-bone-in-toulouse/",
+   "source": "Archaeology News Online Magazine",
+   "theme": "Archéologie",
+   "date": "2026-12-23",
+   "resume": "À Toulouse, une équipe a retrouvé en deux morceaux un os de mouton de 13 cm portant sept signes gravés en écriture ibérique. L'inscription, incomplète, se lit probablement comme un nom suivi d'un suffixe de possession, à peu près « appartient à… ». L'objet date des IIe ou Ier siècles avant notre ère et provient d'un quartier d'artisans antérieur à la conquête romaine. C'est la première fois qu'un tel texte sur os est trouvé en France, ce qui suggère des liens entre Toulouse et le nord-est de l'Espagne.",
+   "image": "https://archaeologymag.com/wp-content/uploads/iberian-writing-on-bone-toulouse-1.webp"
+  },
+  {
+   "titre": "À Saqqara, des cercueils du fils et de l'épouse de Ramsès II",
+   "url": "https://archaeologymag.com/2026/12/coffins-of-ramses-ii-son-and-wife-in-saqqara/",
+   "source": "Archaeology News Online Magazine",
+   "theme": "Archéologie",
+   "date": "2026-12-24",
+   "resume": "Les autorités égyptiennes annoncent la découverte de trois cercueils dans le sud de Saqqara, au fond d'un puits de onze mètres. Deux portent le nom du prince Khaemouaset, fils de Ramsès II et grand prêtre de Ptah à Memphis, et le troisième celui de sa mère, la reine Isetnofret. La chambre funéraire, restée intacte, contenait aussi des vases canopes et des amulettes. La tombe de Khaemouaset est encore incertaine : ces objets pourraient aider à la localiser, après analyses.",
+   "image": "https://archaeologymag.com/wp-content/uploads/coffins-of-ramses-ii-son-saqqara-1.webp"
+  },
+  {
+   "titre": "À Séoul, les loutres sont de retour sur le fleuve Han après trente ans d'absence",
+   "url": "https://www.goodnewsnetwork.org/seoul-sees-return-of-eurasian-otters-after-30-years-of-absence-in-the-han-river/",
+   "source": "Good News Network",
+   "theme": "Bonnes nouvelles",
+   "date": "2026-12-24",
+   "resume": "Disparue du fleuve Han en 1986, la loutre d'Eurasie y revient : un seul individu repéré en 2016, au moins 27 comptés en 2026. Ce retour suit la renaturation des berges engagée depuis 1997, avec le retrait de la plupart des digues en béton remplacées par de la terre et de la végétation. La ville indique aussi que ses arbres de berge sont passés d'environ 850 000 à 3,7 millions depuis 2005. D'autres animaux, comme le cerf d'eau et des grues menacées, reviennent également.",
+   "image": "https://www.goodnewsnetwork.org/wp-content/uploads/2026/12/A-pair-of-otters-in-the-Han-River-in-Seoul-Image-by-©-hangnamori-via-iNaturalist-CC-BY-NC-4.0.jpg"
+  },
+  {
+   "titre": "Le Bhoutan, 48e pays certifié exempt de paludisme",
+   "url": "https://www.goodnewsnetwork.org/buddhist-kingdom-becomes-48th-nation-to-eradicate-malaria/",
+   "source": "Good News Network",
+   "theme": "Bonnes nouvelles",
+   "date": "2026-12-25",
+   "resume": "L'OMS certifie le Bhoutan indemne de paludisme, au terme d'un programme national lancé en 1964. Les cas avaient culminé à environ 40 000 en 1994 puis chuté de plus de 95 % entre 2006 et 2012. Le pays a misé sur un traitement gratuit le jour même, un dépistage de porte en porte sous 24 à 48 heures et un contrôle des travailleurs étrangers à la frontière indienne. L'enjeu est désormais la surveillance et la réponse aux cas importés.",
+   "image": "https://www.goodnewsnetwork.org/wp-content/uploads/2026/12/Unsplash-collage-.jpg"
+  },
+  {
+   "titre": "Une maison en pisé, issue de la terre du terrain, élue maison de l'année par le RIBA",
+   "url": "https://www.dezeen.com/2026/12/23/riba-house-year-2026-rammed-earth/",
+   "source": "Dezeen",
+   "theme": "Design écologique",
+   "date": "2026-12-23",
+   "resume": "Dans le Wiltshire, le studio Tuckey Design a construit une maison de cinq chambres aux murs épais en terre damée non stabilisée. L'argile vient du terrain même, mélangée à des granulats issus de déchets de démolition. Elle vient d'être désignée Maison de l'année 2026 par le RIBA et avait déjà reçu le prix du bâtiment durable aux Dezeen Awards. C'est un bel exemple de construction locale, à faible impact, reconnue au plus haut niveau.",
+   "image": "https://static-2026.dezeen.com/uploads/2026/12/rammed-earth-house-tuckey-design-studio-architecture-residential-riba-house-of-the-year_dezeen_2364_hero.jpg"
+  },
+  {
+   "titre": "Une ancienne usine de tomates de Santorin devient chai et lieu culturel",
+   "url": "https://www.dezeen.com/2026/12/22/kapsimalis-architects-santo-1911/",
+   "source": "Dezeen",
+   "theme": "Design écologique",
+   "date": "2026-12-22",
+   "resume": "À Santorin, Kapsimalis Architects a transformé une usine de transformation de tomates abandonnée en espace de dégustation, cave d'affinage et lieu culturel. Les trois volumes de pierre, cheminée comprise, ont été conservés et restaurés avec de la pierre locale. Des ouvertures ont été ajoutées pour la lumière du jour et les finitions reprennent les teintes volcaniques de l'île. Le projet montre comment réemployer un bâtiment industriel plutôt que construire neuf.",
+   "image": "https://static-2026.dezeen.com/uploads/2026/12/kapsimalis-factory-conversion-winery_dezeen_2364_sq.jpg"
+  },
+  {
+   "titre": "Les figures de lin de Raija Jokinen, entre fibres et végétation",
+   "url": "https://www.thisiscolossal.com/2026/12/raija-jokinen-flax-figure-sculptures/",
+   "source": "Colossal",
+   "theme": "Art et écologie",
+   "date": "2026-12-21",
+   "resume": "L'artiste Raija Jokinen façonne des figures humaines en lin, dont la fibre est fixée par couture à la machine. Ses personnages, à la fois pleins et ajourés, s'entremêlent de vignes, de racines et de formes proches du corail. Ses pièces récentes explorent de nouvelles techniques, comme des poches circulaires formées dans le lin. Une exposition personnelle est annoncée à Berlin en janvier.",
+   "image": "https://www.thisiscolossal.com/wp-content/uploads/2026/12/RaijaJokinen_ASecret_2022_1-e1797862930634.jpg"
+  },
+  {
+   "titre": "À Istanbul, huit éditions d'artistes en sérigraphie présentées par border_less",
+   "url": "https://peopleofprint.com/editorial/features/border_less-editions-pop-up-screen-printed-artist-editions-at-galeri-bosfor-istanbul/",
+   "source": "People of Print",
+   "theme": "Techniques d’édition",
+   "date": "2026-12-22",
+   "resume": "La plateforme stambouliote border_less présente du 22 au 30 décembre huit nouvelles éditions d'artistes à la galerie Bosfor, à Karaköy. La plupart sont des sérigraphies tirées à une vingtaine d'exemplaires. L'exposition accroche aussi des œuvres de chaque année de la série depuis 2021. Née comme un site web en 2018, border_less est devenue une foire du livre d'art, un fonds du livre et une structure d'édition."
+  },
+  {
+   "titre": "Un arbre de 268 ans raconté en gravure : les cernes imprimés sur papier",
+   "url": "https://peopleofprint.com/editorial/features/the-tree-a-relief-printmakers-tribute-to-a-268-year-old-beech/",
+   "source": "People of Print",
+   "theme": "Techniques d’édition",
+   "date": "2026-12-18",
+   "resume": "En Suisse, l'artiste Brindusa Burrows a réalisé des estampes en relief à partir d'une section d'un hêtre de 268 ans que la commune voulait abattre. Son œuvre centrale imprime directement les cernes de croissance du tronc sur papier. Voisins et proches ont aidé à déplacer le tronc, puis à le poncer, le brûler, l'huiler et le brunir. Le projet a été montré dans un chalet suisse à l'automne 2025."
+  },
   {
    "titre": "En Macédoine, une immense mosaïque de galets dans le gymnase royal où Aristote aurait enseigné",
    "url": "https://archaeology.org/news/2026/12/22/pebble-mosaic-floor-unearthed-in-northern-greece/",
