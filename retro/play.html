@@ -69,7 +69,7 @@ body.strat.padded #ph,body.strat.padded #esc{display:flex}
 #gm button,#gm a{background:#2a2838;color:#fff;border:1px solid #fff4;border-radius:10px;padding:10px 14px;font:600 14px system-ui;text-align:left;text-decoration:none;cursor:pointer;white-space:nowrap}
 #gm .off{opacity:.55}
 body.padded .jsdos-rso .sidebar,body.padded .jsdos-rso .sidebar-thin{display:none!important}
-body:not(.strat) #g123{display:none}
+body:not(.padded) #g123{display:none}
 body:not(.dosgame) #gkb{display:none}
 body:not(.st) #gjoy{display:none}
 body:not(.strat) #fk [data-k="67"]{display:none}
@@ -105,7 +105,7 @@ body.nofk .fkb{display:none!important}
 <div id="game" hidden></div>
 
 <div id="rc"></div><span class="pk" id="ph">🎮</span><span class="pk" id="esc">Échap</span><div id="tm"></div><div id="ring"></div>
-<button id="gr" aria-label="Réglages">⚙</button><div id="gm"><button id="gkb">⌨ Clavier</button><button id="g123">1·2·3</button><button id="gjoy">🕹 Joystick</button><a id="gback" href="./">← Mes jeux</a></div><div id="toast"></div>
+<button id="gr" aria-label="Réglages">⚙</button><div id="gm"><button id="gkb">⌨ Clavier</button><button id="g123">Touches du haut (1·2·3…)</button><button id="gjoy">🕹 Joystick</button><a id="gback" href="./">← Mes jeux</a></div><div id="toast"></div>
 <div id="pad">
 
  <div id="sp">
@@ -136,6 +136,7 @@ async function stJoy(silent){ // séquence de l'émulateur : Échap puis pavé 5
 addEventListener('DOMContentLoaded',()=>{
  const gm=E('gm');
  E('gjoy').onclick=()=>{stJoy();gm.classList.remove('open')};
+ E('g123').onclick=()=>{const h=document.body.classList.toggle('nofk');E('g123').classList.toggle('off',h);gm.classList.remove('open')};
  E('gr').onclick=e=>{e.stopPropagation();gm.classList.toggle('open')};
  document.addEventListener('pointerdown',e=>{if(!gm.contains(e.target)&&e.target!==E('gr'))gm.classList.remove('open')});
  E('gkb').onclick=()=>{const b=document.querySelector('.jsdos-rso .sidebar .sidebar-button');if(b)b.click();gm.classList.remove('open')};
@@ -205,7 +206,6 @@ function initPad(){
  for(const n of [E('pad'),E('rc')]){n.addEventListener('pointerdown',dn);n.addEventListener('pointerup',up);n.addEventListener('pointercancel',up)}
  E('ph').onclick=()=>{const h=document.body.classList.toggle('nopad');['np','od','fk','rc'].forEach(i=>E(i).style.display=h?'none':'')};
  {const e=E('esc');e.addEventListener('pointerdown',ev=>{ev.preventDefault();e.classList.add('on');sendKey(27,true,0)});const u=()=>{if(e.classList.contains('on')){e.classList.remove('on');sendKey(27,false,0)}};e.addEventListener('pointerup',u);e.addEventListener('pointercancel',u);e.addEventListener('pointerleave',u)}
- E('g123').onclick=()=>{const h=document.body.classList.toggle('nofk');E('g123').classList.toggle('off',h)};
  E('fkhide').onclick=()=>{const h=document.body.classList.toggle('nopad');['dp','ab'].forEach(i=>E(i).style.display=h?'none':'')};
 }
 
