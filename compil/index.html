@@ -94,6 +94,9 @@ input[type=number],select{font:inherit;color:var(--ink);border:1px solid var(--l
 #rdr .rp .hn{position:absolute;width:20px;height:20px;margin:-4px 0 0 4px;border-radius:50%;background:#fff;border:1.5px solid #555;font-size:11px;line-height:17px;text-align:center;pointer-events:auto;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 #rdr .rp .rn{position:absolute;left:calc(100% + 8px);top:2px;font-size:11px;color:#ccc}
 #rdr .textLayer{left:0;top:0;opacity:1}
+#rdr .rp .tts{position:absolute;z-index:2;background:#ffd54a;mix-blend-mode:multiply;border-radius:2px;pointer-events:none;opacity:.75}
+#rdTtsBar{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--panel,#fff);border-bottom:1px solid var(--line,#ddd);flex-wrap:wrap}
+#rdTtsBar select{font:inherit;max-width:230px;border:1px solid var(--line,#ccc);border-radius:6px;padding:3px}
 #rdPanel{width:min(360px,100%);background:var(--panel,#fff);border-left:1px solid var(--line,#ddd);display:flex;flex-direction:column;min-height:0}
 #rdPanel .ph{padding:8px 10px;border-bottom:1px solid var(--line,#ddd);display:flex;flex-direction:column;gap:6px}
 #rdPanel .pl{flex:1;overflow:auto;padding:6px 8px}
@@ -332,7 +335,15 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
     <span>Page <input type="number" id="rdPg" min="1" value="1"> / <b id="rdN">0</b></span>
     <span class="sp"></span>
     <button class="btn sm" id="rdZo" title="Réduire la page">−</button><span id="rdZl" style="min-width:42px;text-align:center">100 %</span><button class="btn sm" id="rdZi" title="Agrandir la page">+</button>
+    <button class="btn" id="rdTts" title="Lire le texte à voix haute, à partir de la page affichée">🔊 Écouter</button>
     <button class="btn" id="rdTog" title="Tous les passages surlignés et les notes">📑 Passages <b id="rdCnt">0</b></button>
+  </div>
+  <div id="rdTtsBar" hidden>
+    <button class="btn sm" id="ttsPrev" title="Phrase précédente">⏮</button><button class="btn sm" id="ttsPlay">⏸ Pause</button><button class="btn sm" id="ttsNext" title="Phrase suivante">⏭</button>
+    <label>Vitesse <select id="ttsRate"><option value="0.8">0,8×</option><option value="0.9">0,9×</option><option value="1">1×</option><option value="1.15">1,15×</option><option value="1.3">1,3×</option><option value="1.5">1,5×</option></select></label>
+    <label>Voix <select id="ttsVoice"></select></label>
+    <button class="btn sm" id="ttsResume" hidden></button>
+    <button class="btn sm" id="ttsStop">✕ Arrêter</button>
   </div>
   <div id="rdBody">
     <div id="rdScroll" tabindex="0"><div id="rdList"></div></div>
@@ -2111,7 +2122,7 @@ function open(){
   const first=S.pages.findIndex(p=>S.sel.has(p.uid));RD.on=true;window.RDON=true;$r('#rdr').hidden=false;lastW=$r('#rdScroll').clientWidth;
   build();go(first>=0?first:0);$r('#rdScroll').focus();cnt();RD.cur=curPage();$r('#rdPg').value=RD.cur+1;
 }
-function close(){clearSel();RD.on=false;window.RDON=false;closePop();$r('#rdSel').hidden=true;$r('#rdr').hidden=true;if(RD.obs)RD.obs.disconnect();$r('#rdList').innerHTML='';RD.wl=[];clearTimeout(hlT);try{renderPages();}catch(e){}}
+function close(){window.__ecoute&&window.__ecoute.stop();clearSel();RD.on=false;window.RDON=false;closePop();$r('#rdSel').hidden=true;$r('#rdr').hidden=true;if(RD.obs)RD.obs.disconnect();$r('#rdList').innerHTML='';RD.wl=[];clearTimeout(hlT);try{renderPages();}catch(e){}}
 $r('#bRead').onclick=open;$r('#rdClose').onclick=close;
 window.addEventListener('keydown',e=>{
   if(!RD.on)return;
@@ -2125,9 +2136,10 @@ window.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){e.preventDefault();return;}
 },true);
 document.addEventListener('keydown',e=>{if(RD.on||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test((e.target.tagName||''))||document.querySelector('dialog[open]'))return;if(e.key.toLowerCase()==='l'){e.preventDefault();open();}});
-window.__rdOpen=open;window.__rdT={curRange,selText,TS,RD};
+window.__rdOpen=open;window.__rdT={curRange,selText,TS,RD,go,curPage};
 })();
 </script>
+<script src="ecoute.js"></script>
 <script>/* ---------- Cachets : enregistrés (synchronisés avec le serveur), posés comme une signature ---------- */
 const ST={cur:null};
 /* croix / coche : petite image transparente (se déplace, se redimensionne et s'exporte comme une signature) */
