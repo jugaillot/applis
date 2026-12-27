@@ -376,7 +376,9 @@ function healCheck(box,expectChoices,redo){
   };
   setTimeout(chk,350);
 }
-function show(id){if(id!=='vGame'){SESS++;try{speechSynthesis.cancel()}catch(e){}}document.querySelectorAll('.v').forEach(v=>v.classList.toggle('on',v.id===id));window.scrollTo(0,0);
+function show(id){if(id!=='vGame'){SESS++;try{speechSynthesis.cancel()}catch(e){}}
+  /* un seul écran d'exercice garde son contenu : sinon deux éléments portent le même id (« ch ») et les boutons de réponse vont dans l'écran caché */
+  if(id==='vGame')$('ex').innerHTML='';else if(id==='vLes')$('gm').innerHTML='';document.querySelectorAll('.v').forEach(v=>v.classList.toggle('on',v.id===id));window.scrollTo(0,0);
   updPgs();
   ['gLes','lLes'].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=!CURLES});
   syncNav()}
