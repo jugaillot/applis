@@ -376,7 +376,7 @@ async function addFiles0(list){
         S.files.set(id,{id,name:f.name,type:'pdf',bytes,doc});
         const tm=thumbMax(S.pages.length+doc.numPages);
         for(let i=1;i<=doc.numPages;i++){
-          await busy(`Lecture de « ${f.name} » — page ${i} / ${doc.numPages}`);
+          if(i%40===1)await busy(`Lecture de « ${f.name} » — page ${i} / ${doc.numPages}`);/* pas d'attente à chaque page : un minuteur de 20 ms × des centaines de pages = très long si l'onglet n'est pas au premier plan */
           const page=await doc.getPage(i);const vp=page.getViewport({scale:1,rotation:0});
           const pg={uid:'p'+(uid++),fileId:id,index:i-1,w:vp.width,h:vp.height,srcRot:page.rotate||0,rot:0,thumb:null};
           /* ouverture rapide : page blanche tout de suite, la vignette se peint ensuite en arrière-plan (les pages à l'écran d'abord) */
@@ -413,7 +413,7 @@ async function lazyRun(){
     LZ.delete(p);p._vis=null;p._vna=null;
     const th=document.querySelector('#pages .pg[data-u="'+p.uid+'"] .th');if(th){th.innerHTML='';th.appendChild(thumbCanvas(p,104))}
     document.querySelectorAll('#sheets canvas').forEach(c=>{if(c._on&&c._sh&&c._sh.pages.includes(p))drawSheet(c,bestImg)});
-    await new Promise(r=>setTimeout(r,0));
+    await new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=()=>r();c.port2.postMessage(0)});
   }}finally{LAZY.run=false}
 }
 /* gros documents : vignettes plus légères (la netteté est refaite à l'affichage), pour ne pas saturer la mémoire */
