@@ -1108,13 +1108,14 @@ async function encode(it,c){
 const fname=it=>(it.name+(it.st.out.suffix||'')).replace(/[\\/:*?"<>|]/g,'_')+(it.st.out.fmt==='png'?'.png':'.jpg');
 /* export sans rien ajouter au nom, depuis un fichier d'origine : écraser l'original ou créer une copie ? (choix valable pour tout le lot si la case est cochée) */
 const sameAsOrig=it=>!!(it.handle&&!(it.st.out.suffix||'')&&it.handle.name.toLowerCase()===fname(it).toLowerCase());
-const copyName=it=>fname(it).replace(/(\.(jpg|png))$/,'-copie$1');
-function askOverwrite(it,many){return new Promise(res=>{
+const copyNm=n=>n.replace(/(\.(jpg|png))$/,'-atelier$1');
+const copyName=it=>copyNm(fname(it));
+function askOverwrite(it,many,nm,cp){nm=nm||fname(it);cp=cp||copyName(it);return new Promise(res=>{
   const d=document.createElement('dialog');d.style.cssText='width:min(420px,94vw);border:1px solid #e3e0d9;border-radius:12px;padding:16px;font:13px/1.4 system-ui,"Segoe UI",sans-serif;color:#1d1d1f';
   const b='font:inherit;border:1px solid #1d1d1f;border-radius:8px;padding:8px 12px;cursor:pointer;text-align:left;';
-  d.innerHTML='<div style="font-weight:700;font-size:14px;margin-bottom:6px">Le fichier existe déjà</div><div style="color:#77756f;margin-bottom:12px">« '+esc(fname(it))+' » a le même nom que le fichier d’origine.</div>'
-   +'<div style="display:flex;flex-direction:column;gap:8px"><button data-v="over" style="'+b+'background:#1d1d1f;color:#fff">Écraser le fichier d’origine</button><button data-v="copy" style="'+b+'background:#fff;color:#1d1d1f">Créer une copie (« '+esc(copyName(it))+' »)</button>'
-   +(many?'<label style="display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" id="ovAll"> Faire la même chose pour tous les fichiers</label>':'')
+  d.innerHTML='<div style="font-weight:700;font-size:14px;margin-bottom:6px">Le fichier existe déjà</div><div style="color:#77756f;margin-bottom:12px">« '+esc(nm)+' » a le même nom que le fichier d’origine.</div>'
+   +'<div style="display:flex;flex-direction:column;gap:8px"><button data-v="over" style="'+b+'background:#1d1d1f;color:#fff">Écraser le fichier d’origine</button><button data-v="copy" style="'+b+'background:#fff;color:#1d1d1f">Créer une copie (« '+esc(cp)+' »)</button>'
+   +(many?'<label style="display:flex;flex-direction:row;gap:8px;align-items:center;justify-content:flex-start;margin-top:4px;cursor:pointer"><input type="checkbox" id="ovAll" style="width:auto;flex:none;margin:0"><span>Faire la même chose pour tous les fichiers</span></label>':'')
    +'<button data-v="" style="font:inherit;border:0;background:none;color:#77756f;cursor:pointer;padding:4px">Annuler</button></div>';
   let r=null,all=false;d.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('button');if(!x)return;r=x.dataset.v||null;const c=d.querySelector('#ovAll');all=!!(c&&c.checked);d.close();});
   d.addEventListener('close',()=>{d.remove();res({v:r,all});});document.body.appendChild(d);d.showModal();});}
@@ -1166,7 +1167,7 @@ async function exportAll(how){
   if(list.length>1&&!how){how=await AtelierSaveBar.ask('Exporter '+list.length+' images','Comment les recevoir ?',[{label:'Un fichier JPG par photo',hint:window.showDirectoryPicker?'dans le dossier de ton choix':'',value:'files',main:true},{label:'Un seul fichier ZIP',value:'zip'}]);if(!how)return;}
   /* un fichier par photo : le dossier se choisit tout de suite, juste après le clic */
   let dir=null;if(list.length>1&&how==='files'){dir=await AtelierSaveBar.pickDir();if(dir===false)return;}
-  const files=[];const used=new Set();let total=0;let ovAll=null,nOver=0;
+  const files=[];const used=new Set();let total=0;let ovAll=null,nOver=0,nDO=0;
   try{
     for(let k=0;k<list.length;k++){const it=list[k];await busy(`Image ${k+1} / ${list.length} — ${it.name}`);const c=await renderFull(it);const b=await encode(it,c);let n=fname(it);
       if(sameAsOrig(it)){let ch=ovAll;if(!ch){await busy();const a=await askOverwrite(it,list.length-k>1);if(!a.v){await busy();return;}ch=a.v;if(a.all)ovAll=ch;}
@@ -1176,11 +1177,18 @@ async function exportAll(how){
     let ok=true;await busy();
     if(!files.length)ok=true;
     else if(files.length===1)ok=await download(blob(files[0]),files[0].name);
-    else if(how==='files')ok=await AtelierSaveBar.downloadEach(files.map(f=>({name:f.name,blob:blob(f)})),dir);
+    else if(how==='files'){let out=files.map(f=>({name:f.name,blob:blob(f)}));
+      if(dir){const has=async n=>{try{await dir.getFileHandle(n);return true;}catch(e){return false;}};const keep=[];
+        for(const f of out){if(!(await has(f.name))){keep.push(f);continue;}
+          let ch=ovAll;const cp=copyNm(f.name);if(!ch){await busy();const a=await askOverwrite(null,out.length>1,f.name,cp);if(!a.v){await busy();return;}ch=a.v;if(a.all)ovAll=ch;}
+          if(ch==='over'){const h=await dir.getFileHandle(f.name,{create:true});const w=await h.createWritable();await w.write(f.blob);await w.close();nDO++;}
+          else{let n=cp,j=2;while(await has(n)||keep.some(x=>x.name===n))n=cp.replace(/(\.(jpg|png))$/,`-${j++}$1`);keep.push({name:n,blob:f.blob});}}
+        out=keep;}
+      ok=out.length?await AtelierSaveBar.downloadEach(out,dir):true;}
     else ok=await download(makeZip(files),'photos-'+new Date().toISOString().slice(0,10)+'.zip');
     if(ok===false){await busy();return;}
     list.forEach(it=>it.saved=stSig(it));
-    $('#info').textContent=`${files.length+nOver} image(s) exportée(s)${nOver?' ('+nOver+' écrasée(s))':''} · ${Math.round(total/1024)} Ko au total`;
+    $('#info').textContent=`${files.length+nOver} image(s) exportée(s)${nOver+nDO?' ('+(nOver+nDO)+' écrasée(s))':''} · ${Math.round(total/1024)} Ko au total`;
   }catch(e){console.error(e);alert('Export impossible : '+(e.message||e));}
   await busy();
 }
