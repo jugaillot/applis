@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>La Suite PDF</title>
 <script src="../lib/pdf.min.js"></script>
-<script src="../lib/pdf-lib.min.js"></script><link rel="stylesheet" href="../lib/fonts.css"><script src="../lib/fontlist.js"></script>
+<script src="../lib/pdf-lib.min.js"></script><link rel="stylesheet" href="../lib/fonts.css"><link rel="stylesheet" href="../lib/fonts-titres.css"><script src="../lib/fontlist.js"></script>
 <style>
 :root{--bg:#f1efea;--panel:#fff;--ink:#1d1d1f;--mute:#77756f;--line:#e3e0d9;--acc:#ff48b0;--soft:#f7f6f2;--sel:#1e88ff}
 *{box-sizing:border-box}
@@ -322,7 +322,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
     </div>
     <div id="pages"><div id="empty">Glisse ici des PDF ou des images (JPG, PNG),<br>ou utilise « Ajouter des fichiers… ».</div></div>
     <div class="bar" id="shBar" style="margin-top:14px"><h2 id="shTitle">Aperçu des feuilles</h2><span class="muted" id="toolHint"></span><label class="muted" style="display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin-left:auto" title="Agrandir les feuilles (aussi molette sur les feuilles)">Taille <input type="range" id="zoomR" min="1" max="10" step="0.25" value="1" style="width:130px"></label></div>
-    <div id="tbWrap"><div id="toolBar" hidden><b id="tbName"></b><span class="muted" id="tbHint"></span><button class="btn sm" id="tbSign" type="button" hidden>Changer de signature…</button><span id="tbCheck" hidden style="display:inline-flex;gap:6px;align-items:center"><select id="ckKind" style="font:inherit"><option value="x">✕ Croix</option><option value="v">✓ Coche</option></select><label style="display:flex;flex-direction:row;align-items:center;gap:4px">Taille <input type="number" id="ckSize" value="4" min="1" max="30" step="0.5" style="width:56px"> mm</label><input type="color" id="ckCol" value="#000000" title="Couleur" style="height:26px;width:40px;padding:0"></span><span id="tbPen" hidden style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="seg" id="pnMode"><button type="button" data-m="pen" class="on">✒ Stylo</button><button type="button" data-m="hl">🖍 Surligneur</button><button type="button" data-m="er">⌫ Gomme</button><button type="button" data-m="scroll" title="Pour faire défiler la page au doigt">✋ Défiler</button></span><label style="display:flex;flex-direction:row;align-items:center;gap:4px">Épaisseur <input type="number" id="pnW" value="0.7" min="0.1" max="30" step="0.1" style="width:56px"> mm</label><input type="color" id="pnCol" value="#000000" title="Couleur" style="height:26px;width:40px;padding:0"></span><span id="tbStamp" hidden style="display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap"></span></div></div>
+    <div id="tbWrap"><div id="toolBar" hidden><b id="tbName"></b><span class="muted" id="tbHint"></span><button class="btn sm" id="tbSign" type="button" hidden>Changer de signature…</button><span id="tbCheck" hidden style="display:inline-flex;gap:6px;align-items:center"><select id="ckKind" style="font:inherit"><option value="x">✕ Croix</option><option value="v">✓ Coche</option></select><label style="display:flex;flex-direction:row;align-items:center;gap:4px">Taille <input type="number" id="ckSize" value="4" min="1" max="30" step="0.5" style="width:56px"> mm</label><input type="color" id="ckCol" value="#000000" title="Couleur" style="height:26px;width:40px;padding:0"></span><span id="tbAdd" hidden style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap"><label style="display:flex;flex-direction:row;align-items:center;gap:4px">Police <select id="adFont" style="font:inherit"></select></label><button class="btn sm" id="adHand" type="button" title="Écrire à la main au doigt ou au stylet, au lieu de taper au clavier">✍ Écrire à la main</button></span><span id="tbPen" hidden style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="seg" id="pnMode"><button type="button" data-m="pen" class="on">✒ Stylo</button><button type="button" data-m="hl">🖍 Surligneur</button><button type="button" data-m="er">⌫ Gomme</button><button type="button" data-m="scroll" title="Pour faire défiler la page au doigt">✋ Défiler</button></span><label style="display:flex;flex-direction:row;align-items:center;gap:4px">Épaisseur <input type="number" id="pnW" value="0.7" min="0.1" max="30" step="0.1" style="width:56px"> mm</label><input type="color" id="pnCol" value="#000000" title="Couleur" style="height:26px;width:40px;padding:0"></span><span id="tbStamp" hidden style="display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap"></span></div></div>
     <div id="sheets"></div>
   </div>
 </main>
@@ -1388,11 +1388,16 @@ function annPanel(){const a=ANSEL&&ANSEL.a;$('#annSec').hidden=!a;tbSync();if(!a
   if(document.activeElement!==$('#nTxt'))$('#nTxt').value=a.txt||'';if(document.activeElement!==$('#nSize'))$('#nSize').value=t?Math.round(a.fs*10)/10:Math.round(a.sw/PT);$('#nCol').value=a.col||'#000000';}
 /* police d'un texte ajouté : liste commune (lib/fontlist.js), '' = Helvetica */
 const FL=window.AtelierFontList;
-['aFont','nFont'].forEach(id=>{$('#'+id).innerHTML='<option value="">Helvetica (par défaut)</option>'+FL.FONTS.map(([n])=>'<option value="'+n+'" style="font-family:'+FL.css(n).replace(/"/g,"'")+'">'+n+'</option>').join('');});
-function fontName(f){const m=/^'([^']+)'/.exec(f||'');return m&&FL.CUSTOM[m[1]]||m&&FL.FONTS.some(x=>x[0]===m[1])?m[1]:'';}
-function setFont(a,n){if(!a)return;if(n)a.font=FL.css(n);else delete a.font;}
-$('#aFont').onchange=async e=>{if(!ED.asel)return;setFont(ED.asel,e.target.value);await FL.load(e.target.value);edAnnRender();};
-$('#nFont').onchange=async e=>{if(!ANSEL)return;setFont(ANSEL.a,e.target.value);await FL.load(e.target.value);annChanged();};
+const HAND=['Caveat','Dancing Script','Permanent Marker','Amatic SC','Pacifico'];/* polices d'écriture à la main (lib/fonts-titres.css) */
+const fcss=n=>HAND.includes(n)?`'${n}',cursive`:FL.css(n);
+const fload=n=>HAND.includes(n)?(document.fonts?document.fonts.load('18px "'+n+'"'):Promise.resolve()):FL.load(n);
+const fontOpts='<option value="">Helvetica (par défaut)</option>'+FL.FONTS.map(([n])=>'<option value="'+n+'" style="font-family:'+FL.css(n).replace(/"/g,"'")+'">'+n+'</option>').join('')+'<optgroup label="À la main">'+HAND.map(n=>'<option value="'+n+'" style="font-family:\''+n+'\',cursive">'+n+'</option>').join('')+'</optgroup>';
+['aFont','nFont','adFont'].forEach(id=>{if($('#'+id))$('#'+id).innerHTML=fontOpts;});
+if(document.fonts)Promise.all(HAND.map(n=>document.fonts.load('18px "'+n+'"'))).then(()=>{try{if(S.pages.some(p=>(p.ann||[]).some(a=>a.font&&HAND.some(h=>a.font.includes(h)))))refreshAnn();}catch(e){}});
+function fontName(f){const m=/^'([^']+)'/.exec(f||'');return m&&FL.CUSTOM[m[1]]||m&&(FL.FONTS.some(x=>x[0]===m[1])||HAND.includes(m[1]))?m[1]:'';}
+function setFont(a,n){if(!a)return;if(n)a.font=fcss(n);else delete a.font;}
+$('#aFont').onchange=async e=>{if(!ED.asel)return;setFont(ED.asel,e.target.value);await fload(e.target.value);edAnnRender();};
+$('#nFont').onchange=async e=>{if(!ANSEL)return;setFont(ANSEL.a,e.target.value);await fload(e.target.value);annChanged();};
 $('#nTxt').oninput=e=>{if(ANSEL){ANSEL.a.txt=e.target.value;annChanged();}};
 $('#nSize').oninput=e=>{const v=parseFloat(e.target.value);if(!ANSEL||!(v>0))return;if(ANSEL.a.type==='text')ANSEL.a.fs=v;else ANSEL.a.sw=v*PT;annChanged();};
 $('#nCol').oninput=e=>{if(ANSEL){ANSEL.a.col=e.target.value;annChanged();}};
@@ -1512,12 +1517,12 @@ async function editPdfText(p,X,Y){
 /* ---------- barre d'outils ---------- */
 const TH={select:'Double-clic sur un texte du PDF : le modifier · double-clic ailleurs sur une page : l’ouvrir (rogner, annoter)',text:'Surligne du texte puis Ctrl+C pour le copier · double-clic sur un texte du PDF pour le modifier',addtext:'Clique sur une page à l’endroit où mettre le texte',sign:'Clique sur une page à l’endroit où signer',stamp:'Choisis un cachet, puis clique sur la page (plusieurs fois si besoin) · Échap : terminer',check:'Clique au centre de chaque case à cocher · Échap : terminer',pen:'Dessine sur la page, au doigt ou au stylet · Échap : terminer',crop:'Clique sur une page pour la rogner ou régler ses niveaux'};
 let TOOL='select';
-function setTool(t){TOOL=t;document.querySelectorAll('#tools [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));
+function setTool(t){TOOL=t;if(t!=='select'&&typeof ANSEL!=='undefined'&&ANSEL){ANSEL=null;try{refreshAnn();}catch(e){}}document.querySelectorAll('#tools [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));
   ['select','text','addtext','sign','stamp','check','crop','pen'].forEach(k=>document.body.classList.toggle('t-'+k,k===t));if(t==='stamp')stRenderBar();if(t==='pen')pnSync();else document.body.classList.remove('pn-scroll');$('#toolHint').textContent='';tbSync();}
 const TN={text:'Copier du texte',addtext:'Ajouter du texte',sign:'Signer',stamp:'Cachet',check:'Cocher',crop:'Recadrer',pen:'Écriture manuscrite'};
 /* réglages de l'outil : petit bloc en haut à gauche des feuilles (comme Vecto) */
 function tbSync(){if(window.AtelierZoom&&AtelierZoom.on)return;const a=ANSEL&&ANSEL.a,tb=$('#toolBar');if(!tb)return;let t;try{t=TOOL;}catch(e){return;}
-  tb.hidden=!(a||TN[t]);$('#tbName').hidden=!!a;$('#tbHint').hidden=!!a;$('#tbSign').hidden=!!a||t!=='sign';$('#tbStamp').hidden=!!a||t!=='stamp';$('#tbCheck').hidden=!!a||t!=='check';$('#tbPen').hidden=!!a||t!=='pen';
+  tb.hidden=!(a||['sign','stamp','check','pen','addtext'].includes(t));$('#tbName').hidden=!!a;$('#tbHint').hidden=!!a;$('#tbSign').hidden=!!a||t!=='sign';$('#tbStamp').hidden=!!a||t!=='stamp';$('#tbCheck').hidden=!!a||t!=='check';$('#tbPen').hidden=!!a||t!=='pen';$('#tbAdd').hidden=!!a||t!=='addtext';
   $('#tbName').textContent=TN[t]||'';$('#tbHint').textContent=TH[t]||'';}
 document.querySelectorAll('#tools [data-tool]').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
 $('#zIn').onclick=()=>zoomCenter(ZOOM.z*1.25);$('#zOut').onclick=()=>zoomCenter(ZOOM.z/1.25);
@@ -1540,12 +1545,13 @@ $('#sheets').addEventListener('click',e=>{if(e.target.closest('.an'))return;
     if(a.type==='text')setTimeout(()=>{$('#nTxt').focus();$('#nTxt').select();},30);};
   if(TOOL==='check'){const mm=Math.max(1,parseFloat($('#ckSize').value)||4);const a={type:'sign',fx:h.fx,fy:h.fy,sw:mm*PT,src:ckImg($('#ckKind').value,$('#ckCol').value)};a.rot=(360-r)%360;(h.p.ann=h.p.ann||[]).push(a);annChanged();return;}/* pas de sélection : les réglages de l'outil restent visibles pour en poser d'autres */
   if(TOOL==='stamp'){const st=stCur();if(!st){stOpen();return;}const pw=r%180?h.p.h:h.p.w;const a={type:'sign',fx:h.fx,fy:h.fy,sw:Math.min((st.sw||40)*PT,pw*0.5),src:stSrc(st)};a.rot=(360-r)%360;(h.p.ann=h.p.ann||[]).push(a);annChanged();return;}/* pas de sélection : les réglages de l'outil restent visibles pour en poser d'autres */
-  if(TOOL==='addtext')add({type:'text',fx:h.fx,fy:h.fy,fs:12,col:'#000000',txt:'Texte'});
+  if(TOOL==='addtext'){const o={type:'text',fx:h.fx,fy:h.fy,fs:12,col:'#000000',txt:'Texte'};const fn=$('#adFont').value;if(fn){o.font=fcss(fn);fload(fn).then(()=>refreshAnn());}add(o);}
   else{const pw=r%180?h.p.h:h.p.w;const put=src=>add({type:'sign',fx:h.fx,fy:h.fy,sw:Math.min(50*PT,pw*0.4),src});const s0=signSaved();if(s0)put(s0);else openSign(put);}});
 /* ---------- écriture manuscrite : stylo, surligneur, gomme ---------- */
 const PN={m:'pen',w:{pen:0.7,hl:5},col:{pen:'#000000',hl:'#ffe14d'}};
 function pnSync(){document.querySelectorAll('#pnMode [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===PN.m));document.body.classList.toggle('pn-scroll',PN.m==='scroll');
   const m=PN.m==='hl'?'hl':'pen';$('#pnW').value=PN.w[m];$('#pnCol').value=PN.col[m];$('#pnW').parentNode.hidden=$('#pnCol').hidden=PN.m==='er'||PN.m==='scroll';}
+$('#adHand').onclick=()=>{PN.m='pen';setTool('pen');};
 document.querySelectorAll('#pnMode [data-m]').forEach(b=>b.onclick=()=>{PN.m=b.dataset.m;pnSync();});
 $('#pnW').oninput=()=>{const v=parseFloat($('#pnW').value);if(v>0)PN.w[PN.m==='hl'?'hl':'pen']=v;};
 $('#pnCol').oninput=()=>{PN.col[PN.m==='hl'?'hl':'pen']=$('#pnCol').value;};
