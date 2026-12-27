@@ -736,29 +736,79 @@ function galPlugin(ctx){
     d.push(Decoration.node(m.paraPos,m.paraPos+m.para.nodeSize,{class:'gal',style:galGrid(m.data)}));
     const imgs=[];m.para.forEach((c,off)=>{if(c.type.name==='image')imgs.push({off,src:c.attrs.imageUrl});});const rr=galRatios(m.data,imgs.map(x=>x.src));
     imgs.forEach((x,k)=>{const a=m.paraPos+1+x.off;d.push(Decoration.node(a,a+1,{style:galImgCss(rr[k])}));});}
-    return DecorationSet.create(state.doc,d);}}})]};
+    return DecorationSet.create(state.doc,d);}},view(){return {update(view){try{galSync(view);}catch(e){}}};}})]};
 }
-function galDialog(init,edit){return new Promise(res=>{const d0=galNorm(init);const dlg=document.createElement('dialog');dlg.style.cssText='border:1px solid var(--line);border-radius:12px;padding:0;max-width:92vw';
-  dlg.innerHTML=`<form method="dialog" class="dlg"><h3>${edit?'Réglages de la galerie':'Galerie photo'}</h3><div class="g2"><label>Photos par ligne<input type="number" id="gaN" min="1" max="8" value="${d0.n}"></label><label>Espace entre les photos (mm)<input type="number" id="gaG" min="0" max="20" step="0.5" value="${d0.g}"></label></div><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="gaNo">Annuler</button><button type="submit" id="gaOk" style="background:var(--ink);color:#fff;border:0;border-radius:7px;padding:6px 14px">${edit?'Appliquer':'Choisir les photos…'}</button></div></form>`;
-  document.body.appendChild(dlg);let out=null;dlg.querySelector('#gaNo').onclick=()=>dlg.close();dlg.querySelector('form').onsubmit=()=>{out={n:+dlg.querySelector('#gaN').value,g:+dlg.querySelector('#gaG').value};};dlg.addEventListener('close',()=>{dlg.remove();res(out?galNorm(out):null);});dlg.showModal();});}
-/* la galerie sous le curseur (le commentaire qui la précède) */
-function galAtCursor(){const v=editor.wwEditor.view,st=v.state,$f=st.selection.$from;if($f.depth<1)return null;const i=$f.index(0);return galMarks(st.doc).find(m=>st.doc.child(i)===m.para)||null;}
+/* ---- réglages de la galerie : panneau de droite « Galerie photo » (s'ouvre quand on clique dans une galerie) ---- */
+let galClosed=-1;
+const galText=d=>{d=galNorm(d);return '<!--galerie:'+JSON.stringify({n:d.n,g:d.g,r:d.r||{}}).replace(/--+/g,'–')+'-->';};
+const galList=m=>{const l=[];m.para.forEach(c=>{if(c.type.name==='image')l.push({url:c.attrs.imageUrl,alt:c.attrs.altText||''});});return l;};
+function galFind(view){const st=view.state,$f=st.selection.$from;if($f.depth<1)return -1;const i=$f.index(0),ms=galMarks(st.doc);return ms.findIndex(m=>st.doc.child(i)===m.para);}
+function galSetData(idx,d){const v=editor.wwEditor.view,m=galMarks(v.state.doc)[idx];if(!m)return;const st=v.state;
+  v.dispatch(st.tr.replaceWith(m.pos,m.pos+m.node.nodeSize,st.schema.nodes.htmlComment.create(null,st.schema.text(galText(d)))));}
+function galWrite(idx,d,list){const v=editor.wwEditor.view,st=v.state,m=galMarks(st.doc)[idx];if(!m)return;const s=st.schema,kids=[];
+  list.forEach((x,k)=>{if(k)kids.push(s.text(' '));kids.push(s.nodes.image.create({imageUrl:x.url,altText:x.alt}));});
+  const c=s.nodes.htmlComment.create(null,s.text(galText(d)));
+  const tr=st.tr.replaceWith(m.pos,m.paraPos+m.para.nodeSize,[c,s.nodes.paragraph.create(null,kids)]);
+  try{tr.setSelection(st.selection.constructor.near(tr.doc.resolve(m.pos+c.nodeSize+1)));}catch(e){}
+  v.dispatch(tr);}
+async function galPick(){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=true;i.onchange=()=>res([...i.files]);i.click();});}
+async function galImport(files,d){const list=[],r=Object.assign({},d.r||{});
+  for(const f of files)await new Promise(done=>imgHook(f,(url,alt)=>{list.push({url,alt});done();}));
+  for(const x of list){try{const b=await createImageBitmap(await (await fetch(x.url)).blob());r[galPath(x.url)]=+(b.width/b.height).toFixed(3);}catch(e){}}
+  return {list,r};}
+async function galAdd(idx){const files=await galPick();if(!files.length)return;const v=editor.wwEditor.view,m=galMarks(v.state.doc)[idx];if(!m)return;
+  const o=await galImport(files,m.data);const m2=galMarks(editor.wwEditor.view.state.doc)[idx];if(!m2)return;
+  galWrite(idx,Object.assign({},m2.data,{r:Object.assign({},m2.data.r||{},o.r)}),galList(m2).concat(o.list));}
+function galPanel(idx){
+  const old=$('#secGal');if(old)old.remove();
+  const v=editor.wwEditor.view,m0=galMarks(v.state.doc)[idx];if(!m0)return;
+  const dlg=document.createElement('section');dlg.id='secGal';dlg.dataset.sec='galerie';dlg.dataset.idx=idx;
+  dlg.innerHTML='<h2 class="fold"><span class="tw">▼</span>Galerie photo</h2><div class="sb"><div class="dlg" style="padding:6px 0 0">'
+   +'<div class="g2"><label>Photos par ligne<input type="number" id="gaN" min="1" max="8"></label><label>Espace (mm)<input type="number" id="gaG" min="0" max="20" step="0.5"></label></div>'
+   +'<button type="button" class="btn" id="gaAdd">+ Ajouter des photos…</button>'
+   +'<div style="font-size:12px;color:var(--mute)">Ordre des photos <span style="font-weight:400">(glisse une photo pour la déplacer)</span></div><div id="gaL" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"></div>'
+   +'<div class="row2"><button type="button" class="btn" id="gaDel" style="color:#b3261e">Supprimer la galerie</button><button type="button" class="btn" id="gaClose">Fermer</button></div></div></div>';
+  const pr=$('#props');pr.insertBefore(dlg,pr.querySelector('section'));document.body.classList.remove('amini');document.body.classList.add('propsOpen');
+  {let st={};try{st=JSON.parse(localStorage.getItem('atelierDossiers.secs')||'{}');}catch(e){}if(st.galerie===false)dlg.classList.add('closed');dlg.querySelector('h2').onclick=()=>{dlg.classList.toggle('closed');try{st=JSON.parse(localStorage.getItem('atelierDossiers.secs')||'{}');st.galerie=!dlg.classList.contains('closed');localStorage.setItem('atelierDossiers.secs',JSON.stringify(st));}catch(e){}};}
+  const q=s=>dlg.querySelector(s),L=q('#gaL');let sig='';
+  const cur=()=>galMarks(editor.wwEditor.view.state.doc)[idx];
+  const drawList=m=>{const list=galList(m),sg=list.map(x=>x.url).join('|');if(sg===sig)return;sig=sg;L.replaceChildren();
+    list.forEach((x,k)=>{const t=document.createElement('div');t.draggable=true;t.style.cssText='position:relative;cursor:grab;border:2px solid transparent;border-radius:6px;overflow:hidden';
+      t.innerHTML='<img style="display:block;width:100%;aspect-ratio:1;object-fit:cover;pointer-events:none"><button type="button" class="btn" title="Retirer cette photo" style="position:absolute;top:2px;right:2px;padding:0 6px;line-height:20px">✕</button><span style="position:absolute;left:2px;bottom:2px;display:flex;gap:2px"><button type="button" class="btn" title="Avancer" style="padding:0 6px;line-height:18px">‹</button><button type="button" class="btn" title="Reculer" style="padding:0 6px;line-height:18px">›</button></span>';
+      t.querySelector('img').src=x.url;const bs=t.querySelectorAll('button');
+      const move=(a,b)=>{const mm=cur();if(!mm||b<0||b>=list.length||a===b)return;const l=galList(mm);const [it]=l.splice(a,1);l.splice(b,0,it);galWrite(idx,mm.data,l);};
+      bs[0].onclick=()=>{const mm=cur();if(!mm)return;const l=galList(mm);l.splice(k,1);galWrite(idx,mm.data,l);};
+      bs[1].onclick=()=>move(k,k-1);bs[2].onclick=()=>move(k,k+1);
+      t.ondragstart=e=>{e.dataTransfer.setData('text/x-gal',String(k));e.dataTransfer.effectAllowed='move';};
+      t.ondragover=e=>{if([...e.dataTransfer.types].includes('text/x-gal')){e.preventDefault();t.style.borderColor='#2a9d8f';}};
+      t.ondragleave=()=>{t.style.borderColor='transparent';};
+      t.ondrop=e=>{e.preventDefault();t.style.borderColor='transparent';const a=+e.dataTransfer.getData('text/x-gal');move(a,k);};
+      L.appendChild(t);});};
+  dlg.__sync=()=>{const m=cur();if(!m){dlg.remove();return;}const d=galNorm(m.data);if(document.activeElement!==q('#gaN'))q('#gaN').value=d.n;if(document.activeElement!==q('#gaG'))q('#gaG').value=d.g;drawList(m);};
+  const apply=()=>{const m=cur();if(!m)return;const n=+q('#gaN').value,g=+q('#gaG').value;if(!(n>=1)||!(g>=0))return;galSetData(idx,Object.assign({},m.data,{n,g}));};
+  q('#gaN').oninput=q('#gaG').oninput=apply;
+  q('#gaAdd').onclick=()=>galAdd(idx);
+  q('#gaDel').onclick=()=>{const v2=editor.wwEditor.view,m=cur();if(m)v2.dispatch(v2.state.tr.delete(m.pos,m.paraPos+m.para.nodeSize));dlg.remove();};
+  q('#gaClose').onclick=()=>{galClosed=idx;dlg.remove();};
+  dlg.__sync();
+}
+/* appelé à chaque changement de l'éditeur : ouvre / met à jour le panneau quand le curseur est dans une galerie */
+function galSync(view){const i=galFind(view),p=$('#secGal');
+  if(i<0){galClosed=-1;return;}
+  if(i===galClosed)return;
+  if(!p||+p.dataset.idx!==i)galPanel(i);else p.__sync&&p.__sync();}
 async function galerieTool(){
   if(!editor.isWysiwygMode()){toast('Passe en mode visuel pour ajouter une galerie');return;}if(!S.cur||!imgHook)return;
-  const v=editor.wwEditor.view,cur=galAtCursor();
-  if(cur){const r=await galDialog(cur.data,true);if(!r)return;const st=v.state,nd=Object.assign({},cur.data,r);const txt='<!--galerie:'+JSON.stringify({n:nd.n,g:nd.g,r:nd.r||{}}).replace(/--+/g,'–')+'-->';
-    v.dispatch(st.tr.replaceWith(cur.pos,cur.pos+cur.node.nodeSize,st.schema.nodes.htmlComment.create(null,st.schema.text(txt))));return;}
-  const i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=true;
-  i.onchange=async()=>{const files=[...i.files];if(!files.length)return;const r=await galDialog({n:Math.min(3,files.length),g:2},false);if(!r)return;
-    const list=[];const ratios={};
-    for(const f of files){await new Promise(done=>imgHook(f,(url,alt)=>{list.push({url,alt});done();}));}
-    for(const x of list){try{const b=await createImageBitmap(await (await fetch(x.url)).blob());ratios[galPath(x.url)]=+(b.width/b.height).toFixed(3);}catch(e){}}
-    const st=v.state,$f=st.selection.$from,pos=$f.depth>=1?$f.after(1):st.selection.to,s=st.schema;
-    const txt='<!--galerie:'+JSON.stringify({n:r.n,g:r.g,r:ratios}).replace(/--+/g,'–')+'-->';
-    const kids=[];list.forEach((x,k)=>{if(k)kids.push(s.text(' '));kids.push(s.nodes.image.create({imageUrl:x.url,altText:x.alt}));});
-    const nodes=[s.nodes.htmlComment.create(null,s.text(txt)),s.nodes.paragraph.create(null,kids)];if(pos>=st.doc.content.size)nodes.push(s.nodes.paragraph.create());
-    v.dispatch(v.state.tr.insert(pos,nodes));editor.focus();};
-  i.click();
+  const v=editor.wwEditor.view,i0=galFind(v);
+  if(i0>=0){galClosed=-1;galPanel(i0);return;}
+  const files=await galPick();if(!files.length)return;
+  const d={n:Math.min(3,files.length),g:2},o=await galImport(files,d);
+  const st=editor.wwEditor.view.state,$f=st.selection.$from,pos=$f.depth>=1?$f.after(1):st.selection.to,s=st.schema;
+  const kids=[];o.list.forEach((x,k)=>{if(k)kids.push(s.text(' '));kids.push(s.nodes.image.create({imageUrl:x.url,altText:x.alt}));});
+  const c=s.nodes.htmlComment.create(null,s.text(galText({n:d.n,g:d.g,r:o.r})));
+  const nodes=[c,s.nodes.paragraph.create(null,kids)];if(pos>=st.doc.content.size)nodes.push(s.nodes.paragraph.create());
+  const tr=st.tr.insert(pos,nodes);try{tr.setSelection(st.selection.constructor.near(tr.doc.resolve(pos+c.nodeSize+1)));}catch(e){}
+  galClosed=-1;editor.wwEditor.view.dispatch(tr);editor.focus();
 }
 const LIST_CSS=`ul.l-tiret>li::marker{content:"–  "}ul.l-fleche>li::marker{content:"→  "}ul.l-cercle{list-style-type:circle}ul.l-carre{list-style-type:square}
 ol.l-paren>li::marker{content:counter(list-item) ") "}ol.l-alpha>li::marker{content:counter(list-item,lower-alpha) ") "}ol.l-maj{list-style-type:upper-alpha}ol.l-romain{list-style-type:upper-roman}`;
@@ -1017,7 +1067,7 @@ function fillStatutSelect(){$('#fStatut').innerHTML=STATUTS.map(([v,l])=>`<optio
 async function openDoc(slug,keepScroll){
   const r=docRec(slug);if(!r||r.deleted){toast('Document introuvable');location.hash='';return;}
   if(window.AtelierRecent)AtelierRecent.addDoc('dossiers',slug,(parseDoc(r.raw).meta.titre)||slug);
-  {const ps=$('#secPlg');if(ps)ps.remove();}
+  {const ps=$('#secPlg');if(ps)ps.remove();const pg=$('#secGal');if(pg)pg.remove();galClosed=-1;}
   if(comApi)comApi.resetFold(slug);base=null;S.cur=slug;$('#repo').hidden=true;$('#ed').hidden=false;document.body.classList.add('editing');try{if(localStorage.getItem('atelierDossiers.props')==='1')document.body.classList.add('propsOpen');}catch(e){}if(!editor){makeEditor();if(comApi)comApi.resetFold(slug);}setTimeout(()=>window.renderPlan&&renderPlan(),50);
   const {meta,body}=parseDoc(r.raw);
   $('#fTitre').value=meta.titre||'';$('#fSous').value=meta.sous_titre||'';$('#fTypeD').value=meta.type;$('#fClasseur').value=meta.classeur||'';$('#fStatut').value=meta.statut;$('#fTags').value=(meta.etiquettes||[]).join(', ');setCoul(meta.couleur);$('#fStruct').value=meta.structure||'';
