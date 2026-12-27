@@ -1103,7 +1103,7 @@ function showDoc(){$('#docName').textContent=S.meta.name?'— '+S.meta.name:'—
 function loadData(d){if(!d||d.app!=='atelier-plan')throw new Error('ce fichier n’est pas un plan');S.doc=Object.assign({unit:'mm',dec:1,grid:10,txt:30,dimT:25,dimA:12,layers:DEF_LAYERS(),cur:'L1',objs:[]},d.doc);if(!S.doc.layers.length)S.doc.layers=DEF_LAYERS();if(!S.doc.layers.some(l=>l.id===S.doc.cur))S.doc.cur=S.doc.layers[0].id;S.sel.clear();S.hot=[];S.undo=[];S.redo=[];syncDocProps();refreshPanels();}
 async function saveDoc(asNew){
   if(!window.AtelierSync){download(new Blob([JSON.stringify(projectData())],{type:'application/json'}),'plan.json');return;}
-  if(!S.meta.id||asNew){const n=prompt('Nom du plan :',S.meta.name||('Plan '+new Date().toLocaleDateString('fr-FR')));if(!n||!n.trim())return;S.meta={id:null,name:n.trim()};}
+  if(!S.meta.id||asNew){const n=await AtelierSync.askName('plan','Nom du plan',S.meta.name||('Plan '+new Date().toLocaleDateString('fr-FR')));if(!n||!n.trim())return;S.meta={id:null,name:n.trim()};}
   S.meta.id=await AtelierSync.save('plan',S.meta.id,S.meta.name,projectData());showDoc();scheduleAutosave();log('Plan enregistré : '+S.meta.name);
 }
 function openDocs(){

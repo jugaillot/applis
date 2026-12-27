@@ -1842,7 +1842,7 @@ async function persist(w){
 async function keep(){
   const w=sync();
   if(!w.items.length){alert('Ouvre d’abord au moins une image.');return;}
-  if(!w.pid){const n=prompt('Nom de ce travail sur le serveur :',w.items.length>1?'Photos '+new Date().toLocaleDateString('fr-FR'):w.items[0].name);if(!n)return;w.pname=n;}
+  if(!w.pid){const n=await AtelierSync.askName('photo','Nom de ce travail',w.items.length>1?'Photos '+new Date().toLocaleDateString('fr-FR'):w.items[0].name);if(!n)return;w.pname=n;}
   w.items.forEach(i=>{if(!i.bid)i.bid=bid();});
   if(!w.pid)w.pid=await AtelierSync.save('photo',null,w.pname,{items:[],cur:null});
   await busy('Envoi sur le serveur…');try{await persist(w);}finally{await busy();}

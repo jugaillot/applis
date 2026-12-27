@@ -715,7 +715,7 @@ function downloadProject(){const blob=new Blob([JSON.stringify(buildProject())],
 function showDoc(){$('#docName').textContent=S.doc.name?'— '+S.doc.name:'';if(window.AtelierTabs)AtelierTabs.refresh();}
 async function saveProject(asNew){
   if(!window.AtelierSync){downloadProject();return;}
-  if(!S.doc.id||asNew){const n=prompt('Nom du projet :',S.doc.name||('Riso '+new Date().toLocaleDateString('fr-FR')));if(!n||!n.trim())return;S.doc={id:null,name:n.trim()};}
+  if(!S.doc.id||asNew){const n=await AtelierSync.askName('riso','Nom du projet',S.doc.name||('Riso '+new Date().toLocaleDateString('fr-FR')));if(!n||!n.trim())return;S.doc={id:null,name:n.trim()};}
   await busy('Enregistrement…');
   try{S.doc.id=await AtelierSync.save('riso',S.doc.id,S.doc.name,buildProject());showDoc();}
   catch(e){alert('Enregistrement impossible : '+(e.message||e));}

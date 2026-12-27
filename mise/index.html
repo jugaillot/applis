@@ -1034,7 +1034,7 @@ function autosaveNow(){clearTimeout(asT);asT=0;IDB.set('autosave',{doc:S.doc,id:
 addEventListener('DOMContentLoaded',()=>{if(window.AtelierNav)AtelierNav.keep(async()=>{if(S.edit)endEdit();if(asT)autosaveNow();});});
 async function saveDoc(asNew){if(S.edit)endEdit();
   if(!window.AtelierSync){const b=new Blob([JSON.stringify(S.doc)],{type:'application/json'});AtelierSave.save(b,(S.name||'mise-en-page')+'.json');return;}
-  if(!S.id||asNew||!S.name){const n=prompt('Nom de la mise en page :',S.name||'Affiche '+new Date().toLocaleDateString('fr-FR'));if(!n||!n.trim())return;S.name=n.trim();if(asNew)S.id=null;}
+  if(!S.id||asNew||!S.name){const n=await AtelierSync.askName('mise','Nom de la mise en page',S.name||'Affiche '+new Date().toLocaleDateString('fr-FR'));if(!n||!n.trim())return;S.name=n.trim();if(asNew)S.id=null;}
   S.id=await AtelierSync.save('mise',S.id,S.name,S.doc);autosave();syncPanels();hint('Enregistré : « '+S.name+' »');}
 /* avant de remplacer la mise en page : proposer de l'enregistrer si elle ne l'a jamais été */
 const unsavedDoc=()=>!S.id&&allItems().length>0;

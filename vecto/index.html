@@ -534,7 +534,7 @@ addEventListener('DOMContentLoaded',()=>{if(window.AtelierNav)AtelierNav.keep(as
 function showDoc(){$('#docName').textContent=S.doc.name?'— '+S.doc.name:'— sans titre';if(window.AtelierTabs)AtelierTabs.refresh();}
 async function saveDoc(asNew){
   if(!window.AtelierSync)return download(new Blob([JSON.stringify(projectData())],{type:'application/json'}),`vecto-${stamp()}.json`);
-  if(!S.doc.id||asNew){const n=prompt('Nom du dessin :',S.doc.name||('Dessin '+new Date().toLocaleDateString('fr-FR')));if(!n||!n.trim())return;S.doc={id:null,name:n.trim()};}
+  if(!S.doc.id||asNew){const n=await AtelierSync.askName('vecto','Nom du dessin',S.doc.name||('Dessin '+new Date().toLocaleDateString('fr-FR')));if(!n||!n.trim())return;S.doc={id:null,name:n.trim()};}
   S.doc.id=await AtelierSync.save('vecto',S.doc.id,S.doc.name,projectData());
   IDB.set('vecto.autosave',Object.assign({},projectData(),{doc:S.doc}));showDoc();
 }

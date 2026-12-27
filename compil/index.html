@@ -1644,7 +1644,7 @@ async function persist(){
 async function keep(){
   if(!S.pages.length){alert('Ouvre d’abord un document.');return;}
   const t=tab();
-  if(!t.pid){const n=prompt('Nom de ce document sur le serveur :',(t.name||'Document').replace(/\.[^.]+$/,''));if(!n)return;t.pname=n;t.pid=await AtelierSync.save('compil',null,n,{v:1,opt:S.opt,files:[],pages:[]});}
+  if(!t.pid){const n=await AtelierSync.askName('compil','Nom de ce document',(t.name||'Document').replace(/\.[^.]+$/,''));if(!n)return;t.pname=n;t.pid=await AtelierSync.save('compil',null,n,{v:1,opt:S.opt,files:[],pages:[]});}
   await busy('Envoi sur le serveur…');try{await persist();}finally{await busy();}renderTabs();
 }
 async function open(id,st,inf){

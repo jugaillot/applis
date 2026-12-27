@@ -649,7 +649,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 function showDoc(){$('#docName').textContent=S.doc.name?'— '+S.doc.name:'— sans titre';if(window.AtelierTabs)AtelierTabs.refresh();}
 async function saveDoc(asNew){
   if(!window.AtelierSync)return download(new Blob([JSON.stringify(projectData())],{type:'application/json'}),`paysage-${stamp()}.json`);
-  if(!S.doc.id||asNew){const n=prompt('Nom de la composition :',S.doc.name||('Paysage '+new Date().toLocaleDateString('fr-FR')));if(!n||!n.trim())return;S.doc={id:null,name:n.trim()};}
+  if(!S.doc.id||asNew){const n=await AtelierSync.askName('paysage','Nom de la composition',S.doc.name||('Paysage '+new Date().toLocaleDateString('fr-FR')));if(!n||!n.trim())return;S.doc={id:null,name:n.trim()};}
   S.doc.id=await AtelierSync.save('paysage',S.doc.id,S.doc.name,projectData());
   IDB.set('paysage.autosave',Object.assign({},projectData(),{doc:S.doc}));asDirty=false;showDoc();
 }
