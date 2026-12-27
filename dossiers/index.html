@@ -1170,7 +1170,7 @@ function edExec(a){
       if(!(hasT&&mt)&&!oi.length){toast('Sélectionne d’abord le texte, le tableau ou le planning à commenter');return;}
       if(hasT&&mt)highlight(false,all?'aucun':'com');
       if(oi.length)comApi.set(v,oi,!oi.every(i=>comApi.has(v.state.doc,i)));}else if(!highlight(false,'com'))toast('Sélectionne d’abord le texte à commenter');return;}
-    case'link':{const sel=editor.getSelectedText();const u=prompt('Adresse du lien (https://…) :',/^https?:\/\//.test(sel)?sel:'https://');if(!u||u==='https://')return;editor.exec('addLink',{linkUrl:u,linkText:sel||u});return;}
+    case'link':{const sel=editor.getSelectedText();linkDialog(sel).then(r=>{if(!r)return;editor.focus();editor.exec('addLink',{linkUrl:r.url,linkText:sel||r.text||r.url});});return;}
     case'mode':editor.changeMode(editor.isWysiwygMode()?'markdown':'wysiwyg');return;
     case'props':setPropsOpen(!document.body.classList.contains('propsOpen'));return;
     case'undo':case'redo':{try{editor.exec(a);}catch(e){document.execCommand(a);}return;}
@@ -1215,13 +1215,35 @@ function initTableTools(){
     try{const v=editor.wwEditor.view,pos=v.posAtDOM(cell,0),S0=v.state.selection.constructor;v.dispatch(v.state.tr.setSelection(S0.near(v.state.doc.resolve(pos),1)));v.focus();editor.exec(cmd);}catch(e){console.warn(e);}};
 }
 /* liens : un clic (ou un appui) sur un lien affiche une petite bulle Ouvrir / Modifier / Retirer */
+/* fenêtre « Lien » : une adresse, ou un PDF gardé sur le serveur (s'ouvre dans l'appli PDF) */
+function pdfUrl(id){return location.origin+'/compil/?doc='+encodeURIComponent(id);}
+function pdfIdOf(href){const m=/\/compil\/\?(?:[^#]*&)?doc=([\w.-]+)/.exec(href||'');return m?decodeURIComponent(m[1]):null;}
+function linkDialog(sel){
+  return new Promise(async res=>{
+    const d=document.createElement('dialog');d.style.cssText='width:min(520px,94vw);font:14px/1.4 system-ui,sans-serif';
+    d.innerHTML='<div style="padding:14px 16px;border-bottom:1px solid #e3e0d9;font-weight:700">Insérer un lien</div><div style="padding:12px 16px"><label style="display:block;color:#77756f;font-size:12px">Adresse web</label><div style="display:flex;gap:8px;margin:4px 0 14px"><input id="lkU" class="t" style="flex:1;font:inherit;padding:7px 9px;border:1px solid #e3e0d9;border-radius:8px" value="'+(/^https?:\/\//.test(sel)?sel.replace(/"/g,'&quot;'):'https://')+'"><button class="btn primary" id="lkOk" type="button">Valider</button></div><label style="display:block;color:#77756f;font-size:12px">…ou un PDF de La Suite (s’ouvre dans l’appli PDF)</label><input id="lkQ" placeholder="Chercher un PDF…" style="width:100%;box-sizing:border-box;margin:4px 0 6px;font:inherit;padding:7px 9px;border:1px solid #e3e0d9;border-radius:8px"><div id="lkL" style="max-height:34vh;overflow:auto;border:1px solid #e3e0d9;border-radius:8px;padding:2px 8px;color:#77756f">Chargement des PDF…</div></div><div style="padding:10px 16px;border-top:1px solid #e3e0d9;text-align:right"><button class="btn" id="lkNo" type="button">Annuler</button></div>';
+    document.body.appendChild(d);let done=false;const fin=v=>{if(done)return;done=true;d.close();d.remove();res(v);};
+    d.addEventListener('cancel',()=>fin(null));d.querySelector('#lkNo').onclick=()=>fin(null);
+    d.querySelector('#lkOk').onclick=()=>{const u=d.querySelector('#lkU').value.trim();fin(u&&u!=='https://'?{url:u}:null);};
+    d.querySelector('#lkU').onkeydown=e=>{if(e.key==='Enter')d.querySelector('#lkOk').click();};
+    d.showModal();d.querySelector('#lkU').focus();d.querySelector('#lkU').select();
+    let items=[];try{items=await AtelierSync.list('compil',{server:true});}catch(e){}
+    const dd=window.AtelierSync&&AtelierSync.dirGet?AtelierSync.dirGet('compil'):{dirs:[],map:{}};
+    items=items.filter(x=>x&&x.id).map(x=>({id:x.id,name:x.name||x.id,dir:(dd.map[x.id]&&dd.dirs.includes(dd.map[x.id]))?dd.map[x.id]:''})).sort((a,b)=>(a.dir+'/'+a.name).localeCompare(b.dir+'/'+b.name,'fr'));
+    const L=d.querySelector('#lkL'),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const draw=()=>{const q=d.querySelector('#lkQ').value.trim().toLowerCase(),l=items.filter(x=>(x.dir+' '+x.name).toLowerCase().includes(q));
+      L.innerHTML=l.length?l.map(x=>'<button type="button" data-i="'+esc(x.id)+'" style="display:block;width:100%;text-align:left;font:inherit;color:#1d1d1f;background:none;border:0;border-bottom:1px solid #f0eee9;padding:8px 2px;cursor:pointer">📄 '+esc(x.name)+(x.dir?' <span style="color:#77756f;font-size:12px">· '+esc(x.dir)+'</span>':'')+'</button>').join(''):(items.length?'Aucun PDF ne correspond.':'Aucun PDF gardé sur le serveur pour l’instant.');};
+    draw();d.querySelector('#lkQ').oninput=draw;
+    L.onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;const it=items.find(x=>x.id===b.dataset.i);if(it)fin({url:pdfUrl(it.id),text:it.name.replace(/\.pdf$/i,'')});};
+  });
+}
 function initLinkBubble(){
   const box=$('#edBox'),bub=document.createElement('div');bub.id='lkBub';bub.hidden=true;
   bub.innerHTML='<span></span><button type="button" class="btn sm primary" data-k="open">Ouvrir</button><button type="button" class="btn sm" data-k="edit">Modifier</button><button type="button" class="btn sm" data-k="del">Retirer</button>';
   document.body.appendChild(bub);let a=null;
   const hide=()=>{bub.hidden=true;a=null;};
   function show(el){
-    a=el;const href=el.getAttribute('href')||'';bub.firstChild.textContent=href;bub.firstChild.title=href;bub.hidden=false;
+    a=el;const href=el.getAttribute('href')||'';bub.firstChild.textContent=pdfIdOf(href)?'📄 PDF de La Suite — s’ouvre dans l’appli PDF':href;bub.firstChild.title=href;bub.hidden=false;
     const r=el.getClientRects()[0]||el.getBoundingClientRect(),w=bub.offsetWidth,h=bub.offsetHeight;
     bub.style.left=Math.max(6,Math.min(r.left,innerWidth-w-6))+'px';bub.style.top=(r.bottom+h+10<innerHeight?r.bottom+6:r.top-h-6)+'px';
   }
