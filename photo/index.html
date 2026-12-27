@@ -879,7 +879,7 @@ $('#xLock').onchange=e=>change(st=>{st.out.lock=e.target.checked;},true);
 $('#xPctR').oninput=e=>{change(st=>{st.out.pct=+e.target.value;},true);$('#vPct').textContent=e.target.value+' %';};
 $('#xKbV').oninput=e=>change(st=>{st.out.kb=Math.max(10,+e.target.value||500);},true);
 $('#xQ').oninput=e=>{change(st=>{st.out.q=+e.target.value;},true);$('#vQ').textContent=e.target.value;};
-$('#xSuffix').oninput=e=>change(st=>{st.out.suffix=e.target.value;},true);
+$('#xSuffix').oninput=e=>{change(st=>{st.out.suffix=e.target.value;},true);S.items.forEach(i=>{if(i.st&&i.st.out)i.st.out.suffix=e.target.value;});};/* le nom ajouté vaut pour toutes les photos ouvertes */
 
 
 
@@ -1169,7 +1169,7 @@ async function exportAll(how){
   const files=[];const used=new Set();let total=0;let ovAll=null,nOver=0;
   try{
     for(let k=0;k<list.length;k++){const it=list[k];await busy(`Image ${k+1} / ${list.length} — ${it.name}`);const c=await renderFull(it);const b=await encode(it,c);let n=fname(it);
-      if(sameAsOrig(it)){let ch=ovAll;if(!ch){await busy();const left=list.slice(k).filter(sameAsOrig).length;const a=await askOverwrite(it,left>1);if(!a.v){await busy();return;}ch=a.v;if(a.all)ovAll=ch;}
+      if(sameAsOrig(it)){let ch=ovAll;if(!ch){await busy();const a=await askOverwrite(it,list.length-k>1);if(!a.v){await busy();return;}ch=a.v;if(a.all)ovAll=ch;}
         if(ch==='over'){await writeOrig(it,b);nOver++;total+=b.size;it.saved=stSig(it);continue;}n=copyName(it);}
       let j=2;while(used.has(n)){n=n.replace(/\.(jpg|png)$/,`-${j++}.$1`);}used.add(n);files.push({name:n,data:new Uint8Array(await b.arrayBuffer())});total+=b.size;}
     const blob=f=>new Blob([f.data],{type:/\.png$/.test(f.name)?'image/png':'image/jpeg'});
