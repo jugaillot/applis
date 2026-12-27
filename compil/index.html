@@ -379,7 +379,8 @@ async function addFiles0(list){
           await busy(`Lecture de « ${f.name} » — page ${i} / ${doc.numPages}`);
           const page=await doc.getPage(i);const vp=page.getViewport({scale:1,rotation:0});
           const pg={uid:'p'+(uid++),fileId:id,index:i-1,w:vp.width,h:vp.height,srcRot:page.rotate||0,rot:0,thumb:null};
-          pg.thumb=await renderPdfPage(page,vp,tm);page.cleanup();
+          /* ouverture rapide : page blanche tout de suite, la vignette se peint ensuite en arrière-plan (les pages à l'écran d'abord) */
+          pg.thumb=lazyCanvas(vp,tm);LZ.set(pg,{doc,max:tm});page.cleanup();
           S.pages.push(pg);
         }
       }else if(/^(jpe?g|png|webp|gif)$/.test(ext)||/^image\//.test(f.type)){
@@ -395,6 +396,25 @@ async function addFiles0(list){
   }
   await busy();
   renderPages();renderSheets();if(wasEmpty)markClean();// ouvrir un PDF n'est pas une modification
+  S.pages.forEach(p=>{if(LZ.has(p)&&!LAZY.q.includes(p))LAZY.q.push(p)});lazyRun();
+}
+/* vignettes peintes à la demande (les PDF scannés en JPEG 2000 mettaient des minutes à s'ouvrir) */
+const LAZY={q:[],run:false},LZ=new WeakMap();/* hors de la page elle-même : elle est copiée / enregistrée telle quelle */
+function lazyCanvas(vp,max){const k=Math.min(2.5,(max||700)/Math.max(vp.width,vp.height)),c=document.createElement('canvas');c.width=Math.ceil(vp.width*k);c.height=Math.ceil(vp.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);return c}
+function lazyWant(pages){for(const p of pages){if(p&&LZ.has(p)){const i=LAZY.q.indexOf(p);if(i>0)LAZY.q.splice(i,1);if(i!==0)LAZY.q.unshift(p)}}lazyRun()}
+async function lazyRun(){
+  if(LAZY.run)return;LAZY.run=true;
+  try{while(LAZY.q.length){
+    const p=LAZY.q.shift(),z=LZ.get(p);if(!z)continue;
+    try{
+      const page=await z.doc.getPage(p.index+1),vp=page.getViewport({scale:1,rotation:0}),k=Math.min(2.5,(z.max||700)/Math.max(vp.width,vp.height)),v=page.getViewport({scale:k,rotation:0}),x=p.thumb.getContext('2d');
+      await page.render({canvasContext:x,viewport:v}).promise;page.cleanup();
+    }catch(e){console.warn('vignette',e)}
+    LZ.delete(p);p._vis=null;p._vna=null;
+    const th=document.querySelector('#pages .pg[data-u="'+p.uid+'"] .th');if(th){th.innerHTML='';th.appendChild(thumbCanvas(p,104))}
+    document.querySelectorAll('#sheets canvas').forEach(c=>{if(c._on&&c._sh&&c._sh.pages.includes(p))drawSheet(c,bestImg)});
+    await new Promise(r=>setTimeout(r,0));
+  }}finally{LAZY.run=false}
 }
 /* gros documents : vignettes plus légères (la netteté est refaite à l'affichage), pour ne pas saturer la mémoire */
 const thumbMax=n=>n>300?450:n>120?550:700;
@@ -598,7 +618,7 @@ async function sheetHi(c){const sh=c._sh;if(!sh||sh.gen!==SHGEN)return;const {pa
   if(m.size)drawSheet(c,p=>m.get(p)||bestImg(p));
   sheetText(c);}
 /* une feuille loin de l'écran ne garde pas son image (des centaines de pages tiennent ainsi en mémoire) */
-function sheetShow(c){const sh=c._sh;if(!sh||c._on)return;c._on=true;c.width=sh.cw;c.height=sh.ch;drawSheet(c,bestImg);clearTimeout(c._t);c._t=setTimeout(()=>{if(c._on)hiWant(c);},120);}
+function sheetShow(c){const sh=c._sh;if(!sh||c._on)return;c._on=true;if(sh.pages)lazyWant(sh.pages);c.width=sh.cw;c.height=sh.ch;drawSheet(c,bestImg);clearTimeout(c._t);c._t=setTimeout(()=>{if(c._on)hiWant(c);},120);}
 function sheetHide(c){if(!c._on)return;const sel=getSelection();if(sel&&!sel.isCollapsed&&c._ov&&sel.containsNode(c._ov,true))return;
   c._on=false;clearTimeout(c._t);c.width=c.height=1;if(c._ov)c._ov.querySelectorAll('.tw').forEach(x=>x.remove());HIQ.wait.delete(c);if(HIQ.cur===c)hiCancel();}
 /* texte sélectionnable directement sur les feuilles (pages PDF) */
