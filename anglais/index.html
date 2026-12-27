@@ -363,16 +363,16 @@ function updPgs(){
   else if(on.id==='vRes')on.insertAdjacentHTML('afterbegin',pgsHtml().replace('class="pgs"','class="pgs" style="color:#445;background:#fff"'));
 }
 /* filet de sécurité : si une question s'affiche sans ses réponses (ou sans se peindre), on la redessine automatiquement */
+let HCD=0;   /* nombre de redessins déjà faits pour cette question (repris quand la question se redessine elle-même) */
 function healCheck(box,expectChoices,redo){
-  let n=0,k=0;
-  const paint=()=>{box.style.display='none';void box.offsetHeight;box.style.display='';box.style.transform='translateZ(0)';void box.offsetHeight;box.style.transform=''};
+  let n=HCD;HCD=0;
   const chk=()=>{
     if(!box.isConnected)return;
     const need=expectChoices();if(!need)return;
     const bt=box.querySelector('.ch button'),ok=bt&&bt.offsetHeight>0;
-    if(!ok&&n<3){n++;try{redo()}catch(e){}setTimeout(chk,500)}
-    else if(!ok){if(!$('hcBtn')){const d=document.createElement('button');d.id='hcBtn';d.className='go';d.textContent='↻ Afficher la question';d.onclick=()=>{d.remove();n=0;k=0;try{redo()}catch(e){}setTimeout(chk,400)};box.appendChild(d)}}
-    else{paint();if(++k<4)setTimeout(chk,700)}   /* on repeint plusieurs fois : certains téléphones n'affichent pas tout de suite */
+    if(ok){box.style.transform='translateZ(0)';void box.offsetHeight;box.style.transform='';return}   /* un seul repeint discret, sans clignoter */
+    if(n<3){n++;HCD=n;try{redo()}catch(e){}HCD=0}
+    else if(!$('hcBtn')){const d=document.createElement('button');d.id='hcBtn';d.className='go';d.textContent='↻ Afficher la question';d.onclick=()=>{d.remove();HCD=0;try{redo()}catch(e){}};box.appendChild(d)}
   };
   setTimeout(chk,350);
 }
@@ -417,8 +417,19 @@ $('pAdd').onclick=()=>{const n=prompt('Prénom du nouveau joueur ?');if(!n||!n.t
 function ordU(L,sf){return L.map((x,i)=>({x,i,s:sf(x)})).sort((a,b)=>((a.s>=2)-(b.s>=2))||a.i-b.i).map(o=>o.x)}
 function recB(i,s){return i===0&&s<2?'<span class="reco">👉 Conseillé</span>':''}
 function stars(n){return '★'.repeat(n)+'<s>'+'★'.repeat(3-n)+'</s>'}
+/* phrases personnelles (« My name is Julien », « I’m an artist and a designer ») : adaptées au joueur connecté */
+const PSLOTS=[];let PRDY=false,PKEY='';
+function persApply(){const p=me();if(!p||typeof DATA==='undefined'||!DATA)return;
+  if(!PRDY){PRDY=true;const re=/\bJulien\b|an artist and a designer|artiste et designer/,seen=new Set();
+    const walk=o=>{if(!o||typeof o!=='object'||seen.has(o))return;seen.add(o);for(const k of Object.keys(o)){const v=o[k];if(typeof v==='string'){if(re.test(v))PSLOTS.push([o,k,v])}else walk(v)}};
+    [DATA,typeof IRR!=='undefined'?IRR:0,typeof GRAM!=='undefined'?GRAM:0,typeof EXPR!=='undefined'?EXPR:0,typeof DIAL!=='undefined'?DIAL:0,typeof PRON!=='undefined'?PRON:0].forEach(walk)}
+  const art=/^(julien|claire)$/i.test(p.nom),fem=/^(nina|claire)$/i.test(p.nom),masc=/^(théo|theo|julien)$/i.test(p.nom);
+  const name=p.nom.trim().length>1?p.nom.trim():'Julien',jEn=art?'an artist and a designer':'a student',jFr=art?'artiste et designer':fem?'étudiante':masc?'étudiant':'étudiant·e';
+  const key=name+'|'+jEn+'|'+jFr;if(key===PKEY)return;PKEY=key;
+  PSLOTS.forEach(([o,k,t])=>{o[k]=t.replace(/\bJulien\b/g,name).replace(/an artist and a designer/g,jEn).replace(/artiste et designer/g,jFr)});
+  try{_EP=null}catch(e){}}
 function viewHome(){
-  const p=me();if(!p)return viewPick();
+  const p=me();if(!p)return viewPick();persApply();
   const L=DATA.niveaux[LV];setColor(L.couleur);
   $('hPl').innerHTML=avatar(p)+esc(p.nom);
   $('hXp').textContent='🎚 Niv. '+f1(lvAll(p));$('hSt').textContent='🔥 '+streak(p);
