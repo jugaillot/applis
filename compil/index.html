@@ -1307,13 +1307,14 @@ async function restoreAtelier(att,fname){
   let k=0;
   for(const sp of st.pages){k++;
     if(sp.blank||!sp.file){const c=document.createElement('canvas');c.width=Math.round(sp.w/2);c.height=Math.round(sp.h/2);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);S.pages.push({uid:'p'+(uid++),fileId:null,index:0,w:sp.w,h:sp.h,srcRot:0,rot:sp.rot||0,thumb:c,blank:true});continue;}
-    const m=map.get(sp.file);if(!m)continue;const f=S.files.get(m.id);await busy(`Réouverture — page ${k} / ${st.pages.length}`);
+    const m=map.get(sp.file);if(!m)continue;const f=S.files.get(m.id);if(k%40===1)await busy(`Réouverture — page ${k} / ${st.pages.length}`);
     let pg;
-    if(f.type==='pdf'){const page=await f.doc.getPage(sp.index+1);const vp=page.getViewport({scale:1,rotation:0});let th=m.thumbs.get(sp.index);if(!th){th=await renderPdfPage(page,vp,thumbMax(st.pages.length));m.thumbs.set(sp.index,th);}
-      pg={uid:'p'+(uid++),fileId:m.id,index:sp.index,w:vp.width,h:vp.height,srcRot:page.rotate||0,rot:sp.rot||0,thumb:th};}
+    if(f.type==='pdf'){const page=await f.doc.getPage(sp.index+1);const vp=page.getViewport({scale:1,rotation:0});const tm=thumbMax(st.pages.length);const th=lazyCanvas(vp,tm);/* vignette peinte ensuite en arrière-plan */
+      pg={uid:'p'+(uid++),fileId:m.id,index:sp.index,w:vp.width,h:vp.height,srcRot:page.rotate||0,rot:sp.rot||0,thumb:th};LZ.set(pg,{doc:f.doc,max:tm});page.cleanup();}
     else{const img=f.img;const c=document.createElement('canvas');const kk=Math.min(1,700/Math.max(img.naturalWidth,img.naturalHeight));c.width=Math.round(img.naturalWidth*kk);c.height=Math.round(img.naturalHeight*kk);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
       pg={uid:'p'+(uid++),fileId:m.id,index:0,w:img.naturalWidth*72/300,h:img.naturalHeight*72/300,srcRot:0,rot:sp.rot||0,thumb:c};}
     pg.crop=sp.crop||null;pg.levels=sp.levels||null;pg.ann=sp.ann&&sp.ann.length?sp.ann:null;pg.hl=sp.hl&&sp.hl.length?sp.hl:null;S.pages.push(pg);}
+  S.pages.forEach(p=>{if(LZ.has(p)&&!LAZY.q.includes(p))LAZY.q.push(p)});lazyRun();
   if(st.opt){Object.assign(S.opt,st.opt);saveOpt();syncOptUI();}
 }
 /* ---------- texte et signature posés directement sur les feuilles ---------- */
