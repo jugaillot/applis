@@ -195,6 +195,42 @@
    "date_limite": "2027-02-18",
    "territoire": "Europe",
    "resume": "Appel 2027 du Corps européen de solidarité (volontariat et projets de solidarité), échéance du 18 février 2027 pour les projets standard. Source secondaire : confirmer sur la page de l'Agence Erasmus+ France."
+  },
+  {
+   "titre": "Mission Nature 2027 : restauration des écosystèmes",
+   "porteur": "Office français de la biodiversité (OFB)",
+   "url": "https://ofb.gouv.fr/financements/aap-mission-nature",
+   "structures": [
+    "La Raffinerie",
+    "Les Rencontres Alternatives"
+   ],
+   "themes": [
+    "Écologie",
+    "Biodiversité"
+   ],
+   "type": "Appel à projets",
+   "montant": "50 000 € à 990 000 € par projet (cofinancement d'au moins 20 %)",
+   "date_limite": "2027-01-29",
+   "territoire": "France dont La Réunion",
+   "resume": "Finance la restauration de milieux terrestres, aquatiques et marins ; les associations loi 1901 à objet environnemental des départements d'outre-mer, dont La Réunion, peuvent candidater (seules ou en consortium). Particuliers et entreprises exclus."
+  },
+  {
+   "titre": "Transition numérique de la culture et appropriation de l'IA",
+   "porteur": "Banque des Territoires (France 2030)",
+   "url": "https://www.banquedesterritoires.fr/appel-projets-transition-numerique-de-la-culture-et-appropriation-de-lia",
+   "structures": [
+    "La Raffinerie",
+    "Rdutemps"
+   ],
+   "themes": [
+    "Numérique",
+    "Culture"
+   ],
+   "type": "Appel à projets",
+   "montant": "Subvention (60 % maximum) et avance remboursable (40 % minimum)",
+   "date_limite": "2027-06-16",
+   "territoire": "France (La Réunion non citée)",
+   "resume": "Pour les associations, acteurs publics ou groupements portant un projet d'intérêt général dans les industries culturelles et créatives (numérique, IA, données, droits). Artistes seuls non clairement éligibles."
   }
  ]
 }
