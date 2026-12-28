@@ -231,6 +231,41 @@
    "date_limite": "2027-06-16",
    "territoire": "France (La Réunion non citée)",
    "resume": "Pour les associations, acteurs publics ou groupements portant un projet d'intérêt général dans les industries culturelles et créatives (numérique, IA, données, droits). Artistes seuls non clairement éligibles."
+  },
+  {
+   "titre": "Guétali 2026-2027 (9e édition) : création artistique, arts visuels et spectacle vivant",
+   "porteur": "Région Réunion",
+   "url": "https://www.regionreunion.com/appel-a-projets/appel-a-projets-guetali-2026-2027/",
+   "structures": [
+    "Rdutemps"
+   ],
+   "themes": [
+    "Arts visuels",
+    "Création"
+   ],
+   "type": "Commande publique",
+   "montant": "",
+   "date_limite": "2027-01-31",
+   "territoire": "La Réunion",
+   "resume": "Nouvelle édition du dispositif de soutien à la création, avec un volet arts visuels ; chaque projet retenu donne lieu à un marché public individuel avec l'auteur. Projets à remettre avant le 31 janvier 2027 à 12h via la plateforme des marchés de la Région (réf. 2026-DCS-0874) ; conditions et montants à lire sur la plateforme."
+  },
+  {
+   "titre": "Résidence de recherche et création métiers d'art, design et mobilier (Guyane)",
+   "porteur": "La Fabrique du Dégrad",
+   "url": "https://cipac.net/annonces/appels/appel-a-candidature-pour-une-residence-de-recherche-et-creation-metiers-dart-design-mobilier-et-accessoires-dameublement-01-12-2",
+   "structures": [
+    "Rdutemps"
+   ],
+   "themes": [
+    "Résidence",
+    "Design",
+    "Mobilier"
+   ],
+   "type": "Résidence",
+   "montant": "Bourse 2 200 € + rencontres 2 × 150 € + production jusqu'à 2 400 € + voyage et logement pris en charge",
+   "date_limite": "2026-12-31",
+   "territoire": "Guyane",
+   "resume": "Résidence d'un mois en avril 2027 pour un designer, avec pratique d'édition d'objets ou de mobilier et travail avec des artisans ; permis B demandé, connaissance de la Guyane appréciée. Candidature par courriel."
   }
  ]
 }
