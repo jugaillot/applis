@@ -446,10 +446,13 @@ async function storeRec(r){S.docs.set(r.slug,r);await idb.set('doc:'+r.slug,r);}
 let pulling=false;
 /* « Relancer l'appli » : on garde ce qui est tapé, on attend la synchro en cours, puis on en refait une complète avant de recharger */
 window.__relaunchSync=async()=>{
-  if(S.cur){clearTimeout(editT);await saveCur();}
+  const lim=(p,ms)=>Promise.race([Promise.resolve(p).catch(e=>console.warn(e)),new Promise(ok=>setTimeout(ok,ms))]);
+  if(S.cur){clearTimeout(editT);await lim(saveCur(),5000);}   /* gardé sur l'appareil : si ça traîne, on repart quand même */
   if(!S.cfg||!navigator.onLine)return;
-  while(pulling||pushing)await new Promise(ok=>setTimeout(ok,150));
-  await pull();
+  const t0=Date.now();
+  while((pulling||pushing)&&Date.now()-t0<6000)await new Promise(ok=>setTimeout(ok,150));
+  /* on envoie seulement ce qui n'est pas encore parti ; la lecture se refait toute seule au rechargement */
+  if(!pushing)await lim(pushAll(),10000);
 };
 async function pull(){
   if(!S.cfg){setState('Accès GitHub à configurer',true);return;}
