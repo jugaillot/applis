@@ -730,7 +730,7 @@ function styleLists(root){root.querySelectorAll('div[data-html-comment]').forEac
    la plus petite (les autres sont recadrées au centre). */
 const GAL_RE=/^<!--\s*galerie:(\{[\s\S]*\})\s*-->$/;
 const galPath=src=>S.urlPath.get(src)||src;
-function galNorm(d){d=d||{};const o=x=>x&&typeof x==='object'?x:{};return {n:Math.max(1,Math.min(8,Math.round(+d.n)||3)),g:Math.max(0,Math.min(20,+d.g>=0?+d.g:2)),r:o(d.r),w:o(d.w),y:o(d.y),h:o(d.h),c:o(d.c)};}
+function galNorm(d){d=d||{};const o=x=>x&&typeof x==='object'?x:{};return {n:Math.max(1,Math.min(8,Math.round(+d.n)||3)),g:Math.max(0,Math.min(20,+d.g>=0?+d.g:2)),r:o(d.r),w:o(d.w),y:o(d.y),h:o(d.h),c:o(d.c),s:Math.max(.1,Math.min(1,+d.s>0?+d.s:1))};}
 function galCrop(d,k){const v=d.c&&d.c[k];if(!Array.isArray(v)||v.length!==4)return null;const a=v.map(x=>Math.max(0,Math.min(.9,+x||0)));if(a[0]+a[2]>.92||a[1]+a[3]>.92)return null;return a.some(x=>x>.001)?a:null;}
 /* disposition : chaque ligne = n photos consécutives ; largeurs relatives (w, 1 par défaut) ; la hauteur de la ligne = la plus petite hauteur
    naturelle des photos de la ligne ; les photos plus hautes sont recadrées, cadrage vertical y (0 haut … 1 bas, 0,5 par défaut) */
@@ -740,7 +740,7 @@ function galLayout(d,srcs){d=galNorm(d);const n=d.n,g=d.g,P=srcs.map(galPath);
     const f=[],h=[];for(let j=0;j<k;j++){f.push(wt[i+j]/sum);h.push(f[j]/rt[i+j]);}const hv=+d.h[P[i]],hf=hv>=.1&&hv<1?hv:1,hm=Math.min(...h)*hf;
     for(let j=0;j<k;j++)info.push({f:f[j],A:f[j]/hm,y:ys[i+j],crop:h[j]/hm-1>.003,hf,row:i/n,first:P[i],col:j,key:P[i+j],ratio:rt[i+j],w:wt[i+j]});}
   const free=(n-1)*g;
-  return {p:`display:flex;flex-wrap:wrap;align-items:flex-start;gap:${g}mm`,info,
+  return {p:`display:flex;flex-wrap:wrap;align-items:flex-start;gap:${g}mm`+(d.s<.995?`;width:${(d.s*100).toFixed(2)}%`:''),info,
     img:info.map(x=>{const base=`display:block;flex:none;max-width:none;height:auto;margin:0;width:calc((100% - ${free}mm)*${x.f.toFixed(5)} - .5px);aspect-ratio:${x.A.toFixed(5)}`,c=galCrop(d,x.key);
       if(!c)return base+`;object-fit:cover;object-position:50% ${(x.y*100).toFixed(1)}%${x.crop?';cursor:ns-resize':''}`;
       const ch=1-c[1]-c[3],vh=Math.min(ch,ch*x.ratio/x.A),y0=c[1]+(ch-vh)*x.y,x0=c[0],x1=1-c[2],y1=y0+vh,pc=v=>(v*100).toFixed(3)+'%';
@@ -788,17 +788,31 @@ function galCropDlg(view,i,k){const ms=galMarks(view.state.doc),m=ms[i];if(!m)re
     const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);};
     document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);});
   draw();}
+/* une image seule devient une « galerie d'une photo » dès qu'on la touche : mêmes réglages que la galerie (largeur, rognage, cadrage) */
+function galLoneImg(view,t){const pEl=t.closest&&t.closest('p');if(!pEl||pEl.classList.contains('gal')||pEl.parentElement!==view.dom)return false;
+  if(!(t.naturalWidth>0&&t.naturalHeight>0))return false;
+  let node,p0=0;try{const st=view.state,$=st.doc.resolve(view.posAtDOM(pEl,0)),ix=$.index(0);node=st.doc.child(ix);for(let i=0;i<ix;i++)p0+=st.doc.child(i).nodeSize;}catch(e){return false;}
+  if(!node||node.type.name!=='paragraph')return false;let im=0,other=false,url='';node.forEach(c=>{if(c.type.name==='image'){im++;url=c.attrs.imageUrl;}else if(!(c.isText&&!c.text.trim()))other=true;});if(im!==1||other)return false;
+  const pr=pEl.getBoundingClientRect(),sc=pr.width>0?Math.min(1,t.getBoundingClientRect().width/pr.width):1,d={n:1,g:2,r:{[galPath(url)]:+(t.naturalWidth/t.naturalHeight).toFixed(4)}};if(sc<.97)d.s=+sc.toFixed(3);
+  const st=view.state,c=st.schema.nodes.htmlComment.create(null,st.schema.text(galText(d))),tr=st.tr.insert(p0,c);
+  try{tr.setSelection(st.selection.constructor.near(tr.doc.resolve(p0+c.nodeSize+1)));}catch(e){}
+  view.dispatch(tr);return true;}
+function galEdgeAt(p,e){const r=p.getBoundingClientRect();return e.clientY>=r.top&&e.clientY<=r.bottom&&e.clientX>=r.right-7&&e.clientX<=r.right+1;}
 function galDragStart(view,e){const t=e.target;if(t&&t.closest&&t.closest('p.gal')){e.preventDefault();return true;}return false;}
 function galMouseMove(view,e){if(galDrag)return false;const p=e.target&&e.target.closest&&e.target.closest('p.gal');let on=false,rv=false;
-        if(p){const i=galIdxOf(view,p),m=galMarks(view.state.doc)[i];if(m){const n=galNorm(m.data).n;on=!!galGapAt(p,n,e);rv=!on&&!!galRowAt(p,n,e);}}
+        if(p){const i=galIdxOf(view,p),m=galMarks(view.state.doc)[i];if(m){const n=galNorm(m.data).n;const gp=!!galGapAt(p,n,e);rv=!gp&&!!galRowAt(p,n,e);on=gp||(!rv&&galEdgeAt(p,e));}}
         view.dom.classList.toggle('gal-rs',on);view.dom.classList.toggle('gal-rv',rv);return false;}
-function galMouseDown(view,e){if(e.button!==0)return false;const t=e.target,p=t&&t.closest&&t.closest('p.gal');if(!p)return false;
+function galMouseDown(view,e){if(e.button!==0)return false;const t=e.target;if(t&&t.tagName==='IMG'&&!t.classList.contains('ProseMirror-separator')&&!t.closest('p.gal'))galLoneImg(view,t);const p=t&&t.closest&&t.closest('p.gal');if(!p)return false;
         const i=galIdxOf(view,p),ms=galMarks(view.state.doc),m=ms[i];if(!m)return false;const d=galNorm(m.data),list=galList(m);
-        const gap=galGapAt(p,d.n,e),row=gap?null:galRowAt(p,d.n,e);
-        if(!gap&&!row&&!(t.tagName==='IMG'&&!t.classList.contains('ProseMirror-separator')))return false;
+        const gap=galGapAt(p,d.n,e),row=gap?null:galRowAt(p,d.n,e),edge=(!gap&&!row)&&galEdgeAt(p,e);
+        if(!gap&&!row&&!edge&&!(t.tagName==='IMG'&&!t.classList.contains('ProseMirror-separator')))return false;
         e.preventDefault();
         {const st=view.state;try{view.dispatch(st.tr.setSelection(st.selection.constructor.near(st.doc.resolve(m.paraPos+1))));}catch(x){}}
         const keys=list.map(x=>galPath(x.url));
+        if(edge){const pr=p.getBoundingClientRect(),W0=pr.width/d.s,L0=pr.left;galDrag=true;view.dom.classList.add('gal-rs');
+          const mv=ev=>{const sc=Math.max(.1,Math.min(1,(ev.clientX-L0)/W0));const cur=galMarks(view.state.doc)[i];if(cur)galSetIn(view,i,Object.assign({},cur.data,{s:+sc.toFixed(4)}));};
+          const up=()=>{document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);galDrag=false;view.dom.classList.remove('gal-rs');};
+          document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);return true;}
         if(gap){const k=gap.k,rc=gap.rc,L0=rc[k].left,R0=rc[k+1].right,w0=Object.assign({},d.w);
           const wl=+(d.w[keys[k]]>0?d.w[keys[k]]:1),wr=+(d.w[keys[k+1]]>0?d.w[keys[k+1]]:1),S=wl+wr;
           galDrag=true;view.dom.classList.add('gal-rs');
@@ -833,7 +847,7 @@ function galPlugin(ctx){
 let galDrag=false;
 /* ---- réglages de la galerie : panneau de droite « Galerie photo » (s'ouvre quand on clique dans une galerie) ---- */
 let galClosed=-1;
-const galText=d=>{d=galNorm(d);const o={n:d.n,g:d.g,r:d.r};if(Object.keys(d.w).length)o.w=d.w;if(Object.keys(d.y).length)o.y=d.y;if(Object.keys(d.h).length)o.h=d.h;if(Object.keys(d.c).length)o.c=d.c;return '<!--galerie:'+JSON.stringify(o).replace(/--+/g,'–')+'-->';};
+const galText=d=>{d=galNorm(d);const o={n:d.n,g:d.g,r:d.r};if(Object.keys(d.w).length)o.w=d.w;if(Object.keys(d.y).length)o.y=d.y;if(Object.keys(d.h).length)o.h=d.h;if(Object.keys(d.c).length)o.c=d.c;if(d.s<.995)o.s=+d.s.toFixed(3);return '<!--galerie:'+JSON.stringify(o).replace(/--+/g,'–')+'-->';};
 const galList=m=>{const l=[];m.para.forEach(c=>{if(c.type.name==='image')l.push({url:c.attrs.imageUrl,alt:c.attrs.altText||''});});return l;};
 function galFind(view){const st=view.state,$f=st.selection.$from;if($f.depth<1)return -1;const i=$f.index(0),ms=galMarks(st.doc);return ms.findIndex(m=>st.doc.child(i)===m.para);}
 function galSetData(idx,d){const v=editor.wwEditor.view,m=galMarks(v.state.doc)[idx];if(!m)return;const st=v.state;
@@ -856,12 +870,13 @@ function galPanel(idx){
   const old=$('#secGal');if(old)old.remove();
   const v=editor.wwEditor.view,m0=galMarks(v.state.doc)[idx];if(!m0)return;
   const dlg=document.createElement('section');dlg.id='secGal';dlg.dataset.sec='galerie';dlg.dataset.idx=idx;
-  dlg.innerHTML='<h2 class="fold"><span class="tw">▼</span>Galerie photo</h2><div class="sb"><div class="dlg" style="padding:6px 0 0">'
+  dlg.innerHTML='<h2 class="fold"><span class="tw">▼</span><span id="gaT">Galerie photo</span></h2><div class="sb"><div class="dlg" style="padding:6px 0 0">'
    +'<div class="g2"><label>Photos par ligne<input type="number" id="gaN" min="1" max="8"></label><label>Espace (mm)<input type="number" id="gaG" min="0" max="20" step="0.5"></label></div>'
+   +'<div class="g2"><label>Largeur (%)<input type="number" id="gaS" min="10" max="100" step="5"></label></div>'
    +'<button type="button" class="btn" id="gaAdd">+ Ajouter des photos…</button>'
-   +'<div style="font-size:12px;color:var(--mute)">Dans le document : tire l’espace entre deux photos pour changer leurs largeurs (la hauteur de la ligne suit) ; tire le bas d’une ligne vers le haut pour la raccourcir ; tire une photo recadrée vers le haut ou le bas pour choisir la partie visible ; double-clic sur une photo = la rogner.</div><button type="button" class="btn" id="gaRaz">Remettre largeurs et cadrage</button>'
+   +'<div style="font-size:12px;color:var(--mute)">Dans le document : tire le bord droit pour réduire la largeur ; tire l’espace entre deux photos pour changer leurs largeurs (la hauteur de la ligne suit) ; tire le bas d’une ligne vers le haut pour la raccourcir ; tire une photo recadrée vers le haut ou le bas pour choisir la partie visible ; double-clic sur une photo = la rogner.</div><button type="button" class="btn" id="gaRaz">Remettre largeurs et cadrage</button>'
    +'<div style="font-size:12px;color:var(--mute)">Ordre des photos <span style="font-weight:400">(glisse une photo pour la déplacer)</span></div><div id="gaL" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"></div>'
-   +'<div class="row2"><button type="button" class="btn" id="gaDel" style="color:#b3261e">Supprimer la galerie</button><button type="button" class="btn" id="gaClose">Fermer</button></div></div></div>';
+   +'<button type="button" class="btn" id="gaSimple" hidden>Remettre en image simple</button><div class="row2"><button type="button" class="btn" id="gaDel" style="color:#b3261e">Supprimer la galerie</button><button type="button" class="btn" id="gaClose">Fermer</button></div></div></div>';
   const pr=$('#props');pr.insertBefore(dlg,pr.querySelector('section'));document.body.classList.remove('amini');document.body.classList.add('propsOpen');
   {let st={};try{st=JSON.parse(localStorage.getItem('atelierDossiers.secs')||'{}');}catch(e){}if(st.galerie===false)dlg.classList.add('closed');dlg.querySelector('h2').onclick=()=>{dlg.classList.toggle('closed');try{st=JSON.parse(localStorage.getItem('atelierDossiers.secs')||'{}');st.galerie=!dlg.classList.contains('closed');localStorage.setItem('atelierDossiers.secs',JSON.stringify(st));}catch(e){}};}
   const q=s=>dlg.querySelector(s),L=q('#gaL');let sig='';
@@ -878,11 +893,13 @@ function galPanel(idx){
       t.ondragleave=()=>{t.style.borderColor='transparent';};
       t.ondrop=e=>{e.preventDefault();t.style.borderColor='transparent';const a=+e.dataTransfer.getData('text/x-gal');move(a,k);};
       L.appendChild(t);});};
-  dlg.__sync=()=>{const m=cur();if(!m){dlg.remove();return;}const d=galNorm(m.data);if(document.activeElement!==q('#gaN'))q('#gaN').value=d.n;if(document.activeElement!==q('#gaG'))q('#gaG').value=d.g;drawList(m);};
+  dlg.__sync=()=>{const m=cur();if(!m){dlg.remove();return;}const d=galNorm(m.data);if(document.activeElement!==q('#gaN'))q('#gaN').value=d.n;if(document.activeElement!==q('#gaG'))q('#gaG').value=d.g;if(document.activeElement!==q('#gaS'))q('#gaS').value=Math.round(d.s*100);const one=galList(m).length===1&&d.n===1;q('#gaT').textContent=one?'Image':'Galerie photo';q('#gaSimple').hidden=!one;q('#gaDel').textContent=one?'Supprimer l’image':'Supprimer la galerie';drawList(m);};
   const apply=()=>{const m=cur();if(!m)return;const n=+q('#gaN').value,g=+q('#gaG').value;if(!(n>=1)||!(g>=0))return;galSetData(idx,Object.assign({},m.data,{n,g}));};
   q('#gaN').oninput=q('#gaG').oninput=apply;
+  q('#gaS').oninput=()=>{const m=cur(),v=+q('#gaS').value;if(m&&v>=10&&v<=100)galSetData(idx,Object.assign({},m.data,{s:v/100}));};
+  q('#gaSimple').onclick=()=>{const v2=editor.wwEditor.view,m=cur();if(m){galClosed=idx;v2.dispatch(v2.state.tr.delete(m.pos,m.pos+m.node.nodeSize));}dlg.remove();};
   q('#gaAdd').onclick=()=>galAdd(idx);
-  q('#gaRaz').onclick=()=>{const m=cur();if(m)galSetData(idx,Object.assign({},m.data,{w:{},y:{},h:{},c:{}}));};
+  q('#gaRaz').onclick=()=>{const m=cur();if(m)galSetData(idx,Object.assign({},m.data,{w:{},y:{},h:{},c:{},s:1}));};
   q('#gaDel').onclick=()=>{const v2=editor.wwEditor.view,m=cur();if(m)v2.dispatch(v2.state.tr.delete(m.pos,m.paraPos+m.para.nodeSize));dlg.remove();};
   q('#gaClose').onclick=()=>{galClosed=idx;dlg.remove();};
   dlg.__sync();
@@ -1738,7 +1755,7 @@ body.pv.pvcov #edBox .toastui-editor-ww-container .ProseMirror.toastui-editor-co
 ${PV} h1{font-size:1.9em!important;margin:.67em 0 .5em!important}${PV} h2{font-size:1.55em!important;margin:1.4em 0 .5em!important}${PV} h3{font-size:1.2em!important;margin:1.2em 0 .4em!important}
 ${PV} ul,${PV} ol{margin:1em 0!important;padding-left:40px!important}
 ${PV} blockquote{margin:1em 0!important;padding:.2em 1em!important}
-${PV} table{font-size:.92em!important;margin:1em 0!important;width:100%}${PV} th,${PV} td{padding:5px 8px!important;line-height:1.55!important}
+${PV} table{font-size:.92em!important;margin:1em 0!important;width:100%}${PV} th,${PV} td{padding:5px 8px!important;line-height:1.55!important}${PV} th,${PV} td{height:auto!important}${PV} th p,${PV} td p{margin:0!important;padding:0!important}
 #edBox .toastui-editor-contents h1,#edBox .toastui-editor-contents h2,#edBox .toastui-editor-contents h3{font-family:'${c.police_titres}',Georgia,serif;color:${c.couleur_principale};border-bottom:0;line-height:1.2}
 #edBox .toastui-editor-contents h1{font-size:2em}#edBox .toastui-editor-contents h2{font-size:1.5em;margin-top:1.4em}#edBox .toastui-editor-contents h3{font-size:1.2em}
 #edBox .toastui-editor-contents blockquote{border-left:4px solid ${c.couleur_secondaire};color:inherit}
@@ -1813,6 +1830,7 @@ img{max-width:100%;height:auto;break-inside:avoid;border-radius:2px}
 blockquote{margin:1em 0;padding:.2em 1em;border-left:4px solid ${c.couleur_secondaire};background:color-mix(in srgb,${c.couleur_secondaire} 12%,#fff)}
 table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.92em;break-inside:avoid}
 th,td{border:1px solid #ddd;padding:5px 8px;text-align:left;vertical-align:top}
+td p,th p{margin:0}
 th{background:color-mix(in srgb,${c.couleur_principale} 14%,#fff)}
 hr{border:0;border-top:2px solid ${c.couleur_secondaire};margin:1.5em 0}
 code{font-size:.9em;background:#f4f4f4;padding:1px 4px;border-radius:3px}
