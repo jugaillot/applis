@@ -54,11 +54,32 @@ function fillVoices(){const sel=$('#ttsVoice'),v=voices(),cur=voice();sel.innerH
   sel.hidden=!v.length;}
 if(SY.addEventListener)SY.addEventListener('voiceschanged',fillVoices);
 
+/* lecture en arrière-plan / écran éteint : un son silencieux en boucle garde la page « en lecture » pour le téléphone,
+   et les commandes de la notification (pause, phrase précédente / suivante) passent par Media Session */
+let KA=null;
+function silentWav(){const sr=8000,n=sr,b=new ArrayBuffer(44+n*2),d=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)d.setUint8(o+i,t.charCodeAt(i));};
+  w(0,'RIFF');d.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,sr,true);d.setUint32(28,sr*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)d.setInt16(44+i*2,(i%2?3:-3),true);   /* bruit inaudible : un silence parfait est ignoré par certains téléphones */
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));}
+function keepAlive(on){
+  try{if(on){if(!KA){KA=new Audio(silentWav());KA.loop=true;KA.volume=.05;}KA.play().catch(()=>{});}else if(KA)KA.pause();}catch(e){}
+  const ms=navigator.mediaSession;if(!ms)return;
+  try{if(on){ms.metadata=new MediaMetadata({title:docKey(),artist:'Lecture — page '+(E.p+1),album:'Atelier PDF'});}ms.playbackState=on?'playing':(E.on?'paused':'none');}catch(e){}}
+function mediaKeys(){const ms=navigator.mediaSession;if(!ms)return;
+  const set=(a,f)=>{try{ms.setActionHandler(a,f);}catch(e){}};
+  set('play',()=>{if(E.on&&E.paused)$('#ttsPlay').click();});set('pause',()=>{if(E.on&&!E.paused)$('#ttsPlay').click();});
+  set('previoustrack',()=>step(-1));set('nexttrack',()=>step(1));set('stop',()=>stop());}
+/* si le téléphone a coupé la voix en arrière-plan : on relance la phrase en cours (au retour sur l'appli, et toutes les 3 s) */
+let lastSpeak=0;
+function watchdog(){if(!E.on||E.paused)return;if(SY.paused)SY.resume();
+  if(!SY.speaking&&!SY.pending&&Date.now()-lastSpeak>4000)speak();}
+setInterval(watchdog,3000);
+document.addEventListener('visibilitychange',()=>{remember();if(!document.hidden)watchdog();});
 function remember(){const o=load();o[docKey()]={p:E.p,s:E.s};store(o);}
-function ui(){$('#ttsPlay').textContent=E.paused?'▶ Lecture':'⏸ Pause';btn.classList.toggle('primary',E.on);}
+function ui(){$('#ttsPlay').textContent=E.paused?'▶ Lecture':'⏸ Pause';btn.classList.toggle('primary',E.on);keepAlive(E.on&&!E.paused);}
 function hush(){E.tok++;E.u=null;SY.cancel();}
 async function speak(){
-  hush();if(!E.on||E.paused){ui();return;}const tok=E.tok;
+  hush();if(!E.on||E.paused){ui();return;}const tok=E.tok;lastSpeak=Date.now();
   /* page suivante quand la page est finie (les pages sans texte sont sautées) */
   while(E.s>=E.list.length){if(E.p>=S.pages.length-1){stop();toast&&toast('Fin du document.');return;}
     E.p++;E.s=0;const l=await sentences(E.p);if(tok!==E.tok)return;E.list=l;if(l.length)window.__rdT.go(E.p);}
@@ -66,7 +87,7 @@ async function speak(){
   u.rate=+$('#ttsRate').value||1;
   u.onend=()=>{if(tok!==E.tok)return;E.s++;speak();};
   u.onerror=e=>{if(tok!==E.tok||e.error==='interrupted'||e.error==='canceled')return;stop();toast&&toast('La voix ne répond pas sur cet appareil.');};
-  E.u=u;ui();remember();mark();setTimeout(()=>{if(tok===E.tok){SY.speak(u);setTimeout(()=>{if(tok===E.tok)mark();},600);}},60);
+  E.u=u;lastSpeak=Date.now();ui();remember();mark();setTimeout(()=>{if(tok===E.tok){lastSpeak=Date.now();SY.speak(u);setTimeout(()=>{if(tok===E.tok)mark();},600);}},60);
 }
 async function from(p,s){
   hush();E.on=true;E.paused=false;const tok=E.tok;E.p=p;E.s=s;const l=await sentences(p);if(tok!==E.tok)return;E.list=l;
@@ -75,14 +96,15 @@ async function from(p,s){
     E.p=q;E.s=0;E.list=l2;}
   window.__rdT.go(E.p);setTimeout(()=>{if(tok===E.tok)speak();},250);
 }
-function stop(){hush();E.on=false;E.paused=false;bar.hidden=true;unmark();ui();}
+function stop(){remember();hush();E.on=false;E.paused=false;bar.hidden=true;unmark();ui();}
 function start(){
   if(E.on){stop();return;}
   bar.hidden=false;fillVoices();$('#ttsRate').value=String(load()._vitesse||1);
   const cur=window.__rdT.curPage(),last=load()[docKey()],res=$('#ttsResume');
-  const same=last&&last.p===cur;res.hidden=!(last&&!same&&last.p<S.pages.length);
-  if(!res.hidden){res.textContent='↩ Reprendre p. '+(last.p+1);res.onclick=()=>{res.hidden=true;from(last.p,last.s);};}
-  from(cur,same?last.s:0);
+  /* on repart là où la lecture s'était arrêtée (même après fermeture de l'appli) ; le bouton propose la page affichée */
+  const ok=last&&last.p<S.pages.length,same=ok&&last.p===cur;res.hidden=!(ok&&!same);
+  if(!res.hidden){res.textContent='↪ Depuis la page affichée (p. '+(cur+1)+')';res.onclick=()=>{res.hidden=true;from(cur,0);};}
+  if(ok)from(last.p,last.s);else from(cur,0);
 }
 function step(d){if(!E.on)return;E.s=Math.max(0,E.s+d);E.paused=false;speak();}
 btn.onclick=start;
@@ -91,6 +113,7 @@ $('#ttsPrev').onclick=()=>step(-1);$('#ttsNext').onclick=()=>step(1);
 $('#ttsStop').onclick=stop;
 $('#ttsRate').onchange=e=>{setPref('vitesse',+e.target.value);if(E.on&&!E.paused)speak();};
 $('#ttsVoice').onchange=e=>{setPref('voix',e.target.value);if(E.on&&!E.paused)speak();};
-window.addEventListener('pagehide',()=>SY.cancel());
+mediaKeys();
+window.addEventListener('pagehide',()=>{remember();SY.cancel();});
 window.__ecoute={stop,E,sentences};
 })();
