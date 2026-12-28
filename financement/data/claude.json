@@ -266,6 +266,40 @@
    "date_limite": "2026-12-31",
    "territoire": "Guyane",
    "resume": "Résidence d'un mois en avril 2027 pour un designer, avec pratique d'édition d'objets ou de mobilier et travail avec des artisans ; permis B demandé, connaissance de la Guyane appréciée. Candidature par courriel."
+  },
+  {
+   "titre": "Aide individuelle à la création (AIC) 2027 : artistes plasticiens",
+   "porteur": "DAC de La Réunion (Ministère de la Culture)",
+   "url": "https://www.culture.gouv.fr/catalogue-des-demarches-et-subventions/subvention/aide-individuelle-a-la-creation-aic",
+   "structures": [
+    "Rdutemps"
+   ],
+   "themes": [
+    "Arts visuels",
+    "Création"
+   ],
+   "type": "Bourse",
+   "montant": "Jusqu'à 8 000 €",
+   "date_limite": "2027-02-28",
+   "territoire": "La Réunion (dépôt à la DAC du lieu de résidence fiscale)",
+   "resume": "Dépôt en ligne sur Démarches numériques (arts-plastiques_aic-aia-2027) auprès de la DAC de La Réunion ; contact : Arnauld Martin, conseiller arts visuels. Pour artistes-auteurs professionnels en arts graphiques et plastiques, avec SIRET et affiliation Urssaf artistes-auteurs ; un collectif peut candidater par un membre mandaté ; ni étudiants ni personnes morales. Ne se cumule pas avec l'AIA la même année."
+  },
+  {
+   "titre": "Allocation d'installation d'atelier et d'achat de matériel (AIA) 2027",
+   "porteur": "DAC de La Réunion (Ministère de la Culture)",
+   "url": "https://www.culture.gouv.fr/catalogue-des-demarches-et-subventions/subvention/allocation-d-installation-d-atelier-et-d-achat-de-materiel-aia",
+   "structures": [
+    "Rdutemps"
+   ],
+   "themes": [
+    "Arts visuels",
+    "Atelier"
+   ],
+   "type": "Bourse",
+   "montant": "Jusqu'à 50 % du coût de l'atelier ou du matériel",
+   "date_limite": "2027-02-28",
+   "territoire": "La Réunion (dépôt à la DAC du lieu de résidence fiscale)",
+   "resume": "Dépôt en ligne sur Démarches numériques (arts-plastiques_aic-aia-2027) auprès de la DAC de La Réunion ; contact : Arnauld Martin, conseiller arts visuels. Pour artistes visuels professionnels (SIRET, Urssaf artistes-auteurs) installant un atelier ou achetant du matériel pas encore acquis ; consommables exclus ; ne se cumule pas avec l'AIC la même année, ni de nouveau avant 3 ans."
   }
  ]
 }
