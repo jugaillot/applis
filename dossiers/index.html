@@ -537,8 +537,9 @@ async function toEditorMd(md){
   return md;
 }
 function fromEditorMd(md){return md.replace(/\]\((blob:[^)\s]+)\)/g,(m,u)=>S.urlPath.has(u)?`](${S.urlPath.get(u)})`:m);}
+let prepMax=1800;
 async function prepImage(blob){
-  const bmp=await createImageBitmap(blob);const k=Math.min(1,1800/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+  const bmp=await createImageBitmap(blob);const k=Math.min(1,prepMax/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);
   const png=blob.type==='image/png'&&c.width*c.height<1.2e6;return new Promise(r=>c.toBlob(r,png?'image/png':'image/jpeg',0.86));
 }
@@ -837,7 +838,7 @@ function galWrite(idx,d,list){const v=editor.wwEditor.view,st=v.state,m=galMarks
   v.dispatch(tr);}
 async function galPick(){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=true;i.onchange=()=>res([...i.files]);i.click();});}
 async function galImport(files,d){const list=[],r=Object.assign({},d.r||{});
-  for(const f of files)await new Promise(done=>imgHook(f,(url,alt)=>{list.push({url,alt});done();}));
+  prepMax=1200;try{for(const f of files)await new Promise(done=>imgHook(f,(url,alt)=>{list.push({url,alt});done();}));}finally{prepMax=1800;}
   for(const x of list){try{const b=await createImageBitmap(await (await fetch(x.url)).blob());r[galPath(x.url)]=+(b.width/b.height).toFixed(3);}catch(e){}}
   return {list,r};}
 async function galAdd(idx){const files=await galPick();if(!files.length)return;const v=editor.wwEditor.view,m=galMarks(v.state.doc)[idx];if(!m)return;
