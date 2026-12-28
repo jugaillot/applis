@@ -724,17 +724,21 @@ function styleLists(root){root.querySelectorAll('div[data-html-comment]').forEac
    la plus petite (les autres sont recadrées au centre). */
 const GAL_RE=/^<!--\s*galerie:(\{[\s\S]*\})\s*-->$/;
 const galPath=src=>S.urlPath.get(src)||src;
-function galNorm(d){d=d||{};const o=x=>x&&typeof x==='object'?x:{};return {n:Math.max(1,Math.min(8,Math.round(+d.n)||3)),g:Math.max(0,Math.min(20,+d.g>=0?+d.g:2)),r:o(d.r),w:o(d.w),y:o(d.y),h:o(d.h)};}
+function galNorm(d){d=d||{};const o=x=>x&&typeof x==='object'?x:{};return {n:Math.max(1,Math.min(8,Math.round(+d.n)||3)),g:Math.max(0,Math.min(20,+d.g>=0?+d.g:2)),r:o(d.r),w:o(d.w),y:o(d.y),h:o(d.h),c:o(d.c)};}
+function galCrop(d,k){const v=d.c&&d.c[k];if(!Array.isArray(v)||v.length!==4)return null;const a=v.map(x=>Math.max(0,Math.min(.9,+x||0)));if(a[0]+a[2]>.92||a[1]+a[3]>.92)return null;return a.some(x=>x>.001)?a:null;}
 /* disposition : chaque ligne = n photos consécutives ; largeurs relatives (w, 1 par défaut) ; la hauteur de la ligne = la plus petite hauteur
    naturelle des photos de la ligne ; les photos plus hautes sont recadrées, cadrage vertical y (0 haut … 1 bas, 0,5 par défaut) */
 function galLayout(d,srcs){d=galNorm(d);const n=d.n,g=d.g,P=srcs.map(galPath);
-  const wt=P.map(k=>{const v=+d.w[k];return v>0?v:1;}),rt=P.map(k=>{const v=+d.r[k];return v>0?v:1.5;}),ys=P.map(k=>{const v=+d.y[k];return v>=0&&v<=1?v:.5;});
+  const wt=P.map(k=>{const v=+d.w[k];return v>0?v:1;}),rt=P.map(k=>{const v=+d.r[k],c=galCrop(d,k);let q=v>0?v:1.5;if(c)q=q*(1-c[0]-c[2])/(1-c[1]-c[3]);return q;}),ys=P.map(k=>{const v=+d.y[k];return v>=0&&v<=1?v:.5;});
   const info=[];for(let i=0;i<P.length;i+=n){const k=Math.min(n,P.length-i);let sum=0;for(let j=0;j<k;j++)sum+=wt[i+j];sum+=(n-k);
     const f=[],h=[];for(let j=0;j<k;j++){f.push(wt[i+j]/sum);h.push(f[j]/rt[i+j]);}const hv=+d.h[P[i]],hf=hv>=.1&&hv<1?hv:1,hm=Math.min(...h)*hf;
     for(let j=0;j<k;j++)info.push({f:f[j],A:f[j]/hm,y:ys[i+j],crop:h[j]/hm-1>.003,hf,row:i/n,first:P[i],col:j,key:P[i+j],ratio:rt[i+j],w:wt[i+j]});}
   const free=(n-1)*g;
   return {p:`display:flex;flex-wrap:wrap;align-items:flex-start;gap:${g}mm`,info,
-    img:info.map(x=>`display:block;flex:none;max-width:none;height:auto;margin:0;width:calc((100% - ${free}mm)*${x.f.toFixed(5)} - .5px);aspect-ratio:${x.A.toFixed(5)};object-fit:cover;object-position:50% ${(x.y*100).toFixed(1)}%${x.crop?';cursor:ns-resize':''}`)};}
+    img:info.map(x=>{const base=`display:block;flex:none;max-width:none;height:auto;margin:0;width:calc((100% - ${free}mm)*${x.f.toFixed(5)} - .5px);aspect-ratio:${x.A.toFixed(5)}`,c=galCrop(d,x.key);
+      if(!c)return base+`;object-fit:cover;object-position:50% ${(x.y*100).toFixed(1)}%${x.crop?';cursor:ns-resize':''}`;
+      const ch=1-c[1]-c[3],vh=Math.min(ch,ch*x.ratio/x.A),y0=c[1]+(ch-vh)*x.y,x0=c[0],x1=1-c[2],y1=y0+vh,pc=v=>(v*100).toFixed(3)+'%';
+      return base+`;object-fit:fill;clip-path:inset(${pc(y0)} ${pc(1-x1)} ${pc(1-y1)} ${pc(x0)});transform-origin:${pc(x0)} ${pc(y0)};transform:translate(-${pc(x0)},-${pc(y0)}) scale(${(1/(x1-x0)).toFixed(5)},${(1/(y1-y0)).toFixed(5)});cursor:ns-resize`;})};}
 function galApply(p,d){const imgs=[...p.querySelectorAll('img')];const L=galLayout(d,imgs.map(i=>i.getAttribute('src')||''));p.classList.add('gal');p.style.cssText=L.p;imgs.forEach((im,k)=>{im.style.cssText=L.img[k];});}
 function galMarks(doc){const out=[];let pos=0;for(let i=0;i<doc.childCount;i++){const ch=doc.child(i);if(ch.type.name==='htmlComment'){const m=ch.textContent.trim().match(GAL_RE),nx=doc.maybeChild(i+1);if(m&&nx&&nx.type.name==='paragraph'){let ok=false;nx.forEach(c=>{if(c.type.name==='image')ok=true;});if(ok){let data={};try{data=JSON.parse(m[1]);}catch(e){}out.push({pos,node:ch,data,para:nx,paraPos:pos+ch.nodeSize});}}}pos+=ch.nodeSize;}return out;}
 /* le paragraphe-galerie (élément du DOM) → son numéro de galerie dans le document */
@@ -743,13 +747,41 @@ function galSetIn(view,i,d){const m=galMarks(view.state.doc)[i];if(!m)return;con
   view.dispatch(st.tr.replaceWith(m.pos,m.pos+m.node.nodeSize,st.schema.nodes.htmlComment.create(null,st.schema.text(galText(d)))));}
 function galImgs(p){return [...p.querySelectorAll('img')].filter(i=>!i.classList.contains('ProseMirror-separator'));}
 /* poignée de largeur : entre deux photos de la même ligne */
-function galGapAt(p,n,e){const im=galImgs(p),rc=im.map(i=>i.getBoundingClientRect());
+function galRect(im){if(!im.style.transform)return im.getBoundingClientRect();const o=im.offsetParent;if(!o)return im.getBoundingClientRect();const R=o.getBoundingClientRect(),l=R.left+o.clientLeft-o.scrollLeft+im.offsetLeft,t=R.top+o.clientTop-o.scrollTop+im.offsetTop;
+  return {left:l,top:t,right:l+im.offsetWidth,bottom:t+im.offsetHeight,width:im.offsetWidth,height:im.offsetHeight};}
+function galGapAt(p,n,e){const im=galImgs(p),rc=im.map(galRect);
   for(let k=0;k<im.length-1;k++){if(Math.floor(k/n)!==Math.floor((k+1)/n))continue;const a=rc[k],b=rc[k+1];
     if(e.clientY>=Math.min(a.top,b.top)&&e.clientY<=Math.max(a.bottom,b.bottom)&&e.clientX>=a.right-5&&e.clientX<=b.left+5)return {k,rc};}
   return null;}
 /* poignée de hauteur : bord bas d'une ligne */
-function galRowAt(p,n,e){const im=galImgs(p);for(let i=0;i<im.length;i+=n){const rs=im.slice(i,i+n).map(x=>x.getBoundingClientRect()),top=Math.min(...rs.map(r=>r.top)),bot=Math.max(...rs.map(r=>r.bottom)),L=Math.min(...rs.map(r=>r.left)),R=Math.max(...rs.map(r=>r.right));
+function galRowAt(p,n,e){const im=galImgs(p);for(let i=0;i<im.length;i+=n){const rs=im.slice(i,i+n).map(galRect),top=Math.min(...rs.map(r=>r.top)),bot=Math.max(...rs.map(r=>r.bottom)),L=Math.min(...rs.map(r=>r.left)),R=Math.max(...rs.map(r=>r.right));
     if(e.clientY>=bot-6&&e.clientY<=bot+4&&e.clientX>=L&&e.clientX<=R)return {i,top,bot};}return null;}
+/* double-clic sur une photo : fenêtre pour la rogner (tirer les côtés / les coins, déplacer le cadre) */
+function galCropDlg(view,i,k){const ms=galMarks(view.state.doc),m=ms[i];if(!m)return;const list=galList(m),d=galNorm(m.data),key=galPath(list[k].url);
+  const c0=galCrop(d,key)||[0,0,0,0];let c=c0.slice();
+  const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center';
+  ov.innerHTML='<div style="background:#fff;border-radius:10px;padding:12px;max-width:94vw;box-shadow:0 8px 30px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:8px"><div style="font:600 14px system-ui">Rogner la photo <span style="font-weight:400;color:#777">(tire les côtés ou les coins)</span></div><div class="gcw" style="position:relative;line-height:0;user-select:none;touch-action:none;align-self:center"><img class="gci" draggable="false" style="max-width:min(86vw,760px);max-height:68vh;display:block"><div class="gcb" style="position:absolute;box-shadow:0 0 0 9999px rgba(0,0,0,.55);outline:2px solid #fff;cursor:move"></div></div><div style="display:flex;gap:8px;justify-content:flex-end;font:13px system-ui"><button type="button" class="btn gcr">Tout remettre</button><button type="button" class="btn gcx">Annuler</button><button type="button" class="btn gcv" style="background:#2a9d8f;color:#fff">Valider</button></div></div>';
+  document.body.appendChild(ov);const im=ov.querySelector('.gci'),box=ov.querySelector('.gcb'),wr=ov.querySelector('.gcw');im.src=list[k].url;
+  const H=[['n',50,0],['s',50,100],['w',0,50],['e',100,50],['nw',0,0],['ne',100,0],['sw',0,100],['se',100,100]];
+  H.forEach(([nm,x,y])=>{const h=document.createElement('div');h.dataset.h=nm;const cur={n:'ns',s:'ns',w:'ew',e:'ew',nw:'nwse',se:'nwse',ne:'nesw',sw:'nesw'}[nm]+'-resize';
+    h.style.cssText=`position:absolute;left:${x}%;top:${y}%;width:16px;height:16px;margin:-8px 0 0 -8px;background:#fff;border:2px solid #2a9d8f;border-radius:50%;cursor:${cur};box-sizing:border-box`;box.appendChild(h);});
+  const draw=()=>{box.style.left=c[0]*100+'%';box.style.top=c[1]*100+'%';box.style.right=c[2]*100+'%';box.style.bottom=c[3]*100+'%';};
+  const close=()=>{ov.remove();document.removeEventListener('keydown',kd,true);};
+  const ok=()=>{const cur=galMarks(view.state.doc)[i];close();if(!cur)return;const cc=Object.assign({},galNorm(cur.data).c);
+    if(c.some(x=>x>.001))cc[key]=c.map(x=>+x.toFixed(4));else delete cc[key];galSetIn(view,i,Object.assign({},cur.data,{c:cc}));};
+  const kd=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}else if(e.key==='Enter'){e.preventDefault();e.stopPropagation();ok();}};
+  document.addEventListener('keydown',kd,true);
+  ov.querySelector('.gcx').onclick=close;ov.querySelector('.gcv').onclick=ok;ov.querySelector('.gcr').onclick=()=>{c=[0,0,0,0];draw();};
+  ov.addEventListener('mousedown',e=>{if(e.target===ov)close();});
+  box.addEventListener('pointerdown',e=>{e.preventDefault();const R=wr.getBoundingClientRect(),hn=e.target.dataset.h||'m',s0=c.slice(),x0=e.clientX,y0=e.clientY,MIN=.08;
+    const mv=ev=>{const dx=(ev.clientX-x0)/R.width,dy=(ev.clientY-y0)/R.height;let a=s0.slice();
+      if(hn==='m'){const w=1-s0[0]-s0[2],h=1-s0[1]-s0[3],l=Math.max(0,Math.min(1-w,s0[0]+dx)),t=Math.max(0,Math.min(1-h,s0[1]+dy));a=[l,t,1-w-l,1-h-t];}
+      else{if(hn.includes('w'))a[0]=Math.max(0,Math.min(1-s0[2]-MIN,s0[0]+dx));if(hn.includes('e'))a[2]=Math.max(0,Math.min(1-s0[0]-MIN,s0[2]-dx));
+        if(hn.includes('n'))a[1]=Math.max(0,Math.min(1-s0[3]-MIN,s0[1]+dy));if(hn.includes('s'))a[3]=Math.max(0,Math.min(1-s0[1]-MIN,s0[3]-dy));}
+      c=a;draw();};
+    const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);};
+    document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);});
+  draw();}
 function galDragStart(view,e){const t=e.target;if(t&&t.closest&&t.closest('p.gal')){e.preventDefault();return true;}return false;}
 function galMouseMove(view,e){if(galDrag)return false;const p=e.target&&e.target.closest&&e.target.closest('p.gal');let on=false,rv=false;
         if(p){const i=galIdxOf(view,p),m=galMarks(view.state.doc)[i];if(m){const n=galNorm(m.data).n;on=!!galGapAt(p,n,e);rv=!on&&!!galRowAt(p,n,e);}}
@@ -773,7 +805,7 @@ function galMouseDown(view,e){if(e.button!==0)return false;const t=e.target,p=t&
           const up=()=>{document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);galDrag=false;view.dom.classList.remove('gal-rv');};
           document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);return true;}
         /* photo recadrée : on la fait glisser verticalement pour choisir la partie visible */
-        const im=galImgs(p),k=im.indexOf(t);if(k<0)return true;const r=im[k].getBoundingClientRect(),ratio=+(d.r[keys[k]]>0?d.r[keys[k]]:1.5),excess=r.width/ratio-r.height;
+        const im=galImgs(p),k=im.indexOf(t);if(k<0)return true;const r=galRect(im[k]),ratio=galLayout(d,list.map(x=>x.url)).info[k].ratio,excess=r.width/ratio-r.height;
         if(excess<2)return true;const y0=+(d.y[keys[k]]>=0?d.y[keys[k]]:.5),sy=e.clientY;galDrag=true;
         const mv=ev=>{const y=Math.max(0,Math.min(1,y0-(ev.clientY-sy)/excess));const cur=galMarks(view.state.doc)[i];if(cur){const yy=Object.assign({},galNorm(cur.data).y);yy[keys[k]]=+y.toFixed(4);galSetIn(view,i,Object.assign({},cur.data,{y:yy}));}};
         const up=()=>{document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);galDrag=false;};
@@ -786,13 +818,13 @@ function galPlugin(ctx){
     imgs.forEach((x,k)=>{const a=m.paraPos+1+x.off;d.push(Decoration.node(a,a+1,{style:L.img[k],draggable:'false'}));});}
     return DecorationSet.create(state.doc,d);},
     },view(v){const d=v.dom,cap=(t,f)=>d.addEventListener(t,e=>{try{f(v,e);}catch(x){}},true);
-      cap('dragstart',(vv,e)=>{if(galDragStart(vv,e))e.stopPropagation();});cap('mousemove',galMouseMove);cap('mousedown',(vv,e)=>{if(galMouseDown(vv,e))e.stopPropagation();});
+      cap('dblclick',(vv,e)=>{const t=e.target,p=t&&t.closest&&t.closest('p.gal');if(!p||t.tagName!=='IMG'||t.classList.contains('ProseMirror-separator'))return;const i=galIdxOf(vv,p),k=galImgs(p).indexOf(t);if(i>=0&&k>=0){e.preventDefault();e.stopPropagation();galCropDlg(vv,i,k);}});cap('dragstart',(vv,e)=>{if(galDragStart(vv,e))e.stopPropagation();});cap('mousemove',galMouseMove);cap('mousedown',(vv,e)=>{if(galMouseDown(vv,e))e.stopPropagation();});
       return {update(view){try{galSync(view);}catch(e){}}};}})]};
 }
 let galDrag=false;
 /* ---- réglages de la galerie : panneau de droite « Galerie photo » (s'ouvre quand on clique dans une galerie) ---- */
 let galClosed=-1;
-const galText=d=>{d=galNorm(d);const o={n:d.n,g:d.g,r:d.r};if(Object.keys(d.w).length)o.w=d.w;if(Object.keys(d.y).length)o.y=d.y;if(Object.keys(d.h).length)o.h=d.h;return '<!--galerie:'+JSON.stringify(o).replace(/--+/g,'–')+'-->';};
+const galText=d=>{d=galNorm(d);const o={n:d.n,g:d.g,r:d.r};if(Object.keys(d.w).length)o.w=d.w;if(Object.keys(d.y).length)o.y=d.y;if(Object.keys(d.h).length)o.h=d.h;if(Object.keys(d.c).length)o.c=d.c;return '<!--galerie:'+JSON.stringify(o).replace(/--+/g,'–')+'-->';};
 const galList=m=>{const l=[];m.para.forEach(c=>{if(c.type.name==='image')l.push({url:c.attrs.imageUrl,alt:c.attrs.altText||''});});return l;};
 function galFind(view){const st=view.state,$f=st.selection.$from;if($f.depth<1)return -1;const i=$f.index(0),ms=galMarks(st.doc);return ms.findIndex(m=>st.doc.child(i)===m.para);}
 function galSetData(idx,d){const v=editor.wwEditor.view,m=galMarks(v.state.doc)[idx];if(!m)return;const st=v.state;
@@ -818,7 +850,7 @@ function galPanel(idx){
   dlg.innerHTML='<h2 class="fold"><span class="tw">▼</span>Galerie photo</h2><div class="sb"><div class="dlg" style="padding:6px 0 0">'
    +'<div class="g2"><label>Photos par ligne<input type="number" id="gaN" min="1" max="8"></label><label>Espace (mm)<input type="number" id="gaG" min="0" max="20" step="0.5"></label></div>'
    +'<button type="button" class="btn" id="gaAdd">+ Ajouter des photos…</button>'
-   +'<div style="font-size:12px;color:var(--mute)">Dans le document : tire l’espace entre deux photos pour changer leurs largeurs (la hauteur de la ligne suit) ; tire le bas d’une ligne vers le haut pour la raccourcir ; tire une photo recadrée vers le haut ou le bas pour choisir la partie visible.</div><button type="button" class="btn" id="gaRaz">Remettre largeurs et cadrage</button>'
+   +'<div style="font-size:12px;color:var(--mute)">Dans le document : tire l’espace entre deux photos pour changer leurs largeurs (la hauteur de la ligne suit) ; tire le bas d’une ligne vers le haut pour la raccourcir ; tire une photo recadrée vers le haut ou le bas pour choisir la partie visible ; double-clic sur une photo = la rogner.</div><button type="button" class="btn" id="gaRaz">Remettre largeurs et cadrage</button>'
    +'<div style="font-size:12px;color:var(--mute)">Ordre des photos <span style="font-weight:400">(glisse une photo pour la déplacer)</span></div><div id="gaL" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"></div>'
    +'<div class="row2"><button type="button" class="btn" id="gaDel" style="color:#b3261e">Supprimer la galerie</button><button type="button" class="btn" id="gaClose">Fermer</button></div></div></div>';
   const pr=$('#props');pr.insertBefore(dlg,pr.querySelector('section'));document.body.classList.remove('amini');document.body.classList.add('propsOpen');
@@ -841,7 +873,7 @@ function galPanel(idx){
   const apply=()=>{const m=cur();if(!m)return;const n=+q('#gaN').value,g=+q('#gaG').value;if(!(n>=1)||!(g>=0))return;galSetData(idx,Object.assign({},m.data,{n,g}));};
   q('#gaN').oninput=q('#gaG').oninput=apply;
   q('#gaAdd').onclick=()=>galAdd(idx);
-  q('#gaRaz').onclick=()=>{const m=cur();if(m)galSetData(idx,Object.assign({},m.data,{w:{},y:{},h:{}}));};
+  q('#gaRaz').onclick=()=>{const m=cur();if(m)galSetData(idx,Object.assign({},m.data,{w:{},y:{},h:{},c:{}}));};
   q('#gaDel').onclick=()=>{const v2=editor.wwEditor.view,m=cur();if(m)v2.dispatch(v2.state.tr.delete(m.pos,m.paraPos+m.para.nodeSize));dlg.remove();};
   q('#gaClose').onclick=()=>{galClosed=idx;dlg.remove();};
   dlg.__sync();
