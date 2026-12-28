@@ -1,6 +1,33 @@
 {
- "maj": "2026-12-27",
+ "maj": "2026-12-28",
  "articles": [
+  {
+   "titre": "En Andalousie, une muraille de 4 500 ans et une maison inattendue construite contre elle",
+   "url": "https://www.ancient-origins.net/news-history-archaeology/archaeologists-uncover-4500-year-old-fortress-wall-unexpected-house-spain-00128603",
+   "source": "Ancient Origins",
+   "theme": "Archéologie",
+   "date": "2026-12-26",
+   "resume": "À Orce, dans le sud de l'Espagne, des archéologues de l'université de Grenade ont dégagé plus de 45 mètres d'un rempart de pierre d'environ trois mètres de haut, bâti il y a 4 500 ans. Contre sa face extérieure, ils ont trouvé une maison de l'âge du Bronze avec des meules, des poids de métier à tisser et deux sépultures de nourrissons en urnes. Le mur a été reconstruit par phases entre 2550 et 1950 av. J.-C., ce qui montre une occupation continue lors du passage du Cuivre au Bronze. On ignore encore pourquoi des habitants vivaient hors de l'enceinte ; les fouilles de l'intérieur sont prévues l'été prochain.",
+   "image": "https://www.ancient-origins.net/sites/default/files/field/image/archaeologists-uncover-4500-year-old-fortress-wall-unexpected-house-spain-featured-1200x630.jpg"
+  },
+  {
+   "titre": "Ce qui a bien tourné en 2026 : les 24 bonnes nouvelles de l'année",
+   "url": "https://www.positive.news/society/what-went-right-in-2026-the-good-news-that-mattered/",
+   "source": "Positive News",
+   "theme": "Bonnes nouvelles",
+   "date": "2026-12-23",
+   "resume": "Positive News fait le bilan de l'année avec 24 bonnes nouvelles réparties entre nature, société, santé et culture. On y trouve l'entrée en vigueur du traité sur la haute mer en janvier, et des énergies renouvelables qui ont produit pour la première fois plus d'électricité que le gaz. Le texte cite aussi une baisse de 21 % du taux de mortalité routière selon l'OMS, des résultats prometteurs de vaccins contre le cancer et le retour de plusieurs espèces. Côté culture, l'Irlande rend permanent son revenu de base pour les artistes et la France facilite la restitution d'objets pillés.",
+   "image": "https://www.positive.news/wp-content/uploads/2026/12/PN_What_Went_Right_2026_72dpi-01.jpg"
+  },
+  {
+   "titre": "À Londres, un architecte-charpentier montre le bois lamellé-croisé brut dans sa maison autoconstruite",
+   "url": "https://www.dezeen.com/2026/12/23/wood-house-sebastian-ferrao/",
+   "source": "Dezeen",
+   "theme": "Design écologique",
+   "date": "2026-12-23",
+   "resume": "Sebastian Ferrão, à la fois architecte et charpentier, a construit lui-même sa maison sur une parcelle étroite de Londres. La structure en bois lamellé-croisé reste apparente à l'intérieur, sans finitions superflues. Le chantier a été pensé pour être rapide et peu carboné : trois personnes ont monté l'ossature en dix jours. À l'extérieur, de la brique foncée et des panneaux en fibre-ciment répondent aux pignons des maisons voisines.",
+   "image": "https://static-2026.dezeen.com/uploads/2026/12/wood-house-sebastian-ferrao-london-timber-hero_dezeen_2364_col_0.jpg"
+  },
   {
    "titre": "Un village néolithique de 6 000 ans découvert sur terre ferme en Suisse",
    "url": "https://archaeologymag.com/2026/12/6000-year-old-neolithic-village-in-switzerland/",
