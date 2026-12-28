@@ -815,7 +815,10 @@ function galMouseDown(view,e){if(e.button!==0)return false;const t=e.target,p=t&
         document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);return true;}
 function galPlugin(ctx){
   const {Plugin}=ctx.pmState,{Decoration,DecorationSet}=ctx.pmView;
-  return {wysiwygPlugins:[()=>new Plugin({props:{decorations(state){const d=[];for(const m of galMarks(state.doc)){d.push(Decoration.node(m.pos,m.pos+m.node.nodeSize,{class:'l-mark'}));
+  const BP='data:image/gif;base64,R0lGODlhAQABAAAAACw=#';
+  /* copier-coller de photos : l'éditeur efface les adresses blob: collées ; on les déguise le temps du collage puis on les remet */
+  const fixFrag=fr=>{const out=[];fr.forEach(n=>{if(n.type.name==='image'&&String(n.attrs.imageUrl).startsWith(BP))n=n.type.create(Object.assign({},n.attrs,{imageUrl:decodeURIComponent(n.attrs.imageUrl.slice(BP.length))}),null,n.marks);else if(n.content&&n.content.size)n=n.copy(fixFrag(n.content));out.push(n);});return fr.constructor.fromArray(out);};
+  return {wysiwygPlugins:[()=>new Plugin({props:{transformPastedHTML(h){return h.replace(/(<img\b[^>]*?\ssrc=")(blob:[^"]+)(")/g,(m,x,u,y)=>x+BP+encodeURIComponent(u)+y);},transformPasted(sl){return new sl.constructor(fixFrag(sl.content),sl.openStart,sl.openEnd);},decorations(state){const d=[];for(const m of galMarks(state.doc)){d.push(Decoration.node(m.pos,m.pos+m.node.nodeSize,{class:'l-mark'}));
     const imgs=[];m.para.forEach((c,off)=>{if(c.type.name==='image')imgs.push({off,src:c.attrs.imageUrl});});const L=galLayout(m.data,imgs.map(x=>x.src));
     d.push(Decoration.node(m.paraPos,m.paraPos+m.para.nodeSize,{class:'gal',style:L.p}));
     imgs.forEach((x,k)=>{const a=m.paraPos+1+x.off;d.push(Decoration.node(a,a+1,{style:L.img[k],draggable:'false'}));});}
