@@ -1723,9 +1723,22 @@ function comPlugin(ctx){
         scan(state.doc,0);return d.length?DecorationSet.create(state.doc,d):null;}}})]};
 }
 function applyCharteStyle(){
+  const PV='body.pv #edBox .toastui-editor-ww-container .ProseMirror.toastui-editor-contents';
   let st=$('#charteStyle');if(!st){st=document.createElement('style');st.id='charteStyle';document.head.appendChild(st);}const _i=$('#fCoul');if(_i&&!_i.dataset.on)_i.value=S.charte.couleur_principale;const c=Object.assign({},S.charte,docCoul()?{couleur_principale:docCoul()}:{});
   st.textContent=`#edBox .toastui-editor-contents{font-family:'${c.police_texte}',system-ui,sans-serif;color:${c.couleur_texte};font-size:${Math.round(c.taille_texte*1.45)}px;line-height:1.6;max-width:820px;margin:0 auto}
 body.pv #edBox .toastui-editor-contents.ProseMirror{font-size:${c.taille_texte}pt;line-height:1.55}
+/* aperçu = même mise en page que l'export PDF (mêmes marges, interlignes, tailles) pour que le nombre de pages soit le même */
+${PV}{font-variant-ligatures:normal!important;font-feature-settings:normal!important;white-space:pre-wrap!important}
+${PV} h1,${PV} h2,${PV} h3{padding:0!important;border:0!important}
+${PV} p,${PV} li{line-height:1.55!important}
+${PV} :is(strong,em,b,i,del,s,u,a,mark,code,span){line-height:inherit!important}
+${PV} p{margin:1em 0!important}
+${PV}>p:has(>br:only-child){position:absolute!important;width:0!important;height:0!important;margin:0!important;padding:0!important;overflow:hidden!important}   /* les lignes vides ne sont pas exportées : elles ne prennent aucune place dans l'aperçu non plus */
+body.pv.pvcov #edBox .toastui-editor-ww-container .ProseMirror.toastui-editor-contents>:first-child{margin-top:0!important}   /* avec page de titre, l'export n'a pas de marge en haut de la 1re page de texte */
+${PV} h1{font-size:1.9em!important;margin:.67em 0 .5em!important}${PV} h2{font-size:1.55em!important;margin:1.4em 0 .5em!important}${PV} h3{font-size:1.2em!important;margin:1.2em 0 .4em!important}
+${PV} ul,${PV} ol{margin:1em 0!important;padding-left:40px!important}
+${PV} blockquote{margin:1em 0!important;padding:.2em 1em!important}
+${PV} table{font-size:.92em!important;margin:1em 0!important;width:100%}${PV} th,${PV} td{padding:5px 8px!important;line-height:1.55!important}
 #edBox .toastui-editor-contents h1,#edBox .toastui-editor-contents h2,#edBox .toastui-editor-contents h3{font-family:'${c.police_titres}',Georgia,serif;color:${c.couleur_principale};border-bottom:0;line-height:1.2}
 #edBox .toastui-editor-contents h1{font-size:2em}#edBox .toastui-editor-contents h2{font-size:1.5em;margin-top:1.4em}#edBox .toastui-editor-contents h3{font-size:1.2em}
 #edBox .toastui-editor-contents blockquote{border-left:4px solid ${c.couleur_secondaire};color:inherit}
@@ -1869,6 +1882,7 @@ function pgLayout(){
       :`<div class="pg-head"><h1>${T}</h1>${S2}</div>`;
     ov.style.setProperty('--pgc',c.couleur_principale);ov.style.setProperty('--pgf',"'"+c.police_titres+"',Georgia,serif");ov.style.setProperty('--pgt',"'"+c.police_texte+"',system-ui,sans-serif");}
   const hd=ov.querySelector('.pg-head'),hh=hd?hd.offsetHeight+Math.round(8*mm/2):0;
+  document.body.classList.toggle('pvcov',cover);
   box.style.setProperty('--pgpad',(cOff+top+hh)+'px');
   const spacers=[...pm.children].filter(e=>e.classList.contains('pg-sp')),kids=[];let ok=true;
   v.state.doc.forEach((n,off)=>{const e=v.nodeDOM(off);if(!(e instanceof HTMLElement)){ok=false;kids.push({e:document.createElement('div'),nat:0,h:0,vis:false});return;}
@@ -1896,7 +1910,7 @@ function pgLayout(){
   const com=document.body.classList.contains('pvcom'),nt=$('#pvNote');if(nt)nt.textContent=total+' page'+(total>1?'s':'')+(com?' · commentaires visibles':' · sans les commentaires');
   if(JSON.stringify(map)!==JSON.stringify(PG.map)){PG.map=map;v.dispatch(v.state.tr.setMeta('pg',1));}
 }
-function closePreview(){if(!PG.on)return;PG.on=false;PG.map={};PG.sig='';PG.psig='';document.body.classList.remove('pv');document.removeEventListener('keydown',closePreview.esc,true);
+function closePreview(){if(!PG.on)return;PG.on=false;document.body.classList.remove('pvcov');PG.map={};PG.sig='';PG.psig='';document.body.classList.remove('pv');document.removeEventListener('keydown',closePreview.esc,true);
   const ov=document.getElementById('pgOv');if(ov)ov.remove();const bx=$('#edBox');bx.style.removeProperty('--pgpad');bx.style.removeProperty('--pgmin');
   if(PG.v)PG.v.dispatch(PG.v.state.tr.setMeta('pg',1));if(closePreview.props===false)setPropsOpen(false,false);}
 /* options d'export (bloc « Export et partage » des propriétés) : toujours visibles, elles servent à l'aperçu et au PDF */
