@@ -122,7 +122,79 @@
    "montant": "",
    "date_limite": "",
    "territoire": "Europe",
-   "resume": "Dernier appel de la programmation 2021-2027, lancé le 18 novembre 2026 (éducation, formation, jeunesse, sport). La date limite n'est pas dans l'article : voir le guide du programme ou l'Agence Erasmus+ France."
+   "resume": "Dernier appel de la programmation 2021-2027, lancé le 18 novembre 2026 (éducation, formation, jeunesse, sport). Échéances par action : partenariats de coopération jeunesse / sport et renforcement de capacités les 2 et 9 mars 2027, mobilité jeunesse le 11 février ; vérifier l'action visée dans le guide du programme."
+  },
+  {
+   "titre": "Appel à projets culturels 2027 de la Région Réunion",
+   "porteur": "Région Réunion",
+   "url": "https://www.regionreunion.com/appel-a-projets/appel-a-projets-culturel-et-sportifs-2027/",
+   "structures": [
+    "Rdutemps",
+    "La Raffinerie",
+    "Les Rencontres Alternatives"
+   ],
+   "themes": [
+    "Culture",
+    "Arts visuels"
+   ],
+   "type": "Subvention",
+   "montant": "",
+   "date_limite": "2027-01-15",
+   "territoire": "La Réunion",
+   "resume": "Appel annuel de la Région pour les acteurs culturels réunionnais, sous réserve des disponibilités budgétaires 2027 ; il avait été annoncé suspendu en novembre, mais la page officielle affiche à nouveau l'échéance du 15 janvier 2027. Voir les cahiers des charges pour savoir qui peut candidater."
+  },
+  {
+   "titre": "Prix de l'Inspiration en ESS 2026-2027",
+   "porteur": "Fondation Crédit Coopératif",
+   "url": "https://fondation.credit-cooperatif.coop/les-prix-de-l-inspiration-en-ess",
+   "structures": [
+    "La Raffinerie",
+    "Les Rencontres Alternatives"
+   ],
+   "themes": [
+    "Économie sociale et solidaire",
+    "Innovation sociale"
+   ],
+   "type": "Concours",
+   "montant": "3 500 € (local), jusqu'à 10 000 € avec les prix régional et national",
+   "date_limite": "2027-02-02",
+   "territoire": "France (La Réunion non citée)",
+   "resume": "Récompense des projets locaux d'utilité sociale portés par des structures de l'ESS, en démarrage ou en mise en œuvre. Dépôt en ligne jusqu'au 2 février 2027 à 18h."
+  },
+  {
+   "titre": "Aion Digital Art Prize 2027",
+   "porteur": "Aion Laboratory (Japon)",
+   "url": "https://www.megazap.fr/Art-numerique-les-artistes-ultramarins-invites-a-participer-au-concours-international-Aion-Digital-Art-Prize-2027-au_a17715.html",
+   "structures": [
+    "Rdutemps"
+   ],
+   "themes": [
+    "Art numérique",
+    "Prix"
+   ],
+   "type": "Concours",
+   "montant": "Grand prix de 50 000 yens ; frais de 3 000 yens par œuvre",
+   "date_limite": "2027-03-01",
+   "territoire": "International (outre-mer cité)",
+   "resume": "Concours international d'art numérique, ouvert à toutes et tous sans condition d'âge ni de nationalité, avec mention des artistes ultramarins dont La Réunion. Source : article de presse, les règles officielles sont chez l'organisateur."
+  },
+  {
+   "titre": "Corps européen de solidarité : volontariat et projets de solidarité 2027",
+   "porteur": "Commission européenne",
+   "url": "https://www.eusa.eu/2027-erasmus-and-esc-calls-guides-available",
+   "structures": [
+    "La Raffinerie",
+    "Les Rencontres Alternatives"
+   ],
+   "themes": [
+    "Jeunesse",
+    "Mobilité européenne"
+   ],
+   "type": "Programme européen",
+   "montant": "",
+   "date_limite": "2027-02-18",
+   "territoire": "Europe",
+   "resume": "Appel 2027 du Corps européen de solidarité (volontariat et projets de solidarité), échéance du 18 février 2027 pour les projets standard. Source secondaire : confirmer sur la page de l'Agence Erasmus+ France."
   }
  ]
 }
