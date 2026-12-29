@@ -1290,6 +1290,9 @@ const N1=['zero','one','two','three','four','five','six','seven','eight','nine',
 function numW(n){if(n<20)return N1[n];if(n<100)return N10[Math.floor(n/10)]+(n%10?' '+N1[n%10]:'');if(n<1000)return N1[Math.floor(n/100)]+' hundred'+(n%100?' '+numW(n%100):'');if(n<1e6)return numW(Math.floor(n/1000))+' thousand'+(n%1000?' '+numW(n%1000):'');return String(n)}
 function spk(s){
   let t=String(s).toLowerCase().replace(/[’‘]/g,"'");
+  /* le micro écrit « i am lost » pour « I'm lost » : on déplie les contractions des deux côtés */
+  t=t.replace(/\bcan't\b|\bcannot\b/g,'can not').replace(/\bwon't\b/g,'will not').replace(/\bshan't\b/g,'shall not').replace(/\bain't\b/g,'is not').replace(/\blet's\b/g,'let us').replace(/\bgonna\b/g,'going to').replace(/\bwanna\b/g,'want to').replace(/\bgotta\b/g,'got to')
+   .replace(/\b(it|he|she|that|there|here|what|where|who|how|when|why)'s\b/g,'$1 is').replace(/(\w)n't\b/g,'$1 not').replace(/(\w)'m\b/g,'$1 am').replace(/(\w)'re\b/g,'$1 are').replace(/(\w)'ve\b/g,'$1 have').replace(/(\w)'ll\b/g,'$1 will').replace(/(\w)'d\b/g,'$1 would');
   t=t.replace(/([£$€])\s?(\d+)/g,(m,c,n)=>n+' '+({'£':'pounds','$':'dollars','€':'euros'})[c]).replace(/(\d+)\s?%/g,'$1 percent').replace(/&/g,' and ');
   t=t.replace(/(\d+)(st|nd|rd|th)\b/g,(m,n)=>{const O={one:'first',two:'second',three:'third',five:'fifth',eight:'eighth',nine:'ninth',twelve:'twelfth'},w=numW(+n).split(' '),l=w.pop();return w.concat(O[l]||(/y$/.test(l)?l.slice(0,-1)+'ieth':l+'th')).join(' ')});
   t=t.replace(/(\d+)\s?(km|kilometres|kilometers|kilometre|kilometer)\b/g,'$1 kilometres').replace(/(\d+)\s?(cm)\b/g,'$1 centimetres').replace(/(\d+)\s?(kg)\b/g,'$1 kilograms').replace(/(\d+)\s?(mm)\b/g,'$1 millimetres').replace(/(\d+)\s?(m|metres|meters|metre|meter)\b/g,'$1 metres').replace(/(\d+)\s?(g)\b/g,'$1 grams').replace(/(\d+)\s?(l)\b/g,'$1 litres').replace(/(\d+)\s?(min|mins)\b/g,'$1 minutes').replace(/(\d+)\s?(hrs|hr)\b/g,'$1 hours');
