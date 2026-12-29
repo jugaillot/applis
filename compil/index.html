@@ -1430,6 +1430,26 @@ $('#nSign').onclick=()=>openSign(src=>{if(ANSEL&&ANSEL.a.type==='sign'){ANSEL.a.
   document.addEventListener('keydown',e=>{if(!ANSEL||$('#edDlg').open||$('#sgDlg').open||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
     if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();e.stopImmediatePropagation();$('#nDel').click();}else if(e.key==='Escape'){ANSEL=null;refreshAnn();}},true);
 })();
+/* copier / coller des éléments posés (texte ajouté, signature, cachet, trait) : Ctrl+C / Ctrl+X / Ctrl+V ; le presse-papiers est gardé sur l'appareil (`atelier.pdf.pressepapier`), donc le collage marche aussi dans un autre document ou un autre onglet */
+(function(){
+  let pt=null;const box=$('#sheets');
+  box.addEventListener('pointermove',e=>{pt={target:e.target,clientX:e.clientX,clientY:e.clientY};});
+  box.addEventListener('pointerleave',()=>{pt=null;});
+  const KEY='atelier.pdf.pressepapier';
+  const blocked=()=>/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||document.activeElement.isContentEditable||document.querySelector('dialog[open]')||window.RDON;
+  const grab=()=>{if(!ANSEL)return false;const a=JSON.parse(JSON.stringify(ANSEL.a));try{localStorage.setItem(KEY,JSON.stringify(a));}catch(e){}
+    if(a.type==='text'&&a.txt){try{navigator.clipboard&&navigator.clipboard.writeText(a.txt).catch(()=>{});}catch(e){}}return true;};
+  document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||blocked())return;const k=e.key.toLowerCase();
+    if(k==='c'||k==='x'){if(!ANSEL||!grab())return;e.preventDefault();e.stopImmediatePropagation();if(k==='x')$('#nDel').click();else if(typeof toast==='function')toast('Copié : Ctrl+V pour coller.');return;}
+    if(k!=='v')return;let a;try{a=JSON.parse(localStorage.getItem(KEY)||'null');}catch(x){}
+    if(!a||!a.type)return;e.preventDefault();e.stopImmediatePropagation();
+    let h=pt?sheetHit(pt):null,p,fx,fy;
+    if(h&&!h.p.blank){p=h.p;fx=h.fx;fy=h.fy;}
+    else{p=(ANSEL&&S.pages.includes(ANSEL.p))?ANSEL.p:S.pages.find(q=>!q.blank&&S.sel.has(q.uid))||S.pages.find(q=>!q.blank);if(!p)return;
+      const same=ANSEL&&ANSEL.p===p;fx=a.fx+(same?0.03:0);fy=a.fy+(same?0.03:0);}
+    a.fx=Math.max(0,Math.min(1,fx));a.fy=Math.max(0,Math.min(1,fy));a.rot=(360-effRot(p))%360;
+    (p.ann=p.ann||[]).push(a);ANSEL={p,a};annChanged();},true);
+})();
 /* double-clic sur un élément posé : modifier le texte sur place, ou refaire la signature */
 function annEdit(el){const a=el._a,p=el._p;ANSEL={p,a};if(a.type==='ink')return;
   if(a.type==='sign'){openSign(src=>{a.src=src;annChanged();});return;}
