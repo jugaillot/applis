@@ -815,19 +815,24 @@ const _jac=(a,b)=>{if(!a.size||!b.size)return 0;let n=0;a.forEach(w=>{if(b.has(w
 let _EP=null;
 function exprPool(){if(_EP)return _EP;_EP=[];EXPR.forEach(t=>t.items.forEach(x=>_EP.push({x,t,e:_tok(x.en),f:_tok(x.fr)})));return _EP}
 const _nz=x=>String(x).toLowerCase().replace(/[’']/g,' ').replace(/[^a-zàâäçéèêëîïôöùûüÿœ0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
-function nearItems(it,t,n){
+const _bg=x=>{const t=' '+_nz(x)+' ',m=new Map();for(let i=0;i<t.length-1;i++){const g=t.slice(i,i+2);m.set(g,(m.get(g)||0)+1)}return m};
+const _dice=(a,b)=>{let n=0,A=0,B=0;a.forEach(v=>A+=v);b.forEach(v=>B+=v);a.forEach((v,g)=>{if(b.has(g))n+=Math.min(v,b.get(g))});return A+B?2*n/(A+B):0};
+function nearItems(it,t,n,lang){
   const P=exprPool(),me={e:_tok(it.en),f:_tok(it.fr)},nzE=_nz(it.en),nzF=_nz(it.fr);
   /* jamais la même phrase (à la ponctuation près) ni une phrase presque identique : ce serait une bonne réponse de plus */
   const same=o=>_nz(o.x.en)===nzE||_nz(o.x.fr)===nzF||_jac(me.f,o.f)>=.8||_jac(me.e,o.e)>=.8;
-  const sc=P.filter(o=>o.x!==it&&!same(o)).map(o=>({o,s:(_jac(me.e,o.e)+_jac(me.f,o.f))/2+Math.random()*.03})).filter(r=>r.s>=.02&&r.s<.85).sort((a,b)=>b.s-a.s);
+  /* proximité dans la langue des propositions : mots communs + lettres communes + longueur voisine */
+  const L=lang||'en',ref=it[L],rb=_bg(ref),rt=L==='en'?me.e:me.f;
+  const near=o=>{const v=o.x[L];return .5*_jac(rt,L==='en'?o.e:o.f)+.35*_dice(rb,_bg(v))+.15*(1-Math.min(1,Math.abs(v.length-ref.length)/Math.max(v.length,ref.length)))};
+  const sc=P.filter(o=>o.x!==it&&!same(o)).map(o=>({o,s:near(o)+Math.random()*.03})).sort((a,b)=>b.s-a.s);
   const out=[],dup=x=>_nz(x.en)===nzE||_nz(x.fr)===nzF||out.some(y=>_nz(y.fr)===_nz(x.fr)||_nz(y.en)===_nz(x.en));
-  sc.forEach(r=>{if(out.length<2&&!dup(r.o.x))out.push(r.o.x)});
+  sc.forEach(r=>{if(out.length<n&&!dup(r.o.x))out.push(r.o.x)});
   shuffle(t.items.filter(x=>x!==it&&!out.includes(x))).forEach(x=>{if(out.length<n&&!dup(x)&&!(_jac(me.f,_tok(x.fr))>=.8))out.push(x)});
   return out.slice(0,n);
 }
 function startExpr(t){
   const qs=shuffle(t.items).map((it,i)=>{
-    const others=nearItems(it,t,3);
+    const others=nearItems(it,t,3,i%2===0?'en':'fr');
     return i%2===0?{key:'e:'+it.id+':f',src:t.titre,small:'Comment dit-on en anglais ?',prompt:it.fr,opts:[it.en,...others.map(x=>x.en)],ans:it.en,exp:'<b>'+esc(it.en)+'</b><br>'+esc(it.fr)}
       :{key:'e:'+it.id+':e',src:t.titre,small:'Que veut dire cette phrase ?',prompt:it.en,say:it.en,opts:[it.fr,...others.map(x=>x.fr)],ans:it.fr,exp:'<b>'+esc(it.en)+'</b><br>'+esc(it.fr)};
   });
@@ -1302,8 +1307,15 @@ function distract(it,key,n=3){
   const nA=x=>normW(x).replace(/^(an|a|the|une|un|les|le|la)\s+|^l' ?/,'').trim(),w0=nA(it.en),sim=x=>{const w=nA(x.en);return 1-lev(w0,w)/Math.max(w0.length,w.length)};
   const lk=Object.values(ITEMS).filter(x=>x.id!==it.id&&Math.abs(x.lvl-it.lvl)<=1&&nA(x[key])!==nA(it[key])&&nA(x.en)!==w0).map(x=>({x,s:sim(x)+Math.random()*.02})).filter(r=>r.s>=.5&&r.s<.95).sort((a,b)=>b.s-a.s);
   if(lk.length)add([lk[0].x]);
-  add(pool(it).filter(x=>x.unit===it.unit));   /* puis les mots du même thème */
-  if(out.length<n)add(pool(it));               /* au besoin, le même niveau */
+  if(lk.length>1&&lk[1].s>=.6)add([lk[1].x]);
+  /* puis les mots de même « forme » que la bonne réponse (verbe en to…, nom avec article, même longueur, même nombre de mots), du même thème d'abord */
+  const ans=String(it[key]),shp=v=>({to:/^to /i.test(v),art:/^(a|an|the|un|une|le|la|les|l['’]) ?/i.test(v),n:v.trim().split(/\s+/).length,l:v.length});
+  const A=shp(ans),close=x=>{const B=shp(String(x[key]));return (A.to===B.to?1:0)+(A.art===B.art?1:0)+(A.n===B.n?1:0)-Math.abs(A.l-B.l)/8+Math.random()*.4};
+  const byShape=list=>list.map(x=>({x,s:close(x)})).sort((a,b)=>b.s-a.s).map(r=>r.x);
+  const th=pool(it).filter(x=>x.unit===it.unit);
+  for(const x of byShape(th).slice(0,4)){if(out.length>=n)break;add([x])}
+  if(out.length<n)add(byShape(pool(it)).slice(0,8));   /* au besoin, le même niveau */
+  if(out.length<n)add(pool(it));
   return out;
 }
 const toks=s=>s.replace(/\s+/g,' ').trim().split(' ');
