@@ -394,7 +394,7 @@ window.addEventListener('popstate',()=>{
   if(NAVBUSY)return;
   const d=(history.state&&history.state.d)||0,have=navWant();
   if(d>=have)return;
-  const on=document.querySelector('.v.on'),id=on&&on.id;PROG=null;MIX=null;
+  const on=document.querySelector('.v.on'),id=on&&on.id;PROG=null;
   if(id==='vGame'||id==='vLes'||id==='vRes'){viewHome()}
   else if(SEC){SEC=null;viewHome()}
 });
@@ -452,32 +452,14 @@ $('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;LV=+b.datase
 $('units').onclick=e=>{const b=e.target.closest('.u');if(!b)return;openModes(DATA.niveaux[LV].units.find(x=>x.id===b.dataset.u))};
 function openModes(u){
   $('mT').textContent=u.emoji+' '+u.titre;
-  $('mB').innerHTML='<button class="mode" data-m="x"><span class="e">🎲</span><span><b>Session mélangée</b><small>Leçon, paires et pendu à la suite, sur ce thème</small></span></button><button class="mode" data-m="l"><span class="e">📚</span><span><b>Apprendre</b><small>Découvrir et retenir les mots en s’exerçant, avec étoiles</small></span></button><button class="mode" data-m="p"><span class="e">🔗</span><span><b>Relier les paires</b><small>Associe chaque mot à sa traduction</small></span></button><button class="mode" data-m="h"><span class="e">🔤</span><span><b>Pendu</b><small>Retrouve le mot anglais lettre par lettre</small></span></button><button class="mode" data-m="d"><span class="e">⚔️</span><span><b>Duel face à face</b><small>À deux, face à face : 5 secondes par mot</small></span></button>';
+  $('mB').innerHTML='<button class="mode" data-m="x"><span class="e">🎲</span><span><b>Session mélangée</b><small>Questions de tous types mélangées sur ce thème : QCM, écoute, dictée, paires, pendu</small></span></button><button class="mode" data-m="l"><span class="e">📚</span><span><b>Apprendre</b><small>Découvrir et retenir les mots en s’exerçant, avec étoiles</small></span></button><button class="mode" data-m="p"><span class="e">🔗</span><span><b>Relier les paires</b><small>Associe chaque mot à sa traduction</small></span></button><button class="mode" data-m="h"><span class="e">🔤</span><span><b>Pendu</b><small>Retrouve le mot anglais lettre par lettre</small></span></button><button class="mode" data-m="d"><span class="e">⚔️</span><span><b>Duel face à face</b><small>À deux, face à face : 5 secondes par mot</small></span></button>';
   $('mB').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;const m=b.dataset.m;
     if(m==='d')return duelSetup(u);
     $('dMode').close();
-    if(m==='x')startMix(u);else if(m==='l')startLesson(u.items.map(i=>i.id),u.id,u.titre);else if(m==='p')startPairs(u);else startHang(u)};
+    if(m==='x')startLesson(shuffle(u.items.map(i=>i.id)).slice(0,8),u.id,u.titre,true);else if(m==='l')startLesson(u.items.map(i=>i.id),u.id,u.titre);else if(m==='p')startPairs(u);else startHang(u)};
   $('dMode').showModal();
 }
 $('mX').onclick=()=>$('dMode').close();
-
-/* session mélangée sur un thème : plusieurs types d'exercice à la suite */
-let MIX=null;
-function startMix(u){
-  const its=shuffle(u.items.map(i=>i.id)),h=Math.ceil(its.length/2);
-  MIX={u,i:0,steps:[
-    ['📚 Leçon',()=>startLesson(its.slice(0,h),u.id,u.titre)],
-    ['🔗 Paires',()=>startPairs(u)],
-    ['📚 Leçon',()=>startLesson(its.slice(h),u.id,u.titre)],
-    ['🔤 Pendu',()=>startHang(u)]]};
-  MIX.steps[0][1]();mixToast();
-}
-function mixToast(){if(!MIX)return;document.querySelectorAll('.ptoast').forEach(x=>x.remove());const d=document.createElement('div');d.className='ptoast';d.textContent='🎲 Étape '+(MIX.i+1)+' / '+MIX.steps.length+' · '+MIX.steps[MIX.i][0];document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
-function mixNext(){
-  if(MIX.i+1<MIX.steps.length){MIX.i++;MIX.steps[MIX.i][1]();mixToast();return}
-  const u=MIX.u;MIX=null;gOpen(u,'Session');
-  gResult('🏆','Session terminée !','Bravo '+esc(me().nom)+', tu as fait le tour du thème <b>'+esc(u.titre)+'</b>.',null);
-}
 
 /* ---------- autres jeux ---------- */
 function unitStar(p,id,st){const u=p.units[id]||{best:0,n:0};u.best=Math.max(u.best||0,st);u.n=(u.n||0)+1;p.units[id]=u;save()}
@@ -488,7 +470,7 @@ function gResult(emo,titre,lignes,again){
   $('res').innerHTML='<div class="big">'+emo+'</div><h1>'+titre+'</h1><div class="xpb">'+lignes+'</div><button id="rOk">Continuer</button>'+(again?'<button class="alt" id="rAg">Rejouer</button>':'');
   show('vRes');$('rOk').onclick=afterGame;$('rOk').textContent=okLabel();if(again)$('rAg').onclick=again;sEnd();
 }
-const quitG=()=>{PROG=null;MIX=null;viewHome()};$('gX').onclick=quitG;
+const quitG=()=>{PROG=null;viewHome()};$('gX').onclick=quitG;
 
 /* relier les paires */
 function startPairs(u){
@@ -1019,7 +1001,7 @@ function runBlock(b){
   $('pgLs').onclick=()=>{const l=$('lsn');l.hidden=!l.hidden;if(!l.hidden)l.innerHTML=lessonHtml(b);$('pgLs').textContent=l.hidden?'📖 Voir la leçon':'📖 Masquer la leçon'};
   $('pgGo').onclick=()=>startBlock(b);$('pgSk').onclick=skipStep;
 }
-function skipStep(){if(PROG)PROG.sk=true;if(!PROG&&MIX){try{speechSynthesis.cancel()}catch(e){};SESS++;return mixNext()}if(!PROG){try{speechSynthesis.cancel()}catch(e){};PROG=null;return viewHome()}try{speechSynthesis.cancel()}catch(e){};SESS++;afterGame()}
+function skipStep(){if(PROG)PROG.sk=true;if(!PROG){try{speechSynthesis.cancel()}catch(e){};PROG=null;return viewHome()}try{speechSynthesis.cancel()}catch(e){};SESS++;afterGame()}
 $('gSkip').onclick=skipStep;$('lSkip').onclick=skipStep;
 function openLes(){
   if(!CURLES)return;let h='';try{h=CURLES()}catch(e){}
@@ -1065,7 +1047,7 @@ function startProg(resume){
 /* étapes : st = 'done' (faite) ou 'skip' (passée) ; on peut revenir aux étapes passées */
 function nextPend(){for(let k=PROG.i+1;k<PROG.blocks.length;k++)if(!PROG.blocks[k].st)return k;return -1}
 function skippedIdx(){return PROG.blocks.map((b,k)=>b.st==='skip'&&k!==PROG.i?k:-1).filter(k=>k>=0)}
-function okLabel(){if(!PROG&&MIX)return MIX.i+1<MIX.steps.length?'Étape suivante ('+(MIX.i+2)+' / '+MIX.steps.length+')':'Terminer la session';if(!PROG)return 'Continuer';const n=nextPend();return n>=0?'Étape suivante ('+(n+1)+' / '+PROG.blocks.length+')':skippedIdx().length?'Revenir aux étapes passées ('+skippedIdx().length+')':'Terminer le programme'}
+function okLabel(){if(!PROG)return 'Continuer';const n=nextPend();return n>=0?'Étape suivante ('+(n+1)+' / '+PROG.blocks.length+')':skippedIdx().length?'Revenir aux étapes passées ('+skippedIdx().length+')':'Terminer le programme'}
 function goStep(k){try{speechSynthesis.cancel()}catch(e){};SESS++;PROG.i=k;PROG.sk=false;runSave();runBlock(PROG.blocks[k])}
 function backList(){
   const L=skippedIdx();if(!L.length)return;
@@ -1093,7 +1075,6 @@ function endProg(){
   gResult('🏆','Programme du jour terminé !',top+ups+lines+niv,null);
 }
 function afterGame(){
-  if(!PROG&&MIX)return mixNext();
   if(!PROG)return viewHome();
   paceRec();const cur=PROG.blocks[PROG.i];if(cur)cur.st=PROG.sk?'skip':'done';PROG.sk=false;
   const n=nextPend();
@@ -1339,11 +1320,16 @@ function stepsFor(it,p){
   if(b===3)return[{t:canOrder?'order':'dictee'}];
   return[{t:Math.random()<.5?'dictee':(canOrder?'order':'dictee')}];
 }
-function startLesson(ids,unitId,titre){
+function startLesson(ids,unitId,titre,mix){
   const p=me();let steps=[];
   const late=[];
   shuffle(ids).forEach(id=>{const it=ITEMS[id];stepsFor(it,p).forEach(s=>(s.late?late:steps).push(Object.assign({id},s)))});
-  steps=steps.concat(shuffle(late));   /* les mots nouveaux reviennent ensuite dans l'autre sens : français → anglais */
+  steps=steps.concat(shuffle(late));
+  if(mix){   /* session mélangée : mini-paires et mini-pendus intercalés entre les questions */
+    const hw=shuffle(ids.filter(i=>ITEMS[i].en.replace(/[^a-z]/gi,'').length<=18)),n=steps.length;
+    const add=[[Math.floor(n*.9),{t:'hang',id:hw[1]||hw[0]}],[Math.floor(n*.6),{t:'hang',id:hw[0]}],[Math.floor(n*.33),{t:'pairs',id:ids[0],ids:shuffle(ids).slice(0,4)}]];
+    add.forEach(a=>steps.splice(a[0],0,a[1]));
+  }   /* les mots nouveaux reviennent ensuite dans l'autre sens : français → anglais */
   const graded=steps.filter(s=>s.t!=='card').length;
   LS={ids,unitId,titre,steps,i:0,graded,good:0,xp:0,retried:new Set(),first:true};
   setColor(DATA.niveaux[ITEMS[ids[0]].lvl-1].couleur);
@@ -1363,7 +1349,7 @@ function next(first){
   bar();
   if(LS.i>=LS.steps.length)return finish();
   const s=LS.steps[LS.i],it=ITEMS[s.id];
-  const R={card:exCard,mcq_en_fr:exMcq,mcq_fr_en:exMcq,listen:exListen,dictee:exDictee,order:exOrder,say:exSay,saysent:exSay,cloze:exCloze}[s.t];
+  const R={pairs:exPairs,hang:exHang,card:exCard,mcq_en_fr:exMcq,mcq_fr_en:exMcq,listen:exListen,dictee:exDictee,order:exOrder,say:exSay,saysent:exSay,cloze:exCloze}[s.t];
   $('ex').innerHTML='';R(s,it,$('ex'));
   window.scrollTo(0,0);
   {const my=LS,i0=LS.i;healCheck($('ex'),()=>LS===my&&LS.i===i0&&/^(mcq|listen|cloze)/.test(s.t)&&!!$('ex').querySelector('.q'),()=>{if(LS===my&&LS.i===i0){$('ex').innerHTML='';R(s,it,$('ex'))}})}
@@ -1383,6 +1369,38 @@ function feedback(s,it,ok,answer){
     LS.steps.splice(Math.min(LS.steps.length,LS.i+1+3),0,{id:it.id,t:kinds[Math.floor(Math.random()*kinds.length)],retry:true});
   }
   save();
+}
+function exPairs(s,it,el){
+  const cur=s.ids.map(i=>ITEMS[i]);let left=cur.length,errs=0,sel=null;
+  el.innerHTML='<div class="q"><small>🔗 Mini-jeu</small>Relie chaque mot à sa traduction</div><div class="pr"><div class="pc" id="pL"></div><div class="pc" id="pR"></div></div>';
+  $('pL').innerHTML=shuffle(cur).map(i=>'<button data-s="L" data-id="'+i.id+'">'+esc(i.en)+'</button>').join('');
+  $('pR').innerHTML=shuffle(cur).map(i=>'<button data-s="R" data-id="'+i.id+'">'+esc(i.fr)+'</button>').join('');
+  el.querySelector('.pr').onclick=e=>{
+    const b=e.target.closest('.pc button');if(!b||b.classList.contains('ok'))return;
+    if(b.dataset.s==='L')speak(ITEMS[b.dataset.id].en);
+    if(!sel||sel.dataset.s===b.dataset.s){if(sel)sel.classList.remove('on');sel=b;b.classList.add('on');return}
+    const a=sel;sel=null;a.classList.remove('on');
+    if(a.dataset.id===b.dataset.id){a.classList.add('ok');b.classList.add('ok');sOk();if(--left===0){if(!errs){LS.good++;addXp(10)}setTimeout(()=>{if(LS&&LS.steps[LS.i]===s)next()},400)}}
+    else{errs++;sKo();[a,b].forEach(x=>x.classList.add('ko'));setTimeout(()=>[a,b].forEach(x=>x.classList.remove('ko')),450)}
+  };
+}
+function exHang(s,it,el){
+  const w=it.en.toLowerCase();let lives=7;const got=new Set();
+  const done=()=>[...w].every(c=>!/[a-z]/.test(c)||got.has(c));
+  el.innerHTML='<div class="q"><small>🔤 Mini-jeu · trouve le mot anglais</small>'+esc(it.fr)+'</div><div class="say"><button class="sbtn slow" id="hs">🔊 Indice sonore</button></div><div class="hw" id="hw"></div><div id="hl" style="text-align:center;font-size:20px"></div><div class="kb" id="kb"></div><div id="hr"></div>';
+  $('hs').onclick=()=>speak(it.en);
+  $('kb').innerHTML='abcdefghijklmnopqrstuvwxyz'.split('').map(c=>'<button data-c="'+c+'">'+c.toUpperCase()+'</button>').join('');
+  const draw=()=>{$('hw').innerHTML=[...w].map(c=>c===' '?'<span class="sp"></span>':!/[a-z]/.test(c)?'<span class="ch">'+esc(c)+'</span>':'<span>'+(got.has(c)?c.toUpperCase():'&nbsp;')+'</span>').join('');$('hl').textContent='❤️'.repeat(lives)+'🖤'.repeat(7-lives)};
+  const end=ok=>{
+    [...$('kb').children].forEach(b=>b.disabled=true);ok?sOk():sKo();speak(it.en);
+    if(ok){LS.good++;addXp(10)}srsUpdate(it.id,ok);save();
+    $('hr').innerHTML='<div class="card3" style="margin:12px 0"><div class="en" style="font-size:26px">'+esc(it.en)+'</div><div>'+esc(it.fr)+'</div><div class="ex">'+esc(it.ex)+'</div></div><button class="go" id="hn" style="width:100%">Continuer</button>';
+    if(!ok){got.clear();[...w].forEach(c=>got.add(c));draw()}
+    $('hn').onclick=()=>next();
+  };
+  $('kb').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const c=b.dataset.c;b.disabled=true;
+    if(w.includes(c))got.add(c);else lives--;draw();if(done())end(true);else if(lives<=0)end(false)};
+  draw();
 }
 function exCard(s,it,el){
   const p=me();
@@ -1478,7 +1496,7 @@ function finish(){
   $('rOk').onclick=afterGame;$('rOk').textContent=okLabel();
   if(LS.unitId)$('rAg').onclick=()=>startLesson(LS.ids,LS.unitId,LS.titre);
 }
-$('lX').onclick=()=>{speechSynthesis&&speechSynthesis.cancel();PROG=null;MIX=null;viewHome()};
+$('lX').onclick=()=>{speechSynthesis&&speechSynthesis.cancel();PROG=null;viewHome()};
 window.addEventListener('atelier-docs',async()=>{if(!LS||!$('vLes').classList.contains('on')){await loadState();if($('vHome').classList.contains('on'))viewHome();else if($('vPick').classList.contains('on'))viewPick()}});
 
 /* ---------- démarrage ---------- */
