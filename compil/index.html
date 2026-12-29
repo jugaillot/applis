@@ -40,7 +40,9 @@ body.t-text .shw .an{pointer-events:none}
 .shw .an.on{outline:1.5px dashed var(--acc);outline-offset:3px}
 .shw .an .rs{position:absolute;right:-7px;bottom:-7px;width:12px;height:12px;background:#fff;border:1.5px solid var(--acc);border-radius:3px;cursor:nwse-resize;display:none}
 .shw .an.on .rs{display:block}
-body.t-addtext .shw,body.t-sign .shw,body.t-crop .shw,body.t-pen .shw{cursor:crosshair}
+body.t-addtext .shw,body.t-sign .shw,body.t-crop .shw,body.t-pen .shw,body.t-erase .shw{cursor:crosshair}
+body.t-erase .shw .an{pointer-events:none}
+body.t-erase .shw{touch-action:none}
 body.t-pen .shw .an{pointer-events:none}
 body.t-pen:not(.pn-scroll) .shw{touch-action:none}
 .shw .pnLive{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
@@ -231,6 +233,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
 <button class="tool" data-tool="check" title="Cocher : clique sur une case à cocher pour y mettre une croix (ou une coche)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8l8 8M16 8l-8 8"/></svg></button>
 <button class="tool" data-tool="pen" title="Écriture manuscrite : dessine au doigt ou au stylet (stylo, surligneur, gomme)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg></button>
 <button class="tool" data-tool="stamp" title="Cachet : choisis un cachet enregistré, puis clique sur la page pour le poser"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v6a2 2 0 0 0 1 1.7l1 .6A3 3 0 0 1 18.5 14H5.5A3 3 0 0 1 7 11.3l1-.6A2 2 0 0 0 9 9z"/><path d="M4 18h16M5 21h14"/></svg></button>
+<button class="tool" data-tool="erase" title="Effacer une zone : tire un rectangle sur la page, il se remplit de la couleur du papier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20h11M5.5 14.5l8-8a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 18H8l-2.5-2.5a1 1 0 0 1 0-1z"/><path d="M9 11l6 6"/></svg></button>
 <button class="tool" data-tool="crop" title="Rogner et niveaux : clique sur une page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14h14"/><path d="M2 6h14v14"/></svg></button>
     <div class="tsep"></div>
 <button class="tool" id="bRotTool" type="button" title="Pivoter les pages choisies : ouvre la barre d’options en haut"></button>
@@ -325,7 +328,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
     </div>
     <div id="pages"><div id="empty">Glisse ici des PDF ou des images (JPG, PNG),<br>ou utilise « Ajouter des fichiers… ».</div></div>
     <div class="bar" id="shBar" style="margin-top:14px"><h2 id="shTitle">Aperçu des feuilles</h2><span class="muted" id="toolHint"></span><label class="muted" style="display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin-left:auto" title="Agrandir les feuilles (aussi molette sur les feuilles)">Taille <input type="range" id="zoomR" min="1" max="10" step="0.25" value="1" style="width:130px"></label></div>
-    <div id="tbWrap"><div id="toolBar" hidden><b id="tbName"></b><span class="muted" id="tbHint"></span><button class="btn sm" id="tbSign" type="button" hidden>Changer de signature…</button><span id="tbCheck" hidden style="display:inline-flex;gap:6px;align-items:center"><select id="ckKind" style="font:inherit"><option value="x">✕ Croix</option><option value="v">✓ Coche</option></select><label style="display:flex;flex-direction:row;align-items:center;gap:4px">Taille <input type="number" id="ckSize" value="4" min="1" max="30" step="0.5" style="width:56px"> mm</label><input type="color" id="ckCol" value="#000000" title="Couleur" style="height:26px;width:40px;padding:0"></span><span id="tbAdd" hidden style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap"><label style="display:flex;flex-direction:row;align-items:center;gap:4px">Police <select id="adFont" style="font:inherit"></select></label><button class="btn sm" id="adHand" type="button" title="Écrire à la main au doigt ou au stylet, au lieu de taper au clavier">✍ Écrire à la main</button></span><span id="tbPen" hidden style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="seg" id="pnMode"><button type="button" data-m="pen" class="on">✒ Stylo</button><button type="button" data-m="hl">🖍 Surligneur</button><button type="button" data-m="er">⌫ Gomme</button><button type="button" data-m="scroll" title="Pour faire défiler la page au doigt">✋ Défiler</button></span><label style="display:flex;flex-direction:row;align-items:center;gap:4px">Épaisseur <input type="number" id="pnW" value="0.7" min="0.1" max="30" step="0.1" style="width:56px"> mm</label><input type="color" id="pnCol" value="#000000" title="Couleur" style="height:26px;width:40px;padding:0"></span><span id="tbStamp" hidden style="display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap"></span></div></div>
+    <div id="tbWrap"><div id="toolBar" hidden><b id="tbName"></b><span class="muted" id="tbHint"></span><button class="btn sm" id="tbSign" type="button" hidden>Changer de signature…</button><span id="tbCheck" hidden style="display:inline-flex;gap:6px;align-items:center"><select id="ckKind" style="font:inherit"><option value="x">✕ Croix</option><option value="v">✓ Coche</option></select><label style="display:flex;flex-direction:row;align-items:center;gap:4px">Taille <input type="number" id="ckSize" value="4" min="1" max="30" step="0.5" style="width:56px"> mm</label><input type="color" id="ckCol" value="#000000" title="Couleur" style="height:26px;width:40px;padding:0"></span><span id="tbAdd" hidden style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap"><label style="display:flex;flex-direction:row;align-items:center;gap:4px">Police <select id="adFont" style="font:inherit"></select></label><button class="btn sm" id="adHand" type="button" title="Écrire à la main au doigt ou au stylet, au lieu de taper au clavier">✍ Écrire à la main</button></span><span id="tbErase" hidden style="display:inline-flex;gap:6px;align-items:center"><label style="display:flex;flex-direction:row;align-items:center;gap:4px">Couleur du papier <input type="color" id="erCol" value="#ffffff" style="height:26px;width:40px;padding:0"></label></span><span id="tbPen" hidden style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="seg" id="pnMode"><button type="button" data-m="pen" class="on">✒ Stylo</button><button type="button" data-m="hl">🖍 Surligneur</button><button type="button" data-m="er">⌫ Gomme</button><button type="button" data-m="scroll" title="Pour faire défiler la page au doigt">✋ Défiler</button></span><label style="display:flex;flex-direction:row;align-items:center;gap:4px">Épaisseur <input type="number" id="pnW" value="0.7" min="0.1" max="30" step="0.1" style="width:56px"> mm</label><input type="color" id="pnCol" value="#000000" title="Couleur" style="height:26px;width:40px;padding:0"></span><span id="tbStamp" hidden style="display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap"></span></div></div>
     <div id="sheets"></div>
   </div>
 </main>
@@ -565,6 +568,7 @@ function inkDraw(x,a,w,h,k){const P=a.pts||[];if(!P.length)return;x.lineCap='rou
 function annCanvas(a,k,noCov){
   const c=document.createElement('canvas');
   if(a.type==='ink'){const w=Math.max(2,Math.round(a.sw*k)),h=Math.max(2,Math.round(a.sw*a.ar*k));c.width=w;c.height=h;inkDraw(c.getContext('2d'),a,w,h,k);return c;}
+  if(a.type==='box'){c.width=Math.max(1,Math.round(a.sw*k));c.height=Math.max(1,Math.round(a.sw*a.ar*k));const x=c.getContext('2d');x.fillStyle=a.col||'#ffffff';x.fillRect(0,0,c.width,c.height);return c;}
   if(a.type==='sign'){const im=annImg(a.src);if(!im){c.width=c.height=1;return c;}const w=Math.max(1,Math.round(a.sw*k)),h=Math.max(1,Math.round(w*im.naturalHeight/im.naturalWidth));c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);return c;}
   const lines=String(a.txt||' ').split('\n'),fpx=Math.max(1,a.fs*k),lh=fpx*1.2,font=(a.it?'italic ':'')+(a.bd?'bold ':'')+fpx+'px '+(a.font||'Helvetica, Arial, sans-serif');
   const x0=c.getContext('2d');x0.font=font;const mw=Math.max(1,...lines.map(l=>x0.measureText(l).width));
@@ -589,6 +593,8 @@ async function drawAnnPdf(doc,page,p){
       if(a.pts.length<2){page.drawCircle({x:X0+a.pts[0][0]*wpt,y:Y0-a.pts[0][1]*hpt,size:lw/2,color:col,opacity:a.hl?0.4:1,borderWidth:0});continue;}
       const d='M'+a.pts.map(q=>(q[0]*wpt).toFixed(2)+' '+(q[1]*hpt).toFixed(2)).join(' L');
       page.drawSvgPath(d,{x:X0,y:Y0,borderColor:col,borderWidth:lw,borderOpacity:a.hl?0.4:1,borderLineCap:PDFLib.LineCapStyle.Round,borderLineJoin:PDFLib.LineJoinStyle?PDFLib.LineJoinStyle.Round:undefined});continue;}
+    if(a.type==='box'){const sc=cb.width/p.w,cw=a.sw*sc+0.6,ch=a.sw*a.ar*sc+0.6,X=cb.x+a.fx*cb.width,Y=cb.y+(1-a.fy)*cb.height,th=-a.rot*Math.PI/180,hx=(a.col||'#ffffff').replace('#','');
+      page.drawRectangle({x:X-(cw/2*Math.cos(th)-ch/2*Math.sin(th)),y:Y-(cw/2*Math.sin(th)+ch/2*Math.cos(th)),width:cw,height:ch,rotate:degrees(-a.rot),color:PDFLib.rgb(parseInt(hx.slice(0,2),16)/255,parseInt(hx.slice(2,4),16)/255,parseInt(hx.slice(4,6),16)/255),borderWidth:0});continue;}
     const c=annCanvas(a,K,true);if(c.width<2)continue;const b=await new Promise(r=>c.toBlob(r,'image/png'));const img=await doc.embedPng(await b.arrayBuffer());
     const w=c.width/K*(cb.width/p.w),h=c.height/K*(cb.width/p.w);const X=cb.x+a.fx*cb.width,Y=cb.y+(1-a.fy)*cb.height;const th=-a.rot*Math.PI/180;
     if(a.cov){// cache vectoriel de la couleur du papier sous un texte d'origine modifié
@@ -1395,7 +1401,7 @@ function sheetAnn(c){const sh=c._sh,ov=c._ov;if(!sh||!ov)return;ov.querySelector
 function refreshAnn(){if(ANSEL&&(!S.pages.includes(ANSEL.p)||!(ANSEL.p.ann||[]).includes(ANSEL.a)))ANSEL=null;document.querySelectorAll('#sheets canvas').forEach(c=>{if(c._sh)sheetAnn(c);});annPanel();}
 let annT=0;function annChanged(){refreshAnn();clearTimeout(annT);annT=setTimeout(()=>renderPages(),250);}
 function annPanel(){const a=ANSEL&&ANSEL.a;$('#annSec').hidden=!a;tbSync();if(!a)return;const t=a.type==='text';
-  const ink=a.type==='ink';$('#annTitle').textContent=t?'Texte ajouté':ink?'Écriture manuscrite':'Signature';$('#nTxtBox').hidden=!t;$('#nFontBox').hidden=!t;$('#nFont').value=fontName(a.font);$('#nColBox').hidden=!(t||ink);$('#nSign').hidden=t||ink;$('#nSizeLab').textContent=t?'Taille (pt)':'Largeur (mm)';
+  const ink=a.type==='ink';const bx=a.type==='box';$('#annTitle').textContent=t?'Texte ajouté':ink?'Écriture manuscrite':bx?'Zone effacée':'Signature';$('#nTxtBox').hidden=!t;$('#nFontBox').hidden=!t;$('#nFont').value=fontName(a.font);$('#nColBox').hidden=!(t||ink||bx);$('#nSign').hidden=t||ink||bx;$('#nSizeLab').textContent=t?'Taille (pt)':'Largeur (mm)';
   if(document.activeElement!==$('#nTxt'))$('#nTxt').value=a.txt||'';if(document.activeElement!==$('#nSize'))$('#nSize').value=t?Math.round(a.fs*10)/10:Math.round(a.sw/PT);$('#nCol').value=a.col||'#000000';}
 /* police d'un texte ajouté : liste commune (lib/fontlist.js), '' = Helvetica */
 const FL=window.AtelierFontList;
@@ -1419,10 +1425,14 @@ $('#nSign').onclick=()=>openSign(src=>{if(ANSEL&&ANSEL.a.type==='sign'){ANSEL.a.
   box.addEventListener('pointerdown',e=>{const el=e.target.closest('.an');if(!el||TOOL==='text')return;e.preventDefault();e.stopPropagation();
     const a=el._a,g=el._g;const now=Date.now();if(LASTAN&&LASTAN.a===a&&now-LASTAN.t<450&&!e.target.closest('.rs')){LASTAN=null;e.preventDefault();e.stopPropagation();setTimeout(()=>annEdit(el),0);return;}LASTAN={a,t:now};let a2=a;if(e.altKey&&!e.target.closest('.rs')){a2={...a};el._p.ann.push(a2);}ANSEL={p:el._p,a:a2};const wr=el.parentNode.getBoundingClientRect();
     const [u,v]=annToDisp(a.fx,a.fy,g.r);const uc=(u-g.cd.l)/(1-g.cd.l-g.cd.r),vc=(v-g.cd.t)/(1-g.cd.t-g.cd.b);const cx=wr.left+uc*wr.width,cy=wr.top+vc*wr.height;
-    dr={a:a2,g,rs:!!e.target.closest('.rs'),x:e.clientX,y:e.clientY,uc,vc,W:wr.width,H:wr.height,cx,cy,d0:Math.hypot(e.clientX-cx,e.clientY-cy)||1,fs:a.fs,sw:a.sw,moved:false};
+    dr={a:a2,g,rs:!!e.target.closest('.rs'),x:e.clientX,y:e.clientY,uc,vc,W:wr.width,H:wr.height,cx,cy,d0:Math.hypot(e.clientX-cx,e.clientY-cy)||1,fs:a.fs,sw:a.sw,ar:a.ar,moved:false};
     box.setPointerCapture(e.pointerId);refreshAnn();});
   box.addEventListener('pointermove',e=>{if(!dr)return;const a=dr.a,g=dr.g;dr.moved=true;
-    if(dr.rs){const f=Math.max(0.1,Math.hypot(e.clientX-dr.cx,e.clientY-dr.cy)/dr.d0);if(a.type==='text')a.fs=Math.max(2,dr.fs*f);else a.sw=Math.max(5,dr.sw*f);}
+    if(dr.rs&&a.type==='box'){const th=((a.rot+g.r)%360)*Math.PI/180,dx=e.clientX-dr.x,dy=e.clientY-dr.y,lx=dx*Math.cos(th)+dy*Math.sin(th),ly=-dx*Math.sin(th)+dy*Math.cos(th),kk=g.disp*g.q.s/PT;
+      const w=Math.max(3,dr.sw+lx/kk),h=Math.max(3,dr.sw*dr.ar+ly/kk);a.sw=w;a.ar=h/w;/* le coin opposé reste en place : le centre suit la moitié du déplacement */
+      const rl=(w-dr.sw)*kk,rh=(h-dr.sw*dr.ar)*kk,mx=(rl*Math.cos(th)-rh*Math.sin(th))/2,my=(rl*Math.sin(th)+rh*Math.cos(th))/2;
+      const uc=dr.uc+mx/dr.W,vc=dr.vc+my/dr.H,u=g.cd.l+uc*(1-g.cd.l-g.cd.r),v=g.cd.t+vc*(1-g.cd.t-g.cd.b);[a.fx,a.fy]=dispToAnn(u,v,g.r);}
+    else if(dr.rs){const f=Math.max(0.1,Math.hypot(e.clientX-dr.cx,e.clientY-dr.cy)/dr.d0);if(a.type==='text')a.fs=Math.max(2,dr.fs*f);else a.sw=Math.max(5,dr.sw*f);}
     else{const uc=Math.max(0,Math.min(1,dr.uc+(e.clientX-dr.x)/dr.W)),vc=Math.max(0,Math.min(1,dr.vc+(e.clientY-dr.y)/dr.H));
       const u=g.cd.l+uc*(1-g.cd.l-g.cd.r),v=g.cd.t+vc*(1-g.cd.t-g.cd.b);[a.fx,a.fy]=dispToAnn(u,v,g.r);}
     refreshAnn();});
@@ -1451,7 +1461,7 @@ $('#nSign').onclick=()=>openSign(src=>{if(ANSEL&&ANSEL.a.type==='sign'){ANSEL.a.
     (p.ann=p.ann||[]).push(a);ANSEL={p,a};annChanged();},true);
 })();
 /* double-clic sur un élément posé : modifier le texte sur place, ou refaire la signature */
-function annEdit(el){const a=el._a,p=el._p;ANSEL={p,a};if(a.type==='ink')return;
+function annEdit(el){const a=el._a,p=el._p;ANSEL={p,a};if(a.type==='ink'||a.type==='box')return;
   if(a.type==='sign'){openSign(src=>{a.src=src;annChanged();});return;}
   const g=el._g,k=g.disp*g.q.s/PT,w=el.parentNode;const r=el.getBoundingClientRect(),wr=w.getBoundingClientRect();
   const ta=document.createElement('textarea');ta.value=a.txt||'';const fpx=a.fs*k;
@@ -1546,14 +1556,14 @@ async function editPdfText(p,X,Y){
   },true);
 })();
 /* ---------- barre d'outils ---------- */
-const TH={select:'Double-clic sur un texte du PDF : le modifier · double-clic ailleurs sur une page : l’ouvrir (rogner, annoter)',text:'Surligne du texte puis Ctrl+C pour le copier · double-clic sur un texte du PDF pour le modifier',addtext:'Clique sur une page à l’endroit où mettre le texte',sign:'Clique sur une page à l’endroit où signer',stamp:'Choisis un cachet, puis clique sur la page (plusieurs fois si besoin) · Échap : terminer',check:'Clique au centre de chaque case à cocher · Échap : terminer',pen:'Dessine sur la page, au doigt ou au stylet · Échap : terminer',crop:'Clique sur une page pour la rogner ou régler ses niveaux'};
+const TH={select:'Double-clic sur un texte du PDF : le modifier · double-clic ailleurs sur une page : l’ouvrir (rogner, annoter)',text:'Surligne du texte puis Ctrl+C pour le copier · double-clic sur un texte du PDF pour le modifier',addtext:'Clique sur une page à l’endroit où mettre le texte',sign:'Clique sur une page à l’endroit où signer',stamp:'Choisis un cachet, puis clique sur la page (plusieurs fois si besoin) · Échap : terminer',check:'Clique au centre de chaque case à cocher · Échap : terminer',pen:'Dessine sur la page, au doigt ou au stylet · Échap : terminer',erase:'Tire un rectangle sur la partie à cacher (couleur du papier) · Échap : terminer',crop:'Clique sur une page pour la rogner ou régler ses niveaux'};
 let TOOL='select';
 function setTool(t){TOOL=t;if(t!=='select'&&typeof ANSEL!=='undefined'&&ANSEL){ANSEL=null;try{refreshAnn();}catch(e){}}document.querySelectorAll('#tools [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));
-  ['select','text','addtext','sign','stamp','check','crop','pen'].forEach(k=>document.body.classList.toggle('t-'+k,k===t));if(t==='stamp')stRenderBar();if(t==='pen')pnSync();else document.body.classList.remove('pn-scroll');$('#toolHint').textContent='';tbSync();}
-const TN={text:'Copier du texte',addtext:'Ajouter du texte',sign:'Signer',stamp:'Cachet',check:'Cocher',crop:'Recadrer',pen:'Écriture manuscrite'};
+  ['select','text','addtext','sign','stamp','check','crop','pen','erase'].forEach(k=>document.body.classList.toggle('t-'+k,k===t));if(t==='stamp')stRenderBar();if(t==='pen')pnSync();else document.body.classList.remove('pn-scroll');$('#toolHint').textContent='';tbSync();}
+const TN={text:'Copier du texte',addtext:'Ajouter du texte',sign:'Signer',stamp:'Cachet',check:'Cocher',crop:'Recadrer',pen:'Écriture manuscrite',erase:'Effacer une zone'};
 /* réglages de l'outil : petit bloc en haut à gauche des feuilles (comme Vecto) */
 function tbSync(){if(window.AtelierZoom&&AtelierZoom.on)return;const a=ANSEL&&ANSEL.a,tb=$('#toolBar');if(!tb)return;let t;try{t=TOOL;}catch(e){return;}
-  tb.hidden=!(a||['sign','stamp','check','pen','addtext'].includes(t));$('#tbName').hidden=!!a;$('#tbHint').hidden=!!a;$('#tbSign').hidden=!!a||t!=='sign';$('#tbStamp').hidden=!!a||t!=='stamp';$('#tbCheck').hidden=!!a||t!=='check';$('#tbPen').hidden=!!a||t!=='pen';$('#tbAdd').hidden=!!a||t!=='addtext';
+  tb.hidden=!(a||['sign','stamp','check','pen','addtext','erase'].includes(t));$('#tbName').hidden=!!a;$('#tbHint').hidden=!!a;$('#tbSign').hidden=!!a||t!=='sign';$('#tbStamp').hidden=!!a||t!=='stamp';$('#tbCheck').hidden=!!a||t!=='check';$('#tbPen').hidden=!!a||t!=='pen';$('#tbAdd').hidden=!!a||t!=='addtext';$('#tbErase').hidden=!!a||t!=='erase';
   $('#tbName').textContent=TN[t]||'';$('#tbHint').textContent=TH[t]||'';}
 document.querySelectorAll('#tools [data-tool]').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
 $('#zIn').onclick=()=>zoomCenter(ZOOM.z*1.25);$('#zOut').onclick=()=>zoomCenter(ZOOM.z/1.25);
@@ -1578,6 +1588,19 @@ $('#sheets').addEventListener('click',e=>{if(e.target.closest('.an'))return;
   if(TOOL==='stamp'){const st=stCur();if(!st){stOpen();return;}const pw=r%180?h.p.h:h.p.w;const a={type:'sign',fx:h.fx,fy:h.fy,sw:Math.min((st.sw||40)*PT,pw*0.5),src:stSrc(st)};a.rot=(360-r)%360;(h.p.ann=h.p.ann||[]).push(a);annChanged();return;}/* pas de sélection : les réglages de l'outil restent visibles pour en poser d'autres */
   if(TOOL==='addtext'){const o={type:'text',fx:h.fx,fy:h.fy,fs:12,col:'#000000',txt:'Texte'};const fn=$('#adFont').value;if(fn){o.font=fcss(fn);fload(fn).then(()=>refreshAnn());}add(o);}
   else{const pw=r%180?h.p.h:h.p.w;const put=src=>add({type:'sign',fx:h.fx,fy:h.fy,sw:Math.min(50*PT,pw*0.4),src});const s0=signSaved();if(s0)put(s0);else openSign(put);}});
+/* ---------- effacer une zone : un rectangle de la couleur du papier posé sur la page (annotation `box`) ---------- */
+(function(){const box=$('#sheets');let st=null;
+  box.addEventListener('pointerdown',e=>{if(TOOL!=='erase'||(e.pointerType==='mouse'&&e.button!==0))return;const iw=e.target.closest('.shw');if(!iw)return;const h=sheetHit(e);if(!h||h.p.blank)return;
+    e.preventDefault();e.stopPropagation();const d=document.createElement('div');d.style.cssText='position:fixed;pointer-events:none;z-index:50;border:1px dashed var(--acc);background:'+($('#erCol').value||'#fff')+'cc';document.body.appendChild(d);
+    st={iw,p:h.p,h0:h,x:e.clientX,y:e.clientY,d};try{box.setPointerCapture(e.pointerId);}catch(x){}mv(e);},true);
+  function mv(e){if(!st)return;const l=Math.min(st.x,e.clientX),t=Math.min(st.y,e.clientY);Object.assign(st.d.style,{left:l+'px',top:t+'px',width:Math.abs(e.clientX-st.x)+'px',height:Math.abs(e.clientY-st.y)+'px'});}
+  box.addEventListener('pointermove',e=>{if(st){e.preventDefault();mv(e);}},true);
+  box.addEventListener('pointerup',e=>{if(!st)return;const s=st;st=null;s.d.remove();const h1=sheetHit({target:s.iw,clientX:e.clientX,clientY:e.clientY},s.p);if(!h1)return;
+    const cl=v=>Math.max(0,Math.min(1,v)),x0=cl(s.h0.fx),y0=cl(s.h0.fy),x1=cl(h1.fx),y1=cl(h1.fy),p=s.p;const w=Math.abs(x1-x0)*p.w,hh=Math.abs(y1-y0)*p.h;
+    if(w<2||hh<2)return;/* simple clic : rien */
+    (p.ann=p.ann||[]).push({type:'box',fx:(x0+x1)/2,fy:(y0+y1)/2,sw:w,ar:hh/w,rot:0,col:$('#erCol').value||'#ffffff'});annChanged();},true);
+  box.addEventListener('pointercancel',()=>{if(st){st.d.remove();st=null;}},true);
+})();
 /* ---------- écriture manuscrite : stylo, surligneur, gomme ---------- */
 const PN={m:'pen',w:{pen:0.7,hl:5},col:{pen:'#000000',hl:'#ffe14d'}};
 function pnSync(){document.querySelectorAll('#pnMode [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===PN.m));document.body.classList.toggle('pn-scroll',PN.m==='scroll');
@@ -1615,7 +1638,7 @@ function inkNear(a,p,fx,fy,tol){const wpt=a.sw,hpt=a.sw*a.ar,x0=a.fx*p.w-wpt/2,y
 })();
 document.addEventListener('keydown',e=>{if($('#edDlg').open||$('#sgDlg').open||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
   const m={v:'select',t:'text'}[e.key.toLowerCase()];if(m)setTool(m);});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(TOOL==='stamp'||TOOL==='check'||TOOL==='pen')&&!document.querySelector('dialog[open]')&&!(window.RDON))setTool('select');});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(TOOL==='stamp'||TOOL==='check'||TOOL==='pen'||TOOL==='erase')&&!document.querySelector('dialog[open]')&&!(window.RDON))setTool('select');});
 setTool('select');
 /* le curseur « Taille » garde le focus après usage : ses flèches haut/bas changeaient le zoom. Elles font maintenant défiler toute la fenêtre, quel que soit le zoom (gauche/droite règlent toujours la taille) */
 document.addEventListener('keydown',e=>{if(e.target.id!=='zoomR'||(e.key!=='ArrowUp'&&e.key!=='ArrowDown')||e.ctrlKey||e.metaKey||e.altKey)return;
