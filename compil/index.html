@@ -469,7 +469,21 @@ function saveOpt(){try{localStorage.setItem('atelierCompil.opt',JSON.stringify(S
 function pgSize(w,h){w=+w;h=+h;const STD={A6:[105,148],A5:[148,210],A4:[210,297],A3:[297,420],A2:[420,594],A1:[594,841],Letter:[215.9,279.4],Legal:[215.9,355.6]};
   for(const n in STD){const [a,b]=STD[n];if(Math.abs(w-a)<1.5&&Math.abs(h-b)<1.5)return n+' portrait';if(Math.abs(w-b)<1.5&&Math.abs(h-a)<1.5)return n+' landscape';}
   return w+'mm '+h+'mm';}
-async function addFiles(list){const wasEmpty=!S.pages.length;try{return await addFiles0(list);}finally{if(wasEmpty&&S.pages.length)actualOnOpen();}}
+/* « créé avec La Suite » : rouvrir modifiable ou ajouter comme PDF ordinaire ; la case « pour tous les fichiers » (si plusieurs sont chargés) garde le choix jusqu'à la fin du lot */
+let REOPEN_ALL=null;
+function askReopen(name,multi){
+  if(REOPEN_ALL!==null)return Promise.resolve(REOPEN_ALL);
+  return new Promise(res=>{const d=document.createElement('dialog');d.style.cssText='max-width:min(520px,92vw);padding:22px 24px;border:0;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.3);font:inherit';
+    const t=document.createElement('div');t.style.cssText='font-weight:600;font-size:16px;margin-bottom:10px';t.textContent='Document créé avec La Suite';
+    const m=document.createElement('div');m.style.cssText='margin-bottom:14px;line-height:1.45';m.textContent='« '+name+' » a été créé avec La Suite (PDF). Le rouvrir modifiable (pages, textes, signatures, réglages) ou l’ajouter comme un PDF ordinaire ?';
+    const lab=document.createElement('label');lab.style.cssText='display:'+(multi?'flex':'none')+';flex-direction:row;align-items:center;gap:8px;margin-bottom:16px';const cb=document.createElement('input');cb.type='checkbox';lab.append(cb,'Faire pareil pour tous les fichiers');
+    const bar=document.createElement('div');bar.style.cssText='display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap';
+    const mk=(txt,v,cls)=>{const b=document.createElement('button');b.type='button';b.className='btn'+(cls?' '+cls:'');b.textContent=txt;b.onclick=()=>{if(multi&&cb.checked)REOPEN_ALL=v;d.close();d.remove();res(v);};return b;};
+    const bo=mk('Rouvrir modifiable',true,'primary'),bp=mk('PDF ordinaire',false);bar.append(bp,bo);
+    d.addEventListener('cancel',e=>{e.preventDefault();bp.click();});
+    d.append(t,m,lab,bar);document.body.appendChild(d);d.showModal();bo.focus();});}
+async function addFiles(list){const top=REOPEN_ALL===null;try{return await addFiles1(list);}finally{if(top)REOPEN_ALL=null;}}
+async function addFiles1(list){const wasEmpty=!S.pages.length;try{return await addFiles0(list);}finally{if(wasEmpty&&S.pages.length)actualOnOpen();}}
 async function addFiles0(list){
   // présentations PowerPoint : converties en PDF (une page par diapo)
   if([...list].some(f=>/\.pptx$/i.test(f.name))){const out=[];for(const f of list){if(!/\.pptx$/i.test(f.name)){out.push(f);continue;}try{out.push(await pptxToPdf(f));}catch(e){alert('« '+f.name+' » : '+(e.message||e));}finally{await busy();}}list=out;}
@@ -483,7 +497,7 @@ async function addFiles0(list){
       if(ext==='pdf'||f.type==='application/pdf'){
         const doc=await pdfjsLib.getDocument({data:new Uint8Array(bytes.slice(0))}).promise;
         // PDF enregistré par l'Atelier : on peut le rouvrir avec ses pages modifiables
-        try{const att=await doc.getAttachments();if(att&&att['atelier-compil.json']&&confirm('« '+f.name+' » a été créé avec La Suite (PDF).\n\nOK : le rouvrir modifiable (pages, textes, signatures, réglages)\nAnnuler : l’ajouter comme un PDF ordinaire')){await restoreAtelier(att,f.name);doc.destroy();continue;}}catch(e){console.error(e);}
+        try{const att=await doc.getAttachments();if(att&&att['atelier-compil.json']&&await askReopen(f.name,files.length-files.indexOf(f)>1)){await restoreAtelier(att,f.name);doc.destroy();continue;}}catch(e){console.error(e);}
         S.files.set(id,{id,name:f.name,type:'pdf',bytes,doc});
         const tm=thumbMax(S.pages.length+doc.numPages);
         for(let i=1;i<=doc.numPages;i++){
