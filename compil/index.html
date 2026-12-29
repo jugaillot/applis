@@ -970,15 +970,18 @@ async function exportPDF(over){
   const msgs=[];if(RASTERED)msgs.push(RASTERED+' page'+(RASTERED>1?'s':'')+' de ce PDF n’a pas pu être recopiée telle quelle (fichier un peu abîmé) : '+(RASTERED>1?'elles sont passées':'elle est passée')+' en image haute définition (300 dpi).');if(note)msgs.push(note);
   if(msgs.length)setTimeout(()=>alert(msgs.join('\n\n')),50);
 }
+const PRT={box:null,timers:[],after:null,run:false};
 async function printPDF(){
-  if(!S.pages.length)return;
+  if(!S.pages.length||PRT.run)return;PRT.run=true;/* pas deux préparations en même temps (Ctrl+P + clic) : la 2e effaçait la boîte de la 1re */
   /* on imprime des images haute définition des feuilles, depuis la page elle-même :
      fiable quel que soit le nombre de pages (l'aperçu PDF dans un cadre caché ne l'est pas) */
-  let box=$('#printBox');if(box)box.remove();
+  /* le nettoyage d'une impression précédente ne doit jamais toucher celle-ci : sinon la feuille de style (dans la boîte) disparaît et le navigateur imprime l'écran de l'appli */
+  PRT.timers.forEach(clearTimeout);PRT.timers=[];if(PRT.after){removeEventListener('afterprint',PRT.after);PRT.after=null;}
+  let box=$('#printBox');if(box)box.remove();PRT.box=null;
   try{
     const bytes=await buildPDF();
     const pdf=await pdfjsLib.getDocument({data:bytes.slice?bytes.slice(0):bytes,isEvalSupported:false}).promise;
-    box=document.createElement('div');box.id='printBox';document.body.appendChild(box);
+    box=document.createElement('div');box.id='printBox';document.body.appendChild(box);PRT.box=box;
     let css='@media print{body>*:not(#printBox){display:none!important}#printBox{display:block!important}html,body{background:#fff!important;height:auto!important;overflow:visible!important}}#printBox{display:none}#printBox img{display:block;break-after:page;page-break-after:always}#printBox img:last-of-type{break-after:auto;page-break-after:auto}';
     const sizes=new Map();
     for(let n=1;n<=pdf.numPages;n++){
@@ -1000,10 +1003,11 @@ async function printPDF(){
     await Promise.all([...box.querySelectorAll('img')].map(im=>im.decode?im.decode().catch(()=>{}):0));
     try{pdf.destroy();}catch(e){}
     await busy();
+    const mine=box;const clean=()=>{if(PRT.box!==mine)return;mine.querySelectorAll('img').forEach(im=>URL.revokeObjectURL(im.src));mine.remove();PRT.box=null;};
+    PRT.after=()=>{PRT.after=null;PRT.timers.push(setTimeout(clean,45000));};window.addEventListener('afterprint',PRT.after,{once:true});PRT.timers.push(setTimeout(clean,30*60000));   /* gardé jusqu'à la fin : plusieurs exemplaires */
     window.print();
   }catch(e){console.error(e);await busy();alert('Impression impossible : '+(e.message||e));}
-  const clean=()=>{const b=$('#printBox');if(b){b.querySelectorAll('img').forEach(im=>URL.revokeObjectURL(im.src));b.remove();}};
-  window.addEventListener('afterprint',()=>setTimeout(clean,45000),{once:true});setTimeout(clean,30*60000);   /* gardé jusqu'à la fin : plusieurs exemplaires */
+  finally{PRT.run=false;}
 }
 
 /* ---------- interactions pages ---------- */
