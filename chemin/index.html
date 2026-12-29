@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#d4537e">
+<title>Mon chemin</title>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).then(r=>r.update()).catch(()=>{}));}</script>
+<script src="../lib/sync.js"></script>
+<style>
+:root{--acc:#d4537e;--acc2:#fbeaf0;--ink:#3b2630;--mut:#8a6f7a;--bg:#fff7f2;--line:#f1dde0;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Arial Rounded MT Bold",ui-rounded,system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent;line-height:1.5}
+header{position:sticky;top:0;z-index:5;background:var(--acc2);border-bottom:1px solid var(--line);padding:env(safe-area-inset-top) 0 0}
+.top{display:flex;align-items:center;gap:8px;padding:8px 12px;max-width:640px;margin:auto}
+.top h1{font-size:19px;margin:0;flex:1;font-weight:500;white-space:nowrap}
+#bdg{font-size:12px;min-width:0;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.voix svg{flex:none}
+.top h1 span{color:var(--acc)}
+.top button,.top a{white-space:nowrap;background:#fff;border:1px solid var(--line);color:var(--ink);font:inherit;font-size:14px;padding:6px 12px;border-radius:99px;text-decoration:none;cursor:pointer}
+#bdg{flex:0 0 auto}
+main{max-width:640px;margin:auto;padding:12px 12px 96px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;padding:8px 4px 6px;font:inherit;font-size:12.5px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
+nav button.on{color:var(--acc);font-weight:500}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:10px}
+.card h2{font-size:16px;font-weight:500;margin:0 0 4px}
+.mut{color:var(--mut);font-size:13px}
+.big{font-size:18px;font-weight:500;line-height:1.4}
+.btn{font:inherit;font-size:15px;border:1.5px solid var(--acc);background:#fff;color:var(--acc);border-radius:99px;padding:9px 18px;cursor:pointer}
+.btn.pri{background:var(--acc);color:#fff}
+.btn.ghost{border-color:var(--line);color:var(--mut)}
+.btn.w{width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font:inherit;font-size:14px;border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:99px;padding:7px 13px;cursor:pointer}
+.chip.on{border-color:var(--acc);background:var(--acc2);color:#72243e}
+.opt{display:block;width:100%;text-align:left;font:inherit;font-size:15px;border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:16px;padding:11px 14px;margin-bottom:8px;cursor:pointer}
+.opt.on{border-color:var(--acc);background:var(--acc2)}
+textarea,input[type=text]{width:100%;font:inherit;font-size:15px;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff;color:var(--ink)}
+textarea{min-height:72px;resize:vertical}
+.err{color:#a32d2d;font-size:13px;min-height:19px;margin:4px 0}
+.meteo{display:flex;justify-content:space-between;gap:4px;margin:8px 0}
+.meteo button{flex:1;background:none;border:2px solid transparent;border-radius:16px;padding:6px 2px;font:inherit;font-size:11.5px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.meteo button.on{border-color:var(--acc);background:var(--acc2);color:var(--ink)}
+.pill{display:inline-block;font-size:12.5px;padding:3px 10px;border-radius:99px;margin:0 4px 4px 0}
+.steps{display:flex;gap:5px;margin-bottom:10px}
+.steps i{flex:1;height:5px;border-radius:9px;background:var(--line)}
+.steps i.on{background:var(--acc)}
+.voix{display:flex;gap:10px;align-items:flex-start}
+.voix .t{font-size:14.5px}
+.voix b{display:block;font-weight:500;font-size:13px}
+.parc{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);cursor:pointer}
+.parc:first-of-type{border-top:0}
+.jal{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);cursor:pointer;font-size:15px}
+.jal:first-of-type{border-top:0}
+.dot{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--acc);margin-top:1px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px}
+.dot.on{background:var(--acc)}
+.dot.cur{box-shadow:0 0 0 4px var(--acc2)}
+.ent{border-top:1px solid var(--line);padding:10px 0}
+.ent:first-of-type{border-top:0}
+.toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:9px 18px;font-size:14px;z-index:20}
+.who{display:flex;gap:10px;margin:14px 0}
+.who .btn{flex:1;font-size:17px;padding:16px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="k-seed" viewBox="0 0 48 48"><path d="M24 17V10" stroke="#639922" stroke-width="2" stroke-linecap="round" fill="none"/><ellipse cx="19" cy="9" rx="5" ry="3" transform="rotate(-25 19 9)" fill="#EAF3DE" stroke="#639922" stroke-width="2"/><ellipse cx="29" cy="9" rx="5" ry="3" transform="rotate(25 29 9)" fill="#EAF3DE" stroke="#639922" stroke-width="2"/><circle cx="24" cy="30" r="14" fill="#FAEEDA" stroke="#BA7517" stroke-width="2"/><circle cx="19" cy="29" r="1.7" fill="#854F0B"/><circle cx="29" cy="29" r="1.7" fill="#854F0B"/><path d="M21.5 33q2.5 2.8 5 0" stroke="#854F0B" stroke-width="1.8" stroke-linecap="round" fill="none"/><ellipse cx="15.5" cy="33.5" rx="2.4" ry="1.6" fill="#F4C0D1"/><ellipse cx="32.5" cy="33.5" rx="2.4" ry="1.6" fill="#F4C0D1"/></symbol>
+<symbol id="k-plant" viewBox="0 0 48 48"><path d="M24 17V7" stroke="#639922" stroke-width="2" stroke-linecap="round" fill="none"/><ellipse cx="17" cy="9" rx="6" ry="3.4" transform="rotate(-30 17 9)" fill="#C0DD97" stroke="#639922" stroke-width="2"/><ellipse cx="31" cy="9" rx="6" ry="3.4" transform="rotate(30 31 9)" fill="#C0DD97" stroke="#639922" stroke-width="2"/><circle cx="24" cy="30" r="14" fill="#EAF3DE" stroke="#639922" stroke-width="2"/><circle cx="19" cy="29" r="1.7" fill="#27500A"/><circle cx="29" cy="29" r="1.7" fill="#27500A"/><path d="M21.5 33q2.5 2.8 5 0" stroke="#27500A" stroke-width="1.8" stroke-linecap="round" fill="none"/><ellipse cx="15.5" cy="33.5" rx="2.4" ry="1.6" fill="#F4C0D1"/><ellipse cx="32.5" cy="33.5" rx="2.4" ry="1.6" fill="#F4C0D1"/></symbol>
+<symbol id="k-flower" viewBox="0 0 48 48"><circle cx="24" cy="5" r="3.6" fill="#FBEAF0" stroke="#D4537E" stroke-width="2"/><circle cx="17" cy="10" r="3.6" fill="#FBEAF0" stroke="#D4537E" stroke-width="2"/><circle cx="31" cy="10" r="3.6" fill="#FBEAF0" stroke="#D4537E" stroke-width="2"/><circle cx="24" cy="12" r="3" fill="#FAC775" stroke="#BA7517" stroke-width="2"/><circle cx="24" cy="30" r="14" fill="#FBEAF0" stroke="#D4537E" stroke-width="2"/><circle cx="19" cy="29" r="1.7" fill="#72243E"/><circle cx="29" cy="29" r="1.7" fill="#72243E"/><path d="M21 33q3 3.4 6 0" stroke="#72243E" stroke-width="1.8" stroke-linecap="round" fill="none"/><ellipse cx="15.5" cy="33.5" rx="2.4" ry="1.6" fill="#F4C0D1"/><ellipse cx="32.5" cy="33.5" rx="2.4" ry="1.6" fill="#F4C0D1"/></symbol>
+<symbol id="k-moon" viewBox="0 0 48 48"><circle cx="24" cy="30" r="14" fill="#EEEDFE" stroke="#7F77DD" stroke-width="2"/><path d="M16.5 29q2.5-2.4 5 0M26.5 29q2.5-2.4 5 0" stroke="#3C3489" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M22 34q2 1.6 4 0" stroke="#3C3489" stroke-width="1.8" stroke-linecap="round" fill="none"/><ellipse cx="15.5" cy="33.5" rx="2.4" ry="1.6" fill="#F4C0D1"/><ellipse cx="32.5" cy="33.5" rx="2.4" ry="1.6" fill="#F4C0D1"/><path d="M36 12h6l-6 6h6" stroke="#7F77DD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+</defs></svg>
+<header><div class="top"><h1><span>Mon</span> chemin</h1><span id="bdg"></span><button id="bWho" aria-label="Changer de personne"></button><a href="../" title="Retour à La Suite">La Suite</a></div></header>
+<main id="app"></main>
+<nav id="nav" aria-label="Sections"></nav>
+<script>
+(function(){
+'use strict';
+var C=null, LS='atelier.chemin', LW='atelier.chemin.qui';
+var S={v:1,p:{}}, who=''; try{who=localStorage.getItem(LW)||''}catch(e){}
+var T={tab:'home',flow:null,cat:0,filtre:0,err:''};
+var $=function(s){return document.querySelector(s)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function pad(n){return n<10?'0'+n:''+n}
+function dk(d){d=d||new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function nomJ(k,long){var d=new Date(k+'T12:00:00');return d.toLocaleDateString('fr-FR',long?{weekday:'long',day:'numeric',month:'long'}:{weekday:'short',day:'numeric',month:'short'})}
+function ago(k){return Math.round((new Date(dk()+'T12:00:00')-new Date(k+'T12:00:00'))/864e5)}
+function P(){if(!S.p[who])S.p[who]={days:{},jal:{},seen:{}};return S.p[who]}
+function dayR(k){return P().days[k||dk()]||null}
+function dayW(k){var p=P();k=k||dk();if(!p.days[k])p.days[k]={sits:[]};if(!p.days[k].sits)p.days[k].sits=[];p.days[k].mod=Date.now();return p.days[k]}
+function cat(id){return C.cats.filter(function(c){return c.id===id})[0]}
+function nJal(id){var j=P().jal[id];return j?j.n||0:0}
+function setJal(id,n){P().jal[id]={n:Math.max(0,Math.min(5,n)),mod:Date.now()};save()}
+function merge(a,b){
+ if(!b||!b.p)return a;
+ for(var w in b.p){var x=a.p[w]||(a.p[w]={days:{},jal:{},seen:{}}),y=b.p[w];
+  for(var k in y.days){var d=y.days[k];if(!x.days[k]||(d.mod||0)>(x.days[k].mod||0))x.days[k]=d}
+  for(var c in y.jal){if(!x.jal[c]||(y.jal[c].mod||0)>(x.jal[c].mod||0))x.jal[c]=y.jal[c]}
+  for(var s in y.seen){x.seen[s]=Math.max(x.seen[s]||0,y.seen[s])}}
+ return a}
+function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+ clearTimeout(save.t);save.t=setTimeout(function(){if(window.AtelierSync){try{AtelierSync.save('reglages','reglages.chemin','Mon chemin — points du jour, jalons et journal',S)}catch(e){}}},800)}
+function toast(m){var t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove()},2200)}
+
+/* ---------- visages ---------- */
+var MC={1:['#EEEDFE','#7F77DD','#3C3489'],2:['#E6F1FB','#378ADD','#0C447C'],3:['#EAF3DE','#639922','#27500A'],4:['#FAEEDA','#BA7517','#633806'],5:['#FBEAF0','#D4537E','#72243E']};
+var MOUTH={1:'M8.5 16.5q3.5-3.2 7 0',2:'M9 15.8q3-1.8 6 0',3:'M9.5 15h5',4:'M8.5 14q3.5 3.4 7 0',5:'M7.8 13.6q4.2 5.4 8.4 0'};
+var MLAB={1:'Lourd',2:'Tendu',3:'Entre-deux',4:'Bien',5:'Rayonnant'};
+function face(c,m,sz,at){return '<svg '+(at||'')+' width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="'+c[0]+'" stroke="'+c[1]+'" stroke-width="2"/><circle cx="8.6" cy="10" r="1.3" fill="'+c[2]+'"/><circle cx="15.4" cy="10" r="1.3" fill="'+c[2]+'"/><path d="'+m+'" stroke="'+c[2]+'" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>'}
+function mface(v,sz,at){return face(MC[v],MOUTH[v],sz,at)}
+var V={samira:['Samira','soigne',['#FBEAF0','#D4537E','#72243E']],mireille:['Mireille','sème',['#EAF3DE','#639922','#27500A']],anselme:['Anselme','organise',['#E6F1FB','#378ADD','#0C447C']],dylan:['Dylan','répare',['#FAEEDA','#BA7517','#633806']],lea:['Léa','crée',['#EEEDFE','#7F77DD','#3C3489']],joseph:['Joseph','relie',['#E1F5EE','#1D9E75','#085041']]};
+function vface(k,sz){return face(V[k][2],MOUTH[4],sz)}
+function plant(c,sz){var n=nJal(c),last=lastPr(c),st='k-seed';
+ if(n>=4)st='k-flower';else if(n>=2)st='k-plant';
+ if(last&&ago(last)>14&&n<5)st='k-moon';
+ return '<svg width="'+sz+'" height="'+sz+'" aria-hidden="true" style="flex:none"><use href="#'+st+'"/></svg>'}
+function lastPr(c){var p=P(),best='';for(var k in p.days){var d=p.days[k];if(d.cat===c||(d.sits||[]).some(function(s){return s.cat===c})){if(k>best)best=k}}return best}
+
+/* ---------- contenu ---------- */
+var JSVG=function(n,cur){var h='<svg viewBox="0 0 180 22" width="100%" height="22" role="img" aria-label="'+n+' jalons sur 5">';
+ for(var i=0;i<5;i++){var x=11+i*39;if(i)h+='<path d="M'+(x-31)+' 11H'+(x-11)+'" stroke="#d4537e" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round" opacity=".5"/>';
+  if(i<n)h+='<circle cx="'+x+'" cy="11" r="8" fill="#fbeaf0" stroke="#d4537e" stroke-width="2.5"/><path d="M'+(x-3.5)+' 11l2.5 2.5l4.5-5" stroke="#d4537e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
+  else if(i===n&&cur)h+='<circle cx="'+x+'" cy="11" r="9" fill="none" stroke="#d4537e" stroke-width="2" opacity=".5"/><circle cx="'+x+'" cy="11" r="4.5" fill="#d4537e"/>';
+  else h+='<circle cx="'+x+'" cy="11" r="6" fill="none" stroke="#d4537e" stroke-width="2" stroke-dasharray="3 3" opacity=".6"/>'}
+ return h+'</svg>'};
+
+/* ---------- courbe de météo ---------- */
+function courbe(){
+ var p=P(),ks=Object.keys(p.days).filter(function(k){return p.days[k].meteo}).sort().slice(-14);
+ if(ks.length<2)return '<p class="mut">Fais ton point du jour pendant quelques jours : ta courbe apparaîtra ici.</p>';
+ var vals=ks.map(function(k){return p.days[k].meteo});
+ var sm=vals.map(function(v,i){var a=vals.slice(Math.max(0,i-1),i+2);return a.reduce(function(s,x){return s+x},0)/a.length});
+ var x0=40,x1=322,pts=sm.map(function(v,i){return [x0+(x1-x0)*i/(sm.length-1),104-(v-1)*20]});
+ var d='M'+pts[0][0].toFixed(1)+' '+pts[0][1].toFixed(1);
+ for(var i=0;i<pts.length-1;i++){var a=pts[Math.max(0,i-1)],b=pts[i],c=pts[i+1],e=pts[Math.min(pts.length-1,i+2)];
+  d+='C'+(b[0]+(c[0]-a[0])/6).toFixed(1)+' '+(b[1]+(c[1]-a[1])/6).toFixed(1)+' '+(c[0]-(e[0]-b[0])/6).toFixed(1)+' '+(c[1]-(e[1]-b[1])/6).toFixed(1)+' '+c[0].toFixed(1)+' '+c[1].toFixed(1)}
+ var last=pts[pts.length-1],lv=Math.max(1,Math.min(5,Math.round(vals[vals.length-1])));
+ var dots=pts.slice(0,-1).map(function(q){return '<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="3.5" fill="#fbeaf0" stroke="#d4537e" stroke-width="2.2"/>'}).join('');
+ return '<svg viewBox="0 0 340 124" width="100%" role="img" aria-label="Ta météo intérieure sur '+ks.length+' jours"><rect x="34" y="8" width="300" height="108" rx="16" fill="#fbeaf0" opacity=".5"/><path d="M40 74H330" stroke="#ed93b1" stroke-width="1.5" stroke-dasharray="3 6" stroke-linecap="round"/><path d="'+d+'" stroke="#d4537e" stroke-width="3.5" stroke-linecap="round" fill="none"/>'+dots+mface(lv,26,'x="'+(last[0]-13).toFixed(1)+'" y="'+(last[1]-13).toFixed(1)+'"')+'<text x="2" y="26" fill="#8a6f7a" font-size="11">léger</text><text x="2" y="112" fill="#8a6f7a" font-size="11">lourd</text></svg>'}
+
+/* ---------- axe proposé ---------- */
+function proposer(d){
+ var sc={},why={};C.cats.forEach(function(c){sc[c.id]=0});
+ function add(id,pts,txt){sc[id]+=pts;if(!why[id]||pts>why[id][0])why[id]=[pts,txt]}
+ (d.avec||[]).forEach(function(a){var id=C.avec[a];if(id)add(id,3,'tu as parlé d\u2019une tension avec « '+a+' »')});
+ (d.besoin||[]).forEach(function(b){var m=C.besoins[b];if(m){add(m[0],2,'ton besoin de « '+b+' »');if(m[1])add(m[1],1,'ton besoin de « '+b+' »')}});
+ C.cats.forEach(function(c){var l=lastPr(c.id),g=l?Math.min(30,ago(l)):30;sc[c.id]+=g/40;if(!why[c.id])why[c.id]=[0,l?'tu n\u2019y as pas touché depuis '+ago(l)+' jours':'tu ne l\u2019as pas encore explorée']});
+ return C.cats.slice().sort(function(a,b){return sc[b.id]-sc[a.id]}).slice(0,3).map(function(c){return {c:c,why:why[c.id][1]}})}
+function choisirSit(c){var seen=P().seen,best=null;c.sits.forEach(function(s){if(!best||(seen[s.id]||0)<(seen[best.id]||0))best=s});return best}
+
+/* ---------- affichage ---------- */
+function render(){
+ var nav=[['home','Aujourd\u2019hui','k-seed'],['jardin','Mon chemin','k-flower'],['journal','Journal','']];
+ $('#nav').innerHTML=nav.map(function(n){return '<button data-a="tab" data-v="'+n[0]+'" class="'+(T.tab===n[0]?'on':'')+'">'+(n[2]?'<svg width="26" height="26" aria-hidden="true"><use href="#'+n[2]+'"/></svg>':'<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="5" y="3" width="16" height="20" rx="4" fill="#fbeaf0" stroke="#d4537e" stroke-width="2"/><path d="M9 9h8M9 13h8M9 17h5" stroke="#d4537e" stroke-width="2" stroke-linecap="round"/></svg>')+n[1]+'</button>'}).join('');
+ $('#bWho').textContent=who?who.charAt(0).toUpperCase()+who.slice(1):'Qui ?';
+ var h;
+ if(!C)h='<p class="mut">Chargement…</p>';
+ else if(!who)h=vWho();
+ else if(T.tab==='home')h=vHome();
+ else if(T.tab==='jardin')h=vJardin();
+ else h=vJournal();
+ $('#app').innerHTML=h}
+function vWho(){return '<div class="card"><svg width="64" height="64" aria-hidden="true"><use href="#k-plant"/></svg><p class="big">Qui est là ?</p><p class="mut">Chacun·e garde son propre chemin. Tu pourras changer en haut à droite.</p><div class="who"><button class="btn pri" data-a="qui" data-v="julien">Julien</button><button class="btn pri" data-a="qui" data-v="claire">Claire</button></div></div>'}
+function stepsBar(n,t){var h='<div class="steps">';for(var i=1;i<=t;i++)h+='<i class="'+(i<=n?'on':'')+'"></i>';return h+'</div>'}
+
+function vHome(){
+ var f=T.flow;
+ if(f&&f.n==='check')return vCheck(f);
+ if(f&&f.n==='sit')return vSit(f);
+ if(f&&f.n==='soir')return vSoir(f);
+ var d=dayR(),h='';
+ h+='<div class="card" style="display:flex;gap:12px;align-items:center"><svg width="54" height="54" aria-hidden="true"><use href="#k-plant"/></svg><div><p class="big" style="margin:0">Bonjour '+esc(who.charAt(0).toUpperCase()+who.slice(1))+'</p><p class="mut" style="margin:0">'+esc(nomJ(dk(),true))+'</p></div></div>';
+ if(!d||!d.meteo){
+  h+='<div class="card"><h2>Ton point du jour</h2><p class="mut">Deux minutes pour poser comment tu vas. À partir de là, je te propose un axe pour aujourd\u2019hui.</p><button class="btn pri w" data-a="check">Commencer</button></div>'+
+   '<div class="card"><h2>Ou directement une situation</h2><p class="mut">Choisis une parcelle dans « Mon chemin ».</p></div>';
+ }else{
+  h+='<div class="card"><div style="display:flex;gap:10px;align-items:center">'+mface(d.meteo,40)+'<div><h2 style="margin:0">Ton point du jour</h2><span class="mut">'+MLAB[d.meteo]+(d.emo&&d.emo.length?' · '+esc(d.emo.join(', ')):'')+'</span></div></div>'+
+   (d.joie?'<p style="margin:8px 0 0"><b style="font-weight:500">Joie :</b> '+esc(d.joie)+'</p>':'')+(d.tension?'<p style="margin:6px 0 0"><b style="font-weight:500">Tension :</b> '+esc(d.tension)+'</p>':'')+'</div>';
+  if(d.cat){var c=cat(d.cat);h+='<div class="card" style="display:flex;gap:12px;align-items:center">'+plant(c.id,46)+'<div style="flex:1"><h2 style="margin:0">Axe du jour : '+esc(c.nom)+'</h2><span class="mut">'+nJal(c.id)+' jalon'+(nJal(c.id)>1?'s':'')+' sur 5</span></div></div>'}
+  (d.sits||[]).forEach(function(s){var sit=sitById(s.sid);h+='<div class="card"><h2>Situation vue</h2><p class="mut" style="margin:0 0 6px">'+esc(sit?sit.t:'')+'</p>'+(s.voix?'<div class="voix">'+vface(s.voix,30)+'<div class="t"><b>Piste tentée : '+esc(V[s.voix][0])+'</b>'+esc(s.piste||'')+'</div></div>':'<p class="mut">Tu as gardé ta propre façon de faire.</p>')+(sit?'<p style="margin:8px 0 0;background:#fbeaf0;border-radius:14px;padding:9px 12px"><b style="font-weight:500">Exercice :</b> '+esc(sit.x)+'</p>':'')+'</div>'});
+  h+='<div class="row"><button class="btn pri" data-a="sitcat" data-v="'+(d.cat||'')+'">Une situation</button><button class="btn" data-a="soir">Le soir</button></div>'+
+   '<p class="mut" style="margin-top:10px">'+(d.soir&&d.soir.txt?'Ta note du soir est gardée. Tu peux la compléter.':'Le soir, tu pourras noter ce que tu as appris.')+'</p>'}
+ return h}
+function sitById(id){for(var i=0;i<C.cats.length;i++)for(var j=0;j<C.cats[i].sits.length;j++)if(C.cats[i].sits[j].id===id)return C.cats[i].sits[j];return null}
+
+var EMO=['joyeux·se','serein·e','fier·e','ému·e','reconnaissant·e','fatigué·e','anxieux·se','en colère','triste','seul·e','frustré·e','agité·e'];
+function vCheck(f){
+ var d=f.d,h=stepsBar(f.s,4);
+ if(f.s===1){
+  h+='<div class="card"><h2>Ta météo intérieure</h2><div class="meteo">'+[1,2,3,4,5].map(function(v){return '<button data-a="met" data-v="'+v+'" class="'+(d.meteo===v?'on':'')+'" aria-label="'+MLAB[v]+'">'+mface(v,38)+MLAB[v]+'</button>'}).join('')+'</div>'+
+   '<p class="mut" style="margin:10px 0 6px">Quelques mots pour la préciser (facultatif)</p><div class="row">'+EMO.map(function(e){return '<button class="chip '+((d.emo||[]).indexOf(e)>=0?'on':'')+'" data-a="emo" data-v="'+esc(e)+'">'+esc(e)+'</button>'}).join('')+'</div>'+
+   '<div class="err" id="err" aria-live="polite">'+esc(T.err)+'</div><button class="btn pri w" data-a="next">Suite</button></div>'}
+ else if(f.s===2){
+  h+='<div class="card"><h2>Une joie ou une réussite</h2><p class="mut">Une phrase, ou rien si rien ne vient.</p><textarea id="joie" data-k="joie" placeholder="Aujourd\u2019hui, j\u2019ai aimé…">'+esc(d.joie||'')+'</textarea></div>'+
+   '<div class="card"><h2>Une tension</h2><p class="mut">Qu\u2019est-ce qui a gratté ?</p><textarea id="tension" data-k="tension" placeholder="Ce qui m\u2019a pesé…">'+esc(d.tension||'')+'</textarea><p class="mut" style="margin:10px 0 6px">Avec qui, ou où ?</p><div class="row">'+Object.keys(C.avec).map(function(a){return '<button class="chip '+((d.avec||[]).indexOf(a)>=0?'on':'')+'" data-a="avec" data-v="'+esc(a)+'">'+esc(a)+'</button>'}).join('')+'</div></div>'+
+   '<div class="row"><button class="btn ghost" data-a="back">Retour</button><button class="btn pri" style="flex:1" data-a="next">Suite</button></div>'}
+ else if(f.s===3){
+  h+='<div class="card"><h2>Un besoin pas comblé</h2><p class="mut">De quoi aurais-tu eu besoin ? Un ou deux choix.</p><div class="row">'+Object.keys(C.besoins).map(function(b){return '<button class="chip '+((d.besoin||[]).indexOf(b)>=0?'on':'')+'" data-a="bes" data-v="'+esc(b)+'">'+esc(b)+'</button>'}).join('')+'</div></div>'+
+   '<div class="row"><button class="btn ghost" data-a="back">Retour</button><button class="btn pri" style="flex:1" data-a="next">Voir l\u2019axe proposé</button></div>'}
+ else{
+  var pr=proposer(d);
+  h+='<div class="card"><h2>Où travailler aujourd\u2019hui ?</h2><p class="mut">Je te propose trois parcelles. Tu choisis.</p>'+pr.map(function(x,i){return '<button class="opt" data-a="axe" data-v="'+x.c.id+'"><span style="display:flex;gap:10px;align-items:center">'+plant(x.c.id,42)+'<span><b style="font-weight:500">'+esc(x.c.nom)+'</b>'+(i===0?' <span class="pill" style="background:#fbeaf0;color:#72243e">proposé</span>':'')+'<br><span class="mut">Parce que '+esc(x.why)+'</span></span></span></button>'}).join('')+
+   '<button class="opt" data-a="axe" data-v="0" style="text-align:center;color:var(--mut)">Pas de situation maintenant</button></div>'+
+   '<div class="row"><button class="btn ghost" data-a="back">Retour</button></div>'}
+ return h}
+
+function vSit(f){
+ var c=cat(f.c),s=sitById(f.sid),h=stepsBar(f.s,3);
+ h+='<p class="mut" style="margin:0 2px 6px">'+esc(c.parcours)+' · '+esc(c.nom)+'</p>';
+ if(f.s===1){
+  h+='<div class="card"><p class="big">'+esc(s.t)+'</p><p class="mut">Qu\u2019est-ce que tu fais, spontanément ?</p>'+
+   s.r.map(function(r,i){return '<button class="opt '+(f.reac===i?'on':'')+'" data-a="reac" data-v="'+i+'">'+esc(r)+'</button>'}).join('')+
+   '<textarea id="reacTxt" data-k="reacTxt" placeholder="Ou écris ta propre réaction…">'+esc(f.reacTxt||'')+'</textarea><div class="err" id="err" aria-live="polite">'+esc(T.err)+'</div><button class="btn pri w" data-a="next">Voir ce que d\u2019autres feraient</button></div>'+
+   '<div class="row"><button class="btn ghost" data-a="autresit">Une autre situation</button><button class="btn ghost" data-a="quit">Quitter</button></div>'}
+ else if(f.s===2){
+  h+='<div class="card"><h2>Autour de la table</h2><p class="mut">Chacun·e fait autrement. Aucune voix n\u2019a raison.</p>'+
+   s.v.map(function(v,i){return '<button class="opt '+(f.voix===i?'on':'')+'" data-a="voix" data-v="'+i+'"><span class="voix">'+vface(v[0],38)+'<span class="t"><b>'+esc(V[v[0]][0])+' · '+V[v[0]][1]+'</b>'+esc(v[1])+'</span></span></button>'}).join('')+
+   '<div class="err" id="err" aria-live="polite">'+esc(T.err)+'</div><button class="btn pri w" data-a="next">Je tente celle-ci cette semaine</button><button class="btn ghost w" style="margin-top:8px" data-a="aucune">Aucune, j\u2019ai ma façon de faire</button></div>'+
+   '<div class="row"><button class="btn ghost" data-a="back">Retour</button></div>'}
+ else{
+  h+='<div class="card"><h2>Ton petit exercice</h2><p class="big" style="background:#fbeaf0;border-radius:16px;padding:12px 14px">'+esc(s.x)+'</p>'+
+   '<p class="mut" style="margin:10px 0 6px">Qu\u2019est-ce que ton choix dit de toi ? (facultatif)</p><textarea id="note" data-k="note">'+esc(f.note||'')+'</textarea>'+
+   '<button class="btn pri w" style="margin-top:10px" data-a="fin">Terminer</button></div>'+
+   '<div class="row"><button class="btn ghost" data-a="back">Retour</button></div>'}
+ return h}
+
+function vSoir(f){
+ var d=dayR()||{},cid=f.cat||d.cat||(d.sits&&d.sits.length?d.sits[d.sits.length-1].cat:0)||0,n=cid?nJal(cid):0;
+ var h='<div class="card"><h2>Le soir</h2><p class="mut">Qu\u2019as-tu appris aujourd\u2019hui ?</p><textarea id="soirTxt" data-k="soirTxt" placeholder="Une phrase suffit.">'+esc(f.txt!=null?f.txt:(d.soir&&d.soir.txt)||'')+'</textarea>'+
+ '<p class="mut" style="margin:12px 0 6px">As-tu franchi un jalon ?</p><select id="soirCat" data-k="soirCat" style="width:100%;font:inherit;padding:10px;border-radius:14px;border:1.5px solid #f1dde0;background:#fff"><option value="0">Pas aujourd\u2019hui</option>'+C.cats.map(function(c){return '<option value="'+c.id+'"'+(c.id===(f.jcat!=null?f.jcat:(d.soir&&d.soir.jal)||0)?' selected':'')+'>'+esc(c.nom)+(nJal(c.id)<5?' : « '+esc(c.jalons[nJal(c.id)])+' »':'')+'</option>'}).join('')+'</select>'+
+ '<button class="btn pri w" style="margin-top:12px" data-a="soirok">Enregistrer</button></div><div class="row"><button class="btn ghost" data-a="quit">Retour</button></div>';
+ return h}
+
+function vJardin(){
+ var h='';
+ if(T.cat){var c=cat(T.cat),n=nJal(c.id);
+  h+='<button class="btn ghost" data-a="retour">← Mon chemin</button><div class="card" style="margin-top:10px"><div style="display:flex;gap:12px;align-items:center">'+plant(c.id,64)+'<div><h2 style="margin:0">'+esc(c.nom)+'</h2><span class="mut">'+esc(c.parcours)+' · '+n+' jalon'+(n>1?'s':'')+' sur 5</span></div></div>'+
+   '<div style="margin:12px 0">'+c.jalons.map(function(j,i){return '<div class="jal" data-a="jal" data-v="'+i+'"><span class="dot '+(i<n?'on':(i===n?'cur':''))+'">'+(i<n?'✓':'')+'</span><span style="'+(i<n?'color:var(--mut)':'')+'">'+esc(j)+'</span></div>'}).join('')+'</div>'+
+   '<p class="mut">Touche un jalon quand tu l\u2019as vraiment vécu. Retouche-le pour l\u2019annuler.</p><button class="btn pri w" data-a="sitcat" data-v="'+c.id+'">Travailler cette parcelle</button></div>';
+  return h}
+ h+='<div class="card"><h2>Ma météo intérieure</h2>'+courbe()+meta()+'</div>';
+ h+='<div class="card"><h2>Mes sentiers</h2>'+C.cats.map(function(c){var n=nJal(c.id),l=lastPr(c.id);
+  return '<div class="parc" data-a="parc" data-v="'+c.id+'">'+plant(c.id,50)+'<div style="flex:1;min-width:0"><b style="font-weight:500;font-size:15px">'+esc(c.nom)+'</b>'+JSVG(n,true)+'<span class="mut">'+(n>=5?'tous les jalons franchis':'prochain jalon : '+esc(c.jalons[n]))+(l?' · vue '+(ago(l)?'il y a '+ago(l)+' j':'aujourd\u2019hui'):'')+'</span></div></div>'}).join('')+'</div>';
+ return h}
+function meta(){
+ var p=P(),ks=Object.keys(p.days).sort().slice(-14),b={},e={};
+ ks.forEach(function(k){var d=p.days[k];(d.besoin||[]).forEach(function(x){b[x]=(b[x]||0)+1});(d.emo||[]).forEach(function(x){e[x]=(e[x]||0)+1})});
+ function top(o){return Object.keys(o).sort(function(a,c){return o[c]-o[a]}).slice(0,3).filter(function(k){return o[k]>1})}
+ var tb=top(b),te=top(e),h='';
+ if(te.length)h+='<span class="pill" style="background:#faeeda;color:#633806">émotions qui reviennent : '+esc(te.join(', '))+'</span>';
+ if(tb.length)h+='<span class="pill" style="background:#fbeaf0;color:#72243e">besoins qui reviennent : '+esc(tb.join(', '))+'</span>';
+ return h?'<div style="margin-top:6px">'+h+'</div>':''}
+
+function vJournal(){
+ var p=P(),ks=Object.keys(p.days).sort().reverse(),h='';
+ h+='<div class="row" style="margin-bottom:10px"><button class="chip '+(T.filtre?'':'on')+'" data-a="filtre" data-v="0">Tout</button>'+C.cats.map(function(c){return '<button class="chip '+(T.filtre===c.id?'on':'')+'" data-a="filtre" data-v="'+c.id+'">'+esc(c.court)+'</button>'}).join('')+'</div>';
+ var old=ks.filter(function(k){var d=p.days[k];return ago(k)>=21&&((d.soir&&d.soir.txt)||d.joie)});
+ if(old.length&&!T.filtre){var k=old[Math.floor(old.length/2)],d=p.days[k];h+='<div class="card" style="background:#faeeda;border-color:#ef9f27;border-radius:24px 24px 24px 6px"><p class="mut" style="color:#633806;margin:0 0 4px">Il y a '+ago(k)+' jours, tu écrivais</p><p style="margin:0;color:#412402">« '+esc((d.soir&&d.soir.txt)||d.joie)+' »</p></div>'}
+ var list=ks.filter(function(k){var d=p.days[k];return !T.filtre||d.cat===T.filtre||(d.sits||[]).some(function(s){return s.cat===T.filtre})});
+ if(!list.length)h+='<div class="card"><p class="mut">Rien ici pour l\u2019instant. Ton journal se remplira au fil de tes points du jour et de tes soirs.</p></div>';
+ else h+='<div class="card">'+list.map(function(k){var d=p.days[k];
+  return '<div class="ent"><div style="display:flex;gap:8px;align-items:center">'+(d.meteo?mface(d.meteo,26):'')+'<b style="font-weight:500">'+esc(nomJ(k))+'</b>'+(d.cat?'<span class="pill" style="background:#fbeaf0;color:#72243e;margin:0">'+esc(cat(d.cat).court)+'</span>':'')+'</div>'+
+   (d.emo&&d.emo.length?'<div class="mut">'+esc(d.emo.join(', '))+'</div>':'')+
+   (d.joie?'<div><span class="mut">Joie :</span> '+esc(d.joie)+'</div>':'')+(d.tension?'<div><span class="mut">Tension :</span> '+esc(d.tension)+(d.avec&&d.avec.length?' <span class="mut">('+esc(d.avec.join(', '))+')</span>':'')+'</div>':'')+
+   (d.sits||[]).map(function(s){var st=sitById(s.sid);return '<div class="mut" style="margin-top:4px">Situation : '+esc(st?st.t:'')+(s.voix?' → piste de '+esc(V[s.voix][0]):'')+(s.note?' — '+esc(s.note):'')+'</div>'}).join('')+
+   (d.soir&&d.soir.txt?'<div style="margin-top:4px"><span class="mut">Appris :</span> '+esc(d.soir.txt)+'</div>':'')+(d.soir&&d.soir.jal?'<div class="mut">Jalon franchi : '+esc(cat(d.soir.jal).nom)+'</div>':'')+'</div>'}).join('')+'</div>';
+ return h}
+
+/* ---------- actions ---------- */
+function startSit(cid){
+ var c=cat(cid||0);if(!c)return;var s=choisirSit(c);
+ T.flow={n:'sit',c:c.id,sid:s.id,s:1,reac:null,reacTxt:'',voix:null,note:''};T.tab='home';T.err='';render();window.scrollTo(0,0)}
+document.addEventListener('input',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-k');if(!k||!T.flow)return;var f=T.flow;
+ if(k==='joie'||k==='tension')f.d[k]=e.target.value;else if(k==='reacTxt')f.reacTxt=e.target.value;else if(k==='note')f.note=e.target.value;else if(k==='soirTxt')f.txt=e.target.value;else if(k==='soirCat')f.jcat=+e.target.value});
+document.addEventListener('change',function(e){if(e.target.id==='soirCat'&&T.flow)T.flow.jcat=+e.target.value});
+document.addEventListener('click',function(ev){
+ var el=ev.target.closest('[data-a]');if(!el)return;var a=el.getAttribute('data-a'),v=el.getAttribute('data-v'),f=T.flow;T.err='';
+ function tog(arr,x,max){var i=arr.indexOf(x);if(i>=0)arr.splice(i,1);else{arr.push(x);if(max&&arr.length>max)arr.shift()}}
+ switch(a){
+ case 'qui':who=v;try{localStorage.setItem(LW,who)}catch(e){}P();save();break;
+ case 'tab':T.tab=v;T.cat=0;break;
+ case 'check':T.flow={n:'check',s:1,d:{meteo:0,emo:[],joie:'',tension:'',avec:[],besoin:[]}};break;
+ case 'met':f.d.meteo=+v;break;
+ case 'emo':tog(f.d.emo,v);break;
+ case 'avec':tog(f.d.avec,v);break;
+ case 'bes':tog(f.d.besoin,v,2);break;
+ case 'next':
+  if(f.n==='check'){if(f.s===1&&!f.d.meteo){T.err='Choisis une météo pour continuer.';break}f.s++}
+  else if(f.n==='sit'){
+   if(f.s===1&&f.reac==null&&!(f.reacTxt||'').trim()){T.err='Choisis une réaction, ou écris la tienne.';break}
+   if(f.s===2&&f.voix==null){T.err='Choisis une piste, ou « Aucune ».';break}
+   f.s++}
+  break;
+ case 'back':if(f.s>1)f.s--;break;
+ case 'axe':{var d=dayW();d.meteo=f.d.meteo;d.emo=f.d.emo;d.joie=f.d.joie;d.tension=f.d.tension;d.avec=f.d.avec;d.besoin=f.d.besoin;
+  if(+v){d.cat=+v;save();T.flow=null;startSit(+v);return}
+  save();T.flow=null;toast('Point du jour enregistré');break}
+ case 'sitcat':if(+v){startSit(+v);return}
+  var dd=dayR();if(dd&&dd.cat){startSit(dd.cat);return}T.tab='jardin';T.cat=0;toast('Choisis une parcelle');break;
+ case 'reac':f.reac=+v;break;
+ case 'voix':f.voix=+v;break;
+ case 'aucune':f.voix=-1;f.s=3;break;
+ case 'autresit':{var c=cat(f.c),seen=P().seen,others=c.sits.filter(function(s){return s.id!==f.sid});
+  if(others.length){others.sort(function(x,y){return (seen[x.id]||0)-(seen[y.id]||0)});f.sid=others[0].id;f.reac=null;f.reacTxt=''}else toast('C\u2019est la seule situation pour l\u2019instant');break}
+ case 'quit':T.flow=null;break;
+ case 'fin':{var s=sitById(f.sid),di=dayW(),vv=f.voix>=0?s.v[f.voix]:null;
+  di.sits.push({sid:f.sid,cat:f.c,reac:f.reac!=null?s.r[f.reac]:'',reacTxt:f.reacTxt||'',voix:vv?vv[0]:null,piste:vv?vv[1]:'',note:f.note||''});
+  if(!di.cat)di.cat=f.c;P().seen[f.sid]=(P().seen[f.sid]||0)+1;save();T.flow=null;toast('Gardé dans ton journal');break}
+ case 'soir':T.flow={n:'soir'};break;
+ case 'soirok':{var di2=dayW(),old=di2.soir||{},nj=f.jcat!=null?f.jcat:(old.jal||0);
+  if(old.jal&&old.jal!==nj)setJal(old.jal,nJal(old.jal)-1);
+  if(nj&&old.jal!==nj)setJal(nj,nJal(nj)+1);
+  di2.soir={txt:(f.txt!=null?f.txt:old.txt)||'',jal:nj||0};save();T.flow=null;toast(nj?'Jalon franchi, bravo':'Enregistré');break}
+ case 'parc':T.cat=+v;break;
+ case 'retour':T.cat=0;break;
+ case 'jal':{var n=nJal(T.cat),i=+v;setJal(T.cat,i===n-1?i:i+1);break}
+ case 'filtre':T.filtre=+v;break;
+ }
+ render();if(a==='next'||a==='back'||a==='tab'||a==='parc'||a==='retour'||a==='check')window.scrollTo(0,0)});
+$('#bWho').addEventListener('click',function(){who='';try{localStorage.removeItem(LW)}catch(e){}T.flow=null;T.cat=0;render()});
+
+/* ---------- démarrage ---------- */
+try{var l=JSON.parse(localStorage.getItem(LS)||'null');if(l&&l.p)S=l}catch(e){}
+fetch('contenu.json').then(function(r){return r.json()}).then(function(j){C=j;render()}).catch(function(){$('#app').innerHTML='<p class="mut">Le contenu n\u2019a pas pu être chargé. Recharge la page.</p>'});
+(async function(){try{if(window.AtelierSync){var r=await AtelierSync.load('reglages.chemin');if(r){var j=typeof r==='string'?JSON.parse(r):r;if(j&&j.p){S=merge(S,j);try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}if(C&&!T.flow)render()}}}}catch(e){}
+ if(window.AtelierSync&&AtelierSync.badge)$('#bdg').appendChild(AtelierSync.badge())})();
+render();
+})();
+</script>
+</body></html>
