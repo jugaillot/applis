@@ -175,7 +175,7 @@ dialog::backdrop{background:#0007}
     <button class="chip" id="hSet" title="Réglages, fonctionnement et installation">⚙</button>
     <span class="brk"></span>
     <span class="chip" id="hXp" title="Mon niveau" style="cursor:pointer"></span>
-    <span class="chip" id="hSt" title="Flammes : +1 par jour d'exercices, −3 par jour sans exercice"></span>
+    <span class="chip" id="hSt" title="Flammes : +1 par jour d'exercices, −2 par jour sans exercice"></span>
     <button class="chip" id="hRk" title="Classement">🏆</button>
     <button class="chip" id="hSnd" title="Sons">🔊</button>
     <span id="bdg"></span>
@@ -223,7 +223,7 @@ dialog::backdrop{background:#0007}
   <div id="rem"></div>
   <h4 style="margin:18px 0 6px">ℹ️ Comment ça marche</h4>
   <div class="how">
-   <p><b>🔥 Flammes</b> — tu en gagnes <b>1 par jour</b> où tu fais au moins un exercice. Un jour sans exercice te fait <b>perdre 3 flammes</b> (jamais en dessous de 0). Le jour en cours n’est pas compté tant qu’il n’est pas fini.</p>
+   <p><b>🔥 Flammes</b> — tu en gagnes <b>1 par jour</b> où tu fais au moins un exercice. Un jour sans exercice te fait <b>perdre 2 flammes</b> (jamais en dessous de 0). Le jour en cours n’est pas compté tant qu’il n’est pas fini.</p>
    <p><b>🎚 Niveau</b> — de 1 (Débutant, A1) à 5 (Avancé, C1), au dixième. C’est la moyenne de tes niveaux en vocabulaire, grammaire, expressions, écoute et verbes irréguliers. Pour passer au niveau suivant, il faut réussir environ 80 % de tes derniers exercices du niveau <b>et</b> en avoir bien couvert au moins 70 % : 70 % des mots réussis deux fois de suite pour le vocabulaire, 70 % des thèmes, règles ou dialogues à 2 étoiles ou plus pour le reste. Touche « 🎚 Niv. » pour voir la courbe, le détail par type et le calendrier.</p>
    <p><b>★ Étoiles des thèmes</b> — 0 à 3 par thème : 3 étoiles sans erreur, 2 avec environ 80 % de réussite, 1 avec environ 60 %. La meilleure note est gardée.</p>
    <p><b>🧩 Mes erreurs</b> — tes questions ratées (vocabulaire, grammaire, verbes, expressions, écoute, prononciation) sont gardées. Une question disparaît quand tu la réussis <b>2 fois, à 2 jours différents</b>. Rater de nouveau remet le compteur à zéro.</p>
@@ -263,10 +263,10 @@ function me(){return ST.players.find(p=>p.id===DEV.cur)||null}
 const xpOf=p=>Object.values(p.days).reduce((a,b)=>a+b,0);
 const xpToday=p=>p.days[TODAY()]||0;
 function weekXp(p){const t=dayNum();let s=0;for(let i=0;i<7;i++)s+=p.days[dayStr(t-i)]||0;return s}
-/* flammes : +1 par jour où l'on fait au moins un exercice, −3 par jour sans exercice (jamais sous 0) ; le jour en cours n'est pas pénalisé */
+/* flammes : +1 par jour où l'on fait au moins un exercice, −2 par jour sans exercice (jamais sous 0) ; le jour en cours n'est pas pénalisé */
 function streak(p){const ks=Object.keys(p.days||{}).filter(k=>p.days[k]>0).sort();if(!ks.length)return 0;
   let n=0,d=Math.floor(Date.parse(ks[0]+'T00:00:00Z')/864e5);const t=dayNum();
-  for(;d<=t;d++){if(p.days[dayStr(d)]>0)n++;else if(d<t)n=Math.max(0,n-3)}return n}
+  for(;d<=t;d++){if(p.days[dayStr(d)]>0)n++;else if(d<t)n=Math.max(0,n-2)}return n}
 /* mots des niveaux déjà passés jamais vus ou pas encore acquis : proposés ensuite, le plus bas niveau d'abord */
 function ratIds(p){const lv=progLevel(p,'voc').lv,out=[];
   for(let i=0;i<lv&&i<DATA.niveaux.length;i++)DATA.niveaux[i].units.forEach(u=>u.items.forEach(it=>{if(((p.srs||{})[it.id]||[-1])[0]<2)out.push(it.id)}));
@@ -1142,7 +1142,7 @@ function openProg(){
     +'<div class="lvlab">'+N.map(l=>'<span>'+esc(l.code)+'</span>').join('')+'</div></div>'
     +'<div class="ds"><h3>📈 Évolution du niveau</h3>'+svg+'</div>'
     +'<div class="ds"><h3>Niveau par type d’exercice</h3>'+KINDS.map(k=>{const v=lvVal(p,k[0]),n=(p.perf||[]).filter(x=>x.k===k[0]).length;return '<div class="rw" style="align-items:center"><span>'+k[1]+' '+k[2]+(n<2?' <small style="color:#99a">(estimé)</small>':'')+'</span><b>'+f1(v)+' · '+esc(N[Math.floor(v)-1].code)+'</b></div><div class="lvbar sm"><i style="width:'+((v-1)/5*100)+'%;background:'+esc(p.col)+'"></i></div>'}).join('')+'</div>'
-    +'<div class="ds"><h3>🗓 Assiduité</h3><div class="rw"><span>Flammes (+1 par jour, −3 si un jour sans exercice)</span><b>🔥 '+streak(p)+'</b></div><div class="rw"><span>Plus longue série de jours de suite</span><b>🏅 '+bestStreak(p)+' jour'+(bestStreak(p)>1?'s':'')+'</b></div>'
+    +'<div class="ds"><h3>🗓 Assiduité</h3><div class="rw"><span>Flammes (+1 par jour, −2 si un jour sans exercice)</span><b>🔥 '+streak(p)+'</b></div><div class="rw"><span>Plus longue série de jours de suite</span><b>🏅 '+bestStreak(p)+' jour'+(bestStreak(p)>1?'s':'')+'</b></div>'
     +'<div class="rw"><span>Aujourd’hui</span><b>'+mn(td)+' min'+(gd?' / '+gd:'')+(gd&&td>=gd*60?' ✅':'')+'</b></div>'
     +'<div class="calh"><button id="pcP">◀</button><b>'+MN[m]+' '+y+' · '+cnt+' jour'+(cnt>1?'s':'')+'</b><button id="pcN">▶</button></div>'
     +'<div class="cal" style="--pc:'+esc(p.col)+'">'+['L','M','M','J','V','S','D'].map(x=>'<em>'+x+'</em>').join('')+cells+'</div></div>'
