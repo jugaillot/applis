@@ -470,7 +470,7 @@ function pgSize(w,h){w=+w;h=+h;const STD={A6:[105,148],A5:[148,210],A4:[210,297]
   for(const n in STD){const [a,b]=STD[n];if(Math.abs(w-a)<1.5&&Math.abs(h-b)<1.5)return n+' portrait';if(Math.abs(w-b)<1.5&&Math.abs(h-a)<1.5)return n+' landscape';}
   return w+'mm '+h+'mm';}
 /* « créé avec La Suite » : rouvrir modifiable ou ajouter comme PDF ordinaire ; la case « pour tous les fichiers » (si plusieurs sont chargés) garde le choix jusqu'à la fin du lot */
-let REOPEN_ALL=null;
+let REOPEN_ALL=null,REOPEN_MORE=0;/* REOPEN_MORE = fichiers encore à ouvrir après celui-ci quand l'ouverture se fait fichier par fichier (`openFiles`) */
 function askReopen(name,multi){
   if(REOPEN_ALL!==null)return Promise.resolve(REOPEN_ALL);
   return new Promise(res=>{const d=document.createElement('dialog');d.style.cssText='max-width:min(520px,92vw);padding:22px 24px;border:0;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.3);font:inherit';
@@ -482,7 +482,7 @@ function askReopen(name,multi){
     const bo=mk('Rouvrir modifiable',true,'primary'),bp=mk('PDF ordinaire',false);bar.append(bp,bo);
     d.addEventListener('cancel',e=>{e.preventDefault();bp.click();});
     d.append(t,m,lab,bar);document.body.appendChild(d);d.showModal();bo.focus();});}
-async function addFiles(list){const top=REOPEN_ALL===null;try{return await addFiles1(list);}finally{if(top)REOPEN_ALL=null;}}
+async function addFiles(list){const top=!LOADING;try{return await addFiles1(list);}finally{if(top)REOPEN_ALL=null;}}
 async function addFiles1(list){const wasEmpty=!S.pages.length;try{return await addFiles0(list);}finally{if(wasEmpty&&S.pages.length)actualOnOpen();}}
 async function addFiles0(list){
   // présentations PowerPoint : converties en PDF (une page par diapo)
@@ -497,7 +497,7 @@ async function addFiles0(list){
       if(ext==='pdf'||f.type==='application/pdf'){
         const doc=await pdfjsLib.getDocument({data:new Uint8Array(bytes.slice(0))}).promise;
         // PDF enregistré par l'Atelier : on peut le rouvrir avec ses pages modifiables
-        try{const att=await doc.getAttachments();if(att&&att['atelier-compil.json']&&await askReopen(f.name,files.length-files.indexOf(f)>1)){await restoreAtelier(att,f.name);doc.destroy();continue;}}catch(e){console.error(e);}
+        try{const att=await doc.getAttachments();if(att&&att['atelier-compil.json']&&await askReopen(f.name,files.length-files.indexOf(f)>1||REOPEN_MORE>0)){await restoreAtelier(att,f.name);doc.destroy();continue;}}catch(e){console.error(e);}
         S.files.set(id,{id,name:f.name,type:'pdf',bytes,doc});
         const tm=thumbMax(S.pages.length+doc.numPages);
         for(let i=1;i<=doc.numPages;i++){
@@ -1284,12 +1284,12 @@ async function closeTab(i){if(LOADING||!TABS[i])return;if(i!==ACT)await switchTa
   S.pages=[];S.sel.clear();cleanupFiles();SRC=null;
   TABS[i].lazy=null;if(TABS.length>1){TABS.splice(i,1);ACT=Math.min(i,TABS.length-1);await loadTab();}else{TABS[0].name='';TABS[0].st=null;TABS[0].pid=TABS[0].pname=TABS[0].key=undefined;renderPages();renderSheets();}}
 /* ouvrir des fichiers : un onglet par fichier (l'onglet actif est réutilisé s'il est vide) */
-async function openFiles(list,hs,together){const fs=[...list];if(!fs.length)return;LOADING++;
-  try{for(let k=0;k<fs.length;k++){const f=fs[k];
+async function openFiles(list,hs,together){const fs=[...list];if(!fs.length)return;LOADING++;REOPEN_ALL=null;
+  try{for(let k=0;k<fs.length;k++){const f=fs[k];REOPEN_MORE=fs.length-k-1;
     if((S.pages.length||TABS[ACT].lazy)&&!(together&&k>0)){snapTab();TABS.push({name:'',st:null});ACT=TABS.length-1;loadTab();}
     TABS[ACT].name=f.name;SRC=hs&&hs[k]&&/\.pdf$/i.test(f.name)?hs[k]:null;
     await addFiles([f]);if(!S.pages.length)SRC=null;}}
-  finally{LOADING--;renderTabs();}}
+  finally{LOADING--;REOPEN_MORE=0;REOPEN_ALL=null;renderTabs();}}
 /* à l'ouverture d'un fichier : la première feuille s'affiche en entier (ajustée à la zone visible) */
 async function actualOnOpen(){
   for(let i=0;i<40;i++){const c=document.querySelector('#sheets canvas');if(c&&c._sh)break;await new Promise(r=>setTimeout(r,100));}
