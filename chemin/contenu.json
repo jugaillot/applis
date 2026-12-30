@@ -763,7 +763,78 @@
    ]
   }
  ],
- "needs": [
+ "ress": {
+  "épuisé·e": [
+   "repos",
+   "calme"
+  ],
+  "agacé·e": [
+   "autonomie",
+   "reconnaissance",
+   "calme",
+   "limites"
+  ],
+  "seul·e": [
+   "lien",
+   "reconnaissance",
+   "ecoute"
+  ],
+  "inquiet·e": [
+   "securite",
+   "calme"
+  ],
+  "frustré·e": [
+   "autonomie",
+   "expression",
+   "sens"
+  ],
+  "triste": [
+   "lien",
+   "legerete",
+   "beaute"
+  ],
+  "blessé·e": [
+   "reconnaissance",
+   "lien",
+   "ecoute"
+  ],
+  "débordé·e": [
+   "repos",
+   "calme",
+   "autonomie",
+   "limites"
+  ],
+  "ennuyé·e": [
+   "croissance",
+   "expression",
+   "legerete"
+  ],
+  "perdu·e": [
+   "sens",
+   "utilite"
+  ],
+  "impuissant·e": [
+   "utilite",
+   "autonomie",
+   "sens"
+  ],
+  "en colère": [
+   "reconnaissance",
+   "autonomie",
+   "securite",
+   "limites"
+  ],
+  "tendu·e": [
+   "calme",
+   "securite"
+  ],
+  "découragé·e": [
+   "sens",
+   "reconnaissance",
+   "legerete"
+  ]
+ },
+ "ingr": [
   {
    "id": "repos",
    "nom": "Repos",
@@ -993,9 +1064,9 @@
    ]
   },
   {
-   "id": "joie",
-   "nom": "Joie",
-   "def": "Du jeu, du rire, de la légèreté, du plaisir pour lui-même.",
+   "id": "legerete",
+   "nom": "Légèreté",
+   "def": "Du jeu, du rire, de la détente, du plaisir pour lui-même.",
    "signes": "grisaille, sérieux qui s'installe, envie de rien",
    "nourrir": [
     [
@@ -1031,9 +1102,9 @@
    ]
   },
   {
-   "id": "creer",
-   "nom": "Créer",
-   "def": "Faire, fabriquer, exprimer, laisser une trace de moi.",
+   "id": "expression",
+   "nom": "Expression",
+   "def": "Dire, montrer, créer : laisser une trace de ce que je suis.",
    "signes": "frustration sourde, envie de faire autre chose, impression de ne pas m'exprimer",
    "nourrir": [
     [
@@ -1069,9 +1140,9 @@
    ]
   },
   {
-   "id": "apprendre",
-   "nom": "Apprendre",
-   "def": "Comprendre, découvrir, progresser, rester curieux·se.",
+   "id": "croissance",
+   "nom": "Croissance",
+   "def": "Comprendre, progresser, rester curieux·se.",
    "signes": "ennui, impression de tourner en rond",
    "nourrir": [
     [
@@ -1107,9 +1178,9 @@
    ]
   },
   {
-   "id": "contribuer",
-   "nom": "Contribuer",
-   "def": "Être utile à quelque chose de plus grand que moi, agir avec d'autres.",
+   "id": "utilite",
+   "nom": "Utilité",
+   "def": "Compter pour quelqu'un ou pour quelque chose, agir avec d'autres.",
    "signes": "impuissance face au monde, culpabilité, colère diffuse",
    "nourrir": [
     [
@@ -1219,156 +1290,284 @@
      "Je propose une sortie dans un lieu qui nous plaît."
     ]
    ]
+  },
+  {
+   "id": "ecoute",
+   "nom": "Être écouté·e",
+   "def": "Pouvoir dire ce que je vis et être entendu·e, sans être coupé·e ni jugé·e.",
+   "signes": "envie de se justifier, impression de parler dans le vide",
+   "nourrir": [
+    [
+     "samira",
+     "avec",
+     "Je demande : « j'ai besoin que tu m'écoutes cinq minutes, sans conseil »."
+    ],
+    [
+     "dylan",
+     "avec",
+     "Je dis la chose en une phrase, directement, sans la noyer dans les explications."
+    ],
+    [
+     "mireille",
+     "maintenant",
+     "J'écris d'abord ce que je veux dire, pour le trouver clairement avant d'en parler."
+    ],
+    [
+     "anselme",
+     "durée",
+     "Je choisis un moment et un lieu calmes pour en parler, au lieu de le dire sur le coup."
+    ],
+    [
+     "joseph",
+     "avec",
+     "Je cherche une personne tierce qui sait écouter, pour déposer ça d'abord."
+    ],
+    [
+     "lea",
+     "maintenant",
+     "Je dis ce que je ressens à voix haute, seul·e, pour entendre mes propres mots."
+    ]
+   ]
+  },
+  {
+   "id": "limites",
+   "nom": "Limites claires",
+   "def": "Savoir et pouvoir dire ce qui est bon pour moi et ce qui ne l'est pas.",
+   "signes": "oui dit à contrecœur, ressentiment, fatigue de s'adapter",
+   "nourrir": [
+    [
+     "dylan",
+     "avec",
+     "Je dis « non » ou « pas ce soir » en une phrase, sans m'excuser."
+    ],
+    [
+     "samira",
+     "maintenant",
+     "Je repère le signal dans mon corps qui dit « là c'est trop » et je le prends au sérieux."
+    ],
+    [
+     "anselme",
+     "durée",
+     "Je décide à l'avance de ce que j'accepte et de ce que je refuse cette semaine."
+    ],
+    [
+     "mireille",
+     "avec",
+     "Je demande un temps pour réfléchir avant de répondre oui."
+    ],
+    [
+     "joseph",
+     "avec",
+     "Je demande à quelqu'un de confiance comment il poserait cette limite."
+    ],
+    [
+     "lea",
+     "maintenant",
+     "Je m'accorde une pause physique : sortir de la pièce, prendre l'air, avant de répondre."
+    ]
+   ]
   }
  ],
- "ress": {
-  "épuisé·e": [
-   "repos",
-   "calme"
-  ],
-  "agacé·e": [
-   "autonomie",
-   "reconnaissance",
-   "calme"
-  ],
-  "seul·e": [
-   "lien",
-   "reconnaissance"
-  ],
-  "inquiet·e": [
-   "securite",
-   "calme"
-  ],
-  "frustré·e": [
-   "autonomie",
-   "creer",
-   "sens"
-  ],
-  "triste": [
-   "lien",
-   "joie",
-   "beaute"
-  ],
-  "blessé·e": [
-   "reconnaissance",
-   "lien"
-  ],
-  "débordé·e": [
-   "repos",
-   "calme",
-   "autonomie"
-  ],
-  "ennuyé·e": [
-   "apprendre",
-   "creer",
-   "joie"
-  ],
-  "perdu·e": [
-   "sens",
-   "contribuer"
-  ],
-  "impuissant·e": [
-   "contribuer",
-   "autonomie",
-   "sens"
-  ],
-  "en colère": [
-   "reconnaissance",
-   "autonomie",
-   "securite"
-  ],
-  "tendu·e": [
-   "calme",
-   "securite"
-  ],
-  "découragé·e": [
-   "sens",
-   "reconnaissance",
-   "joie"
-  ]
- },
- "avecN": {
-  "moi": [
-   "sens",
-   "repos"
-  ],
-  "mon corps": [
-   "repos",
-   "securite"
-  ],
-  "famille": [
-   "lien",
-   "reconnaissance"
-  ],
-  "amis": [
-   "lien",
-   "joie"
-  ],
-  "travail": [
-   "reconnaissance",
-   "autonomie"
-  ],
-  "un groupe": [
-   "contribuer",
-   "sens"
-  ],
-  "mon espace": [
-   "calme",
-   "beaute"
-  ]
- },
- "domN": {
+ "domI": {
   "1": [
-   "repos",
-   "securite",
-   "calme"
+   {
+    "i": "repos",
+    "l": "Dormir et récupérer"
+   },
+   {
+    "i": "securite",
+    "l": "Me sentir en sécurité dans mon corps"
+   },
+   {
+    "i": "calme",
+    "l": "Un corps détendu, sans tension"
+   },
+   {
+    "i": "legerete",
+    "l": "Bouger avec plaisir"
+   }
   ],
   "2": [
-   "calme",
-   "sens",
-   "lien",
-   "securite"
+   {
+    "i": "calme",
+    "l": "Apaiser mon mental"
+   },
+   {
+    "i": "ecoute",
+    "l": "Pouvoir dire ce que je ressens"
+   },
+   {
+    "i": "securite",
+    "l": "Me sentir en confiance"
+   },
+   {
+    "i": "sens",
+    "l": "Savoir où je vais"
+   },
+   {
+    "i": "lien",
+    "l": "Ne pas rester seul·e avec ça"
+   }
   ],
   "3": [
-   "apprendre",
-   "sens",
-   "autonomie"
+   {
+    "i": "croissance",
+    "l": "Comprendre et progresser"
+   },
+   {
+    "i": "autonomie",
+    "l": "Apprendre à mon rythme"
+   },
+   {
+    "i": "sens",
+    "l": "Apprendre ce qui compte pour moi"
+   },
+   {
+    "i": "reconnaissance",
+    "l": "Voir que j'avance"
+   }
   ],
   "4": [
-   "joie",
-   "repos",
-   "creer"
+   {
+    "i": "legerete",
+    "l": "Jouer, rire, me détendre"
+   },
+   {
+    "i": "repos",
+    "l": "Du temps sans obligation"
+   },
+   {
+    "i": "lien",
+    "l": "Partager un plaisir"
+   },
+   {
+    "i": "autonomie",
+    "l": "Choisir mes plaisirs"
+   }
   ],
   "5": [
-   "creer",
-   "joie",
-   "autonomie"
+   {
+    "i": "expression",
+    "l": "Dire et montrer ce que je fais"
+   },
+   {
+    "i": "autonomie",
+    "l": "Faire à ma façon"
+   },
+   {
+    "i": "legerete",
+    "l": "Essayer sans enjeu"
+   },
+   {
+    "i": "reconnaissance",
+    "l": "Être vu·e dans ce que je crée"
+   }
   ],
   "6": [
-   "lien",
-   "reconnaissance",
-   "calme"
+   {
+    "i": "ecoute",
+    "l": "Être écouté·e"
+   },
+   {
+    "i": "lien",
+    "l": "Du temps vrai ensemble"
+   },
+   {
+    "i": "limites",
+    "l": "Des limites claires"
+   },
+   {
+    "i": "reconnaissance",
+    "l": "Me sentir compter"
+   },
+   {
+    "i": "calme",
+    "l": "Un climat apaisé"
+   }
   ],
   "7": [
-   "lien",
-   "joie",
-   "reconnaissance"
+   {
+    "i": "lien",
+    "l": "Me sentir proche"
+   },
+   {
+    "i": "ecoute",
+    "l": "Être entendu·e"
+   },
+   {
+    "i": "legerete",
+    "l": "Partager du plaisir"
+   },
+   {
+    "i": "reconnaissance",
+    "l": "Compter pour eux"
+   },
+   {
+    "i": "limites",
+    "l": "Pouvoir dire non"
+   }
   ],
   "8": [
-   "reconnaissance",
-   "autonomie",
-   "sens",
-   "repos"
+   {
+    "i": "reconnaissance",
+    "l": "Que mon travail soit vu"
+   },
+   {
+    "i": "autonomie",
+    "l": "Avoir la main sur ma façon de faire"
+   },
+   {
+    "i": "sens",
+    "l": "Voir à quoi ça sert"
+   },
+   {
+    "i": "repos",
+    "l": "Souffler"
+   },
+   {
+    "i": "limites",
+    "l": "Poser mes limites"
+   },
+   {
+    "i": "ecoute",
+    "l": "Être entendu·e en réunion"
+   }
   ],
   "9": [
-   "contribuer",
-   "sens",
-   "lien"
+   {
+    "i": "utilite",
+    "l": "Être utile"
+   },
+   {
+    "i": "sens",
+    "l": "Agir en cohérence"
+   },
+   {
+    "i": "lien",
+    "l": "Agir avec d'autres"
+   },
+   {
+    "i": "autonomie",
+    "l": "Garder ma marge d'action"
+   }
   ],
   "10": [
-   "beaute",
-   "calme",
-   "securite"
+   {
+    "i": "calme",
+    "l": "Un lieu apaisé"
+   },
+   {
+    "i": "securite",
+    "l": "Un lieu sûr et stable"
+   },
+   {
+    "i": "beaute",
+    "l": "Un lieu beau et vivant"
+   },
+   {
+    "i": "autonomie",
+    "l": "Pouvoir arranger mon espace"
+   }
   ]
  }
 }
