@@ -81,7 +81,7 @@ function pad(n){return n<10?'0'+n:''+n}
 function dk(d){d=d||new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 function nomJ(k,long){var d=new Date(k+'T12:00:00');return d.toLocaleDateString('fr-FR',long?{weekday:'long',day:'numeric',month:'long'}:{weekday:'short',day:'numeric',month:'short'})}
 function ago(k){return Math.round((new Date(dk()+'T12:00:00')-new Date(k+'T12:00:00'))/864e5)}
-function P(){if(!S.p[who])S.p[who]={days:{},jal:{},seen:{}};return S.p[who]}
+function P(){if(!S.p[who])S.p[who]={days:{},jal:{},seen:{},pas:{}};var q=S.p[who];if(!q.pas)q.pas={};return q}
 function dayR(k){return P().days[k||dk()]||null}
 function dayW(k){var p=P();k=k||dk();if(!p.days[k])p.days[k]={sits:[]};if(!p.days[k].sits)p.days[k].sits=[];p.days[k].mod=Date.now();return p.days[k]}
 function cat(id){return C.cats.filter(function(c){return c.id===id})[0]}
@@ -89,7 +89,8 @@ function nJal(id){var j=P().jal[id];return j?j.n||0:0}
 function setJal(id,n){P().jal[id]={n:Math.max(0,Math.min(5,n)),mod:Date.now()};save()}
 function merge(a,b){
  if(!b||!b.p)return a;
- for(var w in b.p){var x=a.p[w]||(a.p[w]={days:{},jal:{},seen:{}}),y=b.p[w];
+ for(var w in b.p){var x=a.p[w]||(a.p[w]={days:{},jal:{},seen:{},pas:{}}),y=b.p[w];if(!x.pas)x.pas={};
+  for(var q in (y.pas||{})){if(!x.pas[q]||(y.pas[q].mod||0)>(x.pas[q].mod||0))x.pas[q]=y.pas[q]}
   for(var k in y.days){var d=y.days[k];if(!x.days[k]||(d.mod||0)>(x.days[k].mod||0))x.days[k]=d}
   for(var c in y.jal){if(!x.jal[c]||(y.jal[c].mod||0)>(x.jal[c].mod||0))x.jal[c]=y.jal[c]}
   for(var s in y.seen){x.seen[s]=Math.max(x.seen[s]||0,y.seen[s])}}
@@ -98,6 +99,8 @@ function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
  clearTimeout(save.t);save.t=setTimeout(function(){if(window.AtelierSync){try{AtelierSync.save('reglages','reglages.chemin','Mon chemin — points du jour, jalons et journal',S)}catch(e){}}},800)}
 function toast(m){var t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove()},2200)}
 
+function pasOuverts(){var a=P().pas,r=[];for(var k in a)if(a[k].st==='ouvert')r.push(a[k]);return r.sort(function(x,y){return (y.mod||0)-(x.mod||0)})}
+function postures(){var a=P().pas,r=[];for(var k in a){var q=a[k];if(q.st==='tente'&&(q.serve==='oui'||q.n>=2))r.push(q)}return r.sort(function(x,y){return (y.mod||0)-(x.mod||0)})}
 /* ---------- visages ---------- */
 var MC={1:['#EEEDFE','#7F77DD','#3C3489'],2:['#E6F1FB','#378ADD','#0C447C'],3:['#EAF3DE','#639922','#27500A'],4:['#FAEEDA','#BA7517','#633806'],5:['#FBEAF0','#D4537E','#72243E']};
 var MOUTH={1:'M8.5 16.5q3.5-3.2 7 0',2:'M9 15.8q3-1.8 6 0',3:'M9.5 15h5',4:'M8.5 14q3.5 3.4 7 0',5:'M7.8 13.6q4.2 5.4 8.4 0'};
@@ -164,8 +167,11 @@ function vHome(){
  if(f&&f.n==='check')return vCheck(f);
  if(f&&f.n==='sit')return vSit(f);
  if(f&&f.n==='soir')return vSoir(f);
+ if(f&&f.n==='pas')return vPas(f);
  var d=dayR(),h='';
  h+='<div class="card" style="display:flex;gap:12px;align-items:center"><svg width="54" height="54" aria-hidden="true"><use href="#k-plant"/></svg><div><p class="big" style="margin:0">Bonjour '+esc(who.charAt(0).toUpperCase()+who.slice(1))+'</p><p class="mut" style="margin:0">'+esc(nomJ(dk(),true))+'</p></div></div>';
+ var po=pasOuverts().slice(0,3);
+ if(po.length)h+='<div class="card" style="border-color:#ed93b1"><h2>Mes petits pas</h2><p class="mut" style="margin:0 0 6px">Ce que tu as choisi d\u2019essayer.</p>'+po.map(function(q){return '<div class="ent"><div style="display:flex;gap:8px;align-items:center">'+(q.voix?vface(q.voix,26):'')+'<span class="mut">'+esc(q.voix?'Piste de '+V[q.voix][0]:'Ta façon')+' · '+esc(cat(q.cat).court)+' · '+esc(nomJ(q.d))+'</span></div><p style="margin:6px 0;font-size:15.5px">'+esc(q.txt)+'</p><div class="row"><button class="btn pri" data-a="pastente" data-v="'+esc(q.sid)+'">Je l\u2019ai tenté</button><button class="btn ghost" data-a="paslaisse" data-v="'+esc(q.sid)+'">Laisser tomber</button></div></div>'}).join('')+'</div>';
  if(!d||!d.meteo){
   h+='<div class="card"><h2>Ton point du jour</h2><p class="mut">Deux minutes pour poser comment tu vas. À partir de là, je te propose un axe pour aujourd\u2019hui.</p><button class="btn pri w" data-a="check">Commencer</button></div>'+
    '<div class="card"><h2>Ou directement une situation</h2><p class="mut">Choisis une parcelle dans « Mon chemin ».</p></div>';
@@ -220,6 +226,8 @@ function vSit(f){
    '<div class="row"><button class="btn ghost" data-a="back">Retour</button></div>'}
  return h}
 
+function vPas(f){var q=P().pas[f.id];
+ return '<div class="card"><h2>Ce petit pas</h2><p class="big" style="background:#fbeaf0;border-radius:16px;padding:12px 14px">'+esc(q.txt)+'</p><p class="mut" style="margin:10px 0 6px">Ça t\u2019a servi ?</p><div class="row">'+[['oui','Oui'],['un peu','Un peu'],['non','Pas vraiment']].map(function(o){return '<button class="chip '+(f.serve===o[0]?'on':'')+'" data-a="passerve" data-v="'+o[0]+'">'+o[1]+'</button>'}).join('')+'</div><p class="mut" style="margin:12px 0 6px">Qu\u2019est-ce que ça a donné ? (facultatif)</p><textarea data-k="pasTxt">'+esc(f.txt||'')+'</textarea><div class="err" id="err" aria-live="polite">'+esc(T.err)+'</div><button class="btn pri w" data-a="pasok">Enregistrer</button></div><div class="row"><button class="btn ghost" data-a="quit">Retour</button></div>'}
 function vSoir(f){
  var d=dayR()||{},cid=f.cat||d.cat||(d.sits&&d.sits.length?d.sits[d.sits.length-1].cat:0)||0,n=cid?nJal(cid):0;
  var h='<div class="card"><h2>Le soir</h2><p class="mut">Qu\u2019as-tu appris aujourd\u2019hui ?</p><textarea id="soirTxt" data-k="soirTxt" placeholder="Une phrase suffit.">'+esc(f.txt!=null?f.txt:(d.soir&&d.soir.txt)||'')+'</textarea>'+
@@ -235,6 +243,8 @@ function vJardin(){
    '<p class="mut">Touche un jalon quand tu l\u2019as vraiment vécu. Retouche-le pour l\u2019annuler.</p><button class="btn pri w" data-a="sitcat" data-v="'+c.id+'">Travailler cette parcelle</button></div>';
   return h}
  h+='<div class="card"><h2>Ma météo intérieure</h2>'+courbe()+meta()+'</div>';
+ var ps=postures();
+ if(ps.length)h+='<div class="card"><h2>Mes postures</h2><p class="mut" style="margin:0 0 4px">Ce que tu as essayé et qui te sert.</p>'+ps.map(function(q){var r=(q.res||[]).filter(function(x){return x.txt}).slice(-1)[0];return '<div class="ent"><div class="voix">'+(q.voix?vface(q.voix,34):'')+'<div class="t"><b>'+esc(cat(q.cat).court)+' · tentée '+q.n+' fois'+(q.voix?' · '+esc(V[q.voix][0]):'')+'</b>'+esc(q.txt)+(r?'<br><span class="mut">« '+esc(r.txt)+' »</span>':'')+'</div></div><button class="chip" style="margin-top:6px" data-a="pasrefaire" data-v="'+esc(q.sid)+'">La refaire</button></div>'}).join('')+'</div>';
  h+='<div class="card"><h2>Mes sentiers</h2>'+C.cats.map(function(c){var n=nJal(c.id),l=lastPr(c.id);
   return '<div class="parc" data-a="parc" data-v="'+c.id+'">'+plant(c.id,50)+'<div style="flex:1;min-width:0"><b style="font-weight:500;font-size:15px">'+esc(c.nom)+'</b>'+JSVG(n,true)+'<span class="mut">'+(n>=5?'tous les jalons franchis':'prochain jalon : '+esc(c.jalons[n]))+(l?' · vue '+(ago(l)?'il y a '+ago(l)+' j':'aujourd\u2019hui'):'')+'</span></div></div>'}).join('')+'</div>';
  return h}
@@ -254,6 +264,8 @@ function shText(){
  t+='MON CHEMIN — journal de '+who.charAt(0).toUpperCase()+who.slice(1)+' (export du '+nomJ(dk(),true)+')\n\n';
  t+='Pour Claude : voici mon journal de pratique. Lis-le sans me juger ni me diagnostiquer. Réponds-moi en français, simplement :\n1) ce que tu vois revenir (émotions, besoins, personnes, moments), en quelques phrases prudentes ;\n2) 5 à 8 nouvelles situations du quotidien adaptées à ce que je vis, dans le format JSON de contenu.json : {id, t (la situation), r (3-4 réactions spontanées), v (3 voix parmi samira, mireille, anselme, dylan, lea, joseph, avec un court texte chacune), x (un petit exercice)}, rangées par catégorie (id 1 à 10) ;\n3) évite de répéter les situations déjà vues.\n\n';
  t+='MES JALONS\n'+C.cats.map(function(c){return '- '+c.nom+' : '+nJal(c.id)+'/5'}).join('\n')+'\n\n';
+ var pp=p.pas||{},pk=Object.keys(pp);
+ t+='MES PETITS PAS ET POSTURES\n'+(pk.length?pk.map(function(k){var q=pp[k];return '- ['+q.sid+'] '+q.txt+' → '+({ouvert:'pas encore tenté',tente:'tenté '+q.n+' fois, m\u2019a servi : '+q.serve,laisse:'laissé tomber'}[q.st])+((q.res||[]).filter(function(x){return x.txt}).map(function(x){return ' ; « '+x.txt+' »'}).join(''))}).join('\n'):'aucun')+'\n\n';
  t+='SITUATIONS DÉJÀ VUES : '+(Object.keys(p.seen).join(', ')||'aucune')+'\n\nJOURNAL\n';
  ks.forEach(function(k){var d=p.days[k];t+='\n'+nomJ(k,true)+(d.meteo?' — météo '+d.meteo+'/5 ('+MLAB[d.meteo]+')':'')+'\n';
   if(d.emo&&d.emo.length)t+='  Émotions : '+d.emo.join(', ')+'\n';
@@ -292,7 +304,7 @@ function startSit(cid){
  var c=cat(cid||0);if(!c)return;var s=choisirSit(c);
  T.flow={n:'sit',c:c.id,sid:s.id,s:1,reac:null,reacTxt:'',voix:null,note:''};T.tab='home';T.err='';render();window.scrollTo(0,0)}
 document.addEventListener('input',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-k');if(!k||!T.flow)return;var f=T.flow;
- if(k==='joie'||k==='tension')f.d[k]=e.target.value;else if(k==='reacTxt')f.reacTxt=e.target.value;else if(k==='note')f.note=e.target.value;else if(k==='soirTxt')f.txt=e.target.value;else if(k==='soirCat')f.jcat=+e.target.value});
+ if(k==='joie'||k==='tension')f.d[k]=e.target.value;else if(k==='reacTxt')f.reacTxt=e.target.value;else if(k==='note')f.note=e.target.value;else if(k==='soirTxt')f.txt=e.target.value;else if(k==='soirCat')f.jcat=+e.target.value;else if(k==='pasTxt')f.txt=e.target.value});
 document.addEventListener('change',function(e){if(e.target.id==='soirCat'&&T.flow)T.flow.jcat=+e.target.value});
 document.addEventListener('click',function(ev){
  var el=ev.target.closest('[data-a]');if(!el)return;var a=el.getAttribute('data-a'),v=el.getAttribute('data-v'),f=T.flow;T.err='';
@@ -326,7 +338,8 @@ document.addEventListener('click',function(ev){
  case 'quit':T.flow=null;break;
  case 'fin':{var s=sitById(f.sid),di=dayW(),vv=f.voix>=0?s.v[f.voix]:null;
   di.sits.push({sid:f.sid,cat:f.c,reac:f.reac!=null?s.r[f.reac]:'',reacTxt:f.reacTxt||'',voix:vv?vv[0]:null,piste:vv?vv[1]:'',note:f.note||''});
-  if(!di.cat)di.cat=f.c;P().seen[f.sid]=(P().seen[f.sid]||0)+1;save();T.flow=null;toast('Gardé dans ton journal');break}
+  if(!di.cat)di.cat=f.c;P().seen[f.sid]=(P().seen[f.sid]||0)+1;
+  var po0=P().pas[f.sid]||{n:0,res:[]};P().pas[f.sid]={sid:f.sid,cat:f.c,voix:vv?vv[0]:null,piste:vv?vv[1]:'',txt:s.x,d:dk(),st:'ouvert',n:po0.n||0,res:po0.res||[],serve:po0.serve||'',mod:Date.now()};save();T.flow=null;toast('Gardé dans ton journal');break}
  case 'soir':T.flow={n:'soir'};break;
  case 'soirok':{var di2=dayW(),old=di2.soir||{},nj=f.jcat!=null?f.jcat:(old.jal||0);
   if(old.jal&&old.jal!==nj)setJal(old.jal,nJal(old.jal)-1);
@@ -335,6 +348,11 @@ document.addEventListener('click',function(ev){
  case 'parc':T.cat=+v;break;
  case 'retour':T.cat=0;break;
  case 'jal':{var n=nJal(T.cat),i=+v;setJal(T.cat,i===n-1?i:i+1);break}
+ case 'pastente':T.flow={n:'pas',id:v,serve:'',txt:''};T.tab='home';break;
+ case 'paslaisse':{var q1=P().pas[v];q1.st='laisse';q1.mod=Date.now();save();toast('C\u2019est noté, on laisse tomber');break}
+ case 'passerve':f.serve=v;break;
+ case 'pasok':{if(!f.serve){T.err='Choisis une réponse.';break}var q2=P().pas[f.id];q2.n=(q2.n||0)+1;q2.res=(q2.res||[]).concat([{d:dk(),serve:f.serve,txt:f.txt||''}]);q2.serve=f.serve;q2.st='tente';q2.mod=Date.now();save();T.flow=null;toast(q2.n>=2||f.serve==='oui'?'Ça rejoint tes postures':'Gardé');break}
+ case 'pasrefaire':{var q3=P().pas[v];q3.st='ouvert';q3.mod=Date.now();q3.d=dk();save();T.tab='home';toast('Revient dans tes petits pas');break}
  case 'share':T.sh={per:30,off:{}};break;
  case 'shclose':T.sh=null;break;
  case 'shper':T.sh.per=+v;break;
