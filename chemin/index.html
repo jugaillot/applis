@@ -81,7 +81,7 @@ function pad(n){return n<10?'0'+n:''+n}
 function dk(d){d=d||new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 function nomJ(k,long){var d=new Date(k+'T12:00:00');return d.toLocaleDateString('fr-FR',long?{weekday:'long',day:'numeric',month:'long'}:{weekday:'short',day:'numeric',month:'short'})}
 function ago(k){return Math.round((new Date(dk()+'T12:00:00')-new Date(k+'T12:00:00'))/864e5)}
-function P(){if(!S.p[who])S.p[who]={days:{},jal:{},seen:{},pas:{}};var q=S.p[who];if(!q.pas)q.pas={};return q}
+function P(){if(!S.p[who])S.p[who]={days:{},jal:{},seen:{},pas:{},bil:{}};var q=S.p[who];if(!q.pas)q.pas={};if(!q.bil)q.bil={};return q}
 function dayR(k){return P().days[k||dk()]||null}
 function dayW(k){var p=P();k=k||dk();if(!p.days[k])p.days[k]={sits:[],tens:[]};var d=p.days[k];if(!d.sits)d.sits=[];if(!d.tens)d.tens=[];d.mod=Date.now();return d}
 var OLD={creer:'expression',joie:'legerete',apprendre:'croissance',contribuer:'utilite'};
@@ -91,7 +91,8 @@ function cat(id){return C.cats.filter(function(c){return c.id===id})[0]}
 function sitById(id){for(var i=0;i<C.cats.length;i++)for(var j=0;j<C.cats[i].sits.length;j++)if(C.cats[i].sits[j].id===id)return C.cats[i].sits[j];return null}
 function merge(a,b){
  if(!b||!b.p)return a;
- for(var w in b.p){var x=a.p[w]||(a.p[w]={days:{},jal:{},seen:{},pas:{}}),y=b.p[w];if(!x.pas)x.pas={};
+ for(var w in b.p){var x=a.p[w]||(a.p[w]={days:{},jal:{},seen:{},pas:{},bil:{}}),y=b.p[w];if(!x.pas)x.pas={};if(!x.bil)x.bil={};
+  for(var wk in (y.bil||{})){var xb=x.bil[wk]||(x.bil[wk]={});for(var bi in y.bil[wk]){if(!xb[bi]||(y.bil[wk][bi].mod||0)>(xb[bi].mod||0))xb[bi]=y.bil[wk][bi]}}
   for(var q in (y.pas||{})){if(!x.pas[q]||(y.pas[q].mod||0)>(x.pas[q].mod||0))x.pas[q]=y.pas[q]}
   for(var k in y.days){var d=y.days[k];if(!x.days[k]||(d.mod||0)>(x.days[k].mod||0))x.days[k]=d}
   for(var c in y.jal){if(!x.jal[c]||(y.jal[c].mod||0)>(x.jal[c].mod||0))x.jal[c]=y.jal[c]}
@@ -122,6 +123,23 @@ function lastActD(dm){var p=P(),b='';
  for(var k in p.days){var d=p.days[k];if((d.tens||[]).some(function(x){return (x.dom||[]).indexOf(dm)>=0})||(d.nourriDom||[]).indexOf(dm)>=0){if(k>b)b=k}}
  for(var q in p.pas){var s=p.pas[q];if(s.dom===dm&&s.d>b)b=s.d}
  return b}
+
+/* ---------- bilan de la semaine, « ailleurs dans ta vie » ---------- */
+function weekKey(){var d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return dk(d)}
+function bilCands(){var p=P(),b={};
+ for(var k in p.days){if(ago(k)>=14)continue;(p.days[k].tens||[]).forEach(function(t){t.needs.forEach(function(x){x=(OLD[x]||x);b[x]=(b[x]||0)+1})})}
+ return Object.keys(b).sort(function(a,c){return b[c]-b[a]}).slice(0,4)}
+function bilTodo(){var w=P().bil[weekKey()]||{};return bilCands().filter(function(id){return !w[id]})}
+var BLAB={oui:'oui, nourri',peu:'un peu',non:'pas nourri'};
+function ailleurs(dm,id){var p=P(),n=0,ds={};
+ for(var k in p.days){if(ago(k)>=30)continue;var d=p.days[k];
+  if((d.nourri||[]).indexOf(id)>=0)(d.nourriDom||[]).forEach(function(x){if(x!==dm){ds[x]=1;n++}})}
+ for(var q in p.pas){var s=p.pas[q];if(s.need!==id||!s.dom||s.dom===dm)continue;(s.res||[]).forEach(function(r){if(ago(r.d)<30&&r.serve!=='non'){ds[s.dom]=1;n++}})}
+ var bl=null,bw='';for(var w in p.bil){var e=p.bil[w][id];if(e&&ago(w)<35&&w>bw){bw=w;bl=e.r}}
+ var h='<br><span class="mut">Ailleurs dans ta vie : nourri '+n+' fois'+(n?' ('+Object.keys(ds).map(function(x){return esc(cat(+x).court)}).join(', ')+')':'')+(bl?' · bilan de la semaine : '+BLAB[bl]:'')+'</span>';
+ return h}
+function vBilan(){var td=bilTodo();if(!td.length)return '';
+ return '<div class="card"><h2>Bilan de la semaine</h2><p class="mut" style="margin:0 0 6px">Ces besoins sont revenus dans tes tensions. Cette semaine, ont-ils été nourris, dans ta vie en général ?</p>'+td.map(function(id){return '<div class="ent"><b style="font-weight:500">'+esc(need(id).nom)+'</b><div class="row" style="margin-top:6px">'+[['oui','Oui'],['peu','Un peu'],['non','Non']].map(function(o){return '<button class="chip" data-a="bil" data-v="'+id+'|'+o[0]+'">'+o[1]+'</button>'}).join('')+'</div></div>'}).join('')+'</div>'}
 function plantD(dm,sz){var st=statsD(dm),la=lastActD(dm),sym='k-seed';
  if(st.n>=5)sym='k-flower';else if(st.n>=2)sym='k-plant';
  if(la&&ago(la)>21&&st.n<2)sym='k-moon';
@@ -193,6 +211,7 @@ function vHome(){
  h+='<div class="card" style="display:flex;gap:12px;align-items:center"><svg width="54" height="54" aria-hidden="true"><use href="#k-plant"/></svg><div><p class="big" style="margin:0">Bonjour '+esc(nom(who))+'</p><p class="mut" style="margin:0">'+esc(nomJ(dk(),true))+'</p></div></div>';
  if(!d||!d.meteo)h+='<div class="card"><h2>Ta météo intérieure</h2><p class="mut" style="margin:0">Un geste, pour savoir où tu en es.</p><div class="meteo">'+[1,2,3,4,5].map(function(v){return '<button data-a="meteo" data-v="'+v+'" aria-label="'+MLAB[v]+'">'+mface(v,38)+MLAB[v]+'</button>'}).join('')+'</div></div>';
  else h+='<div class="card" style="display:flex;gap:10px;align-items:center">'+mface(d.meteo,34)+'<span class="mut">Météo du jour : '+MLAB[d.meteo]+'</span></div>';
+ h+=vBilan();
  var po=pasOuverts().slice(0,3);
  if(po.length)h+='<div class="card" style="border-color:#ed93b1"><h2>Mes petits pas</h2><p class="mut" style="margin:0 0 6px">Ce que tu as choisi d\u2019essayer.</p>'+po.map(function(q){return '<div class="ent"><div style="display:flex;gap:8px;align-items:center">'+(q.voix?vface(q.voix,26):'')+'<span class="mut">'+esc(q.voix?'Piste de '+V[q.voix][0]:'Ta façon')+' · '+esc(pasLabel(q))+' · '+esc(nomJ(q.d))+'</span></div><p style="margin:6px 0;font-size:15.5px">'+esc(q.txt)+'</p><div class="row"><button class="btn pri" data-a="pastente" data-v="'+esc(q.sid)+'">Je l\u2019ai tenté</button><button class="btn ghost" data-a="paslaisse" data-v="'+esc(q.sid)+'">Laisser tomber</button></div></div>'}).join('')+'</div>';
  (d&&d.tens||[]).forEach(function(t){h+='<div class="card"><h2>Une tension posée</h2><p style="margin:0 0 6px">'+esc(t.txt)+'</p>'+(t.dom||[]).map(function(id){return '<span class="pill" style="background:#faeeda;color:#633806">'+esc(cat(id).court)+'</span>'}).join('')+t.needs.map(function(id){return '<span class="pill" style="background:#fbeaf0;color:#72243e">besoin : '+esc(need(id).nom)+'</span>'}).join('')+'</div>'});
@@ -235,7 +254,7 @@ function vJardin(){
   h+='<button class="btn ghost" data-a="retour">← Mon chemin</button><div class="card" style="margin-top:10px"><div style="display:flex;gap:12px;align-items:center">'+plantD(c.id,64)+'<div><h2 style="margin:0">'+esc(c.nom)+'</h2><span class="mut">30 derniers jours : '+st.t+' tension'+(st.t>1?'s':'')+' · '+st.n+' fois nourri</span></div></div>'+
    '<p class="mut" style="margin:12px 0 4px">Ce dont tu as besoin ici est-il nourri ?</p>'+
    ids.map(function(id){var n=need(id),x=o[id]||{t:0,n:0},stt=x.t>x.n?['à nourrir','#fbeaf0','#72243e']:(x.n>0?['nourri','#eaf3de','#27500a']:['pas encore exploré','#f1efe8','#5f5e5a']);
-    return '<div class="ent"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-weight:500">'+esc(n.nom)+'</b><span class="pill" style="background:'+stt[1]+';color:'+stt[2]+';margin:0">'+stt[0]+'</span></div><span class="mut">'+esc(lab(c.id,id))+'</span><br><span class="mut">'+x.t+' tension'+(x.t>1?'s':'')+' · nourri '+x.n+' fois</span><div><button class="chip" style="margin-top:6px" data-a="nfind" data-v="'+id+'|'+c.id+'">Chercher comment le nourrir</button></div></div>'}).join('')+'</div>';
+    return '<div class="ent"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-weight:500">'+esc(n.nom)+'</b><span class="pill" style="background:'+stt[1]+';color:'+stt[2]+';margin:0">'+stt[0]+'</span></div><span class="mut">'+esc(lab(c.id,id))+'</span><br><span class="mut">'+x.t+' tension'+(x.t>1?'s':'')+' · nourri '+x.n+' fois</span>'+ailleurs(c.id,id)+'<div><button class="chip" style="margin-top:6px" data-a="nfind" data-v="'+id+'|'+c.id+'">Chercher comment le nourrir</button></div></div>'}).join('')+'</div>';
   return h}
  h+='<div class="card"><h2>Ma météo intérieure</h2>'+courbe()+meta()+'</div>';
  var ps=postures();
@@ -256,6 +275,8 @@ function shText(){
  t+='MON CHEMIN — journal de '+nom(who)+' (export du '+nomJ(dk(),true)+')\n\n';
  t+='Pour Claude : voici mon journal. Il ne contient que mes tensions (avec leur domaine de vie), les besoins que j\u2019y ai reconnus, ce que j\u2019ai essayé pour les nourrir et ce qui m\u2019a nourri. Lis-le sans me juger ni me diagnostiquer. Réponds en français, simplement :\n1) ce que tu vois revenir (besoins, personnes, moments, enchaînements), en quelques phrases prudentes ;\n2) pour les 2 ou 3 couples domaine + besoin qui reviennent le plus, 4 à 6 nouvelles façons de les nourrir, adaptées à ma vie, au format JSON de contenu.json : [voix, type, texte], où voix = samira, mireille, anselme, dylan, lea ou joseph, et type = maintenant, avec ou durée ;\n3) évite de répéter ce que j\u2019ai déjà essayé.\n\n';
  t+='MES BESOINS PAR DOMAINE DE VIE (30 derniers jours : tensions / fois nourri)\n'+C.cats.map(function(c){var o=pairs(c.id),ks=Object.keys(o);return '- '+c.nom+' : '+(ks.length?ks.map(function(id){return need(id).nom+' '+o[id].t+'/'+o[id].n}).join(', '):'rien noté')}).join('\n')+'\n\n';
+ var bw=Object.keys(p.bil||{}).sort().reverse().slice(0,4);
+ if(bw.length)t+='BILANS DE LA SEMAINE (ce besoin a-t-il été nourri dans ma vie en général ?)\n'+bw.map(function(w){return '- semaine du '+nomJ(w)+' : '+Object.keys(p.bil[w]).map(function(id){return need(id).nom+' = '+BLAB[p.bil[w][id].r]}).join(', ')}).join('\n')+'\n\n';
  var pp=p.pas||{},pk=Object.keys(pp);
  t+='MES PETITS PAS ET POSTURES\n'+(pk.length?pk.map(function(k){var q=pp[k];return '- ['+pasLabel(q)+'] '+q.txt+' → '+({ouvert:'pas encore tenté',tente:'tenté '+q.n+' fois, m\u2019a servi : '+q.serve,laisse:'laissé tomber'}[q.st])+((q.res||[]).filter(function(x){return x.txt}).map(function(x){return ' ; « '+x.txt+' »'}).join(''))}).join('\n'):'aucun')+'\n\nJOURNAL\n';
  ks.forEach(function(k){var d=p.days[k];t+='\n'+nomJ(k,true)+(d.meteo?' — météo '+d.meteo+'/5 ('+MLAB[d.meteo]+')':'')+'\n';
@@ -339,6 +360,7 @@ document.addEventListener('click',function(ev){
  case 'shday':T.sh.off[v]=!T.sh.off[v];break;
  case 'shcopy':{var tx=shText();(navigator.clipboard?navigator.clipboard.writeText(tx):Promise.reject()).then(function(){toast('Texte copié')}).catch(function(){var ta=$('#shTxt');ta.removeAttribute('readonly');ta.select();try{document.execCommand('copy');toast('Texte copié')}catch(e){toast('Sélectionne le texte et copie-le')}});return}
  case 'shdl':{var bl=new Blob([shText()],{type:'text/plain;charset=utf-8'}),u=URL.createObjectURL(bl),an=document.createElement('a');an.href=u;an.download='mon-chemin-'+dk()+'.txt';document.body.appendChild(an);an.click();an.remove();setTimeout(function(){URL.revokeObjectURL(u)},1000);return}
+ case 'bil':{var bp=v.split('|'),wk=weekKey(),pb=P();if(!pb.bil[wk])pb.bil[wk]={};pb.bil[wk][bp[0]]={r:bp[1],mod:Date.now()};save();toast('Noté');break}
  case 'parc':T.dom=+v;break;
  case 'retour':T.dom=0;break;
  case 'filtre':T.filtre=+v;break;
