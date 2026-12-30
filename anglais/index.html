@@ -989,13 +989,16 @@ function buildProg(p){
   if(errCount(p)>0)first.push(mk('err','🧩','Mes erreurs',3));
   if(ratIds(p).length>=3)first.push(mk('rat','📥','Mots à rattraper',3));
   const out=first.slice();let sum=first.reduce((a,b)=>a+b.est,0);
-  for(let r=0;sum<goal&&r<8;r++){
-    const rot=[['voc','📚','Vocabulaire',2.5,vocR],['gram','📘','Grammaire',3,gramR],['expr','💬','Expressions',3,expR],['parl','🎤','Parler',3,parR],['irr','🔀','Verbes irréguliers',3,irrC],['dial','🎧','Écoute',3,diaR],['pron','🗣️','Prononciation',2,proR]];
-    const o=(seed+r)%rot.length;
-    for(let k=0;k<rot.length&&sum<goal;k++){
-      const [t,e,l,est,arr]=rot[(o+k)%rot.length],it=r<arr.length?arr[r]:null;   /* 2e tour : l'élément suivant */
-      if(it==null)continue;const bl=mk(t,e,l,est,it);bl.lvc=code(t);if(t==='voc')bl.ids=pick5(p,it);out.push(bl);sum+=bl.est;
-    }
+  /* équilibre entre les parties : une partie qui a beaucoup à faire pour finir le niveau (vocabulaire : des dizaines de thèmes) revient plus souvent qu'une petite (verbes irréguliers : 5 séries), mais adouci (racine carrée) pour que chaque partie reste présente */
+  const remOf=(list,key,nivOf,li)=>list.filter(x=>nivOf(x)<=li&&st(key(x))<2).length;
+  const rem={voc:vocU.filter(o=>o.s<2).length*2,gram:remOf(GRAM,g=>'gram-'+g.id,g=>NIVI(g.niv),LV5.gram),expr:remOf(EXPR,t=>'exp-'+t.id,t=>NIVI(t.niv),LV5.expr),parl:remOf(EXPR,t=>'par-'+t.id,t=>NIVI(t.niv),LV5.parl),
+    irr:irrC.filter(l=>l==='w'?st('irr-w')<2:st('irr-'+l)<2).length,dial:remOf(DIAL,d=>'dia-'+d.id,d=>NIVI(d.niv),LV5.dial),pron:remOf(PRON.concat([PIEGE_SET]),t=>'pro-'+t.id,t=>NIVI(t.niv),LV5.pron)};
+  const rot=[['voc','📚','Vocabulaire',2.5,vocR],['gram','📘','Grammaire',3,gramR],['expr','💬','Expressions',3,expR],['parl','🎤','Parler',3,parR],['irr','🔀','Verbes irréguliers',3,irrC],['dial','🎧','Écoute',3,diaR],['pron','🗣️','Prononciation',2,proR]];
+  const W=rot.map(r=>Math.sqrt(Math.max(1,rem[r[0]]))),WS=W.reduce((a,b)=>a+b,0),cr=W.map((w,k)=>w*((k+seed)%rot.length)/rot.length),used=rot.map(()=>0);
+  for(let n=0;sum<goal&&n<40;n++){
+    let best=-1;rot.forEach((r,k)=>{if(used[k]<r[4].length){cr[k]+=W[k];if(best<0||cr[k]>cr[best])best=k}});
+    if(best<0)break;cr[best]-=WS;
+    const [t,e,l,est,arr]=rot[best],it=arr[used[best]++],bl=mk(t,e,l,est,it);bl.lvc=code(t);if(t==='voc')bl.ids=pick5(p,it);out.push(bl);sum+=bl.est;
   }
   if(!out.length&&vocC.length){const bl=mk('voc','📚','Vocabulaire',2.5,vocC[0]);bl.lvc=code('voc');bl.ids=pick5(p,vocC[0]);out.push(bl)}
   return{blocks:out,min:out.reduce((a,b)=>a+b.est,0),goal,lcode,up:pl.up};
