@@ -661,8 +661,8 @@ function startIrr(l){
   function fb(v,ok,box){
     const r=q[i];if(!r.retry){if(ok)good++}else{}
     if(!ok&&!r.retry)q.push({v,retry:true});
-    const verr=(k)=>{const full=x=>v[x].replace(/\//g,' / ');const key='v:'+v.id+':'+k;if(ok)errDone(p,key);else errAdd(p,key,{src:'Verbes irréguliers',prompt:(k==='p'?'Passé simple de « ':'Participe passé de « ')+v.inf+' » ?',small:v.fr,opts:shuffle([full(k),...irrDis(v,k)]),ans:full(k),exp:'<b>'+esc(v.inf)+'</b> – <b>'+esc(full('p'))+'</b> – <b>'+esc(full('pp'))+'</b>'})};verr('p');verr('pp');
-    ok?sOk():sKo();say(v);rvAdd('<small style="opacity:.7">Verbe '+(i+1)+' / '+q.length+'</small><p><b>'+esc(v.inf)+'</b> ('+esc(v.fr)+')</p><p>Passé simple : <b>'+esc(v.p.replace(/\//g,' / '))+'</b><br>Participe passé : <b>'+esc(v.pp.replace(/\//g,' / '))+'</b></p>',irrAlt(v.inf)[0]+', '+irrAlt(v.p)[0]+', '+irrAlt(v.pp)[0]);
+    const verr=(k)=>{const full=x=>v[x].replace(/\//g,' / ');const key='v:'+v.id+':'+k;if(ok)errDone(p,key);else errAdd(p,key,{src:'Verbes irréguliers',prompt:(k==='p'?'Prétérit (past simple) de « ':'Participe passé de « ')+v.inf+' » ?',small:v.fr,opts:shuffle([full(k),...irrDis(v,k)]),ans:full(k),exp:'<b>'+esc(v.inf)+'</b> – <b>'+esc(full('p'))+'</b> – <b>'+esc(full('pp'))+'</b>'})};verr('p');verr('pp');
+    ok?sOk():sKo();say(v);rvAdd('<small style="opacity:.7">Verbe '+(i+1)+' / '+q.length+'</small><p><b>'+esc(v.inf)+'</b> ('+esc(v.fr)+')</p><p>Prétérit (past simple) : <b>'+esc(v.p.replace(/\//g,' / '))+'</b><br>Participe passé : <b>'+esc(v.pp.replace(/\//g,' / '))+'</b></p>',irrAlt(v.inf)[0]+', '+irrAlt(v.p)[0]+', '+irrAlt(v.pp)[0]);
     box.innerHTML='<div class="fi '+(ok?'ok':'ko')+'"><b>'+(ok?'Bravo !':'Pas tout à fait…')+'</b><div><b>'+esc(v.inf)+'</b> – <b>'+esc(v.p.replace(/\//g,' / '))+'</b> – <b>'+esc(v.pp.replace(/\//g,' / '))+'</b><br>'+esc(v.fr)+'</div><button id="nx">'+(i+1<q.length?'Continuer':'Voir le résultat')+'</button></div>';
     $('nx').onclick=()=>{i++;step()};box.scrollIntoView({block:'end',behavior:'smooth'});
   }
@@ -673,7 +673,7 @@ function startIrr(l){
     const head='<div class="q irr"><small>Verbe '+Math.min(i+1,q.length)+' / '+q.length+(retry?' · on le revoit':'')+'</small><h2>'+esc(v.inf)+'</h2><small>'+esc(v.fr)+'</small></div>';
     if(!write){
       let a=null,b=null;
-      $('gm').innerHTML=head+'<div class="lab">Passé simple (Yesterday, I …)</div><div class="ch" id="c1"></div><div class="lab">Participe passé (I have …)</div><div class="ch" id="c2"></div><div id="fbx"></div>';
+      $('gm').innerHTML=head+'<div class="lab">Prétérit (past simple) (Yesterday, I …)</div><div class="ch" id="c1"></div><div class="lab">Participe passé (I have …)</div><div class="ch" id="c2"></div><div id="fbx"></div>';
       const full=k=>v[k].replace(/\//g,' / ');
       const mk=(id,k)=>{const opts=shuffle([full(k),...irrDis(v,k)]);$(id).innerHTML=opts.map(o=>'<button>'+esc(o)+'</button>').join('');
         [...$(id).children].forEach(bt=>bt.onclick=()=>{
@@ -681,7 +681,7 @@ function startIrr(l){
           k==='p'?a=ok:b=ok;if(a!==null&&b!==null)fb(v,a&&b,$('fbx'));else ok?sOk():sKo()})};
       mk('c1','p');mk('c2','pp');
     }else{
-      $('gm').innerHTML=head+'<div class="lab">Passé simple</div><input class="t" id="i1" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Yesterday, I …"><div class="lab">Participe passé</div><input class="t" id="i2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="I have …"><button class="go" id="gr">Vérifier</button><div id="fbx"></div>';
+      $('gm').innerHTML=head+'<div class="lab">Prétérit (past simple)</div><input class="t" id="i1" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Yesterday, I …"><div class="lab">Participe passé</div><input class="t" id="i2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="I have …"><button class="go" id="gr">Vérifier</button><div id="fbx"></div>';
       const okf=(val,k)=>{const n=norm(val);return irrAlt(v[k]).some(x=>norm(x)===n)||norm(v[k].replace(/\//g,' '))===n||norm(v[k].replace(/\//g,' / '))===n};
       const chk=()=>{if(!$('i1').value.trim()||!$('i2').value.trim())return;$('i1').disabled=$('i2').disabled=true;$('gr').style.display='none';fb(v,okf($('i1').value,'p')&&okf($('i2').value,'pp'),$('fbx'))};
       $('gr').onclick=chk;$('i2').onkeydown=e=>{if(e.key==='Enter')chk()};$('i1').onkeydown=e=>{if(e.key==='Enter')$('i2').focus()};$('i1').focus();

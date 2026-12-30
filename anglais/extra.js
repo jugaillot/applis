@@ -37,21 +37,26 @@ const GRAM=[
  qs:[['I eat ___ apple.',['a','an','many'],1,'« apple » commence par une voyelle → <b>an</b>.'],['She has ___ dog.',['a','an','many'],0,'« dog » commence par une consonne → <b>a</b>.'],['Pluriel de « box » :',['boxs','boxes','boxen'],1,'Après x on ajoute <b>es</b>.'],
  ['Pluriel de « child » :',['childs','childes','children'],2,'Pluriel irrégulier : <b>children</b>.'],['___ umbrella is on the chair.',['A','An','Some'],1,'« umbrella » commence par un son voyelle → <b>An</b>.'],['I wait for ___ hour.',['a','an','many'],1,'Le « h » de « hour » ne se prononce pas → <b>an</b> hour.'],
  ['Pluriel de « baby » :',['babys','babies','babyes'],1,'Consonne + y → <b>ies</b>.'],['Pluriel de « man » :',['mans','mens','men'],2,'Pluriel irrégulier : <b>men</b>.']]},
-{id:'simple',emoji:'⏰',titre:'Présent simple',niv:'A1',rappel:[
- 'Pour les <b>habitudes</b> et les faits : I work, you work, we work… mais <b>he / she / it works</b> (+ s).',
- 'Négation : <b>don’t</b> / <b>doesn’t</b> + verbe de base (she doesn’t work).','Question : <b>Do</b> / <b>Does</b> + sujet + verbe de base ? (Does she work ?)'],
+{id:'simple',emoji:'⏰',titre:'Présent simple (present simple)',niv:'A1',rappel:[
+ '<b>Quand l’utiliser ?</b> Pour les <b>habitudes et routines</b> (I work every day), les <b>faits vrais en général</b> (Water boils at 100 °C) et les <b>horaires</b> (The train leaves at eight).',
+ 'Forme : I / you / we / they work… mais <b>he / she / it works</b> (+ s). Négation : <b>don’t</b> / <b>doesn’t</b> + verbe de base (she doesn’t work). Question : <b>Do</b> / <b>Does</b> + sujet + verbe de base ? (Does she work ?)',
+ 'Mots-clés : always, usually, often, sometimes, never, every day, on Mondays.'],
  qs:[['He ___ football on Sunday.',['play','plays','playing'],1,'he → verbe + <b>s</b>.'],['They ___ coffee.',['doesn’t like','don’t like','not like'],1,'they → <b>don’t</b> + verbe de base.'],['___ she speak French ?',['Do','Does','Is'],1,'she → <b>Does</b>.'],
  ['My cat ___ milk.',['drink','drinks','drinking'],1,'« My cat » = it → <b>drinks</b>.'],['She doesn’t ___ meat.',['eats','eat','eating'],1,'Après doesn’t, le verbe reste à la forme de base : <b>eat</b>.'],['We ___ at 8 o’clock.',['start','starts','starting'],0,'we → pas de s : <b>start</b>.'],
  ['___ they live here ?',['Do','Does','Are'],0,'they → <b>Do</b>.'],['He ___ to work by bus.',['go','goes','going'],1,'he → <b>goes</b> (go + es).']]},
-{id:'cont',emoji:'🏃',titre:'Présent simple ou continu',niv:'A1',rappel:[
- '<b>Continu</b> = ce qui se passe maintenant : <b>am / is / are + verbe-ing</b> (I am reading).',
- '<b>Simple</b> = habitudes (I read every day).','Mots-clés : now, at the moment, today → continu · always, every day, usually → simple.'],
+{id:'cont',emoji:'🏃',titre:'Présent simple ou continu (present simple / present continuous)',niv:'A1',rappel:[
+ '<b>Present continuous</b> (am / is / are + verbe-ing) : ce qui se passe <b>en ce moment</b> (I am reading) ou une <b>situation temporaire</b> (I’m staying with friends this week) ; aussi un <b>projet proche</b> (I’m meeting her tomorrow).',
+ '<b>Present simple</b> : ce qui se répète ou qui est toujours vrai (I read every day).',
+ 'Mots-clés : now, at the moment, today, this week → continu · always, every day, usually → simple.',
+ 'Attention : les verbes d’état (know, like, want, love, understand) ne se mettent presque jamais au continu : I <b>know</b> (pas « I am knowing »).'],
  qs:[['Look ! It ___ .',['rains','is raining','rain'],1,'« Look ! » = maintenant → <b>is raining</b>.'],['I ___ to school every day.',['walk','am walking','walks'],0,'« every day » = habitude → présent simple.'],['She ___ a book at the moment.',['reads','is reading','read'],1,'« at the moment » → continu.'],
  ['They usually ___ at 7.',['get up','are getting up','gets up'],0,'« usually » = habitude → présent simple, they → pas de s.'],['Be quiet ! The baby ___ .',['sleeps','is sleeping','sleep'],1,'Action en cours → <b>is sleeping</b>.'],['What ___ you doing now ?',['do','are','is'],1,'Continu : <b>are</b> you doing.'],
  ['He ___ TV every evening.',['watches','is watching','watch'],0,'« every evening » = habitude → <b>watches</b>.'],['We ___ lunch right now.',['have','are having','has'],1,'« right now » → <b>are having</b>.']]},
-{id:'passe',emoji:'⏪',titre:'Le passé simple',niv:'A2',rappel:[
- 'Réguliers : verbe + <b>ed</b> (walked, played). Irréguliers à connaître : went, saw, ate…','Être : <b>was</b> (I, he, she, it) / <b>were</b> (you, we, they).',
- 'Négation : <b>didn’t</b> + verbe de base. Question : <b>Did</b> + sujet + verbe de base ?','Mots-clés : yesterday, last week, two days ago.'],
+{id:'passe',emoji:'⏪',titre:'Le prétérit (past simple)',niv:'A2',rappel:[
+ '<b>Quand l’utiliser ?</b> Pour une action <b>terminée</b>, située à un moment précis du passé (yesterday, last week, in 2019, two days ago), et pour <b>raconter une histoire</b> : une suite d’actions (I got up, I had a coffee, I left). Elle n’a plus de lien avec le présent.',
+ 'Réguliers : verbe + <b>ed</b> (walked, played). Irréguliers à connaître : went, saw, ate… Être : <b>was</b> (I, he, she, it) / <b>were</b> (you, we, they).',
+ 'Négation : <b>didn’t</b> + verbe de base. Question : <b>Did</b> + sujet + verbe de base ? Mots-clés : yesterday, last week, ago, in 2019.',
+ 'En français, ça se traduit souvent par le passé composé : I saw him = je l’ai vu.'],
  qs:[['Yesterday I ___ a film.',['see','saw','seen'],1,'Passé de see : <b>saw</b>.'],['She ___ to Paris last year.',['go','goes','went'],2,'Passé de go : <b>went</b>.'],['Did you ___ the book ?',['finish','finished','finishing'],0,'Après « did », verbe de base : <b>finish</b>.'],
  ['They ___ happy yesterday.',['was','were','are'],1,'they → <b>were</b>.'],['I didn’t ___ him.',['meet','met','meeting'],0,'Après « didn’t », verbe de base : <b>meet</b>.'],['We ___ football two days ago.',['played','play','playing'],0,'« ago » → passé : <b>played</b>.'],
  ['___ he call you ?',['Does','Did','Do'],1,'Passé → <b>Did</b> he call you ?'],['He ___ his keys last night.',['lose','lost','losed'],1,'Passé irrégulier de lose : <b>lost</b>.']]},
@@ -79,21 +84,25 @@ const GRAM=[
  qs:[['She can ___ the piano.',['plays','play','to play'],1,'Après can : verbe de base, <b>play</b>.'],['You ___ smoke here : it’s forbidden.',['mustn’t','don’t have','shouldn’t'],0,'Interdit → <b>mustn’t</b>.'],['You look tired. You ___ rest.',['should','can','mustn’t'],0,'Conseil → <b>should</b>.'],
  ['___ you swim ?',['Do','Can','Are'],1,'« Can you swim ? »'],['He ___ speak three languages.',['can','cans','can to'],0,'Can ne prend jamais de -s.'],['I ___ see anything. It’s dark.',['can’t','don’t can','not can'],0,'Négation de can : <b>can’t</b>.'],
  ['You ___ do your homework : it’s a good idea.',['should','shoulds','to should'],0,'Conseil → <b>should</b>, sans -s.'],['Students ___ wear a uniform : it’s the rule.',['must','musts','must to'],0,'Obligation → <b>must</b>, sans -s ni to.']]},
-{id:'futur',emoji:'🔮',titre:'Le futur : will / going to',niv:'A2',rappel:[
- '<b>going to</b> = projet ou chose qu’on voit venir (I’m going to visit Rome).','<b>will</b> = décision sur le moment, prédiction, promesse (I’ll help you !).','Forme : <b>will + verbe de base</b> · négation : <b>won’t</b>.'],
+{id:'futur',emoji:'🔮',titre:'Le futur (will / going to)',niv:'A2',rappel:[
+ '<b>going to</b> = un <b>projet</b> déjà décidé ou une chose qu’on <b>voit venir</b> (I’m going to visit Rome · Look at the clouds ! It’s going to rain).',
+ '<b>will</b> = une <b>décision sur le moment</b> (The phone is ringing — I’ll answer it), une <b>prédiction</b> (It will be sunny tomorrow), une <b>promesse</b> ou une offre (I’ll help you !).',
+ 'Forme : <b>will + verbe de base</b> · négation : <b>won’t</b>.'],
  qs:[['Look at those clouds ! It ___ rain.',['will','is going to','goes'],1,'On voit des nuages : <b>is going to</b>.'],['The phone is ringing. I ___ answer it.',['will','am going to','answered'],0,'Décision sur le moment → <b>will</b>.'],['We ___ visit Rome : we’ve booked the tickets.',['will','are going to','visit'],1,'Projet déjà prévu → <b>are going to</b>.'],
  ['I promise I ___ tell anyone.',['won’t','am not going','don’t'],0,'Promesse → <b>won’t</b>.'],['I think it ___ be sunny tomorrow.',['will','going','does'],0,'Prédiction → <b>will</b>.'],['Tomorrow he ___ his friends.',['is going to see','going to see','will sees'],0,'be + going to + verbe : <b>is going to see</b>.'],
  ['She ___ be a doctor one day, I’m sure.',['will','wills','is will'],0,'will ne prend jamais de -s.'],['___ you help me, please ?',['Will','Are','Do'],0,'Demande → <b>Will</b> you… ?']]},
-{id:'perfect',emoji:'✅',titre:'Present perfect',niv:'B1',rappel:[
- '<b>have / has + participe passé</b> : expérience ou résultat présent (I have seen it).','<b>for</b> + durée (for ten years) · <b>since</b> + point de départ (since 2015).',
- 'Mots-clés : ever, never, already, yet. Jamais avec une date passée précise (yesterday) : là on utilise le passé simple.'],
+{id:'perfect',emoji:'✅',titre:'Le present perfect (have + participe passé)',niv:'B1',rappel:[
+ '<b>Forme</b> : <b>have / has + participe passé</b>. On l’emploie quand le passé a un <b>lien avec le présent</b> :',
+ '• une <b>expérience de vie</b>, sans date (I have been to Rome) · • un <b>résultat visible maintenant</b> (I’ve lost my keys : je ne les ai toujours pas) · • une <b>nouvelle récente</b> (She has just left) · • une situation <b>commencée dans le passé et qui dure encore</b> (I have lived here for ten years = j’habite ici depuis dix ans).',
+ '<b>for</b> + durée (for ten years) · <b>since</b> + point de départ (since 2015). Mots-clés : ever, never, already, yet, just.',
+ 'Jamais avec une date passée précise (yesterday, last week…) : là on utilise le <b>prétérit (past simple)</b> — I saw him yesterday.'],
  qs:[['I have never ___ sushi.',['ate','eaten','eat'],1,'have + participe passé : <b>eaten</b>.'],['She ___ lived here for ten years.',['have','has','is'],1,'she → <b>has</b>.'],['We’ve known each other ___ 2015.',['for','since','ago'],1,'Point de départ → <b>since</b>.'],
  ['He has worked here ___ three years.',['for','since','from'],0,'Durée → <b>for</b>.'],['Have you ___ been to London ?',['ever','already','last'],0,'Question d’expérience → <b>ever</b>.'],['I ___ finished my homework yet.',['haven’t','didn’t','am not'],0,'« yet » + négation → <b>haven’t</b>.'],
- ['They ___ to Spain twice.',['have been','went','go'],0,'Expérience → <b>have been</b>.'],['Quelle phrase est correcte ?',['I have seen him yesterday.','I saw him yesterday.','I see him yesterday.'],1,'« yesterday » = date précise → passé simple : <b>I saw him</b>.']]},
-{id:'cond',emoji:'🔀',titre:'Conditionnel : if… would',niv:'B2',rappel:[
- '<b>Type 1</b> (réel) : if + présent, <b>will</b> + verbe — If it rains, I <b>will</b> stay home.',
- '<b>Type 2</b> (irréel, présent) : if + passé, <b>would</b> + verbe — If I had time, I <b>would</b> travel.',
- '<b>Type 3</b> (irréel, passé) : if + <b>had</b> + participe, <b>would have</b> + participe — If I had known, I would have called.'],
+ ['They ___ to Spain twice.',['have been','went','go'],0,'Expérience → <b>have been</b>.'],['Quelle phrase est correcte ?',['I have seen him yesterday.','I saw him yesterday.','I see him yesterday.'],1,'« yesterday » = date précise → prétérit (past simple) : <b>I saw him</b>.']]},
+{id:'cond',emoji:'🔀',titre:'Le conditionnel (if + présent / prétérit / had…)',niv:'B2',rappel:[
+ '<b>Type 1</b> (réel, <b>first conditional</b>) : une possibilité réaliste dans le futur — if + présent, <b>will</b> + verbe — If it rains, I <b>will</b> stay home.',
+ '<b>Type 2</b> (irréel, <b>second conditional</b>) : une situation imaginaire ou peu probable <b>maintenant</b> — if + prétérit, <b>would</b> + verbe — If I had time, I <b>would</b> travel.',
+ '<b>Type 3</b> (irréel, <b>third conditional</b>) : un regret ou une situation <b>passée</b> qui ne s’est pas produite — if + <b>had</b> + participe, <b>would have</b> + participe — If I had known, I would have called.'],
  qs:[['If it rains tomorrow, we ___ at home.',['will stay','would stay','stayed'],0,'Situation réelle → if + présent, <b>will</b>.'],['If I ___ rich, I would buy a boat.',['am','were','will be'],1,'Irréel du présent → if + passé : <b>were</b> (ou was).'],['If she had studied, she ___ the exam.',['would pass','would have passed','will pass'],1,'Irréel du passé → <b>would have</b> + participe.'],
  ['If I ___ you, I would apologise.',['am','was','were'],2,'« If I were you » : conseil, on emploie <b>were</b>.'],['I would travel more if I ___ more money.',['have','had','would have'],1,'Après if, pas de would : <b>had</b>.'],['If you heat ice, it ___ .',['melts','would melt','will have melted'],0,'Vérité générale → présent des deux côtés : <b>melts</b>.'],
  ['If we had left earlier, we ___ the train.',['would catch','would have caught','caught'],1,'Type 3 → <b>would have caught</b>.'],['Quelle phrase est correcte ?',['If I would know, I would tell you.','If I knew, I would tell you.','If I know, I would tell you.'],1,'Type 2 : <b>If I knew, I would tell</b>.']]},
@@ -105,11 +114,11 @@ const GRAM=[
  ['My bike ___ stolen.',['has been','have been','is being been'],0,'Present perfect passif → <b>has been</b> stolen.'],['The letter was written ___ my uncle.',['from','by','with'],1,'L’auteur se marque avec <b>by</b>.'],['Cars ___ here every day.',['are made','is made','make'],0,'Pluriel → <b>are made</b>.'],
  ['The cake ___ eaten yet.',['hasn’t been','wasn’t being','isn’t be'],0,'« yet » + passif → <b>hasn’t been</b> eaten.'],['Quelle phrase est au passif ?',['They cleaned the room.','The room was cleaned.','The room cleans well.'],1,'<b>was cleaned</b> = be + participe passé.']]},
 {id:'rapporte',emoji:'💬',titre:'Le discours rapporté',niv:'B2',rappel:[
- 'On <b>recule d’un temps</b> : présent → passé, will → <b>would</b>, can → <b>could</b>, passé simple → past perfect.',
+ 'On <b>recule d’un temps</b> : présent → passé, will → <b>would</b>, can → <b>could</b>, prétérit (past simple) → past perfect.',
  '“I am tired.” → He said (that) he <b>was</b> tired.',
  'Les repères changent : today → that day, tomorrow → the next day, here → there. Pour une question : <b>asked if</b> + sujet + verbe (sans « do »).'],
  qs:[['“I like tea.” → She said she ___ tea.',['likes','liked','will like'],1,'Présent → passé : <b>liked</b>.'],['“I will call you.” → He said he ___ call me.',['will','would','is going'],1,'will → <b>would</b>.'],['“I can swim.” → She said she ___ swim.',['can','could','able'],1,'can → <b>could</b>.'],
- ['“Are you ready?” → He asked me ___ ready.',['if I was','was I','that I am'],0,'Question rapportée : <b>if I was</b> (pas d’inversion).'],['“I saw him.” → She said she ___ him.',['saw','had seen','has seen'],1,'Passé simple → <b>had seen</b>.'],['“I’m leaving tomorrow.” → He said he was leaving ___ .',['tomorrow','the next day','yesterday'],1,'tomorrow → <b>the next day</b>.'],
+ ['“Are you ready?” → He asked me ___ ready.',['if I was','was I','that I am'],0,'Question rapportée : <b>if I was</b> (pas d’inversion).'],['“I saw him.” → She said she ___ him.',['saw','had seen','has seen'],1,'Prétérit (past simple) → <b>had seen</b>.'],['“I’m leaving tomorrow.” → He said he was leaving ___ .',['tomorrow','the next day','yesterday'],1,'tomorrow → <b>the next day</b>.'],
  ['“Where do you live?” → She asked where I ___ .',['lived','do live','live do'],0,'Pas de « do » : <b>lived</b>.'],['Quelle phrase est correcte ?',['He said me he was late.','He told me he was late.','He told he was late.'],1,'<b>told</b> + personne ; <b>said</b> sans personne.']]},
 {id:'relatif',emoji:'🔗',titre:'Les pronoms relatifs',niv:'C1',rappel:[
  '<b>who</b> = personne · <b>which</b> = chose · <b>that</b> = personne ou chose · <b>whose</b> = « dont » (possession).',
@@ -118,8 +127,8 @@ const GRAM=[
  qs:[['The woman ___ lives next door is a nurse.',['who','which','whose'],0,'Personne sujet → <b>who</b>.'],['This is the car ___ I bought last year.',['who','which','whose'],1,'Chose → <b>which</b> (ou that).'],['He is the writer ___ book won a prize.',['who','which','whose'],2,'« dont le livre » → <b>whose</b>.'],
  ['My brother, ___ lives in Paris, is a chef.',['that','who','whose'],1,'Avec virgules, « that » est impossible → <b>who</b>.'],['The film ___ we saw was great.',['that','whose','what'],0,'<b>that</b> est possible (ou which, ou rien).'],['Dans « The book I read was long », le relatif est…',['obligatoire','omis, c’est possible','interdit'],1,'Relatif complément → on peut l’<b>omettre</b>.'],
  ['That’s the house ___ roof was damaged.',['which','that','whose'],2,'Possession → <b>whose</b>.'],['Everything ___ he said was true.',['which','that','who'],1,'Après « everything », on emploie <b>that</b>.']]},
-{id:'usedto',emoji:'⏪',titre:'Used to : habitudes passées',niv:'B1',rappel:[
- '<b>used to + verbe</b> : une habitude ou un état du passé qui n’existe plus — I <b>used to</b> smoke.',
+{id:'usedto',emoji:'⏪',titre:'Used to (habitudes passées)',niv:'B1',rappel:[
+ '<b>Quand l’utiliser ?</b> Pour parler d’une <b>habitude ou d’un état du passé qui n’existe plus</b> : I <b>used to</b> smoke (avant, je fumais ; maintenant non). Plus parlant que le prétérit quand on veut souligner le contraste avec aujourd’hui.',
  'Négation et question : I <b>didn’t use to</b> like coffee · <b>Did</b> you <b>use to</b> live here ? (sans « d »).',
  'Attention : <b>be used to + -ing</b> = être habitué à — I’m used to <b>getting up</b> early.'],
  qs:[['When I was a child, I ___ play outside every day.',['used to','am used to','use to'],0,'Habitude passée → <b>used to</b> + verbe.'],['She didn’t ___ like vegetables.',['used to','use to','using to'],1,'Après didn’t : <b>use to</b> (sans d).'],['I’m used to ___ early.',['get','getting','got'],1,'be used to + <b>-ing</b>.'],
