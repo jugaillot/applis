@@ -1,141 +1,1320 @@
 {
-"avec": {"moi": 2, "mon corps": 1, "famille": 6, "amis": 7, "travail": 8, "un groupe": 9, "mon espace": 10},
-"besoins": {
-  "repos": [1, 2], "calme": [2, 10], "lien": [6, 7], "reconnaissance": [8, 6], "autonomie": [8, 3],
-  "sens": [9, 8], "joie": [4, 5], "créer": [5, 4], "apprendre": [3, 8], "contribuer": [9, 7], "sécurité": [10, 1], "beauté": [10, 5]
-},
-"cats": [
-{"id": 1, "nom": "Santé physique", "court": "Santé", "parcours": "Cultiver",
- "jalons": ["Je remarque les signaux de mon corps", "Je nomme ce dont il a besoin (repos, mouvement, nourriture)", "J'essaie un petit geste de soin pendant une semaine", "Je m'accorde une pause sans me justifier", "Mon rythme de soin tient même les semaines chargées"],
- "sits": [
-  {"id": "c1-1", "t": "Tu es fatigué·e depuis plusieurs jours, mais tu as encore beaucoup à faire.",
-   "r": ["Je serre les dents et je continue", "Je repousse tout et je culpabilise", "Je fais le minimum et je me repose un peu"],
-   "v": [["samira", "Je me demande de quoi mon corps a besoin, là, vraiment : dormir, manger, bouger ? Je le dis tout haut."], ["anselme", "Je trie : ce qui est vraiment urgent, ce qui peut attendre, ce que quelqu'un d'autre peut faire."], ["lea", "Je m'arrête vingt minutes pour faire quelque chose avec mon corps : marcher, danser, m'étirer. La fatigue parle mieux après."]],
-   "x": "Avant de continuer ce que tu fais, pose une main sur ton ventre et demande-toi : de quoi ai-je besoin là ? Réponds en un seul mot."},
-  {"id": "c1-2", "t": "Tu repousses depuis des semaines un rendez-vous pour toi (médecin, dentiste, sport).",
-   "r": ["Je me dis que ça ira comme ça", "Je m'en veux", "Je prends le téléphone"],
-   "v": [["mireille", "Je commence par le plus petit pas : chercher le numéro, rien de plus. Le reste viendra."], ["dylan", "Je fixe une date à l'agenda tout de suite, comme un rendez-vous avec quelqu'un d'important. Parce que c'en est un."], ["joseph", "Je demande à un proche de m'accompagner ou de me relancer. Je n'ai pas à tout porter seul·e."]],
-   "x": "Fixe aujourd'hui une date, même lointaine, pour ce soin repoussé."}
- ]},
-{"id": 2, "nom": "Bien-être mental et émotionnel", "court": "Émotions", "parcours": "Les bases",
- "jalons": ["Je remarque mon émotion avant de réagir", "Je la nomme avec précision", "J'essaie une pratique d'apaisement (respiration, marche, écriture)", "Je demande de l'aide ou j'en parle quand c'est lourd", "Je traverse une journée difficile sans me juger"],
- "sits": [
-  {"id": "c2-1", "t": "Une inquiétude tourne en boucle dans ta tête, tard le soir.",
-   "r": ["Je fais défiler mon téléphone pour me distraire", "Je cherche une solution à tout prix", "Je me reproche de m'inquiéter"],
-   "v": [["lea", "J'écris tout ce qui tourne, sur papier, sans trier. Quand c'est dehors, ça pèse moins."], ["mireille", "Je respire lentement et je me dis : là, maintenant, je ne peux rien faire de plus. Demain, oui."], ["samira", "Je cherche ce que cette inquiétude protège : de la sécurité ? de la reconnaissance ? Nommer le besoin calme déjà."]],
-   "x": "Ce soir, note l'inquiétude en une phrase et le besoin qu'elle protège. Puis ferme le carnet."},
-  {"id": "c2-2", "t": "Tu t'emportes pour peu de chose et tu le regrettes aussitôt.",
-   "r": ["Je m'excuse en m'accablant", "Je justifie ma colère", "Je m'isole"],
-   "v": [["samira", "Je sépare ce qui s'est passé de ce que j'ai ressenti, et du besoin que ça touche. La colère dit souvent : « ça compte pour moi »."], ["dylan", "Je laisse retomber la vapeur par le corps d'abord : marcher vite, respirer fort. Les mots viennent après."], ["joseph", "Je reviens vers l'autre plus tard en disant simplement ce qui s'est passé en moi, sans l'accuser."]],
-   "x": "La prochaine fois que ça monte, nomme en silence ce que tu ressens avant de dire quoi que ce soit."}
- ]},
-{"id": 3, "nom": "Développement personnel et apprentissage", "court": "Apprendre", "parcours": "Se cultiver",
- "jalons": ["Je note ce que j'ai envie d'apprendre", "Je choisis un petit sujet et un temps régulier", "J'essaie et j'accepte de me tromper", "Je transmets ce que j'ai appris à quelqu'un", "J'apprends dans la durée, à mon rythme"],
- "sits": [
-  {"id": "c3-1", "t": "Tu as envie d'apprendre quelque chose de nouveau, mais tu ne sais pas par où commencer.",
-   "r": ["Je m'inscris à tout", "J'attends le bon moment", "Je regarde des tutos sans pratiquer"],
-   "v": [["mireille", "Je choisis un tout petit sujet et un temps court, tous les jours. La régularité vaut mieux que l'élan."], ["dylan", "J'essaie tout de suite, mal, sur un petit projet réel. J'apprends en faisant."], ["joseph", "Je cherche quelqu'un qui sait déjà et je lui demande un coup de main. Apprendre à deux va plus vite."]],
-   "x": "Choisis un sujet et réserve quinze minutes demain pour le premier pas."},
-  {"id": "c3-2", "t": "Tu te trompes devant d'autres personnes en essayant quelque chose de nouveau.",
-   "r": ["Je me sens ridicule et j'arrête", "Je fais comme si de rien n'était", "J'en ris"],
-   "v": [["lea", "Je transforme l'erreur en jeu : « ça, je ne le referai pas ! » Rire de soi, c'est une façon d'apprendre."], ["samira", "Je nomme ce que je ressens (honte ? peur d'être jugé·e ?) et ce dont j'ai besoin : être rassuré·e, être accueilli·e."], ["anselme", "Je note ce que l'erreur m'a appris en une phrase, puis je réessaie avec un petit ajustement."]],
-   "x": "Ce soir, note une erreur récente et ce qu'elle t'a appris."}
- ]},
-{"id": 4, "nom": "Loisirs et plaisirs", "court": "Loisirs", "parcours": "Cultiver",
- "jalons": ["Je repère ce qui me donne de la joie", "Je me réserve un moment pour ça, sans culpabiliser", "Je dis non à une obligation pour protéger ce temps", "J'essaie une activité nouvelle", "Le plaisir a une place stable dans ma semaine"],
- "sits": [
-  {"id": "c4-1", "t": "Tu as un moment libre, mais tu te sens coupable de ne rien produire.",
-   "r": ["Je me remets au travail", "Je regarde mon téléphone sans plaisir", "Je profite, un peu mal à l'aise"],
-   "v": [["lea", "Je fais exprès quelque chose d'inutile : jouer, traîner, rêver. L'inutile nourrit."], ["mireille", "Je me rappelle qu'un champ en jachère n'est pas un champ mort. Se reposer fait partie du travail de la terre."], ["dylan", "Je lance un chrono, vingt minutes de plaisir sans justification, et je regarde ce qui se passe."]],
-   "x": "Aujourd'hui, vingt minutes pour toi, sans rien produire."},
-  {"id": "c4-2", "t": "On t'invite à une activité qui te tente, mais ton agenda est plein.",
-   "r": ["Je dis oui et je m'épuise", "Je dis non sans y penser", "Je ne réponds pas"],
-   "v": [["anselme", "Je regarde ce qui est vraiment non négociable dans mon agenda, et ce qui peut bouger."], ["samira", "Je me demande quel besoin cette invitation touche (lien, joie, jeu) et si je veux lui donner la priorité."], ["joseph", "Je propose autre chose : une version courte, ou un autre jour. Dire non à une forme n'est pas dire non à la personne."]],
-   "x": "Réponds aujourd'hui à une invitation que tu laissais en suspens."}
- ]},
-{"id": 5, "nom": "Créativité et expression personnelle", "court": "Créer", "parcours": "Cultiver",
- "jalons": ["Je repère ce que j'ai envie d'exprimer", "Je crée sans but ni résultat attendu", "Je montre une création à quelqu'un", "Je reçois un retour sans me défendre", "Je crée régulièrement, même imparfait"],
- "sits": [
-  {"id": "c5-1", "t": "Tu as une idée, mais tu n'oses pas la commencer parce que ce ne sera pas assez bien.",
-   "r": ["J'attends d'être prêt·e", "Je commence puis j'abandonne", "Je me compare à ce que font les autres"],
-   "v": [["lea", "Je fais exprès un brouillon moche. Un mauvais premier jet vaut mieux qu'une belle page blanche."], ["mireille", "Je me demande ce que j'ai envie d'exprimer, pas ce qui plaira."], ["dylan", "Je fixe dix minutes, je commence, je ne relis pas."]],
-   "x": "Dix minutes de création moche, ce soir, sans la montrer."},
-  {"id": "c5-2", "t": "Tu montres une création et quelqu'un la critique.",
-   "r": ["Je me défends", "Je me ferme", "Je demande des précisions"],
-   "v": [["samira", "Je sépare mon geste de ma valeur. Ce retour parle de l'œuvre, pas de moi."], ["joseph", "Je demande : « qu'est-ce qui t'a touché, qu'est-ce qui t'a gêné ? » Un regard extérieur est une matière."], ["anselme", "Je retiens un seul point du retour, un seul, et j'oublie le reste pour l'instant."]],
-   "x": "La prochaine fois qu'on te critique, demande ce qui a touché la personne avant de répondre."}
- ]},
-{"id": 6, "nom": "Relations familiales", "court": "Famille", "parcours": "Postures du vivre ensemble",
- "jalons": ["Je remarque ma réaction quand ça tend", "Je sais nommer ce dont j'ai besoin à ce moment-là", "J'essaie une autre façon de réagir, au moins une fois", "J'en parle à la personne concernée et je lui demande ce qu'elle a vécu", "Je traverse une situation qui me mettait en difficulté, autrement qu'avant"],
- "sits": [
-  {"id": "c6-1", "t": "Un repas de famille tourne à la dispute sur un sujet sensible.",
-   "r": ["Je hausse le ton", "Je me tais et j'attends que ça passe", "Je change de sujet"],
-   "v": [["samira", "Je repère ce qui compte pour moi dans ce sujet (respect, sécurité, sens) et je le dis en « je », sans accuser."], ["mireille", "Je reformule ce que l'autre vient de dire : « si je comprends bien, tu… » Souvent, ça désamorce."], ["joseph", "Je propose de reprendre le sujet à deux, plus tard, dans un autre cadre."]],
-   "x": "Au prochain désaccord, reformule d'abord ce que l'autre vient de dire."},
-  {"id": "c6-2", "t": "Un enfant ou un proche te demande de l'attention alors que tu es absorbé·e.",
-   "r": ["Je dis « pas maintenant » sèchement", "Je dis oui à contrecœur", "Je ne l'ai pas entendu·e"],
-   "v": [["lea", "Je pose tout cinq minutes et je lui donne toute ma présence. Peu, mais entier."], ["anselme", "Je dis clairement quand je serai disponible, et je tiens ce rendez-vous."], ["samira", "Je dis ce qui se passe pour moi (« je termine quelque chose qui compte »), puis j'écoute son besoin à lui."]],
-   "x": "Aujourd'hui, donne cinq minutes de présence entière à un proche."},
-  {"id": "c6-3", "t": "Tu n'as pas donné de nouvelles à un parent ou à un proche depuis longtemps.",
-   "r": ["Je me sens coupable et je repousse", "J'envoie un message froid", "J'appelle"],
-   "v": [["dylan", "J'envoie un message court tout de suite. « Je pense à toi » suffit."], ["mireille", "Je commence par prendre de ses nouvelles à lui, sans me justifier."], ["joseph", "Je propose un moment concret : un café, une visite. Plutôt qu'un « on se voit bientôt »."]],
-   "x": "Envoie un message « je pense à toi » à quelqu'un dont tu n'as pas pris de nouvelles."}
- ]},
-{"id": 7, "nom": "Amitiés et connexions sociales", "court": "Amitiés", "parcours": "Postures du vivre ensemble",
- "jalons": ["Je repère les amitiés qui me nourrissent", "Je prends des nouvelles sans attendre d'être sollicité·e", "Je dis ce que je ressens à un·e ami·e", "Je pose une limite ou je dis non avec douceur", "Je traverse un malentendu en en parlant"],
- "sits": [
-  {"id": "c7-1", "t": "Un·e ami·e t'a blessé·e par une remarque, sans doute sans y penser.",
-   "r": ["Je fais comme si de rien n'était", "Je prends mes distances", "Je lui renvoie la pareille"],
-   "v": [["samira", "Je lui dis ce que j'ai entendu, ce que j'ai ressenti, ce dont j'ai besoin, et ce que je lui demande."], ["mireille", "Je lui demande d'abord comment il ou elle voyait les choses. Peut-être que l'intention était autre."], ["dylan", "Je lui dis directement et simplement, sans détour. Les petits nœuds se défont vite."]],
-   "x": "Dis à quelqu'un, en une phrase calme, ce qui t'a touché."},
-  {"id": "c7-2", "t": "Une amitié s'éloigne : plus personne n'appelle.",
-   "r": ["Je laisse faire", "J'attends qu'il ou elle appelle", "Je prends l'initiative"],
-   "v": [["joseph", "Je fais le premier pas sans attente : une invitation simple, un petit mot."], ["lea", "Je propose quelque chose de joyeux plutôt qu'une explication : un repas, une balade."], ["mireille", "J'accepte que certaines amitiés changent de forme. Elles ne comptent pas moins."]],
-   "x": "Invite quelqu'un à quelque chose de simple cette semaine."}
- ]},
-{"id": 8, "nom": "Vie professionnelle et engagement", "court": "Travail", "parcours": "Postures du vivre ensemble",
- "jalons": ["Je repère ce qui m'épuise et ce qui m'anime dans mon travail", "Je nomme mes besoins (reconnaissance, autonomie, sens)", "Je dis non ou je renégocie quelque chose", "Je demande ou je donne un retour clair", "Mon travail respecte mon rythme et mes valeurs"],
- "sits": [
-  {"id": "c8-1", "t": "En réunion, quelqu'un critique ton travail devant tout le monde.",
-   "r": ["Je me défends tout de suite", "Je me tais et je rumine", "Je contre-attaque", "Je demande ce qui l'a gêné"],
-   "v": [["samira", "Je sépare ce que j'ai entendu (le fait) de ce que je ressens, je trouve le besoin touché (reconnaissance ? qualité ?), puis je fais une demande claire."], ["mireille", "Je reformule la critique avant de répondre, pour vérifier que j'ai bien compris."], ["anselme", "Je demande un temps de retour prévu plutôt que de répondre à chaud."]],
-   "x": "La prochaine fois qu'on te dit quelque chose de désagréable, reformule-le en une phrase avant de répondre."},
-  {"id": "c8-2", "t": "Tu acceptes une demande de plus alors que tu es déjà débordé·e.",
-   "r": ["Je dis oui pour ne pas décevoir", "Je dis oui et je le regrette", "Je dis non brutalement"],
-   "v": [["anselme", "Je montre ce que j'ai déjà sur la table et je demande ce qu'on retire si on ajoute ça."], ["samira", "Je nomme mon besoin (tenir le rythme, la qualité) et je propose ce que je peux faire."], ["dylan", "Je dis non simplement, avec une alternative : « pas cette semaine, mais lundi »."]],
-   "x": "Refuse ou renégocie une demande cette semaine, en proposant une alternative."},
-  {"id": "c8-3", "t": "Tu hésites à demander un prix juste pour ton travail, de peur de passer pour quelqu'un qui court après l'argent.",
-   "r": ["Je baisse mon prix", "Je donne mon travail", "Je donne mon tarif sans l'expliquer"],
-   "v": [["anselme", "Je calcule ce que me coûte vraiment une heure de travail, charges comprises. Un prix juste n'est pas un prix gourmand."], ["joseph", "Je regarde ce que font d'autres dans mon domaine, pour que ça ne repose pas que sur mon ressenti."], ["lea", "Je distingue ce que je donne par plaisir de ce que je vends. Les deux existent, et j'ai le droit de choisir lesquels."]],
-   "x": "Note ce que te coûte une heure de ton travail et compare à ton tarif."}
- ]},
-{"id": 9, "nom": "Contribution et impact collectif", "court": "Collectif", "parcours": "Postures du vivre ensemble",
- "jalons": ["Je repère ce qui me touche dans le monde", "Je choisis une façon d'y contribuer, à ma mesure", "J'agis avec d'autres plutôt que seul·e", "Je laisse la place aux autres (pouvoir partagé)", "Ma contribution tient dans la durée sans m'épuiser"],
- "sits": [
-  {"id": "c9-1", "t": "Dans un groupe, une personne parle beaucoup et d'autres ne disent rien.",
-   "r": ["Je laisse faire", "Je l'interromps", "Je pense que ce n'est pas mon rôle"],
-   "v": [["anselme", "Je propose un tour de parole : chacun·e dit quelque chose avant que quelqu'un parle deux fois."], ["mireille", "J'invite doucement quelqu'un qui n'a pas parlé : « et toi, qu'en penses-tu ? »"], ["joseph", "Je dis ce que je vois, sans accuser : « on entend surtout quelques voix, qu'est-ce qu'on veut faire ? »"]],
-   "x": "Dans le prochain groupe, invite une personne qui n'a pas encore parlé."},
-  {"id": "c9-2", "t": "Tu t'investis beaucoup dans un collectif et tu t'épuises, alors que d'autres en font peu.",
-   "r": ["Je continue seul·e", "Je m'en veux", "Je claque la porte"],
-   "v": [["samira", "Je nomme mon besoin (partage, équilibre) et je le demande clairement au groupe."], ["anselme", "Je propose de rendre les rôles visibles : qui fait quoi, jusqu'à quand. Ce qui est flou s'use."], ["mireille", "Je lâche une partie. Si personne ne la reprend, c'est une information pour le groupe."]],
-   "x": "Écris qui fait quoi dans un collectif où tu t'investis, et repère ce qui n'est pas partagé."},
-  {"id": "c9-3", "t": "Tu voudrais agir pour le climat ou la justice, mais tout paraît trop grand et tu te sens impuissant·e.",
-   "r": ["Je me dis que ça ne change rien", "Je culpabilise de ne pas en faire plus", "Je m'informe sans agir"],
-   "v": [["lea", "Je choisis un geste à ma taille, avec d'autres : cuisiner ensemble, réparer, planter."], ["joseph", "Je cherche qui agit déjà près de chez moi et je les rejoins plutôt que de tout inventer."], ["mireille", "Je me rappelle qu'agir à petite échelle tient dans la durée, et que l'espoir se fabrique en faisant."]],
-   "x": "Trouve une action collective près de chez toi et note son nom."}
- ]},
-{"id": 10, "nom": "Environnement et cadre de vie", "court": "Cadre de vie", "parcours": "Cultiver",
- "jalons": ["Je remarque ce qui me pèse ou me ressource dans mon espace", "Je nomme ce dont j'ai besoin (calme, ordre, beauté, sécurité)", "Je change une petite chose", "Je rends un lieu plus agréable pour d'autres", "Mon cadre de vie me ressemble"],
- "sits": [
-  {"id": "c10-1", "t": "Ton espace est encombré et tu t'agaces dès que tu y entres.",
-   "r": ["Je range tout d'un coup et je m'épuise", "Je détourne le regard", "Je m'en veux"],
-   "v": [["mireille", "Je range une seule zone, la plus petite, et je la regarde en souriant. Le reste attendra."], ["lea", "Je rends un coin beau : une plante, une lumière. Le beau donne envie de ranger."], ["anselme", "Je pose une règle simple : une chose entre, une chose sort."]],
-   "x": "Range un seul tiroir ou un seul coin aujourd'hui."},
-  {"id": "c10-2", "t": "Un voisin fait du bruit ou occupe un espace commun d'une façon qui te gêne.",
-   "r": ["Je ronge mon frein", "Je fais une remarque sèche", "Je laisse un mot anonyme"],
-   "v": [["samira", "Je lui parle en face, en disant ce que je vis et ce dont j'ai besoin (calme, repos), sans l'accuser."], ["joseph", "Je propose qu'on se voie pour trouver un arrangement qui nous convienne à tous les deux."], ["dylan", "Je le dis tôt et simplement, avant que ça s'accumule."]],
-   "x": "Dis à quelqu'un ce qui te gêne chez lui, calmement, avant que ça ne grossisse."}
- ]}
-]
+ "avec": {
+  "moi": 2,
+  "mon corps": 1,
+  "famille": 6,
+  "amis": 7,
+  "travail": 8,
+  "un groupe": 9,
+  "mon espace": 10
+ },
+ "besoins": {
+  "repos": [
+   1,
+   2
+  ],
+  "calme": [
+   2,
+   10
+  ],
+  "lien": [
+   6,
+   7
+  ],
+  "reconnaissance": [
+   8,
+   6
+  ],
+  "autonomie": [
+   8,
+   3
+  ],
+  "sens": [
+   9,
+   8
+  ],
+  "joie": [
+   4,
+   5
+  ],
+  "créer": [
+   5,
+   4
+  ],
+  "apprendre": [
+   3,
+   8
+  ],
+  "contribuer": [
+   9,
+   7
+  ],
+  "sécurité": [
+   10,
+   1
+  ],
+  "beauté": [
+   10,
+   5
+  ]
+ },
+ "cats": [
+  {
+   "id": 1,
+   "nom": "Santé physique",
+   "court": "Santé",
+   "parcours": "Cultiver",
+   "jalons": [
+    "Je remarque les signaux de mon corps",
+    "Je nomme ce dont il a besoin (repos, mouvement, nourriture)",
+    "J'essaie un petit geste de soin pendant une semaine",
+    "Je m'accorde une pause sans me justifier",
+    "Mon rythme de soin tient même les semaines chargées"
+   ],
+   "sits": [
+    {
+     "id": "c1-1",
+     "t": "Tu es fatigué·e depuis plusieurs jours, mais tu as encore beaucoup à faire.",
+     "r": [
+      "Je serre les dents et je continue",
+      "Je repousse tout et je culpabilise",
+      "Je fais le minimum et je me repose un peu"
+     ],
+     "v": [
+      [
+       "samira",
+       "Je me demande de quoi mon corps a besoin, là, vraiment : dormir, manger, bouger ? Je le dis tout haut."
+      ],
+      [
+       "anselme",
+       "Je trie : ce qui est vraiment urgent, ce qui peut attendre, ce que quelqu'un d'autre peut faire."
+      ],
+      [
+       "lea",
+       "Je m'arrête vingt minutes pour faire quelque chose avec mon corps : marcher, danser, m'étirer. La fatigue parle mieux après."
+      ]
+     ],
+     "x": "Avant de continuer ce que tu fais, pose une main sur ton ventre et demande-toi : de quoi ai-je besoin là ? Réponds en un seul mot."
+    },
+    {
+     "id": "c1-2",
+     "t": "Tu repousses depuis des semaines un rendez-vous pour toi (médecin, dentiste, sport).",
+     "r": [
+      "Je me dis que ça ira comme ça",
+      "Je m'en veux",
+      "Je prends le téléphone"
+     ],
+     "v": [
+      [
+       "mireille",
+       "Je commence par le plus petit pas : chercher le numéro, rien de plus. Le reste viendra."
+      ],
+      [
+       "dylan",
+       "Je fixe une date à l'agenda tout de suite, comme un rendez-vous avec quelqu'un d'important. Parce que c'en est un."
+      ],
+      [
+       "joseph",
+       "Je demande à un proche de m'accompagner ou de me relancer. Je n'ai pas à tout porter seul·e."
+      ]
+     ],
+     "x": "Fixe aujourd'hui une date, même lointaine, pour ce soin repoussé."
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "nom": "Bien-être mental et émotionnel",
+   "court": "Émotions",
+   "parcours": "Les bases",
+   "jalons": [
+    "Je remarque mon émotion avant de réagir",
+    "Je la nomme avec précision",
+    "J'essaie une pratique d'apaisement (respiration, marche, écriture)",
+    "Je demande de l'aide ou j'en parle quand c'est lourd",
+    "Je traverse une journée difficile sans me juger"
+   ],
+   "sits": [
+    {
+     "id": "c2-1",
+     "t": "Une inquiétude tourne en boucle dans ta tête, tard le soir.",
+     "r": [
+      "Je fais défiler mon téléphone pour me distraire",
+      "Je cherche une solution à tout prix",
+      "Je me reproche de m'inquiéter"
+     ],
+     "v": [
+      [
+       "lea",
+       "J'écris tout ce qui tourne, sur papier, sans trier. Quand c'est dehors, ça pèse moins."
+      ],
+      [
+       "mireille",
+       "Je respire lentement et je me dis : là, maintenant, je ne peux rien faire de plus. Demain, oui."
+      ],
+      [
+       "samira",
+       "Je cherche ce que cette inquiétude protège : de la sécurité ? de la reconnaissance ? Nommer le besoin calme déjà."
+      ]
+     ],
+     "x": "Ce soir, note l'inquiétude en une phrase et le besoin qu'elle protège. Puis ferme le carnet."
+    },
+    {
+     "id": "c2-2",
+     "t": "Tu t'emportes pour peu de chose et tu le regrettes aussitôt.",
+     "r": [
+      "Je m'excuse en m'accablant",
+      "Je justifie ma colère",
+      "Je m'isole"
+     ],
+     "v": [
+      [
+       "samira",
+       "Je sépare ce qui s'est passé de ce que j'ai ressenti, et du besoin que ça touche. La colère dit souvent : « ça compte pour moi »."
+      ],
+      [
+       "dylan",
+       "Je laisse retomber la vapeur par le corps d'abord : marcher vite, respirer fort. Les mots viennent après."
+      ],
+      [
+       "joseph",
+       "Je reviens vers l'autre plus tard en disant simplement ce qui s'est passé en moi, sans l'accuser."
+      ]
+     ],
+     "x": "La prochaine fois que ça monte, nomme en silence ce que tu ressens avant de dire quoi que ce soit."
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "nom": "Développement personnel et apprentissage",
+   "court": "Apprendre",
+   "parcours": "Se cultiver",
+   "jalons": [
+    "Je note ce que j'ai envie d'apprendre",
+    "Je choisis un petit sujet et un temps régulier",
+    "J'essaie et j'accepte de me tromper",
+    "Je transmets ce que j'ai appris à quelqu'un",
+    "J'apprends dans la durée, à mon rythme"
+   ],
+   "sits": [
+    {
+     "id": "c3-1",
+     "t": "Tu as envie d'apprendre quelque chose de nouveau, mais tu ne sais pas par où commencer.",
+     "r": [
+      "Je m'inscris à tout",
+      "J'attends le bon moment",
+      "Je regarde des tutos sans pratiquer"
+     ],
+     "v": [
+      [
+       "mireille",
+       "Je choisis un tout petit sujet et un temps court, tous les jours. La régularité vaut mieux que l'élan."
+      ],
+      [
+       "dylan",
+       "J'essaie tout de suite, mal, sur un petit projet réel. J'apprends en faisant."
+      ],
+      [
+       "joseph",
+       "Je cherche quelqu'un qui sait déjà et je lui demande un coup de main. Apprendre à deux va plus vite."
+      ]
+     ],
+     "x": "Choisis un sujet et réserve quinze minutes demain pour le premier pas."
+    },
+    {
+     "id": "c3-2",
+     "t": "Tu te trompes devant d'autres personnes en essayant quelque chose de nouveau.",
+     "r": [
+      "Je me sens ridicule et j'arrête",
+      "Je fais comme si de rien n'était",
+      "J'en ris"
+     ],
+     "v": [
+      [
+       "lea",
+       "Je transforme l'erreur en jeu : « ça, je ne le referai pas ! » Rire de soi, c'est une façon d'apprendre."
+      ],
+      [
+       "samira",
+       "Je nomme ce que je ressens (honte ? peur d'être jugé·e ?) et ce dont j'ai besoin : être rassuré·e, être accueilli·e."
+      ],
+      [
+       "anselme",
+       "Je note ce que l'erreur m'a appris en une phrase, puis je réessaie avec un petit ajustement."
+      ]
+     ],
+     "x": "Ce soir, note une erreur récente et ce qu'elle t'a appris."
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "nom": "Loisirs et plaisirs",
+   "court": "Loisirs",
+   "parcours": "Cultiver",
+   "jalons": [
+    "Je repère ce qui me donne de la joie",
+    "Je me réserve un moment pour ça, sans culpabiliser",
+    "Je dis non à une obligation pour protéger ce temps",
+    "J'essaie une activité nouvelle",
+    "Le plaisir a une place stable dans ma semaine"
+   ],
+   "sits": [
+    {
+     "id": "c4-1",
+     "t": "Tu as un moment libre, mais tu te sens coupable de ne rien produire.",
+     "r": [
+      "Je me remets au travail",
+      "Je regarde mon téléphone sans plaisir",
+      "Je profite, un peu mal à l'aise"
+     ],
+     "v": [
+      [
+       "lea",
+       "Je fais exprès quelque chose d'inutile : jouer, traîner, rêver. L'inutile nourrit."
+      ],
+      [
+       "mireille",
+       "Je me rappelle qu'un champ en jachère n'est pas un champ mort. Se reposer fait partie du travail de la terre."
+      ],
+      [
+       "dylan",
+       "Je lance un chrono, vingt minutes de plaisir sans justification, et je regarde ce qui se passe."
+      ]
+     ],
+     "x": "Aujourd'hui, vingt minutes pour toi, sans rien produire."
+    },
+    {
+     "id": "c4-2",
+     "t": "On t'invite à une activité qui te tente, mais ton agenda est plein.",
+     "r": [
+      "Je dis oui et je m'épuise",
+      "Je dis non sans y penser",
+      "Je ne réponds pas"
+     ],
+     "v": [
+      [
+       "anselme",
+       "Je regarde ce qui est vraiment non négociable dans mon agenda, et ce qui peut bouger."
+      ],
+      [
+       "samira",
+       "Je me demande quel besoin cette invitation touche (lien, joie, jeu) et si je veux lui donner la priorité."
+      ],
+      [
+       "joseph",
+       "Je propose autre chose : une version courte, ou un autre jour. Dire non à une forme n'est pas dire non à la personne."
+      ]
+     ],
+     "x": "Réponds aujourd'hui à une invitation que tu laissais en suspens."
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "nom": "Créativité et expression personnelle",
+   "court": "Créer",
+   "parcours": "Cultiver",
+   "jalons": [
+    "Je repère ce que j'ai envie d'exprimer",
+    "Je crée sans but ni résultat attendu",
+    "Je montre une création à quelqu'un",
+    "Je reçois un retour sans me défendre",
+    "Je crée régulièrement, même imparfait"
+   ],
+   "sits": [
+    {
+     "id": "c5-1",
+     "t": "Tu as une idée, mais tu n'oses pas la commencer parce que ce ne sera pas assez bien.",
+     "r": [
+      "J'attends d'être prêt·e",
+      "Je commence puis j'abandonne",
+      "Je me compare à ce que font les autres"
+     ],
+     "v": [
+      [
+       "lea",
+       "Je fais exprès un brouillon moche. Un mauvais premier jet vaut mieux qu'une belle page blanche."
+      ],
+      [
+       "mireille",
+       "Je me demande ce que j'ai envie d'exprimer, pas ce qui plaira."
+      ],
+      [
+       "dylan",
+       "Je fixe dix minutes, je commence, je ne relis pas."
+      ]
+     ],
+     "x": "Dix minutes de création moche, ce soir, sans la montrer."
+    },
+    {
+     "id": "c5-2",
+     "t": "Tu montres une création et quelqu'un la critique.",
+     "r": [
+      "Je me défends",
+      "Je me ferme",
+      "Je demande des précisions"
+     ],
+     "v": [
+      [
+       "samira",
+       "Je sépare mon geste de ma valeur. Ce retour parle de l'œuvre, pas de moi."
+      ],
+      [
+       "joseph",
+       "Je demande : « qu'est-ce qui t'a touché, qu'est-ce qui t'a gêné ? » Un regard extérieur est une matière."
+      ],
+      [
+       "anselme",
+       "Je retiens un seul point du retour, un seul, et j'oublie le reste pour l'instant."
+      ]
+     ],
+     "x": "La prochaine fois qu'on te critique, demande ce qui a touché la personne avant de répondre."
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "nom": "Relations familiales",
+   "court": "Famille",
+   "parcours": "Postures du vivre ensemble",
+   "jalons": [
+    "Je remarque ma réaction quand ça tend",
+    "Je sais nommer ce dont j'ai besoin à ce moment-là",
+    "J'essaie une autre façon de réagir, au moins une fois",
+    "J'en parle à la personne concernée et je lui demande ce qu'elle a vécu",
+    "Je traverse une situation qui me mettait en difficulté, autrement qu'avant"
+   ],
+   "sits": [
+    {
+     "id": "c6-1",
+     "t": "Un repas de famille tourne à la dispute sur un sujet sensible.",
+     "r": [
+      "Je hausse le ton",
+      "Je me tais et j'attends que ça passe",
+      "Je change de sujet"
+     ],
+     "v": [
+      [
+       "samira",
+       "Je repère ce qui compte pour moi dans ce sujet (respect, sécurité, sens) et je le dis en « je », sans accuser."
+      ],
+      [
+       "mireille",
+       "Je reformule ce que l'autre vient de dire : « si je comprends bien, tu… » Souvent, ça désamorce."
+      ],
+      [
+       "joseph",
+       "Je propose de reprendre le sujet à deux, plus tard, dans un autre cadre."
+      ]
+     ],
+     "x": "Au prochain désaccord, reformule d'abord ce que l'autre vient de dire."
+    },
+    {
+     "id": "c6-2",
+     "t": "Un enfant ou un proche te demande de l'attention alors que tu es absorbé·e.",
+     "r": [
+      "Je dis « pas maintenant » sèchement",
+      "Je dis oui à contrecœur",
+      "Je ne l'ai pas entendu·e"
+     ],
+     "v": [
+      [
+       "lea",
+       "Je pose tout cinq minutes et je lui donne toute ma présence. Peu, mais entier."
+      ],
+      [
+       "anselme",
+       "Je dis clairement quand je serai disponible, et je tiens ce rendez-vous."
+      ],
+      [
+       "samira",
+       "Je dis ce qui se passe pour moi (« je termine quelque chose qui compte »), puis j'écoute son besoin à lui."
+      ]
+     ],
+     "x": "Aujourd'hui, donne cinq minutes de présence entière à un proche."
+    },
+    {
+     "id": "c6-3",
+     "t": "Tu n'as pas donné de nouvelles à un parent ou à un proche depuis longtemps.",
+     "r": [
+      "Je me sens coupable et je repousse",
+      "J'envoie un message froid",
+      "J'appelle"
+     ],
+     "v": [
+      [
+       "dylan",
+       "J'envoie un message court tout de suite. « Je pense à toi » suffit."
+      ],
+      [
+       "mireille",
+       "Je commence par prendre de ses nouvelles à lui, sans me justifier."
+      ],
+      [
+       "joseph",
+       "Je propose un moment concret : un café, une visite. Plutôt qu'un « on se voit bientôt »."
+      ]
+     ],
+     "x": "Envoie un message « je pense à toi » à quelqu'un dont tu n'as pas pris de nouvelles."
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "nom": "Amitiés et connexions sociales",
+   "court": "Amitiés",
+   "parcours": "Postures du vivre ensemble",
+   "jalons": [
+    "Je repère les amitiés qui me nourrissent",
+    "Je prends des nouvelles sans attendre d'être sollicité·e",
+    "Je dis ce que je ressens à un·e ami·e",
+    "Je pose une limite ou je dis non avec douceur",
+    "Je traverse un malentendu en en parlant"
+   ],
+   "sits": [
+    {
+     "id": "c7-1",
+     "t": "Un·e ami·e t'a blessé·e par une remarque, sans doute sans y penser.",
+     "r": [
+      "Je fais comme si de rien n'était",
+      "Je prends mes distances",
+      "Je lui renvoie la pareille"
+     ],
+     "v": [
+      [
+       "samira",
+       "Je lui dis ce que j'ai entendu, ce que j'ai ressenti, ce dont j'ai besoin, et ce que je lui demande."
+      ],
+      [
+       "mireille",
+       "Je lui demande d'abord comment il ou elle voyait les choses. Peut-être que l'intention était autre."
+      ],
+      [
+       "dylan",
+       "Je lui dis directement et simplement, sans détour. Les petits nœuds se défont vite."
+      ]
+     ],
+     "x": "Dis à quelqu'un, en une phrase calme, ce qui t'a touché."
+    },
+    {
+     "id": "c7-2",
+     "t": "Une amitié s'éloigne : plus personne n'appelle.",
+     "r": [
+      "Je laisse faire",
+      "J'attends qu'il ou elle appelle",
+      "Je prends l'initiative"
+     ],
+     "v": [
+      [
+       "joseph",
+       "Je fais le premier pas sans attente : une invitation simple, un petit mot."
+      ],
+      [
+       "lea",
+       "Je propose quelque chose de joyeux plutôt qu'une explication : un repas, une balade."
+      ],
+      [
+       "mireille",
+       "J'accepte que certaines amitiés changent de forme. Elles ne comptent pas moins."
+      ]
+     ],
+     "x": "Invite quelqu'un à quelque chose de simple cette semaine."
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "nom": "Vie professionnelle et engagement",
+   "court": "Travail",
+   "parcours": "Postures du vivre ensemble",
+   "jalons": [
+    "Je repère ce qui m'épuise et ce qui m'anime dans mon travail",
+    "Je nomme mes besoins (reconnaissance, autonomie, sens)",
+    "Je dis non ou je renégocie quelque chose",
+    "Je demande ou je donne un retour clair",
+    "Mon travail respecte mon rythme et mes valeurs"
+   ],
+   "sits": [
+    {
+     "id": "c8-1",
+     "t": "En réunion, quelqu'un critique ton travail devant tout le monde.",
+     "r": [
+      "Je me défends tout de suite",
+      "Je me tais et je rumine",
+      "Je contre-attaque",
+      "Je demande ce qui l'a gêné"
+     ],
+     "v": [
+      [
+       "samira",
+       "Je sépare ce que j'ai entendu (le fait) de ce que je ressens, je trouve le besoin touché (reconnaissance ? qualité ?), puis je fais une demande claire."
+      ],
+      [
+       "mireille",
+       "Je reformule la critique avant de répondre, pour vérifier que j'ai bien compris."
+      ],
+      [
+       "anselme",
+       "Je demande un temps de retour prévu plutôt que de répondre à chaud."
+      ]
+     ],
+     "x": "La prochaine fois qu'on te dit quelque chose de désagréable, reformule-le en une phrase avant de répondre."
+    },
+    {
+     "id": "c8-2",
+     "t": "Tu acceptes une demande de plus alors que tu es déjà débordé·e.",
+     "r": [
+      "Je dis oui pour ne pas décevoir",
+      "Je dis oui et je le regrette",
+      "Je dis non brutalement"
+     ],
+     "v": [
+      [
+       "anselme",
+       "Je montre ce que j'ai déjà sur la table et je demande ce qu'on retire si on ajoute ça."
+      ],
+      [
+       "samira",
+       "Je nomme mon besoin (tenir le rythme, la qualité) et je propose ce que je peux faire."
+      ],
+      [
+       "dylan",
+       "Je dis non simplement, avec une alternative : « pas cette semaine, mais lundi »."
+      ]
+     ],
+     "x": "Refuse ou renégocie une demande cette semaine, en proposant une alternative."
+    },
+    {
+     "id": "c8-3",
+     "t": "Tu hésites à demander un prix juste pour ton travail, de peur de passer pour quelqu'un qui court après l'argent.",
+     "r": [
+      "Je baisse mon prix",
+      "Je donne mon travail",
+      "Je donne mon tarif sans l'expliquer"
+     ],
+     "v": [
+      [
+       "anselme",
+       "Je calcule ce que me coûte vraiment une heure de travail, charges comprises. Un prix juste n'est pas un prix gourmand."
+      ],
+      [
+       "joseph",
+       "Je regarde ce que font d'autres dans mon domaine, pour que ça ne repose pas que sur mon ressenti."
+      ],
+      [
+       "lea",
+       "Je distingue ce que je donne par plaisir de ce que je vends. Les deux existent, et j'ai le droit de choisir lesquels."
+      ]
+     ],
+     "x": "Note ce que te coûte une heure de ton travail et compare à ton tarif."
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "nom": "Contribution et impact collectif",
+   "court": "Collectif",
+   "parcours": "Postures du vivre ensemble",
+   "jalons": [
+    "Je repère ce qui me touche dans le monde",
+    "Je choisis une façon d'y contribuer, à ma mesure",
+    "J'agis avec d'autres plutôt que seul·e",
+    "Je laisse la place aux autres (pouvoir partagé)",
+    "Ma contribution tient dans la durée sans m'épuiser"
+   ],
+   "sits": [
+    {
+     "id": "c9-1",
+     "t": "Dans un groupe, une personne parle beaucoup et d'autres ne disent rien.",
+     "r": [
+      "Je laisse faire",
+      "Je l'interromps",
+      "Je pense que ce n'est pas mon rôle"
+     ],
+     "v": [
+      [
+       "anselme",
+       "Je propose un tour de parole : chacun·e dit quelque chose avant que quelqu'un parle deux fois."
+      ],
+      [
+       "mireille",
+       "J'invite doucement quelqu'un qui n'a pas parlé : « et toi, qu'en penses-tu ? »"
+      ],
+      [
+       "joseph",
+       "Je dis ce que je vois, sans accuser : « on entend surtout quelques voix, qu'est-ce qu'on veut faire ? »"
+      ]
+     ],
+     "x": "Dans le prochain groupe, invite une personne qui n'a pas encore parlé."
+    },
+    {
+     "id": "c9-2",
+     "t": "Tu t'investis beaucoup dans un collectif et tu t'épuises, alors que d'autres en font peu.",
+     "r": [
+      "Je continue seul·e",
+      "Je m'en veux",
+      "Je claque la porte"
+     ],
+     "v": [
+      [
+       "samira",
+       "Je nomme mon besoin (partage, équilibre) et je le demande clairement au groupe."
+      ],
+      [
+       "anselme",
+       "Je propose de rendre les rôles visibles : qui fait quoi, jusqu'à quand. Ce qui est flou s'use."
+      ],
+      [
+       "mireille",
+       "Je lâche une partie. Si personne ne la reprend, c'est une information pour le groupe."
+      ]
+     ],
+     "x": "Écris qui fait quoi dans un collectif où tu t'investis, et repère ce qui n'est pas partagé."
+    },
+    {
+     "id": "c9-3",
+     "t": "Tu voudrais agir pour le climat ou la justice, mais tout paraît trop grand et tu te sens impuissant·e.",
+     "r": [
+      "Je me dis que ça ne change rien",
+      "Je culpabilise de ne pas en faire plus",
+      "Je m'informe sans agir"
+     ],
+     "v": [
+      [
+       "lea",
+       "Je choisis un geste à ma taille, avec d'autres : cuisiner ensemble, réparer, planter."
+      ],
+      [
+       "joseph",
+       "Je cherche qui agit déjà près de chez moi et je les rejoins plutôt que de tout inventer."
+      ],
+      [
+       "mireille",
+       "Je me rappelle qu'agir à petite échelle tient dans la durée, et que l'espoir se fabrique en faisant."
+      ]
+     ],
+     "x": "Trouve une action collective près de chez toi et note son nom."
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "nom": "Environnement et cadre de vie",
+   "court": "Cadre de vie",
+   "parcours": "Cultiver",
+   "jalons": [
+    "Je remarque ce qui me pèse ou me ressource dans mon espace",
+    "Je nomme ce dont j'ai besoin (calme, ordre, beauté, sécurité)",
+    "Je change une petite chose",
+    "Je rends un lieu plus agréable pour d'autres",
+    "Mon cadre de vie me ressemble"
+   ],
+   "sits": [
+    {
+     "id": "c10-1",
+     "t": "Ton espace est encombré et tu t'agaces dès que tu y entres.",
+     "r": [
+      "Je range tout d'un coup et je m'épuise",
+      "Je détourne le regard",
+      "Je m'en veux"
+     ],
+     "v": [
+      [
+       "mireille",
+       "Je range une seule zone, la plus petite, et je la regarde en souriant. Le reste attendra."
+      ],
+      [
+       "lea",
+       "Je rends un coin beau : une plante, une lumière. Le beau donne envie de ranger."
+      ],
+      [
+       "anselme",
+       "Je pose une règle simple : une chose entre, une chose sort."
+      ]
+     ],
+     "x": "Range un seul tiroir ou un seul coin aujourd'hui."
+    },
+    {
+     "id": "c10-2",
+     "t": "Un voisin fait du bruit ou occupe un espace commun d'une façon qui te gêne.",
+     "r": [
+      "Je ronge mon frein",
+      "Je fais une remarque sèche",
+      "Je laisse un mot anonyme"
+     ],
+     "v": [
+      [
+       "samira",
+       "Je lui parle en face, en disant ce que je vis et ce dont j'ai besoin (calme, repos), sans l'accuser."
+      ],
+      [
+       "joseph",
+       "Je propose qu'on se voie pour trouver un arrangement qui nous convienne à tous les deux."
+      ],
+      [
+       "dylan",
+       "Je le dis tôt et simplement, avant que ça s'accumule."
+      ]
+     ],
+     "x": "Dis à quelqu'un ce qui te gêne chez lui, calmement, avant que ça ne grossisse."
+    }
+   ]
+  }
+ ],
+ "needs": [
+  {
+   "id": "repos",
+   "nom": "Repos",
+   "def": "Pouvoir récupérer, ralentir, dormir, ne rien devoir.",
+   "signes": "fatigue, irritabilité, tout semble trop",
+   "nourrir": [
+    [
+     "samira",
+     "maintenant",
+     "Je me demande de quoi mon corps a besoin là, tout de suite, et je lui donne dix minutes."
+    ],
+    [
+     "mireille",
+     "maintenant",
+     "Je m'allonge cinq minutes, sans écran et sans me justifier."
+    ],
+    [
+     "anselme",
+     "durée",
+     "Je bloque un créneau de vide dans mon agenda cette semaine, comme un rendez-vous que je ne déplace pas."
+    ],
+    [
+     "dylan",
+     "avec",
+     "Je dis simplement : « là je n'ai plus de jus, je décroche ce soir »."
+    ],
+    [
+     "lea",
+     "maintenant",
+     "Je bouge doucement : étirements, marche lente, ou sieste au soleil."
+    ],
+    [
+     "joseph",
+     "durée",
+     "Je regarde ce qui m'épuise le plus dans ma semaine et je choisis une chose à alléger ou à passer."
+    ]
+   ]
+  },
+  {
+   "id": "calme",
+   "nom": "Calme",
+   "def": "Du silence, de la douceur autour de moi, moins de bruit et d'agitation.",
+   "signes": "bruit, nerfs à vif, envie de s'isoler",
+   "nourrir": [
+    [
+     "mireille",
+     "maintenant",
+     "Trois respirations lentes, en allongeant l'expiration. Puis je regarde ce qui est là."
+    ],
+    [
+     "samira",
+     "maintenant",
+     "Je pose la main sur ma poitrine et je me dis : « c'est tendu, et c'est normal »."
+    ],
+    [
+     "anselme",
+     "durée",
+     "Je repère le moment le plus bruyant de ma journée et je prévois un sas de calme juste après."
+    ],
+    [
+     "lea",
+     "maintenant",
+     "Je sors, ou je mets une musique douce au casque pour un seul morceau."
+    ],
+    [
+     "dylan",
+     "avec",
+     "Je demande de baisser le son ou de me laisser dix minutes, sans m'excuser."
+    ],
+    [
+     "joseph",
+     "durée",
+     "Je crée un coin à moi, même petit, où personne ne me demande rien."
+    ]
+   ]
+  },
+  {
+   "id": "lien",
+   "nom": "Lien",
+   "def": "Se sentir proche, relié à d'autres, partager du temps vrai.",
+   "signes": "solitude, malaise après une dispute, impression d'être à côté",
+   "nourrir": [
+    [
+     "mireille",
+     "avec",
+     "J'invite quelqu'un à marcher ou à boire un thé, sans sujet imposé."
+    ],
+    [
+     "samira",
+     "avec",
+     "Je dis à la personne : « tu me manques », ou « j'ai envie qu'on se retrouve »."
+    ],
+    [
+     "dylan",
+     "maintenant",
+     "J'envoie un message court et sans enjeu à quelqu'un que j'aime bien."
+    ],
+    [
+     "lea",
+     "avec",
+     "Je propose de faire quelque chose ensemble avec les mains : cuisiner, jardiner, bricoler."
+    ],
+    [
+     "anselme",
+     "durée",
+     "Je fixe un rendez-vous régulier avec une personne qui compte, pour qu'il ne dépende pas de l'envie du moment."
+    ],
+    [
+     "joseph",
+     "durée",
+     "Je demande à quelqu'un de me raconter une journée de sa vie, et je ne fais qu'écouter."
+    ]
+   ]
+  },
+  {
+   "id": "reconnaissance",
+   "nom": "Reconnaissance",
+   "def": "Que mon travail, ma présence, mes efforts soient vus et comptent.",
+   "signes": "ressentiment, « personne ne voit », envie de se justifier",
+   "nourrir": [
+    [
+     "samira",
+     "avec",
+     "Je dis ce que j'ai fait et ce que j'aimerais entendre : « j'aurais besoin qu'on le voie »."
+    ],
+    [
+     "dylan",
+     "avec",
+     "Je demande franchement un retour : « qu'est-ce que tu en as pensé ? »"
+    ],
+    [
+     "mireille",
+     "maintenant",
+     "Je reconnais moi-même trois choses que j'ai faites aujourd'hui, même petites."
+    ],
+    [
+     "anselme",
+     "durée",
+     "Je note mes réussites de la semaine dans un coin, pour ne pas dépendre du seul regard des autres."
+    ],
+    [
+     "joseph",
+     "avec",
+     "Je remercie quelqu'un de façon précise : ça nourrit sa reconnaissance, et la mienne."
+    ],
+    [
+     "lea",
+     "maintenant",
+     "Je m'offre un petit plaisir pour marquer ce que j'ai accompli."
+    ]
+   ]
+  },
+  {
+   "id": "autonomie",
+   "nom": "Autonomie",
+   "def": "Choisir, décider de mon temps et de ma façon de faire.",
+   "signes": "impression d'être coincé·e, de subir, d'obéir sans choix",
+   "nourrir": [
+    [
+     "dylan",
+     "avec",
+     "Je dis non à une chose, simplement, sans longue explication."
+    ],
+    [
+     "anselme",
+     "durée",
+     "Je liste ce que je subis et ce qui est négociable, et je choisis une chose à renégocier."
+    ],
+    [
+     "samira",
+     "maintenant",
+     "Je me demande : « qu'est-ce que je choisirais, si je pouvais ? »"
+    ],
+    [
+     "mireille",
+     "maintenant",
+     "Je décide moi-même, en cinq minutes, de la prochaine chose que je fais."
+    ],
+    [
+     "joseph",
+     "avec",
+     "Je demande à quelqu'un d'extérieur comment il verrait mes marges de manœuvre."
+    ],
+    [
+     "lea",
+     "durée",
+     "Je me garde un moment de la semaine où je fais ce que je veux, sans rendre de comptes."
+    ]
+   ]
+  },
+  {
+   "id": "sens",
+   "nom": "Sens",
+   "def": "Sentir que ce que je fais est cohérent avec ce qui compte pour moi.",
+   "signes": "perte d'élan, « à quoi bon », agir par habitude",
+   "nourrir": [
+    [
+     "mireille",
+     "maintenant",
+     "Je me demande doucement ce qui comptait pour moi quand j'ai commencé ça."
+    ],
+    [
+     "samira",
+     "maintenant",
+     "J'écris trois valeurs qui me tiennent à cœur et je regarde où elles sont absentes."
+    ],
+    [
+     "joseph",
+     "avec",
+     "J'en parle avec quelqu'un qui connaît mon parcours et je lui demande ce qu'il voit."
+    ],
+    [
+     "dylan",
+     "durée",
+     "Je supprime ou je mets en pause une activité qui ne me ressemble plus."
+    ],
+    [
+     "anselme",
+     "durée",
+     "Je relie une tâche de la semaine à ce qu'elle sert, ou j'admets qu'elle ne sert à rien."
+    ],
+    [
+     "lea",
+     "maintenant",
+     "Je fais une chose pour le plaisir de la faire, sans objectif."
+    ]
+   ]
+  },
+  {
+   "id": "joie",
+   "nom": "Joie",
+   "def": "Du jeu, du rire, de la légèreté, du plaisir pour lui-même.",
+   "signes": "grisaille, sérieux qui s'installe, envie de rien",
+   "nourrir": [
+    [
+     "lea",
+     "maintenant",
+     "Je mets une chanson et je bouge, même ridicule."
+    ],
+    [
+     "dylan",
+     "avec",
+     "Je fais une blague, ou je propose quelque chose de stupide à quelqu'un."
+    ],
+    [
+     "samira",
+     "maintenant",
+     "Je repense à un moment récent qui m'a fait sourire et je le savoure vingt secondes."
+    ],
+    [
+     "mireille",
+     "durée",
+     "Je me garde un moment par semaine sans utilité, juste pour le plaisir."
+    ],
+    [
+     "joseph",
+     "avec",
+     "J'invite des gens pour un jeu ou un repas improvisé."
+    ],
+    [
+     "anselme",
+     "durée",
+     "Je note dans mon agenda un plaisir par semaine, au même titre qu'une obligation."
+    ]
+   ]
+  },
+  {
+   "id": "creer",
+   "nom": "Créer",
+   "def": "Faire, fabriquer, exprimer, laisser une trace de moi.",
+   "signes": "frustration sourde, envie de faire autre chose, impression de ne pas m'exprimer",
+   "nourrir": [
+    [
+     "lea",
+     "maintenant",
+     "Je dessine, j'écris ou je bricole quelque chose pendant dix minutes, sans le montrer."
+    ],
+    [
+     "dylan",
+     "durée",
+     "Je choisis un petit projet et je le commence mal, mais je le commence."
+    ],
+    [
+     "mireille",
+     "maintenant",
+     "J'observe un objet autour de moi et je le croque ou je le décris."
+    ],
+    [
+     "anselme",
+     "durée",
+     "Je réserve un créneau fixe de création par semaine, avant le reste."
+    ],
+    [
+     "samira",
+     "avec",
+     "Je montre à quelqu'un de confiance ce que je fais, sans lui demander de jugement."
+    ],
+    [
+     "joseph",
+     "avec",
+     "Je cherche quelqu'un avec qui faire quelque chose à deux paires de mains."
+    ]
+   ]
+  },
+  {
+   "id": "apprendre",
+   "nom": "Apprendre",
+   "def": "Comprendre, découvrir, progresser, rester curieux·se.",
+   "signes": "ennui, impression de tourner en rond",
+   "nourrir": [
+    [
+     "mireille",
+     "maintenant",
+     "Je note une question qui me trotte dans la tête et je lui donne dix minutes."
+    ],
+    [
+     "dylan",
+     "durée",
+     "Je me lance dans quelque chose que je ne sais pas faire, en acceptant d'être débutant·e."
+    ],
+    [
+     "joseph",
+     "avec",
+     "Je demande à quelqu'un de m'expliquer ce qu'il maîtrise."
+    ],
+    [
+     "anselme",
+     "durée",
+     "Je choisis un sujet et je lui réserve une demi-heure par semaine."
+    ],
+    [
+     "lea",
+     "maintenant",
+     "J'expérimente avec les mains avant de lire la théorie."
+    ],
+    [
+     "samira",
+     "maintenant",
+     "Je note ce que j'ai appris aujourd'hui, même petit."
+    ]
+   ]
+  },
+  {
+   "id": "contribuer",
+   "nom": "Contribuer",
+   "def": "Être utile à quelque chose de plus grand que moi, agir avec d'autres.",
+   "signes": "impuissance face au monde, culpabilité, colère diffuse",
+   "nourrir": [
+    [
+     "joseph",
+     "durée",
+     "Je choisis une seule cause ou un seul lieu proche, plutôt que le monde entier."
+    ],
+    [
+     "dylan",
+     "maintenant",
+     "Je fais un geste concret aujourd'hui, même minuscule : un coup de main, un peu de temps donné."
+    ],
+    [
+     "samira",
+     "avec",
+     "Je parle de ce qui me touche dans le monde à quelqu'un qui le ressent aussi."
+    ],
+    [
+     "anselme",
+     "durée",
+     "Je regarde où mon temps pourrait servir dans un collectif existant, plutôt que d'en créer un."
+    ],
+    [
+     "mireille",
+     "maintenant",
+     "Je prends un moment pour accueillir ce que je ressens du monde, sans chercher à le réparer."
+    ],
+    [
+     "lea",
+     "avec",
+     "Je propose une action simple et joyeuse à plusieurs : nettoyage, récup, repas partagé."
+    ]
+   ]
+  },
+  {
+   "id": "securite",
+   "nom": "Sécurité",
+   "def": "Me sentir en sécurité : matériellement, physiquement, émotionnellement.",
+   "signes": "inquiétude, hypervigilance, besoin de tout contrôler",
+   "nourrir": [
+    [
+     "samira",
+     "maintenant",
+     "Je nomme précisément ce qui m'inquiète, puis je sépare ce qui dépend de moi de ce qui n'en dépend pas."
+    ],
+    [
+     "anselme",
+     "durée",
+     "Je prévois un filet pour la chose qui m'inquiète : une réserve, une alternative, une personne à appeler."
+    ],
+    [
+     "mireille",
+     "maintenant",
+     "Je pose mes pieds au sol et je nomme cinq choses que je vois."
+    ],
+    [
+     "dylan",
+     "avec",
+     "Je demande clairement ce dont j'ai besoin pour être tranquille."
+    ],
+    [
+     "joseph",
+     "avec",
+     "Je demande à quelqu'un d'extérieur si mon inquiétude lui paraît proportionnée."
+    ],
+    [
+     "lea",
+     "maintenant",
+     "Je bouge pour évacuer la tension : secouer les bras, marcher vite."
+    ]
+   ]
+  },
+  {
+   "id": "beaute",
+   "nom": "Beauté",
+   "def": "Être entouré·e de choses belles, soignées, vivantes.",
+   "signes": "lassitude du lieu, désordre qui pèse, manque de nature",
+   "nourrir": [
+    [
+     "lea",
+     "maintenant",
+     "Je change un détail de mon espace : une fleur, une lumière, un objet à sa place."
+    ],
+    [
+     "mireille",
+     "maintenant",
+     "Je sors regarder quelque chose de vivant pendant cinq minutes : un arbre, le ciel."
+    ],
+    [
+     "anselme",
+     "durée",
+     "Je range une zone et je la laisse belle, une seule."
+    ],
+    [
+     "samira",
+     "durée",
+     "Je me demande quel endroit de chez moi me fait du bien, et j'y passe plus de temps."
+    ],
+    [
+     "dylan",
+     "maintenant",
+     "Je jette ou je donne un objet qui m'encombre."
+    ],
+    [
+     "joseph",
+     "avec",
+     "Je propose une sortie dans un lieu qui nous plaît."
+    ]
+   ]
+  }
+ ],
+ "ress": {
+  "épuisé·e": [
+   "repos",
+   "calme"
+  ],
+  "agacé·e": [
+   "autonomie",
+   "reconnaissance",
+   "calme"
+  ],
+  "seul·e": [
+   "lien",
+   "reconnaissance"
+  ],
+  "inquiet·e": [
+   "securite",
+   "calme"
+  ],
+  "frustré·e": [
+   "autonomie",
+   "creer",
+   "sens"
+  ],
+  "triste": [
+   "lien",
+   "joie",
+   "beaute"
+  ],
+  "blessé·e": [
+   "reconnaissance",
+   "lien"
+  ],
+  "débordé·e": [
+   "repos",
+   "calme",
+   "autonomie"
+  ],
+  "ennuyé·e": [
+   "apprendre",
+   "creer",
+   "joie"
+  ],
+  "perdu·e": [
+   "sens",
+   "contribuer"
+  ],
+  "impuissant·e": [
+   "contribuer",
+   "autonomie",
+   "sens"
+  ],
+  "en colère": [
+   "reconnaissance",
+   "autonomie",
+   "securite"
+  ],
+  "tendu·e": [
+   "calme",
+   "securite"
+  ],
+  "découragé·e": [
+   "sens",
+   "reconnaissance",
+   "joie"
+  ]
+ },
+ "avecN": {
+  "moi": [
+   "sens",
+   "repos"
+  ],
+  "mon corps": [
+   "repos",
+   "securite"
+  ],
+  "famille": [
+   "lien",
+   "reconnaissance"
+  ],
+  "amis": [
+   "lien",
+   "joie"
+  ],
+  "travail": [
+   "reconnaissance",
+   "autonomie"
+  ],
+  "un groupe": [
+   "contribuer",
+   "sens"
+  ],
+  "mon espace": [
+   "calme",
+   "beaute"
+  ]
+ }
 }
