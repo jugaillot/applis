@@ -74,7 +74,7 @@ textarea{min-height:72px;resize:vertical}
 'use strict';
 var C=null, LS='atelier.chemin', LW='atelier.chemin.qui';
 var S={v:1,p:{}}, who=''; try{who=localStorage.getItem(LW)||''}catch(e){}
-var T={tab:'home',flow:null,need:'',filtre:'',err:'',sh:null};
+var T={tab:'home',flow:null,dom:0,filtre:0,err:'',sh:null};
 var $=function(s){return document.querySelector(s)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function pad(n){return n<10?'0'+n:''+n}
@@ -102,13 +102,28 @@ function toast(m){var t=document.createElement('div');t.className='toast';t.text
 /* ---------- petits pas, postures, stats ---------- */
 function pasOuverts(){var a=P().pas,r=[];for(var k in a)if(a[k].st==='ouvert')r.push(a[k]);return r.sort(function(x,y){return (y.mod||0)-(x.mod||0)})}
 function postures(){var a=P().pas,r=[];for(var k in a){var q=a[k];if(q.st==='tente'&&(q.serve==='oui'||q.n>=2))r.push(q)}return r.sort(function(x,y){return (y.mod||0)-(x.mod||0)})}
-function pasLabel(q){return q.need&&need(q.need)?need(q.need).nom:(q.cat&&cat(q.cat)?cat(q.cat).court:'')}
+function pasLabel(q){return q.need&&need(q.need)?need(q.need).nom+(q.dom&&cat(q.dom)?' · '+cat(q.dom).court:''):(q.cat&&cat(q.cat)?cat(q.cat).court:'')}
 function stats(id){var p=P(),t=0,nr=0;
  for(var k in p.days){if(ago(k)>=30)continue;var d=p.days[k];
   if((d.tens||[]).some(function(x){return x.needs.indexOf(id)>=0}))t++;
   if((d.nourri||[]).indexOf(id)>=0)nr++}
  for(var q in p.pas){var s=p.pas[q];if(s.need!==id)continue;(s.res||[]).forEach(function(r){if(ago(r.d)<30&&r.serve!=='non')nr++})}
  return {t:t,n:nr}}
+function pairs(dm){var p=P(),o={};function g(id){return o[id]||(o[id]={t:0,n:0})}
+ for(var k in p.days){if(ago(k)>=30)continue;var d=p.days[k];
+  (d.tens||[]).forEach(function(x){if(dm&&(x.dom||[]).indexOf(dm)<0)return;x.needs.forEach(function(id){g(id).t++})});
+  if(!dm||(d.nourriDom||[]).indexOf(dm)>=0)(d.nourri||[]).forEach(function(id){g(id).n++})}
+ for(var q in p.pas){var s=p.pas[q];if(dm&&s.dom!==dm)continue;(s.res||[]).forEach(function(r){if(ago(r.d)<30&&r.serve!=='non')g(s.need).n++})}
+ return o}
+function statsD(dm){var o=pairs(dm),t=0,n=0;for(var k in o){t+=o[k].t;n+=o[k].n}return {t:t,n:n}}
+function lastActD(dm){var p=P(),b='';
+ for(var k in p.days){var d=p.days[k];if((d.tens||[]).some(function(x){return (x.dom||[]).indexOf(dm)>=0})||(d.nourriDom||[]).indexOf(dm)>=0){if(k>b)b=k}}
+ for(var q in p.pas){var s=p.pas[q];if(s.dom===dm&&s.d>b)b=s.d}
+ return b}
+function plantD(dm,sz){var st=statsD(dm),la=lastActD(dm),sym='k-seed';
+ if(st.n>=5)sym='k-flower';else if(st.n>=2)sym='k-plant';
+ if(la&&ago(la)>21&&st.n<2)sym='k-moon';
+ return '<svg width="'+sz+'" height="'+sz+'" aria-hidden="true" style="flex:none"><use href="#'+sym+'"/></svg>'}
 function lastAct(id){var p=P(),b='';
  for(var k in p.days){var d=p.days[k];if((d.tens||[]).some(function(x){return x.needs.indexOf(id)>=0})||(d.nourri||[]).indexOf(id)>=0){if(k>b)b=k}}
  for(var q in p.pas){var s=p.pas[q];if(s.need===id&&s.d>b)b=s.d}
@@ -147,7 +162,7 @@ function proposer(t){
  var sc={},why={};C.needs.forEach(function(n){sc[n.id]=0});
  function add(id,pts,txt){sc[id]+=pts;if(!why[id]||pts>why[id][0])why[id]=[pts,txt]}
  (t.sent||[]).forEach(function(x){(C.ress[x]||[]).forEach(function(id,i){add(id,2-i*.4,'tu te sens '+x)})});
- (t.avec||[]).forEach(function(a){(C.avecN[a]||[]).forEach(function(id,i){add(id,1.5-i*.5,'la tension touche « '+a+' »')})});
+ (t.dom||[]).forEach(function(dm){(C.domN[dm]||[]).forEach(function(id,i){add(id,1.6-i*.35,'ça se joue dans « '+cat(dm).court+' »')})});
  C.needs.forEach(function(n){var s=stats(n.id);sc[n.id]+=Math.min(1,s.t*.3)});
  return C.needs.slice().sort(function(a,b){return sc[b.id]-sc[a.id]}).slice(0,4).map(function(n){return {n:n,why:why[n.id]?why[n.id][1]:''}})}
 
@@ -178,7 +193,7 @@ function vHome(){
  else h+='<div class="card" style="display:flex;gap:10px;align-items:center">'+mface(d.meteo,34)+'<span class="mut">Météo du jour : '+MLAB[d.meteo]+'</span></div>';
  var po=pasOuverts().slice(0,3);
  if(po.length)h+='<div class="card" style="border-color:#ed93b1"><h2>Mes petits pas</h2><p class="mut" style="margin:0 0 6px">Ce que tu as choisi d\u2019essayer.</p>'+po.map(function(q){return '<div class="ent"><div style="display:flex;gap:8px;align-items:center">'+(q.voix?vface(q.voix,26):'')+'<span class="mut">'+esc(q.voix?'Piste de '+V[q.voix][0]:'Ta façon')+' · '+esc(pasLabel(q))+' · '+esc(nomJ(q.d))+'</span></div><p style="margin:6px 0;font-size:15.5px">'+esc(q.txt)+'</p><div class="row"><button class="btn pri" data-a="pastente" data-v="'+esc(q.sid)+'">Je l\u2019ai tenté</button><button class="btn ghost" data-a="paslaisse" data-v="'+esc(q.sid)+'">Laisser tomber</button></div></div>'}).join('')+'</div>';
- (d&&d.tens||[]).forEach(function(t){h+='<div class="card"><h2>Une tension posée</h2><p style="margin:0 0 6px">'+esc(t.txt)+'</p>'+t.needs.map(function(id){return '<span class="pill" style="background:#fbeaf0;color:#72243e">besoin : '+esc(need(id).nom)+'</span>'}).join('')+'</div>'});
+ (d&&d.tens||[]).forEach(function(t){h+='<div class="card"><h2>Une tension posée</h2><p style="margin:0 0 6px">'+esc(t.txt)+'</p>'+(t.dom||[]).map(function(id){return '<span class="pill" style="background:#faeeda;color:#633806">'+esc(cat(id).court)+'</span>'}).join('')+t.needs.map(function(id){return '<span class="pill" style="background:#fbeaf0;color:#72243e">besoin : '+esc(need(id).nom)+'</span>'}).join('')+'</div>'});
  h+='<div class="row"><button class="btn pri" style="flex:1" data-a="tens">Poser une tension</button><button class="btn" data-a="soir">Le soir</button></div>'+
   '<p class="mut" style="margin-top:10px">'+(d&&d.soir&&d.soir.txt?'Ta note du soir est gardée. Tu peux la compléter.':'Une tension, c\u2019est souvent un besoin qui appelle. On cherche lequel, puis comment le nourrir.')+'</p>';
  return h}
@@ -187,7 +202,7 @@ var RESS=function(){return Object.keys(C.ress)};
 function vTens(f){
  var t=f.t,h=stepsBar(f.s,4);
  if(f.s===1){
-  h+='<div class="card"><h2>Qu\u2019est-ce qui a gratté ?</h2><p class="mut">Quelques mots sur ce qui s\u2019est passé, comme tu le raconterais.</p><textarea data-k="tt" placeholder="Ce qui s\u2019est passé…">'+esc(t.txt)+'</textarea><p class="mut" style="margin:12px 0 6px">Avec qui, ou où ?</p><div class="row">'+Object.keys(C.avecN).map(function(a){return '<button class="chip '+(t.avec.indexOf(a)>=0?'on':'')+'" data-a="avec" data-v="'+esc(a)+'">'+esc(a)+'</button>'}).join('')+'</div><div class="err" id="err" aria-live="polite">'+esc(T.err)+'</div><button class="btn pri w" data-a="next">Suite</button></div><div class="row"><button class="btn ghost" data-a="quit">Annuler</button></div>'}
+  h+='<div class="card"><h2>Qu\u2019est-ce qui a gratté ?</h2><p class="mut">Quelques mots sur ce qui s\u2019est passé, comme tu le raconterais.</p><textarea data-k="tt" placeholder="Ce qui s\u2019est passé…">'+esc(t.txt)+'</textarea><p class="mut" style="margin:12px 0 6px">Dans quel domaine de ta vie ?</p><div class="row">'+C.cats.map(function(c){return '<button class="chip '+(t.dom.indexOf(c.id)>=0?'on':'')+'" data-a="dom" data-v="'+c.id+'">'+esc(c.court)+'</button>'}).join('')+'</div><div class="err" id="err" aria-live="polite">'+esc(T.err)+'</div><button class="btn pri w" data-a="next">Suite</button></div><div class="row"><button class="btn ghost" data-a="quit">Annuler</button></div>'}
  else if(f.s===2){
   h+='<div class="card"><h2>Qu\u2019est-ce que tu ressens ?</h2><p class="mut">Un ou plusieurs mots, comme ils viennent.</p><div class="row">'+RESS().map(function(x){return '<button class="chip '+(t.sent.indexOf(x)>=0?'on':'')+'" data-a="sent" data-v="'+esc(x)+'">'+esc(x)+'</button>'}).join('')+'</div><button class="btn pri w" style="margin-top:14px" data-a="next">Chercher le besoin derrière</button></div><div class="row"><button class="btn ghost" data-a="back">Retour</button></div>'}
  else if(f.s===3){
@@ -209,21 +224,22 @@ function vPas(f){var q=P().pas[f.id];
 function vSoir(f){
  var d=dayR()||{};
  return '<div class="card"><h2>Le soir</h2><p class="mut">Qu\u2019as-tu appris aujourd\u2019hui ?</p><textarea data-k="soirTxt" placeholder="Une phrase suffit.">'+esc(f.txt!=null?f.txt:(d.soir&&d.soir.txt)||'')+'</textarea>'+
- '<p class="mut" style="margin:14px 0 6px">Qu\u2019est-ce qui t\u2019a nourri aujourd\u2019hui ?</p><textarea data-k="nourriTxt" placeholder="Un moment, une personne, un geste…">'+esc(f.ntxt!=null?f.ntxt:d.nourriTxt||'')+'</textarea><p class="mut" style="margin:10px 0 6px">Quels besoins ça a nourris ?</p><div class="row">'+C.needs.map(function(n){return '<button class="chip '+(f.nourri.indexOf(n.id)>=0?'on':'')+'" data-a="nourri" data-v="'+n.id+'">'+esc(n.nom)+'</button>'}).join('')+'</div>'+
+ '<p class="mut" style="margin:14px 0 6px">Qu\u2019est-ce qui t\u2019a nourri aujourd\u2019hui ?</p><textarea data-k="nourriTxt" placeholder="Un moment, une personne, un geste…">'+esc(f.ntxt!=null?f.ntxt:d.nourriTxt||'')+'</textarea><p class="mut" style="margin:10px 0 6px">Quels besoins ça a nourris ?</p><div class="row">'+C.needs.map(function(n){return '<button class="chip '+(f.nourri.indexOf(n.id)>=0?'on':'')+'" data-a="nourri" data-v="'+n.id+'">'+esc(n.nom)+'</button>'}).join('')+'</div><p class="mut" style="margin:10px 0 6px">Dans quel domaine de ta vie ?</p><div class="row">'+C.cats.map(function(c){return '<button class="chip '+(f.nd.indexOf(c.id)>=0?'on':'')+'" data-a="nourriDom" data-v="'+c.id+'">'+esc(c.court)+'</button>'}).join('')+'</div>'+
  '<button class="btn pri w" style="margin-top:14px" data-a="soirok">Enregistrer</button></div><div class="row"><button class="btn ghost" data-a="quit">Retour</button></div>'}
 
 function vJardin(){
  var h='';
- if(T.need){var n=need(T.need),st=stats(n.id),pp=P().pas,done=[];for(var k in pp)if(pp[k].need===n.id&&pp[k].n>0)done.push(pp[k]);
-  h+='<button class="btn ghost" data-a="retour">← Mon chemin</button><div class="card" style="margin-top:10px"><div style="display:flex;gap:12px;align-items:center">'+plant(n.id,64)+'<div><h2 style="margin:0">'+esc(n.nom)+'</h2><span class="mut">30 derniers jours : '+st.t+' tension'+(st.t>1?'s':'')+' · nourri '+st.n+' fois</span></div></div><p style="margin:12px 0 4px">'+esc(n.def)+'</p><p class="mut" style="margin:0">Quand il manque : '+esc(n.signes)+'.</p>'+
-   (done.length?'<p class="mut" style="margin:12px 0 4px">Ce que tu as essayé</p>'+done.map(function(q){return '<div class="ent"><span class="mut">'+q.n+' fois · '+esc(q.serve||'')+'</span><br>'+esc(q.txt)+'</div>'}).join(''):'')+
-   '<button class="btn pri w" style="margin-top:12px" data-a="nfind" data-v="'+n.id+'">Chercher comment le nourrir</button></div>';
+ if(T.dom){var c=cat(T.dom),st=statsD(c.id),o=pairs(c.id),ids=(C.domN[c.id]||[]).slice();for(var k in o)if(ids.indexOf(k)<0)ids.push(k);
+  h+='<button class="btn ghost" data-a="retour">← Mon chemin</button><div class="card" style="margin-top:10px"><div style="display:flex;gap:12px;align-items:center">'+plantD(c.id,64)+'<div><h2 style="margin:0">'+esc(c.nom)+'</h2><span class="mut">30 derniers jours : '+st.t+' tension'+(st.t>1?'s':'')+' · '+st.n+' fois nourri</span></div></div>'+
+   '<p class="mut" style="margin:12px 0 4px">Tes besoins sont-ils nourris ici ?</p>'+
+   ids.map(function(id){var n=need(id),x=o[id]||{t:0,n:0},stt=x.t>x.n?['à nourrir','#fbeaf0','#72243e']:(x.n>0?['nourri','#eaf3de','#27500a']:['pas encore exploré','#f1efe8','#5f5e5a']);
+    return '<div class="ent"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-weight:500">'+esc(n.nom)+'</b><span class="pill" style="background:'+stt[1]+';color:'+stt[2]+';margin:0">'+stt[0]+'</span></div><span class="mut">'+x.t+' tension'+(x.t>1?'s':'')+' · nourri '+x.n+' fois</span><div><button class="chip" style="margin-top:6px" data-a="nfind" data-v="'+id+'|'+c.id+'">Chercher comment le nourrir</button></div></div>'}).join('')+'</div>';
   return h}
  h+='<div class="card"><h2>Ma météo intérieure</h2>'+courbe()+meta()+'</div>';
  var ps=postures();
  if(ps.length)h+='<div class="card"><h2>Mes postures</h2><p class="mut" style="margin:0 0 4px">Ce que tu as essayé et qui te sert.</p>'+ps.map(function(q){var r=(q.res||[]).filter(function(x){return x.txt}).slice(-1)[0];return '<div class="ent"><div class="voix">'+(q.voix?vface(q.voix,34):'')+'<div class="t"><b>'+esc(pasLabel(q))+' · tentée '+q.n+' fois'+(q.voix?' · '+esc(V[q.voix][0]):'')+'</b>'+esc(q.txt)+(r?'<br><span class="mut">« '+esc(r.txt)+' »</span>':'')+'</div></div><button class="chip" style="margin-top:6px" data-a="pasrefaire" data-v="'+esc(q.sid)+'">La refaire</button></div>'}).join('')+'</div>';
- h+='<div class="card"><h2>Mes besoins</h2><p class="mut" style="margin:0 0 4px">Une plante par besoin : elle pousse quand tu le nourris. Touche-en une pour voir.</p>'+C.needs.map(function(n){var st=stats(n.id);
-  return '<div class="parc" data-a="parc" data-v="'+n.id+'">'+plant(n.id,50)+'<div style="flex:1;min-width:0"><b style="font-weight:500;font-size:15px">'+esc(n.nom)+'</b><br><span class="mut">'+(st.t||st.n?st.t+' tension'+(st.t>1?'s':'')+' · nourri '+st.n+' fois · 30 j':'pas encore exploré')+'</span></div></div>'}).join('')+'</div>';
+ h+='<div class="card"><h2>Mes domaines de vie</h2><p class="mut" style="margin:0 0 4px">Une plante par domaine : elle pousse quand tes besoins y sont nourris. Touches-en une pour voir lesquels.</p>'+C.cats.map(function(c){var st=statsD(c.id);
+  return '<div class="parc" data-a="parc" data-v="'+c.id+'">'+plantD(c.id,50)+'<div style="flex:1;min-width:0"><b style="font-weight:500;font-size:15px">'+esc(c.nom)+'</b><br><span class="mut">'+(st.t||st.n?st.t+' tension'+(st.t>1?'s':'')+' · nourri '+st.n+' fois · 30 j':'pas encore exploré')+'</span></div></div>'}).join('')+'</div>';
  return h}
 function meta(){
  var p=P(),b={};
@@ -236,12 +252,12 @@ function shDays(){var p=P(),lim=T.sh.per;return Object.keys(p.days).sort().rever
 function shText(){
  var p=P(),sh=T.sh,ks=shDays().filter(function(k){return !sh.off[k]}).reverse(),t='';
  t+='MON CHEMIN — journal de '+nom(who)+' (export du '+nomJ(dk(),true)+')\n\n';
- t+='Pour Claude : voici mon journal. Il ne contient que mes tensions, les besoins que j\u2019y ai reconnus, ce que j\u2019ai essayé pour les nourrir et ce qui m\u2019a nourri. Lis-le sans me juger ni me diagnostiquer. Réponds en français, simplement :\n1) ce que tu vois revenir (besoins, personnes, moments, enchaînements), en quelques phrases prudentes ;\n2) pour les 2 ou 3 besoins qui reviennent le plus, 4 à 6 nouvelles façons de les nourrir, adaptées à ma vie, au format JSON de contenu.json : [voix, type, texte], où voix = samira, mireille, anselme, dylan, lea ou joseph, et type = maintenant, avec ou durée ;\n3) évite de répéter ce que j\u2019ai déjà essayé.\n\n';
- t+='MES BESOINS (30 derniers jours)\n'+C.needs.map(function(n){var s=stats(n.id);return '- '+n.nom+' : '+s.t+' tension(s), nourri '+s.n+' fois'}).join('\n')+'\n\n';
+ t+='Pour Claude : voici mon journal. Il ne contient que mes tensions (avec leur domaine de vie), les besoins que j\u2019y ai reconnus, ce que j\u2019ai essayé pour les nourrir et ce qui m\u2019a nourri. Lis-le sans me juger ni me diagnostiquer. Réponds en français, simplement :\n1) ce que tu vois revenir (besoins, personnes, moments, enchaînements), en quelques phrases prudentes ;\n2) pour les 2 ou 3 couples domaine + besoin qui reviennent le plus, 4 à 6 nouvelles façons de les nourrir, adaptées à ma vie, au format JSON de contenu.json : [voix, type, texte], où voix = samira, mireille, anselme, dylan, lea ou joseph, et type = maintenant, avec ou durée ;\n3) évite de répéter ce que j\u2019ai déjà essayé.\n\n';
+ t+='MES BESOINS PAR DOMAINE DE VIE (30 derniers jours : tensions / fois nourri)\n'+C.cats.map(function(c){var o=pairs(c.id),ks=Object.keys(o);return '- '+c.nom+' : '+(ks.length?ks.map(function(id){return need(id).nom+' '+o[id].t+'/'+o[id].n}).join(', '):'rien noté')}).join('\n')+'\n\n';
  var pp=p.pas||{},pk=Object.keys(pp);
  t+='MES PETITS PAS ET POSTURES\n'+(pk.length?pk.map(function(k){var q=pp[k];return '- ['+pasLabel(q)+'] '+q.txt+' → '+({ouvert:'pas encore tenté',tente:'tenté '+q.n+' fois, m\u2019a servi : '+q.serve,laisse:'laissé tomber'}[q.st])+((q.res||[]).filter(function(x){return x.txt}).map(function(x){return ' ; « '+x.txt+' »'}).join(''))}).join('\n'):'aucun')+'\n\nJOURNAL\n';
  ks.forEach(function(k){var d=p.days[k];t+='\n'+nomJ(k,true)+(d.meteo?' — météo '+d.meteo+'/5 ('+MLAB[d.meteo]+')':'')+'\n';
-  (d.tens||[]).forEach(function(x){t+='  Tension : '+x.txt+(x.avec&&x.avec.length?' (avec : '+x.avec.join(', ')+')':'')+'\n'+(x.sent&&x.sent.length?'    Je ressentais : '+x.sent.join(', ')+'\n':'')+'    Besoin(s) reconnu(s) : '+x.needs.map(function(id){return need(id).nom}).join(', ')+'\n'+(x.strat?'    Piste choisie : '+x.strat+'\n':'')});
+  (d.tens||[]).forEach(function(x){t+='  Tension : '+x.txt+((x.dom||[]).length?' (domaine : '+x.dom.map(function(i){return cat(i).nom}).join(', ')+')':'')+'\n'+(x.sent&&x.sent.length?'    Je ressentais : '+x.sent.join(', ')+'\n':'')+'    Besoin(s) reconnu(s) : '+x.needs.map(function(id){return need(id).nom}).join(', ')+'\n'+(x.strat?'    Piste choisie : '+x.strat+'\n':'')});
   (d.nourri||[]).length&&(t+='  Besoins nourris : '+d.nourri.map(function(id){return need(id).nom}).join(', ')+'\n');
   d.nourriTxt&&(t+='  Ce qui m\u2019a nourri : '+d.nourriTxt+'\n');
   (d.sits||[]).forEach(function(x){var st=sitById(x.sid);t+='  (ancienne situation) '+(st?st.t:'')+' — réaction : '+(x.reacTxt||x.reac||'—')+'\n'});
@@ -256,24 +272,24 @@ function vShare(){
 function vJournal(){
  if(T.sh)return vShare();
  var p=P(),ks=Object.keys(p.days).sort().reverse(),h='<button class="btn w" style="margin-bottom:10px" data-a="share">Préparer pour Claude</button>';
- h+='<div class="row" style="margin-bottom:10px"><button class="chip '+(T.filtre?'':'on')+'" data-a="filtre" data-v="">Tout</button>'+C.needs.map(function(n){return '<button class="chip '+(T.filtre===n.id?'on':'')+'" data-a="filtre" data-v="'+n.id+'">'+esc(n.nom)+'</button>'}).join('')+'</div>';
+ h+='<div class="row" style="margin-bottom:10px"><button class="chip '+(T.filtre?'':'on')+'" data-a="filtre" data-v="">Tout</button>'+C.cats.map(function(c){return '<button class="chip '+(T.filtre===c.id?'on':'')+'" data-a="filtre" data-v="'+c.id+'">'+esc(c.court)+'</button>'}).join('')+'</div>';
  var old=ks.filter(function(k){var d=p.days[k];return ago(k)>=21&&((d.soir&&d.soir.txt)||d.nourriTxt||d.joie)});
  if(old.length&&!T.filtre){var k0=old[Math.floor(old.length/2)],d0=p.days[k0];h+='<div class="card" style="background:#faeeda;border-color:#ef9f27;border-radius:24px 24px 24px 6px"><p class="mut" style="color:#633806;margin:0 0 4px">Il y a '+ago(k0)+' jours, tu écrivais</p><p style="margin:0;color:#412402">« '+esc((d0.soir&&d0.soir.txt)||d0.nourriTxt||d0.joie)+' »</p></div>'}
- var list=ks.filter(function(k){var d=p.days[k];return !T.filtre||(d.tens||[]).some(function(t){return t.needs.indexOf(T.filtre)>=0})||(d.nourri||[]).indexOf(T.filtre)>=0});
+ var list=ks.filter(function(k){var d=p.days[k];return !T.filtre||(d.tens||[]).some(function(t){return (t.dom||[]).indexOf(T.filtre)>=0})||(d.nourriDom||[]).indexOf(T.filtre)>=0});
  if(!list.length)h+='<div class="card"><p class="mut">Rien ici pour l\u2019instant. Ton journal se remplira au fil de tes tensions et de tes soirs.</p></div>';
  else h+='<div class="card">'+list.map(function(k){var d=p.days[k];
   return '<div class="ent"><div style="display:flex;gap:8px;align-items:center">'+(d.meteo?mface(d.meteo,26):'')+'<b style="font-weight:500">'+esc(nomJ(k))+'</b></div>'+
-   (d.tens||[]).map(function(t){return '<div style="margin-top:4px"><span class="mut">Tension :</span> '+esc(t.txt)+(t.avec&&t.avec.length?' <span class="mut">('+esc(t.avec.join(', '))+')</span>':'')+'<br>'+(t.sent&&t.sent.length?'<span class="mut">'+esc(t.sent.join(', '))+' · </span>':'')+t.needs.map(function(id){return '<span class="pill" style="background:#fbeaf0;color:#72243e">'+esc(need(id).nom)+'</span>'}).join('')+(t.strat?'<br><span class="mut">Piste :</span> '+esc(t.strat):'')+'</div>'}).join('')+
-   ((d.nourri||[]).length||d.nourriTxt?'<div style="margin-top:4px"><span class="mut">Nourri :</span> '+esc(d.nourriTxt||'')+' '+(d.nourri||[]).map(function(id){return '<span class="pill" style="background:#eaf3de;color:#27500a">'+esc(need(id).nom)+'</span>'}).join('')+'</div>':'')+
+   (d.tens||[]).map(function(t){return '<div style="margin-top:4px"><span class="mut">Tension :</span> '+esc(t.txt)+((t.dom||[]).length?' <span class="mut">('+esc(t.dom.map(function(i){return cat(i).court}).join(', '))+')</span>':(t.avec&&t.avec.length?' <span class="mut">('+esc(t.avec.join(', '))+')</span>':''))+'<br>'+(t.sent&&t.sent.length?'<span class="mut">'+esc(t.sent.join(', '))+' · </span>':'')+t.needs.map(function(id){return '<span class="pill" style="background:#fbeaf0;color:#72243e">'+esc(need(id).nom)+'</span>'}).join('')+(t.strat?'<br><span class="mut">Piste :</span> '+esc(t.strat):'')+'</div>'}).join('')+
+   ((d.nourri||[]).length||d.nourriTxt?'<div style="margin-top:4px"><span class="mut">Nourri :</span> '+esc(d.nourriTxt||'')+' '+(d.nourriDom||[]).map(function(i){return '<span class="pill" style="background:#faeeda;color:#633806">'+esc(cat(i).court)+'</span>'}).join('')+(d.nourri||[]).map(function(id){return '<span class="pill" style="background:#eaf3de;color:#27500a">'+esc(need(id).nom)+'</span>'}).join('')+'</div>':'')+
    (d.joie?'<div><span class="mut">Joie :</span> '+esc(d.joie)+'</div>':'')+(d.tension?'<div><span class="mut">Tension :</span> '+esc(d.tension)+'</div>':'')+
    (d.sits||[]).map(function(s){var st=sitById(s.sid);return '<div class="mut" style="margin-top:4px">Situation : '+esc(st?st.t:'')+(s.voix?' → piste de '+esc(V[s.voix][0]):'')+(s.note?' — '+esc(s.note):'')+'</div>'}).join('')+
    (d.soir&&d.soir.txt?'<div style="margin-top:4px"><span class="mut">Appris :</span> '+esc(d.soir.txt)+'</div>':'')+'</div>'}).join('')+'</div>';
  return h}
 
 /* ---------- actions ---------- */
-function newPas(id,nid,strat,own){
+function newPas(id,nid,strat,own,dom){
  var o=own?null:strat,txt=own||strat[2];
- P().pas[id]={sid:id,need:nid,voix:o?o[0]:null,type:o?o[1]:'',txt:txt,d:dk(),st:'ouvert',n:0,res:[],serve:'',mod:Date.now()};return txt}
+ P().pas[id]={sid:id,need:nid,dom:dom||0,voix:o?o[0]:null,type:o?o[1]:'',txt:txt,d:dk(),st:'ouvert',n:0,res:[],serve:'',mod:Date.now()};return txt}
 document.addEventListener('input',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-k');if(!k||!T.flow)return;var f=T.flow;
  if(k==='tt')f.t.txt=e.target.value;else if(k==='own')f.own=e.target.value;else if(k==='soirTxt')f.txt=e.target.value;else if(k==='nourriTxt')f.ntxt=e.target.value;else if(k==='pasTxt')f.txt=e.target.value});
 document.addEventListener('click',function(ev){
@@ -282,16 +298,17 @@ document.addEventListener('click',function(ev){
  function tog(arr,x,max){var i=arr.indexOf(x);if(i>=0)arr.splice(i,1);else{arr.push(x);if(max&&arr.length>max)arr.shift()}}
  switch(a){
  case 'qui':who=v;try{localStorage.setItem(LW,who)}catch(e){}P();save();break;
- case 'tab':T.tab=v;T.need='';T.sh=null;break;
+ case 'tab':T.tab=v;T.dom=0;T.sh=null;break;
  case 'meteo':dayW().meteo=+v;save();break;
- case 'tens':T.flow={n:'tens',s:1,t:{txt:'',avec:[],sent:[],needs:[]},all:false,pick:null,own:'',from:false};break;
- case 'avec':tog(f.t.avec,v);break;
+ case 'tens':T.flow={n:'tens',s:1,t:{txt:'',dom:[],sent:[],needs:[]},all:false,pick:null,own:'',from:false};break;
+ case 'dom':tog(f.t.dom,+v,2);break;
  case 'sent':tog(f.t.sent,v);break;
  case 'need':tog(f.t.needs,v,2);break;
  case 'allneeds':f.all=true;break;
  case 'next':
   if(f.n==='tens'){
    if(f.s===1&&!f.t.txt.trim()){T.err='Écris quelques mots sur ce qui s\u2019est passé.';break}
+   if(f.s===1&&!f.t.dom.length){T.err='Choisis le domaine de ta vie concerné.';break}
    if(f.s===3&&!f.t.needs.length){T.err='Choisis au moins un besoin.';break}
    f.s++}
   break;
@@ -299,15 +316,16 @@ document.addEventListener('click',function(ev){
  case 'strat':f.pick=v;break;
  case 'stfin':{var own=(f.own||'').trim(),pk=f.pick&&f.pick.split('|');
   if(!own&&!pk){T.err='Choisis une piste ou écris la tienne.';break}
-  var id='t'+Date.now(),nid=own?f.t.needs[0]:pk[0],stg=pk?need(pk[0]).nourrir[+pk[1]]:null,txt=newPas(id,nid,stg,own||null);
-  if(!f.from){var d=dayW();d.tens.push({id:id,txt:f.t.txt.trim(),avec:f.t.avec,sent:f.t.sent,needs:f.t.needs,strat:txt,mod:Date.now()})}
+  var id='t'+Date.now(),nid=own?f.t.needs[0]:pk[0],stg=pk?need(pk[0]).nourrir[+pk[1]]:null,txt=newPas(id,nid,stg,own||null,f.t.dom[0]||0);
+  if(!f.from){var d=dayW();d.tens.push({id:id,txt:f.t.txt.trim(),dom:f.t.dom,sent:f.t.sent,needs:f.t.needs,strat:txt,mod:Date.now()})}
   save();T.flow=null;T.tab='home';toast('Petit pas ajouté');break}
- case 'stnone':{var d2=dayW();d2.tens.push({id:'t'+Date.now(),txt:f.t.txt.trim(),avec:f.t.avec,sent:f.t.sent,needs:f.t.needs,strat:'',mod:Date.now()});save();T.flow=null;toast('Tension gardée dans ton journal');break}
+ case 'stnone':{var d2=dayW();d2.tens.push({id:'t'+Date.now(),txt:f.t.txt.trim(),dom:f.t.dom,sent:f.t.sent,needs:f.t.needs,strat:'',mod:Date.now()});save();T.flow=null;toast('Tension gardée dans ton journal');break}
  case 'quit':T.flow=null;break;
- case 'nfind':T.flow={n:'tens',s:4,t:{txt:'',avec:[],sent:[],needs:[v]},all:false,pick:null,own:'',from:true};T.tab='home';break;
- case 'soir':{var dd=dayR()||{};T.flow={n:'soir',nourri:(dd.nourri||[]).slice()};break}
+ case 'nfind':T.flow={n:'tens',s:4,t:{txt:'',dom:[+v.split('|')[1]],sent:[],needs:[v.split('|')[0]]},all:false,pick:null,own:'',from:true};T.tab='home';break;
+ case 'soir':{var dd=dayR()||{};T.flow={n:'soir',nourri:(dd.nourri||[]).slice(),nd:(dd.nourriDom||[]).slice()};break}
  case 'nourri':tog(f.nourri,v);break;
- case 'soirok':{var d3=dayW(),o3=d3.soir||{};d3.soir={txt:(f.txt!=null?f.txt:o3.txt)||''};d3.nourri=f.nourri;if(f.ntxt!=null)d3.nourriTxt=f.ntxt;save();T.flow=null;toast('Enregistré');break}
+ case 'nourriDom':tog(f.nd,+v);break;
+ case 'soirok':{var d3=dayW(),o3=d3.soir||{};d3.soir={txt:(f.txt!=null?f.txt:o3.txt)||''};d3.nourri=f.nourri;d3.nourriDom=f.nd;if(f.ntxt!=null)d3.nourriTxt=f.ntxt;save();T.flow=null;toast('Enregistré');break}
  case 'pastente':T.flow={n:'pas',id:v,serve:'',txt:''};T.tab='home';break;
  case 'paslaisse':{var q1=P().pas[v];q1.st='laisse';q1.mod=Date.now();save();toast('C\u2019est noté, on laisse tomber');break}
  case 'passerve':f.serve=v;break;
@@ -319,12 +337,12 @@ document.addEventListener('click',function(ev){
  case 'shday':T.sh.off[v]=!T.sh.off[v];break;
  case 'shcopy':{var tx=shText();(navigator.clipboard?navigator.clipboard.writeText(tx):Promise.reject()).then(function(){toast('Texte copié')}).catch(function(){var ta=$('#shTxt');ta.removeAttribute('readonly');ta.select();try{document.execCommand('copy');toast('Texte copié')}catch(e){toast('Sélectionne le texte et copie-le')}});return}
  case 'shdl':{var bl=new Blob([shText()],{type:'text/plain;charset=utf-8'}),u=URL.createObjectURL(bl),an=document.createElement('a');an.href=u;an.download='mon-chemin-'+dk()+'.txt';document.body.appendChild(an);an.click();an.remove();setTimeout(function(){URL.revokeObjectURL(u)},1000);return}
- case 'parc':T.need=v;break;
- case 'retour':T.need='';break;
- case 'filtre':T.filtre=v;break;
+ case 'parc':T.dom=+v;break;
+ case 'retour':T.dom=0;break;
+ case 'filtre':T.filtre=+v;break;
  }
  render();if(a==='next'||a==='back'||a==='tab'||a==='parc'||a==='retour'||a==='tens'||a==='nfind')window.scrollTo(0,0)});
-$('#bWho').addEventListener('click',function(){who='';try{localStorage.removeItem(LW)}catch(e){}T.flow=null;T.need='';render()});
+$('#bWho').addEventListener('click',function(){who='';try{localStorage.removeItem(LW)}catch(e){}T.flow=null;T.dom=0;render()});
 
 /* ---------- démarrage ---------- */
 try{var l=JSON.parse(localStorage.getItem(LS)||'null');if(l&&l.p)S=l}catch(e){}

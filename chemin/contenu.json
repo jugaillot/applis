@@ -1316,5 +1316,59 @@
    "calme",
    "beaute"
   ]
+ },
+ "domN": {
+  "1": [
+   "repos",
+   "securite",
+   "calme"
+  ],
+  "2": [
+   "calme",
+   "sens",
+   "lien",
+   "securite"
+  ],
+  "3": [
+   "apprendre",
+   "sens",
+   "autonomie"
+  ],
+  "4": [
+   "joie",
+   "repos",
+   "creer"
+  ],
+  "5": [
+   "creer",
+   "joie",
+   "autonomie"
+  ],
+  "6": [
+   "lien",
+   "reconnaissance",
+   "calme"
+  ],
+  "7": [
+   "lien",
+   "joie",
+   "reconnaissance"
+  ],
+  "8": [
+   "reconnaissance",
+   "autonomie",
+   "sens",
+   "repos"
+  ],
+  "9": [
+   "contribuer",
+   "sens",
+   "lien"
+  ],
+  "10": [
+   "beaute",
+   "calme",
+   "securite"
+  ]
  }
 }
