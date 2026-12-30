@@ -1,6 +1,33 @@
 {
- "maj": "2026-12-29",
+ "maj": "2026-12-30",
  "articles": [
+  {
+   "titre": "À Ténéa, en Grèce, un temple archaïque à deux portes et un cimetière romain de 116 tombes",
+   "url": "https://archaeologymag.com/2026/12/archaic-temple-roman-cemetery-ancient-tenea/",
+   "source": "Archaeology News Online Magazine",
+   "theme": "Archéologie",
+   "date": "2026-12-29",
+   "resume": "La campagne 2026 menée à Chiliomodi, en Corinthie, a révélé le premier temple archaïque fouillé dans la région, long de près de 17 mètres et doté d'une double porte à l'est et d'une porte au sud, une disposition rare qu'on rattache à des pratiques liées au monde souterrain et à la divination. Autour d'un monument funéraire romain, 116 sépultures ont été identifiées, avec bijoux en or et monnaies, et un tronçon de route archaïque a été suivi sur 25 mètres. Tuiles et céramiques montrent que le temple a été remanié à l'époque hellénistique, et un réservoir souterrain voisin évoque des cultes de guérison liés à Asclépios et Sérapis.",
+   "image": "https://archaeologymag.com/wp-content/uploads/archaic-temple-tenea-1.webp"
+  },
+  {
+   "titre": "À Dendéra, en Égypte, une maison liée à l'ancien évêché, un four de l'Ancien Empire et des blocs royaux",
+   "url": "https://archaeologymag.com/2026/12/house-in-dendera-early-christian-life-egypt/",
+   "source": "Archaeology News Online Magazine",
+   "theme": "Archéologie",
+   "date": "2026-12-27",
+   "resume": "Des archéologues de l'université Ain Shams ont dégagé une maison en brique crue au nord d'une chapelle romaine de Dendéra, qui aurait servi aux dépendances de l'église de l'ancien évêché. Les pièces gardent des traces d'enduit rouge et blanc, un sol carrelé et sans doute une voûte, avec des amphores, un bassin à vin et des indices de production de poterie. Sous la chapelle de Claude, le site a aussi livré un four de potier de l'Ancien Empire et des blocs inscrits au nom de Sésostris Ier et de Ptolémée II, ce qui montre l'épaisseur des occupations successives.",
+   "image": "https://archaeologymag.com/wp-content/uploads/house-dendera-christian-life-1.webp"
+  },
+  {
+   "titre": "Rien ne part de zéro : quand l'architecture de 2026 se construit avec des déchets et des démolitions",
+   "url": "https://www.archdaily.com/1190187/nothing-starts-from-zero-how-architecture-built-from-waste-and-demolition-in-2026",
+   "source": "ArchDaily",
+   "theme": "Design écologique",
+   "date": "2026-12-23",
+   "resume": "Ce panorama part d'Aqaba, en Jordanie, où une façade utilise des coquilles d'huîtres et de moules récupérées dans des restaurants comme granulat de blocs de béton locaux. Il passe en revue les projets de la Triennale d'architecture d'Oslo 2026 (construction en terre, isolation en laine, acier de navire recertifié), puis les matériaux issus de déchets agricoles comme la bagasse, la fibre de coco ou le mycélium. Il aborde aussi l'exploitation urbaine des matériaux, des bancs en teck de la High Line au repérage par drone des éléments récupérables à Barcelone, et plaide pour que délais, budgets et règlements intègrent le travail de réemploi.",
+   "image": "https://images.adsttc.com/media/images/6b1c/3d3f/1c72/c970/fd64/d6a3/large_jpg/nothing-starts-from-zero-how-architecture-worked-with-what-was-already-there-in-2026_1.jpg?1797012806"
+  },
   {
    "titre": "En Thaïlande, un linteau khmer de 1 000 ans montre Krishna terrassant le roi-serpent",
    "url": "https://www.heritagedaily.com/2026/12/1000-year-old-khmer-lintel-depicting-krishna-defeating-serpent-king-unearthed-in-thailand/160494",
