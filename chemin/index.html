@@ -229,7 +229,7 @@ function vHome(){
  h+='<div class="card" style="display:flex;gap:12px;align-items:center"><svg width="54" height="54" aria-hidden="true"><use href="#k-plant"/></svg><div><p class="big" style="margin:0">Bonjour '+esc(nom(who))+'</p><p class="mut" style="margin:0">'+esc(nomJ(dk(),true))+'</p></div></div>';
  if(!d||!d.meteo)h+='<div class="card"><h2>Ta météo intérieure</h2><p class="mut" style="margin:0">Un geste, pour savoir où tu en es.</p><div class="meteo">'+[1,2,3,4,5].map(function(v){return '<button data-a="meteo" data-v="'+v+'" aria-label="'+MLAB[v]+'">'+mface(v,38)+MLAB[v]+'</button>'}).join('')+'</div></div>';
  else h+='<div class="card" style="display:flex;gap:10px;align-items:center">'+mface(d.meteo,34)+'<span class="mut">Météo du jour : '+MLAB[d.meteo]+'</span></div>';
- h+=vTourCard();h+=vBilan();
+ h+=vTourCard()||vBilan();
  var po=pasOuverts().slice(0,3);
  if(po.length)h+='<div class="card" style="border-color:#ed93b1"><h2>Mes petits pas</h2><p class="mut" style="margin:0 0 6px">Ce que tu as choisi d\u2019essayer.</p>'+po.map(function(q){return '<div class="ent"><div style="display:flex;gap:8px;align-items:center">'+(q.voix?vface(q.voix,26):'')+'<span class="mut">'+esc(q.voix?'Piste de '+V[q.voix][0]:'Ta façon')+' · '+esc(pasLabel(q))+' · '+esc(nomJ(q.d))+'</span></div><p style="margin:6px 0;font-size:15.5px">'+esc(q.txt)+'</p><div class="row"><button class="btn pri" data-a="pastente" data-v="'+esc(q.sid)+'">Je l\u2019ai tenté</button><button class="btn ghost" data-a="paslaisse" data-v="'+esc(q.sid)+'">Laisser tomber</button></div></div>'}).join('')+'</div>';
  (d&&d.tens||[]).forEach(function(t){h+='<div class="card"><h2>Une tension posée</h2><p style="margin:0 0 6px">'+esc(t.txt)+'</p>'+(t.dom||[]).map(function(id){return '<span class="pill" style="background:#faeeda;color:#633806">'+esc(cat(id).court)+'</span>'}).join('')+t.needs.map(function(id){return '<span class="pill" style="background:#fbeaf0;color:#72243e">besoin : '+esc(need(id).nom)+'</span>'}).join('')+'</div>'});
@@ -261,10 +261,11 @@ function vPas(f){var q=P().pas[f.id];
  return '<div class="card"><h2>Ce petit pas</h2><p class="big" style="background:#fbeaf0;border-radius:16px;padding:12px 14px">'+esc(q.txt)+'</p><p class="mut" style="margin:10px 0 6px">Ça t\u2019a servi ?</p><div class="row">'+[['oui','Oui'],['un peu','Un peu'],['non','Pas vraiment']].map(function(o){return '<button class="chip '+(f.serve===o[0]?'on':'')+'" data-a="passerve" data-v="'+o[0]+'">'+o[1]+'</button>'}).join('')+'</div><p class="mut" style="margin:12px 0 6px">Qu\u2019est-ce que ça a donné ? (facultatif)</p><textarea data-k="pasTxt">'+esc(f.txt||'')+'</textarea><div class="err" id="err" aria-live="polite">'+esc(T.err)+'</div><button class="btn pri w" data-a="pasok">Enregistrer</button></div><div class="row"><button class="btn ghost" data-a="quit">Retour</button></div>'}
 
 function vSoir(f){
- var d=dayR()||{};
- return '<div class="card"><h2>Le soir</h2><p class="mut">Qu\u2019as-tu appris aujourd\u2019hui ?</p><textarea data-k="soirTxt" placeholder="Une phrase suffit.">'+esc(f.txt!=null?f.txt:(d.soir&&d.soir.txt)||'')+'</textarea>'+
- '<p class="mut" style="margin:14px 0 6px">Qu\u2019est-ce qui t\u2019a nourri aujourd\u2019hui ?</p><textarea data-k="nourriTxt" placeholder="Un moment, une personne, un geste…">'+esc(f.ntxt!=null?f.ntxt:d.nourriTxt||'')+'</textarea><p class="mut" style="margin:10px 0 6px">Quels besoins ça a nourris ?</p><div class="row">'+C.needs.map(function(n){return '<button class="chip '+(f.nourri.indexOf(n.id)>=0?'on':'')+'" data-a="nourri" data-v="'+n.id+'">'+esc(n.nom)+'</button>'}).join('')+'</div><p class="mut" style="margin:10px 0 6px">Dans quel domaine de ta vie ?</p><div class="row">'+C.cats.map(function(c){return '<button class="chip '+(f.nd.indexOf(c.id)>=0?'on':'')+'" data-a="nourriDom" data-v="'+c.id+'">'+esc(c.court)+'</button>'}).join('')+'</div>'+
- '<button class="btn pri w" style="margin-top:14px" data-a="soirok">Enregistrer</button></div><div class="row"><button class="btn ghost" data-a="quit">Retour</button></div>'}
+ var d=dayR()||{},more=f.more;
+ var h='<div class="card"><h2>Le soir</h2><p class="mut">Qu\u2019est-ce qui t\u2019a nourri aujourd\u2019hui ?</p><textarea data-k="nourriTxt" placeholder="Un moment, une personne, un geste…">'+esc(f.ntxt!=null?f.ntxt:d.nourriTxt||'')+'</textarea>';
+ if(more)h+='<p class="mut" style="margin:14px 0 6px">Quels besoins ça a nourris ?</p><div class="row">'+C.needs.map(function(n){return '<button class="chip '+(f.nourri.indexOf(n.id)>=0?'on':'')+'" data-a="nourri" data-v="'+n.id+'">'+esc(n.nom)+'</button>'}).join('')+'</div><p class="mut" style="margin:10px 0 6px">Dans quel domaine de ta vie ?</p><div class="row">'+C.cats.map(function(c){return '<button class="chip '+(f.nd.indexOf(c.id)>=0?'on':'')+'" data-a="nourriDom" data-v="'+c.id+'">'+esc(c.court)+'</button>'}).join('')+'</div><p class="mut" style="margin:14px 0 6px">Qu\u2019as-tu appris aujourd\u2019hui ?</p><textarea data-k="soirTxt" placeholder="Une phrase suffit.">'+esc(f.txt!=null?f.txt:(d.soir&&d.soir.txt)||'')+'</textarea>';
+ else h+='<button class="btn ghost w" style="margin-top:10px" data-a="soirmore">Préciser (facultatif)</button>';
+ return h+'<button class="btn pri w" style="margin-top:14px" data-a="soirok">Enregistrer</button></div><div class="row"><button class="btn ghost" data-a="quit">Retour</button></div>'}
 
 function vJardin(){
  var h='';
@@ -365,7 +366,8 @@ document.addEventListener('click',function(ev){
  case 'stnone':{var d2=dayW();d2.tens.push({id:'t'+Date.now(),txt:f.t.txt.trim(),dom:f.t.dom,sent:f.t.sent,needs:f.t.needs,strat:'',mod:Date.now()});save();T.flow=null;toast('Tension gardée dans ton journal');break}
  case 'quit':T.flow=null;break;
  case 'nfind':T.flow={n:'tens',s:4,t:{txt:'',dom:[+v.split('|')[1]],sent:[],needs:[v.split('|')[0]]},all:false,pick:null,own:'',from:true};T.tab='home';break;
- case 'soir':{var dd=dayR()||{};T.flow={n:'soir',nourri:(dd.nourri||[]).slice(),nd:(dd.nourriDom||[]).slice()};break}
+ case 'soir':{var dd=dayR()||{};T.flow={n:'soir',nourri:(dd.nourri||[]).slice(),nd:(dd.nourriDom||[]).slice(),more:!!((dd.nourri||[]).length||(dd.nourriDom||[]).length||(dd.soir&&dd.soir.txt))};break}
+ case 'soirmore':f.more=true;break;
  case 'nourri':tog(f.nourri,v);break;
  case 'nourriDom':tog(f.nd,+v);break;
  case 'soirok':{var d3=dayW(),o3=d3.soir||{};d3.soir={txt:(f.txt!=null?f.txt:o3.txt)||''};d3.nourri=f.nourri;d3.nourriDom=f.nd;if(f.ntxt!=null)d3.nourriTxt=f.ntxt;save();T.flow=null;toast('Enregistré');break}
