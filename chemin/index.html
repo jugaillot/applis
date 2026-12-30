@@ -59,6 +59,11 @@ textarea{min-height:72px;resize:vertical}
 .toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:9px 18px;font-size:14px;z-index:20}
 .who{display:flex;gap:10px;margin:14px 0}
 .who .btn{flex:1;font-size:17px;padding:16px}
+.pcs{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:420px){.pcs{grid-template-columns:1fr}}
+.pc{border:2px solid;border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.pch{display:flex;gap:10px;align-items:center}.pch span{font-size:12.5px;opacity:.85}
+.pct{margin:2px 0;font-size:15px;line-height:1.35}.pcn{margin:0;font-size:13px;opacity:.85}
+.pcf{display:flex;justify-content:space-between;gap:8px;font-size:12px;opacity:.8;margin-top:auto}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="k-seed" viewBox="0 0 48 48"><path d="M24 17V10" stroke="#639922" stroke-width="2" stroke-linecap="round" fill="none"/><ellipse cx="19" cy="9" rx="5" ry="3" transform="rotate(-25 19 9)" fill="#EAF3DE" stroke="#639922" stroke-width="2"/><ellipse cx="29" cy="9" rx="5" ry="3" transform="rotate(25 29 9)" fill="#EAF3DE" stroke="#639922" stroke-width="2"/><circle cx="24" cy="30" r="14" fill="#FAEEDA" stroke="#BA7517" stroke-width="2"/><circle cx="19" cy="29" r="1.7" fill="#854F0B"/><circle cx="29" cy="29" r="1.7" fill="#854F0B"/><path d="M21.5 33q2.5 2.8 5 0" stroke="#854F0B" stroke-width="1.8" stroke-linecap="round" fill="none"/><ellipse cx="15.5" cy="33.5" rx="2.4" ry="1.6" fill="#F4C0D1"/><ellipse cx="32.5" cy="33.5" rx="2.4" ry="1.6" fill="#F4C0D1"/></symbol>
@@ -271,7 +276,8 @@ function vJardin(){
   return h}
  h+='<div class="card"><h2>Ma météo intérieure</h2>'+courbe()+meta()+'</div>';
  var ps=postures();
- if(ps.length)h+='<div class="card"><h2>Mes postures</h2><p class="mut" style="margin:0 0 4px">Ce que tu as essayé et qui te sert.</p>'+ps.map(function(q){var r=(q.res||[]).filter(function(x){return x.txt}).slice(-1)[0];return '<div class="ent"><div class="voix">'+(q.voix?vface(q.voix,34):'')+'<div class="t"><b>'+esc(pasLabel(q))+' · tentée '+q.n+' fois'+(q.voix?' · '+esc(V[q.voix][0]):'')+'</b>'+esc(q.txt)+(r?'<br><span class="mut">« '+esc(r.txt)+' »</span>':'')+'</div></div><button class="chip" style="margin-top:6px" data-a="pasrefaire" data-v="'+esc(q.sid)+'">La refaire</button></div>'}).join('')+'</div>';
+ if(ps.length)h+='<div class="card"><h2>Mes postures</h2><p class="mut" style="margin:0 0 8px">Ce que tu as essayé et qui te sert. Chaque carte garde la voix qui t\u2019a inspiré·e.</p><div class="pcs">'+ps.map(function(q){var r=(q.res||[]).filter(function(x){return x.txt}).slice(-1)[0],c=q.voix?V[q.voix][2]:['#FBEAF0','#D4537E','#72243E'];
+  return '<div class="pc" style="background:'+c[0]+';border-color:'+c[1]+';color:'+c[2]+'"><div class="pch">'+(q.voix?vface(q.voix,40):mface(4,40))+'<div><b>'+esc(q.voix?V[q.voix][0]:'Ta façon')+'</b><br><span>'+(q.voix?'celle qui '+esc(V[q.voix][1]):'ton idée à toi')+'</span></div></div><p class="pct">'+esc(q.txt)+'</p>'+(r?'<p class="pcn">« '+esc(r.txt)+' »</p>':'')+'<div class="pcf"><span>'+esc(pasLabel(q))+'</span><span>tentée '+q.n+' fois</span></div><button class="chip" data-a="pasrefaire" data-v="'+esc(q.sid)+'">La refaire</button></div>'}).join('')+'</div></div>';
  h+=vTourCard();h+='<div class="card"><h2>Mes domaines de vie</h2><p class="mut" style="margin:0 0 4px">Une plante par domaine : plus elle est grande, moins ce domaine a besoin d\u2019être nourri. Touches-en une pour voir le détail.</p>'+C.cats.map(function(c){var st=statsD(c.id);
   return '<div class="parc" data-a="parc" data-v="'+c.id+'">'+plantD(c.id,50)+'<div style="flex:1;min-width:0"><b style="font-weight:500;font-size:15px">'+esc(c.nom)+'</b><br><span class="mut">'+(dnvOf(c.id)?DNV[dnvOf(c.id).r][0]+(st.t||st.n?' · '+st.t+' tension'+(st.t>1?'s':'')+' · nourri '+st.n+' fois':''):'pas encore évalué')+'</span></div></div>'}).join('')+'</div>';
  return h}
