@@ -247,8 +247,33 @@ function meta(){
  if(tb.length)h+='<span class="pill" style="background:#fbeaf0;color:#72243e">besoins qui reviennent : '+esc(tb.join(', '))+'</span>';
  return h?'<div style="margin-top:6px">'+h+'</div>':''}
 
+
+function shDays(){var p=P(),sh=T.sh,lim=sh.per;return Object.keys(p.days).sort().reverse().filter(function(k){return ago(k)<lim&&(p.days[k].meteo||p.days[k].soir||(p.days[k].sits||[]).length)})}
+function shText(){
+ var p=P(),sh=T.sh,ks=shDays().filter(function(k){return !sh.off[k]}).reverse(),t='';
+ t+='MON CHEMIN — journal de '+who.charAt(0).toUpperCase()+who.slice(1)+' (export du '+nomJ(dk(),true)+')\n\n';
+ t+='Pour Claude : voici mon journal de pratique. Lis-le sans me juger ni me diagnostiquer. Réponds-moi en français, simplement :\n1) ce que tu vois revenir (émotions, besoins, personnes, moments), en quelques phrases prudentes ;\n2) 5 à 8 nouvelles situations du quotidien adaptées à ce que je vis, dans le format JSON de contenu.json : {id, t (la situation), r (3-4 réactions spontanées), v (3 voix parmi samira, mireille, anselme, dylan, lea, joseph, avec un court texte chacune), x (un petit exercice)}, rangées par catégorie (id 1 à 10) ;\n3) évite de répéter les situations déjà vues.\n\n';
+ t+='MES JALONS\n'+C.cats.map(function(c){return '- '+c.nom+' : '+nJal(c.id)+'/5'}).join('\n')+'\n\n';
+ t+='SITUATIONS DÉJÀ VUES : '+(Object.keys(p.seen).join(', ')||'aucune')+'\n\nJOURNAL\n';
+ ks.forEach(function(k){var d=p.days[k];t+='\n'+nomJ(k,true)+(d.meteo?' — météo '+d.meteo+'/5 ('+MLAB[d.meteo]+')':'')+'\n';
+  if(d.emo&&d.emo.length)t+='  Émotions : '+d.emo.join(', ')+'\n';
+  if(d.joie)t+='  Joie : '+d.joie+'\n';
+  if(d.tension)t+='  Tension : '+d.tension+(d.avec&&d.avec.length?' (avec : '+d.avec.join(', ')+')':'')+'\n';
+  if(d.besoin&&d.besoin.length)t+='  Besoins : '+d.besoin.join(', ')+'\n';
+  (d.sits||[]).forEach(function(x){var st=sitById(x.sid);t+='  Situation ['+x.sid+'] '+(st?st.t:'')+'\n    Ma réaction : '+(x.reacTxt||x.reac||'—')+'\n'+(x.voix?'    Piste tentée : '+V[x.voix][0]+'\n':'    Piste : la mienne\n')+(x.note?'    Ce que ça dit de moi : '+x.note+'\n':'')});
+  if(d.soir&&d.soir.txt)t+='  Appris : '+d.soir.txt+'\n';
+  if(d.soir&&d.soir.jal)t+='  Jalon franchi : '+cat(d.soir.jal).nom+'\n'});
+ return t}
+function vShare(){
+ var sh=T.sh,ks=shDays(),h='<button class="btn ghost" data-a="shclose">← Journal</button><div class="card" style="margin-top:10px"><h2>Préparer pour Claude</h2><p class="mut">Relis, décoche ce que tu préfères garder pour toi, puis copie le texte et colle-le dans la conversation avec Claude.</p><div class="row" style="margin-bottom:8px">'+
+  [14,30].map(function(n){return '<button class="chip '+(sh.per===n?'on':'')+'" data-a="shper" data-v="'+n+'">'+n+' derniers jours</button>'}).join('')+'</div>';
+ h+=ks.length?ks.map(function(k){return '<label class="jal" style="cursor:pointer"><input type="checkbox" data-a="shday" data-v="'+k+'" '+(sh.off[k]?'':'checked')+' style="width:20px;height:20px;accent-color:#d4537e;margin-top:2px"><span>'+esc(nomJ(k))+'</span></label>'}).join(''):'<p class="mut">Rien à partager sur cette période.</p>';
+ h+='</div><div class="card"><textarea id="shTxt" readonly style="min-height:200px;font-size:13px">'+esc(shText())+'</textarea><div class="row" style="margin-top:10px"><button class="btn pri" style="flex:1" data-a="shcopy">Copier le texte</button><button class="btn" data-a="shdl">Télécharger .txt</button></div></div>';
+ return h}
+
 function vJournal(){
- var p=P(),ks=Object.keys(p.days).sort().reverse(),h='';
+ if(T.sh)return vShare();
+ var p=P(),ks=Object.keys(p.days).sort().reverse(),h='<button class="btn w" style="margin-bottom:10px" data-a="share">Préparer pour Claude</button>';
  h+='<div class="row" style="margin-bottom:10px"><button class="chip '+(T.filtre?'':'on')+'" data-a="filtre" data-v="0">Tout</button>'+C.cats.map(function(c){return '<button class="chip '+(T.filtre===c.id?'on':'')+'" data-a="filtre" data-v="'+c.id+'">'+esc(c.court)+'</button>'}).join('')+'</div>';
  var old=ks.filter(function(k){var d=p.days[k];return ago(k)>=21&&((d.soir&&d.soir.txt)||d.joie)});
  if(old.length&&!T.filtre){var k=old[Math.floor(old.length/2)],d=p.days[k];h+='<div class="card" style="background:#faeeda;border-color:#ef9f27;border-radius:24px 24px 24px 6px"><p class="mut" style="color:#633806;margin:0 0 4px">Il y a '+ago(k)+' jours, tu écrivais</p><p style="margin:0;color:#412402">« '+esc((d.soir&&d.soir.txt)||d.joie)+' »</p></div>'}
@@ -274,7 +299,7 @@ document.addEventListener('click',function(ev){
  function tog(arr,x,max){var i=arr.indexOf(x);if(i>=0)arr.splice(i,1);else{arr.push(x);if(max&&arr.length>max)arr.shift()}}
  switch(a){
  case 'qui':who=v;try{localStorage.setItem(LW,who)}catch(e){}P();save();break;
- case 'tab':T.tab=v;T.cat=0;break;
+ case 'tab':T.tab=v;T.cat=0;T.sh=null;break;
  case 'check':T.flow={n:'check',s:1,d:{meteo:0,emo:[],joie:'',tension:'',avec:[],besoin:[]}};break;
  case 'met':f.d.meteo=+v;break;
  case 'emo':tog(f.d.emo,v);break;
@@ -310,6 +335,12 @@ document.addEventListener('click',function(ev){
  case 'parc':T.cat=+v;break;
  case 'retour':T.cat=0;break;
  case 'jal':{var n=nJal(T.cat),i=+v;setJal(T.cat,i===n-1?i:i+1);break}
+ case 'share':T.sh={per:30,off:{}};break;
+ case 'shclose':T.sh=null;break;
+ case 'shper':T.sh.per=+v;break;
+ case 'shday':T.sh.off[v]=!T.sh.off[v];break;
+ case 'shcopy':{var tx=shText();(navigator.clipboard?navigator.clipboard.writeText(tx):Promise.reject()).then(function(){toast('Texte copié')}).catch(function(){var ta=$('#shTxt');ta.removeAttribute('readonly');ta.select();try{document.execCommand('copy');toast('Texte copié')}catch(e){toast('Sélectionne le texte et copie-le')}});return}
+ case 'shdl':{var bl=new Blob([shText()],{type:'text/plain;charset=utf-8'}),u=URL.createObjectURL(bl),an=document.createElement('a');an.href=u;an.download='mon-chemin-'+dk()+'.txt';document.body.appendChild(an);an.click();an.remove();setTimeout(function(){URL.revokeObjectURL(u)},1000);return}
  case 'filtre':T.filtre=+v;break;
  }
  render();if(a==='next'||a==='back'||a==='tab'||a==='parc'||a==='retour'||a==='check')window.scrollTo(0,0)});
