@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#d4537e">
 <title>Mon chemin</title>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).then(r=>r.update()).catch(()=>{}));}</script>
@@ -17,9 +17,9 @@ header{flex:none;z-index:5;background:var(--acc2);border-bottom:1px solid var(--
 .top h1 span{color:var(--acc)}
 .top button,.top a{white-space:nowrap;background:#fff;border:1px solid var(--line);color:var(--ink);font:inherit;font-size:14px;padding:6px 12px;border-radius:99px;text-decoration:none;cursor:pointer}
 #bdg{flex:0 0 auto}
-main{max-width:640px;margin:0 auto;padding:12px 12px 120px}
+main{max-width:640px;margin:0 auto;padding:12px 12px 24px}
 html,body{height:100%;overflow:hidden}body{display:flex;flex-direction:column;height:100vh;height:100dvh}main#app{flex:1;min-height:0;overflow-y:auto;width:100%;-webkit-overflow-scrolling:touch}
-nav{flex:none;z-index:5;background:#fff;border-bottom:1px solid var(--line);display:flex}
+nav{flex:none;z-index:5;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:calc(env(safe-area-inset-bottom) + var(--nb,0px))}
 nav button{flex:1;background:none;border:0;padding:6px 4px 5px;font:inherit;font-size:12.5px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
 nav button.on{color:var(--acc);font-weight:500}
 .card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:10px}
@@ -67,7 +67,7 @@ textarea{min-height:72px;resize:vertical}
 .pcf{display:flex;justify-content:space-between;gap:8px;font-size:12px;opacity:.8;margin-top:auto}
 #gMenu{position:fixed;top:54px;right:12px;z-index:30;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 24px rgba(114,36,62,.18);padding:8px;min-width:230px}
 #gMenu button{display:block;width:100%;text-align:left;background:none;border:0;font:inherit;font-size:15px;padding:10px 12px;border-radius:12px;cursor:pointer;color:var(--ink)}
-#gMenu button:hover{background:#fbeaf0}#gMenu p{margin:2px 12px 6px;font-size:12.5px;opacity:.7}
+#gMenu button:hover{background:#fbeaf0}#gMenu .nbr{display:flex;align-items:center;gap:8px;padding:4px 12px 8px}#gMenu .nbr b{flex:1;font-weight:400;font-size:14px}#gMenu .nbr button{width:40px;text-align:center;padding:6px;border:1px solid var(--line)}#gMenu p{margin:2px 12px 6px;font-size:12.5px;opacity:.7}
 #rlay{position:fixed;inset:0;z-index:40;background:rgba(255,246,248,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:16px;text-align:center;padding:20px}
 .card h2+p.mut{font-size:16.5px;color:var(--ink);line-height:1.4}
 .card h2{font-size:20px}
@@ -80,7 +80,7 @@ textarea{min-height:72px;resize:vertical}
 .sll{display:flex;justify-content:space-between;font-size:16px;font-weight:500;margin-top:2px}
 .sll span:nth-child(2){opacity:.8}
 .slh{font-size:13px;color:var(--mut);text-align:center;margin:2px 0 0}
-</style></head><body>
+</style><script>(function(){var v=null;try{v=localStorage.getItem('atelier.chemin.nb')}catch(e){}var n=v===null?(matchMedia('(display-mode:standalone)').matches?48:0):+v;document.documentElement.style.setProperty('--nb',n+'px')})()</script></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="k-seed" viewBox="0 0 48 48"><path d="M24 17V10" stroke="#639922" stroke-width="2" stroke-linecap="round" fill="none"/><ellipse cx="19" cy="9" rx="5" ry="3" transform="rotate(-25 19 9)" fill="#EAF3DE" stroke="#639922" stroke-width="2"/><ellipse cx="29" cy="9" rx="5" ry="3" transform="rotate(25 29 9)" fill="#EAF3DE" stroke="#639922" stroke-width="2"/><circle cx="24" cy="30" r="14" fill="#FAEEDA" stroke="#BA7517" stroke-width="2"/><circle cx="19" cy="29" r="1.7" fill="#854F0B"/><circle cx="29" cy="29" r="1.7" fill="#854F0B"/><path d="M21.5 33q2.5 2.8 5 0" stroke="#854F0B" stroke-width="1.8" stroke-linecap="round" fill="none"/><ellipse cx="15.5" cy="33.5" rx="2.4" ry="1.6" fill="#F4C0D1"/><ellipse cx="32.5" cy="33.5" rx="2.4" ry="1.6" fill="#F4C0D1"/></symbol>
 <symbol id="k-plant" viewBox="0 0 48 48"><path d="M24 17V7" stroke="#639922" stroke-width="2" stroke-linecap="round" fill="none"/><ellipse cx="17" cy="9" rx="6" ry="3.4" transform="rotate(-30 17 9)" fill="#C0DD97" stroke="#639922" stroke-width="2"/><ellipse cx="31" cy="9" rx="6" ry="3.4" transform="rotate(30 31 9)" fill="#C0DD97" stroke="#639922" stroke-width="2"/><circle cx="24" cy="30" r="14" fill="#EAF3DE" stroke="#639922" stroke-width="2"/><circle cx="19" cy="29" r="1.7" fill="#27500A"/><circle cx="29" cy="29" r="1.7" fill="#27500A"/><path d="M21.5 33q2.5 2.8 5 0" stroke="#27500A" stroke-width="1.8" stroke-linecap="round" fill="none"/><ellipse cx="15.5" cy="33.5" rx="2.4" ry="1.6" fill="#F4C0D1"/><ellipse cx="32.5" cy="33.5" rx="2.4" ry="1.6" fill="#F4C0D1"/></symbol>
@@ -90,8 +90,8 @@ textarea{min-height:72px;resize:vertical}
 <symbol id="k-moon" viewBox="0 0 48 48"><circle cx="24" cy="30" r="14" fill="#F1EFE8" stroke="#888780" stroke-width="2"/><path d="M16.5 29q2.5-2.4 5 0M26.5 29q2.5-2.4 5 0" stroke="#3C3489" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M22 34q2 1.6 4 0" stroke="#3C3489" stroke-width="1.8" stroke-linecap="round" fill="none"/><ellipse cx="15.5" cy="33.5" rx="2.4" ry="1.6" fill="#F4C0D1"/><ellipse cx="32.5" cy="33.5" rx="2.4" ry="1.6" fill="#F4C0D1"/><path d="M36 12h6l-6 6h6" stroke="#7F77DD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
 </defs></svg>
 <header><div class="top"><h1><span>Mon</span> chemin</h1><span id="bdg"></span><button id="bWho" aria-label="Changer de personne"></button><button id="bGear" aria-label="Réglages" aria-expanded="false" style="padding:6px 9px;line-height:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d4537e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><a href="../" title="Retour à La Suite">La Suite</a></div></header>
-<nav id="nav" aria-label="Sections"></nav>
 <main id="app"></main>
+<nav id="nav" aria-label="Sections"></nav>
 <script>
 (function(){
 'use strict';
@@ -454,7 +454,11 @@ $('#bWho').addEventListener('click',function(){who='';try{localStorage.removeIte
   }catch(e){}
   go()}
  g.addEventListener('click',function(e){e.stopPropagation();if(m){close();return}
-  m=document.createElement('div');m.id='gMenu';m.innerHTML='<button id="gRl">↻ Relancer l\u2019appli</button><p>Enregistre ton travail, puis recharge avec la dernière version.</p>';document.body.appendChild(m);g.setAttribute('aria-expanded','true');
+  m=document.createElement('div');m.id='gMenu';m.innerHTML='<button id="gRl">↻ Relancer l\u2019appli</button><p>Enregistre ton travail, puis recharge avec la dernière version.</p><div class="nbr"><b>Onglets du bas : hauteur</b><button id="nbM" aria-label="Moins haut">−</button><button id="nbP" aria-label="Plus haut">+</button></div><p>Si les onglets sont cachés par la barre du téléphone, appuie sur +.</p>';document.body.appendChild(m);
+  function nbCur(){return parseInt(getComputedStyle(document.documentElement).getPropertyValue('--nb'))||0}
+  function nbSet(n){n=Math.max(0,Math.min(120,n));document.documentElement.style.setProperty('--nb',n+'px');try{localStorage.setItem('atelier.chemin.nb',String(n))}catch(e){}}
+  $('#nbP').addEventListener('click',function(e){e.stopPropagation();nbSet(nbCur()+12)});
+  $('#nbM').addEventListener('click',function(e){e.stopPropagation();nbSet(nbCur()-12)});g.setAttribute('aria-expanded','true');
   $('#gRl').addEventListener('click',relance)});
  document.addEventListener('click',function(e){if(m&&!m.contains(e.target))close()});
  document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
