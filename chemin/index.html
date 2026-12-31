@@ -234,7 +234,14 @@ function render(){
  else if(T.tab==='home')h=vHome();
  else if(T.tab==='jardin')h=vJardin();
  else h=vJournal();
- $('#app').innerHTML=h}
+ $('#app').innerHTML=h;histSync()}
+var inH=false,skipPop=false;
+function lvl(){return (who&&(T.flow||T.tab!=='home'||T.dom||T.sh))?1:0}
+function histSync(){try{var l=lvl();if(l&&!inH){history.pushState({ch:1},'');inH=true}else if(!l&&inH){inH=false;skipPop=true;history.back()}}catch(e){}}
+window.addEventListener('popstate',function(){if(skipPop){skipPop=false;return}
+ if(inH){inH=false;if(T.flow&&T.flow.n==='tens'&&T.flow.s>1&&!T.flow.from){T.flow.s--;history.pushState({ch:1},'');inH=true;render();return}
+  T.flow=null;T.dom=0;T.sh=null;T.tab='home';render()}});
+try{if(history.state&&history.state.ch)history.replaceState(null,'')}catch(e){}
 function vWho(){return '<div class="card"><svg width="64" height="64" aria-hidden="true"><use href="#k-plant"/></svg><p class="big">Qui est là ?</p><p class="mut">Chacun·e garde son propre chemin. Tu pourras changer en haut à droite.</p><div class="who"><button class="btn pri" data-a="qui" data-v="julien">Julien</button><button class="btn pri" data-a="qui" data-v="claire">Claire</button></div></div>'}
 function stepsBar(n,t){var h='<div class="steps">';for(var i=1;i<=t;i++)h+='<i class="'+(i<=n?'on':'')+'"></i>';return h+'</div>'}
 function nom(w){return w.charAt(0).toUpperCase()+w.slice(1)}
