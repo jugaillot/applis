@@ -9,7 +9,7 @@
 :root{--acc:#d4537e;--acc2:#fbeaf0;--ink:#3b2630;--mut:#8a6f7a;--bg:#fff7f2;--line:#f1dde0;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Arial Rounded MT Bold",ui-rounded,system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent;line-height:1.5}
-header{position:sticky;top:0;z-index:5;background:var(--acc2);border-bottom:1px solid var(--line);padding:env(safe-area-inset-top) 0 0}
+header{flex:none;z-index:5;background:var(--acc2);border-bottom:1px solid var(--line);padding:env(safe-area-inset-top) 0 0}
 .top{display:flex;align-items:center;gap:8px;padding:8px 12px;max-width:640px;margin:auto}
 .top h1{font-size:19px;margin:0;flex:1;font-weight:500;white-space:nowrap}
 #bdg{font-size:12px;min-width:0;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -17,9 +17,9 @@ header{position:sticky;top:0;z-index:5;background:var(--acc2);border-bottom:1px 
 .top h1 span{color:var(--acc)}
 .top button,.top a{white-space:nowrap;background:#fff;border:1px solid var(--line);color:var(--ink);font:inherit;font-size:14px;padding:6px 12px;border-radius:99px;text-decoration:none;cursor:pointer}
 #bdg{flex:0 0 auto}
-main{max-width:640px;margin:auto;padding:12px 12px 96px}
-@media (display-mode:standalone),(display-mode:fullscreen),(display-mode:minimal-ui){nav{padding-bottom:max(env(safe-area-inset-bottom),48px)}main{padding-bottom:150px}}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+main{max-width:640px;margin:0 auto;padding:12px 12px 24px}
+html,body{height:100%;overflow:hidden}body{display:flex;flex-direction:column;height:100vh;height:100dvh}main#app{flex:1;min-height:0;overflow-y:auto;width:100%;-webkit-overflow-scrolling:touch}
+nav{flex:none;z-index:5;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;background:none;border:0;padding:8px 4px 6px;font:inherit;font-size:12.5px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
 nav button.on{color:var(--acc);font-weight:500}
 .card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:10px}
@@ -434,7 +434,7 @@ document.addEventListener('click',function(ev){
  case 'retour':T.dom=0;break;
  case 'filtre':T.filtre=+v;break;
  }
- render();if(a==='next'||a==='back'||a==='tab'||a==='parc'||a==='retour'||a==='tens'||a==='nfind')window.scrollTo(0,0)});
+ render();if(a==='next'||a==='back'||a==='tab'||a==='parc'||a==='retour'||a==='tens'||a==='nfind')window.scrollTo(0,0);document.getElementById('app').scrollTop=0});
 $('#bWho').addEventListener('click',function(){who='';try{localStorage.removeItem(LW)}catch(e){}T.flow=null;T.dom=0;render()});
 
 
