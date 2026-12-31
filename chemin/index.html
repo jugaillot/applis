@@ -18,6 +18,7 @@ header{position:sticky;top:0;z-index:5;background:var(--acc2);border-bottom:1px 
 .top button,.top a{white-space:nowrap;background:#fff;border:1px solid var(--line);color:var(--ink);font:inherit;font-size:14px;padding:6px 12px;border-radius:99px;text-decoration:none;cursor:pointer}
 #bdg{flex:0 0 auto}
 main{max-width:640px;margin:auto;padding:12px 12px 96px}
+@media (display-mode:standalone),(display-mode:fullscreen),(display-mode:minimal-ui){nav{padding-bottom:max(env(safe-area-inset-bottom),48px)}main{padding-bottom:150px}}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;background:none;border:0;padding:8px 4px 6px;font:inherit;font-size:12.5px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
 nav button.on{color:var(--acc);font-weight:500}
