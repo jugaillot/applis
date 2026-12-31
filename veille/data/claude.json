@@ -1,6 +1,33 @@
 {
- "maj": "2026-12-30",
+ "maj": "2026-12-31",
  "articles": [
+  {
+   "titre": "En 2026, les énergies renouvelables et la faune signent des victoires majeures",
+   "url": "https://fr.euronews.com/2026/12/28/en-2026-les-energies-renouvelables-et-la-faune-signent-des-victoires-majeures",
+   "source": "Euronews",
+   "theme": "Bonnes nouvelles",
+   "date": "2026-12-28",
+   "resume": "Euronews dresse un bilan de l'année écologique, tout en rappelant que la COP31 s'est achevée sans engagement de sortie des énergies fossiles. Côté bonnes nouvelles, des espèces menacées reviennent, comme les vautours fauves en Sardaigne ou les tortues géantes sur l'île Floreana. L'éolien et le solaire ont dépassé les énergies fossiles dans l'Union européenne, et la déforestation amazonienne a atteint son niveau le plus bas depuis le début des relevés. Le texte signale aussi des avancées politiques, dont le traité sur la haute mer et les restrictions françaises sur les PFAS.",
+   "image": "https://images.euronews.com/articles/stories/10/03/86/81/1200x675_cmsv2_d2f2a89b-2563-5278-a149-022877199f3a-10038681.jpg"
+  },
+  {
+   "titre": "Madagascar : les vies multiples d'une île au passé encore méconnu",
+   "url": "https://archaeology.org/issues/online/features/madagascars-many-lives/",
+   "source": "Archaeology Magazine",
+   "theme": "Archéologie",
+   "date": "2026-12-11",
+   "resume": "Ce long récit retrace l'histoire ancienne de Madagascar, peuplée il y a environ 2 000 ans par des navigateurs venus d'Asie du Sud-Est, sans que l'on sache encore qui est arrivé en premier. Il s'appuie sur les recherches de Kristina Douglass et Tanambelo Rasolondrainy dans le sud-ouest de l'île. Pêcheurs, éleveurs et Mikea y ont su s'adapter aux sécheresses, aux conflits et à un climat instable. Les chercheurs soulignent le rôle de la mémoire sociale transmise par les anciens dans cette résilience.",
+   "image": "https://archaeology.org/wp-content/uploads/2026/11/JF27-Madagascar-Andavadoaka-Cliffs-Featured.jpg"
+  },
+  {
+   "titre": "Brest : 94 créations en risographie, multiplier les images sans les uniformiser",
+   "url": "https://unidivers.fr/brest-catalogue-risographie-94-creations/",
+   "source": "Unidivers",
+   "theme": "Techniques d’édition",
+   "date": "2026-12-20",
+   "resume": "L'École des beaux-arts de Bretagne a présenté à Brest, le 9 décembre, un catalogue collectif de 94 créations imprimées en risographie. L'article explique le principe de la machine : un pochoir perforé, un tambour encré, des images pensées en niveaux de gris et une couleur par passage. Les petits décalages entre deux passages font partie de l'esthétique de cette technique. Il aborde aussi la question du coût selon la taille du tirage.",
+   "image": "https://unidivers.fr/wp-content/uploads/2026/12/brest-catalogue-risographie-94-creations-couverture.jpg"
+  },
   {
    "titre": "À Ténéa, en Grèce, un temple archaïque à deux portes et un cimetière romain de 116 tombes",
    "url": "https://archaeologymag.com/2026/12/archaic-temple-roman-cemetery-ancient-tenea/",
