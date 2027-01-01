@@ -1086,6 +1086,15 @@ if(window.AtelierSync)$('#syncBadge').appendChild(AtelierSync.badge());
 /* =====================================================================
    PDF / impression (les textes et les formes restent vectoriels)
    ===================================================================== */
+/* contour du texte pour le PDF : le navigateur ignore « paint-order » à l'impression (le blanc devenait gris) :
+   on dessine dessous une copie du texte, en couleur du contour et épaissie, et dessus le texte sans contour */
+function strokeLayers(root){
+  root.querySelectorAll('.it.tx').forEach(e=>{const it=findItem(e.dataset.id);if(!it||!it.tsw||!it.tstroke||it.tstroke==='none')return;
+    const ti=e.querySelector('.txin');if(!ti)return;
+    const under=ti.cloneNode(true);under.style.webkitTextStroke=`${it.tsw*2}mm ${it.tstroke}`;under.style.paintOrder='normal';under.style.pointerEvents='none';
+    under.querySelectorAll('*').forEach(x=>{x.style.setProperty('color',it.tstroke,'important');x.style.setProperty('text-decoration-color',it.tstroke,'important');});
+    under.style.color=it.tstroke;ti.style.webkitTextStroke='0';ti.style.paintOrder='normal';e.insertBefore(under,ti);});
+}
 async function printDoc(){
   if(S.edit)endEdit();if(S.imgEdit)endImgEdit();const sel=S.sel;S.sel=[];render();
   const P=S.doc.page,X=S.doc.exp;const bl=X.bleed?3:0,mk=X.marks?10:0;const W=P.w+2*(bl+mk),H=P.h+2*(bl+mk);
@@ -1095,6 +1104,7 @@ async function printDoc(){
     // zone visible : la page + les fonds perdus
     const clip=document.createElement('div');clip.style.cssText=`position:absolute;left:${mk}mm;top:${mk}mm;width:${P.w+2*bl}mm;height:${P.h+2*bl}mm;overflow:hidden;background:${bl?P.bg||'#fff':'transparent'}`;
     const c=pg.cloneNode(true);c.querySelectorAll('.ov,.gd,.pgn').forEach(x=>x.remove());c.style.left=bl+'mm';c.style.top=bl+'mm';c.style.marginLeft='0';c.style.marginTop='0';
+    strokeLayers(c);
     if(!bl)c.querySelector('.pgc').style.overflow='hidden';
     clip.appendChild(c);pp.appendChild(clip);
     if(mk){const L=6,o=bl+1;const x0=mk,x1=mk+2*bl+P.w-bl*0,y0=mk,y1=mk+2*bl+P.h;const a=[mk+bl,mk+bl+P.w],b=[mk+bl,mk+bl+P.h];
@@ -1105,6 +1115,73 @@ async function printDoc(){
   await document.fonts.ready;await Promise.all([...pr.querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r;})));
   const t=document.title;document.title=S.name||'mise-en-page';let cl=0;const clean=()=>{if(cl)return;cl=1;document.title=t;pr.innerHTML='';};   /* on ne vide l'impression qu'une fois la boîte d'impression fermée (plusieurs exemplaires) */
   window.addEventListener('afterprint',()=>setTimeout(clean,45000),{once:true});setTimeout(clean,30*60000);window.print();
+}
+
+/* =====================================================================
+   Export en images JPG : dimensions, compression, poids estimé
+   (chaque page est dessinée par le navigateur dans un canvas, textes et polices compris)
+   ===================================================================== */
+const JPG={q:85,mode:'150',wpx:1600};
+const JPGDPI=[['72','Écran'],['100','Web'],['150','Bonne'],['200','Très bonne'],['300','Impression']];
+function jpgDims(){const P=S.doc.page;let w=JPG.mode==='px'?Math.round(JPG.wpx||1600):Math.round(P.w/25.4*(+JPG.mode||150));w=Math.max(100,Math.min(w,9000));let h=Math.round(w*P.h/P.w);
+  const m=Math.max(w,h);if(m>12000){const k=12000/m;w=Math.round(w*k);h=Math.round(h*k);}return [w,h];}
+const toDataURL=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ko;r.readAsDataURL(b);});
+const FONTDATA={};
+async function fontsFor(txt){const low=txt.toLowerCase();let out='';
+  for(const sh of document.styleSheets){let rules;try{rules=sh.cssRules;}catch(e){continue;}
+    for(const r of rules){if(r.type!==5)continue;const fam=r.style.getPropertyValue('font-family').replace(/["']/g,'').trim();if(!fam||!low.includes(fam.toLowerCase()))continue;
+      const m=r.style.getPropertyValue('src').match(/url\(["']?([^"')]+)["']?\)/);if(!m)continue;const u=new URL(m[1],sh.href||location.href).href;
+      if(FONTDATA[u]==null){try{FONTDATA[u]=await toDataURL(await (await fetch(u)).blob());}catch(e){FONTDATA[u]='';}}
+      if(FONTDATA[u])out+=`@font-face{font-family:'${fam}';font-style:${r.style.getPropertyValue('font-style')||'normal'};font-weight:${r.style.getPropertyValue('font-weight')||'400'};src:url(${FONTDATA[u]})}`;}}
+  return out;}
+async function pageCanvas(i,w,h){
+  const src=canvas.querySelector(`.pg[data-p="${i}"]`);if(!src)throw new Error('page introuvable');
+  const c=src.cloneNode(true);c.querySelectorAll('.ov,.gd,.pgn').forEach(x=>x.remove());c.style.margin='0';c.style.boxShadow='none';
+  let html=c.outerHTML;
+  for(const u of [...new Set([...html.matchAll(/src="(blob:[^"]+)"/g)].map(m=>m[1]))]){try{html=html.split(u).join(await toDataURL(await (await fetch(u)).blob()));}catch(e){}}
+  const P=S.doc.page,k=w/(P.w*PXMM);
+  const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
+  const fonts=await fontsFor(html+JSON.stringify(S.doc.styles||{})+css.slice(0,4000));
+  const wrap=document.createElement('div');wrap.setAttribute('xmlns','http://www.w3.org/1999/xhtml');
+  wrap.style.cssText=`width:${P.w}mm;height:${P.h}mm;transform:scale(${k});transform-origin:0 0;overflow:hidden;position:relative`;
+  wrap.innerHTML=`<style>${fonts}\n${css}\n.pgc{overflow:hidden!important}.it.tx.empty::after{display:none!important}.pg{position:relative!important}</style>${html}`;
+  const xml=new XMLSerializer().serializeToString(wrap);
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject x="0" y="0" width="${w}" height="${h}">${xml}</foreignObject></svg>`;
+  const img=new Image();await new Promise((ok,ko)=>{img.onload=ok;img.onerror=()=>ko(new Error('image impossible'));img.src='data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(svg)));});
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(img,0,0,w,h);return cv;
+}
+const jpgBlob=(cv,q)=>new Promise(r=>cv.toBlob(r,'image/jpeg',q/100));
+const mo=n=>n>=1048576?(n/1048576).toFixed(1).replace('.',',')+' Mo':Math.max(1,Math.round(n/1024))+' Ko';
+let JEST=null;
+async function jpgEstimate(d){
+  const info=d.querySelector('#mjInfo');if(!info)return;const [w,h]=jpgDims(),n=S.doc.pages.length;
+  d.querySelector('#mjDim').textContent=w+' × '+h+' px';
+  try{
+    const bw=Math.min(w,1200),bh=Math.round(bw*h/w);
+    if(!JEST||JEST.bw!==bw){info.textContent='Estimation…';JEST={bw,cv:await pageCanvas(0,bw,bh)};}
+    const b=await jpgBlob(JEST.cv,JPG.q),bpp=b.size/(bw*bh),one=bpp*w*h;
+    info.innerHTML='Poids estimé : <b>≈ '+mo(one)+'</b> par page'+(n>1?' — <b>≈ '+mo(one*n)+'</b> pour les '+n+' pages':'');
+  }catch(e){info.textContent='Poids estimé indisponible';}
+}
+function jpgOptionsHtml(){const P=S.doc.page;
+  return `<div style="margin:2px 0 6px 26px"><div>Dimensions : <select id="mjM" style="font:inherit;max-width:100%">${JPGDPI.map(([v,l])=>{const w=Math.round(P.w/25.4*v),h=Math.round(P.h/25.4*v);return `<option value="${v}"${v===JPG.mode?' selected':''}>${l} — ${v} dpi (${w} × ${h} px)</option>`;}).join('')}<option value="px"${JPG.mode==='px'?' selected':''}>Largeur personnalisée…</option></select></div>
+  <div id="mjPx" style="margin-top:6px;${JPG.mode==='px'?'':'display:none'}">Largeur <input type="number" id="mjW" min="100" max="9000" step="10" value="${JPG.wpx}" style="font:inherit;width:84px"> px <span style="color:#77756f">(hauteur automatique)</span></div>
+  <div style="margin-top:6px;color:#77756f">Taille de l’image : <span id="mjDim"></span></div>
+  <div style="margin-top:8px">Compression : <input type="range" id="mjQ" min="40" max="100" step="1" value="${JPG.q}" style="vertical-align:middle;width:150px"> <b id="mjQl">${JPG.q} %</b><div style="color:#77756f;font-size:12px">plus bas = fichier plus léger, image moins nette</div></div>
+  <div id="mjInfo" style="margin-top:8px"></div></div>`;}
+function jpgOptionsInit(d){JEST=null;let t=0;const upd=()=>{clearTimeout(t);t=setTimeout(()=>jpgEstimate(d),250);};
+  d.querySelector('#mjM').onchange=e=>{JPG.mode=e.target.value;d.querySelector('#mjPx').style.display=JPG.mode==='px'?'':'none';upd();};
+  d.querySelector('#mjW').oninput=e=>{JPG.wpx=Math.max(100,Math.min(9000,+e.target.value||1600));upd();};
+  d.querySelector('#mjQ').oninput=e=>{JPG.q=+e.target.value;d.querySelector('#mjQl').textContent=JPG.q+' %';upd();};
+  d.addEventListener('change',()=>{const c=d.querySelector('input[name=sbF]:checked');if(c&&c.parentNode.textContent.includes('JPG'))upd();});
+  upd();}
+async function exportJPG(){
+  if(S.edit)endEdit();if(S.imgEdit)endImgEdit();
+  const [w,h]=jpgDims(),n=S.doc.pages.length,files=[],wd=Math.max(2,String(n).length);
+  try{for(let i=0;i<n;i++){busy('Création de l’image '+(i+1)+' / '+n+'…');const cv=await pageCanvas(i,w,h);const b=await jpgBlob(cv,JPG.q);cv.width=cv.height=1;if(!b)throw new Error('image impossible');
+      files.push({name:'page-'+String(i+1).padStart(wd,'0')+'.jpg',data:new Uint8Array(await b.arrayBuffer())});}}
+  finally{busy();}
+  await AtelierSaveBar.deliver(files,(S.name||'mise-en-page').replace(/[\\/:*?"<>|]+/g,' ').trim()||'mise-en-page',null,null);
 }
 /* export : on demande le format voulu */
 function chooseFormat(){return new Promise(res=>{const d=document.createElement('dialog');
@@ -1866,7 +1943,8 @@ tbEl.addEventListener('input',e=>{if(e.target.id==='tdN'){const v=Math.max(3,Mat
 AtelierSaveBar.init({app:'mise',save:'#bSave',exp:'#bPrint',name:()=>(S.name||'mise-en-page').replace(/[\\/:*?"<>|]+/g,' ').trim()||'mise-en-page',
   key:()=>S.doc,serverId:()=>S.id,saveServer:()=>saveDoc(false),
   copy:()=>AtelierSave.save(new Blob([JSON.stringify(S.doc)],{type:'application/json'}),(S.name||'mise-en-page')+'.json'),
-  formats:[{id:'pdf',label:'PDF / Imprimer',hint:'pour l’imprimeur ou pour envoyer',run:()=>printDoc()},{id:'idml',label:'IDML (InDesign)',hint:'cadres, textes chaînés, styles, images',run:()=>exportIDML()}]});
+  formats:[{id:'pdf',label:'PDF / Imprimer',hint:'pour l’imprimeur ou pour envoyer',run:()=>printDoc()},{id:'jpg',label:'Images JPG',hint:'une image par page, compression au choix',opts:true,run:()=>exportJPG()},{id:'idml',label:'IDML (InDesign)',hint:'cadres, textes chaînés, styles, images',run:()=>exportIDML()}],
+  optionsBottom:true,optionsHtml:jpgOptionsHtml,optionsInit:jpgOptionsInit});
 $('#xPrint').onclick=()=>$('#bPrint').click();
 
 /* outil Rotation : un picto à gauche, les détails (90°, miroirs) dans la barre du haut (lib/optbar.js) */
