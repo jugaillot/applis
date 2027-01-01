@@ -50,9 +50,45 @@ const score=v=>(/^fr/i.test(v.lang)?100:0)+(/fr[-_]FR/i.test(v.lang)?5:0)+(/natu
 const voices=()=>{const all=SY.getVoices(),fr=all.filter(v=>/^fr/i.test(v.lang||'')||/fran[cç]ais|french/i.test(v.name||''));return (fr.length?fr:all).slice();};
 const sortV=a=>a.sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name));
 const voice=()=>{const v=sortV(voices()),n=load()._voix;return v.find(x=>x.name===n)||v[0]||null;};
+/* voix embarquée (Piper, siwis) : téléchargée une fois (~60 Mo), gardée sur l'appareil, ne dépend pas des voix du téléphone */
+const PV='fr_FR-siwis-medium',PVN='piper';
+let PL=null,PS=null,PA=null,PC=new Map(),PBUSY=false;
+const usePiper=()=>load()._voix===PVN;
+function pstat(t){let e=$('#ttsPst');if(!e){e=document.createElement('span');e.id='ttsPst';e.style.cssText='font-size:12px;color:#77756f';$('#ttsVoice').parentNode.appendChild(e);}e.textContent=t||'';}
+async function pready(){
+  if(PS)return PS;
+  if(!PL)PL=await import('../lib/piper/piper.js');
+  const done=(await PL.stored().catch(()=>[])).includes(PV);
+  if(!done&&!confirm('Télécharger la voix embarquée (environ 60 Mo, une seule fois, puis gardée sur le téléphone) ?\n\nConnecte-toi en Wi-Fi si possible.'))throw new Error('annulé');
+  pstat('Téléchargement de la voix… 0 %');
+  PS=await PL.TtsSession.create({voiceId:PV,progress:p=>{if(p&&p.total&&!/inference/i.test(p.url||''))pstat('Téléchargement de la voix… '+Math.round(p.loaded*100/p.total)+' %');}});
+  pstat('');return PS;}
+async function psynth(t){
+  const s=await pready();const blob=await s.predict(t);return URL.createObjectURL(blob);}
+function pstop(){try{if(PA){PA.onended=null;PA.onerror=null;PA.pause();PA=null;}}catch(e){}}
+function pfallback(msg){setPref('voix','');PS=null;pstat('');fillVoices();toast&&toast(msg);}
+async function speakPiper(tok){
+  const s=E.list[E.s];lastSpeak=Date.now();ui();remember();mark();PBUSY=true;
+  try{
+    let url=PC.get(s.t);PC.delete(s.t);
+    if(!url)url=await psynth(s.t);
+    if(tok!==E.tok){URL.revokeObjectURL(url);PBUSY=false;return;}
+    const a=new Audio(url);PA=a;a.playbackRate=+$('#ttsRate').value||1;
+    a.onended=()=>{URL.revokeObjectURL(url);if(tok!==E.tok)return;PBUSY=false;E.s++;speak();};
+    a.onerror=()=>{PBUSY=false;if(tok!==E.tok)return;lastSpeak=0;};
+    await a.play();lastSpeak=Date.now();PBUSY=false;
+    /* on prépare la phrase suivante pendant que celle-ci est lue */
+    const nx=E.list[E.s+1];if(nx&&!PC.has(nx.t)){PC.set(nx.t,null);psynth(nx.t).then(u=>{if(tok===E.tok)PC.set(nx.t,u);else URL.revokeObjectURL(u);}).catch(()=>PC.delete(nx.t));}
+  }catch(e){
+    PBUSY=false;if(tok!==E.tok)return;
+    if(String(e&&e.message)==='annulé'){pfallback('Voix embarquée non téléchargée : voix du téléphone remise.');}
+    else{console.error(e);pfallback('La voix embarquée n’a pas pu démarrer (connexion ?). Voix du téléphone remise.');}
+    E.tok++;speak();}
+}
 function fillVoices(){const sel=$('#ttsVoice'),v=sortV(voices()),cur=voice();sel.innerHTML='';
-  v.forEach(x=>{const o=document.createElement('option');o.value=x.name;o.textContent=x.name.replace(/^Microsoft /,'').replace(/ Online \(Natural\)/,' (naturelle)')+' · '+x.lang;o.selected=cur&&x.name===cur.name;sel.appendChild(o);});
-  sel.hidden=!v.length;}
+  {const o=document.createElement('option');o.value=PVN;o.textContent='★ Voix embarquée · Siwis (téléchargement ~60 Mo)';o.selected=usePiper();sel.appendChild(o);}
+  v.forEach(x=>{const o=document.createElement('option');o.value=x.name;o.textContent=x.name.replace(/^Microsoft /,'').replace(/ Online \(Natural\)/,' (naturelle)')+' · '+x.lang;o.selected=!usePiper()&&cur&&x.name===cur.name;sel.appendChild(o);});
+  sel.hidden=false;}
 if(SY.addEventListener)SY.addEventListener('voiceschanged',fillVoices);
 
 /* lecture en arrière-plan / écran éteint : un son silencieux en boucle garde la page « en lecture » pour le téléphone,
@@ -72,18 +108,21 @@ function mediaKeys(){const ms=navigator.mediaSession;if(!ms)return;
   set('previoustrack',()=>step(-1));set('nexttrack',()=>step(1));set('stop',()=>stop());}
 /* si le téléphone a coupé la voix en arrière-plan : on relance la phrase en cours (au retour sur l'appli, et toutes les 3 s) */
 let lastSpeak=0;
-function watchdog(){if(!E.on||E.paused)return;if(SY.paused)SY.resume();
+function watchdog(){if(!E.on||E.paused)return;
+  if(usePiper()){if(PBUSY)return;if(PA&&!PA.paused&&!PA.ended){lastSpeak=Date.now();return;}if(Date.now()-lastSpeak>6000)speak();return;}
+  if(SY.paused)SY.resume();
   if(!SY.speaking&&!SY.pending&&Date.now()-lastSpeak>4000)speak();}
 setInterval(watchdog,2000);
 document.addEventListener('visibilitychange',()=>{remember();if(!document.hidden)watchdog();});
 function remember(){const o=load();o[docKey()]={p:E.p,s:E.s};store(o);}
 function ui(){$('#ttsPlay').textContent=E.paused?'▶ Lecture':'⏸ Pause';btn.classList.toggle('primary',E.on);keepAlive(E.on&&!E.paused);}
-function hush(){E.tok++;E.u=null;SY.cancel();}
+function hush(){E.tok++;E.u=null;SY.cancel();pstop();PBUSY=false;PC.forEach(u=>{if(u)URL.revokeObjectURL(u);});PC.clear();}
 async function speak(){
   hush();if(!E.on||E.paused){ui();return;}const tok=E.tok;lastSpeak=Date.now();
   /* page suivante quand la page est finie (les pages sans texte sont sautées) */
   while(E.s>=E.list.length){if(E.p>=S.pages.length-1){stop();toast&&toast('Fin du document.');return;}
     E.p++;E.s=0;const l=await sentences(E.p);if(tok!==E.tok)return;E.list=l;if(l.length)window.__rdT.go(E.p);}
+  if(usePiper()){speakPiper(tok);return;}
   const s=E.list[E.s],u=new SpeechSynthesisUtterance(s.t),v=voice();if(v){u.voice=v;u.lang=v.lang;}else u.lang='fr-FR';
   u.rate=+$('#ttsRate').value||1;
   u.onend=()=>{if(tok!==E.tok)return;E.s++;speak();};
@@ -114,8 +153,9 @@ $('#ttsPrev').onclick=()=>step(-1);$('#ttsNext').onclick=()=>step(1);
 $('#ttsStop').onclick=stop;
 $('#ttsRate').onchange=e=>{setPref('vitesse',+e.target.value);if(E.on&&!E.paused)speak();};
 $('#ttsVoice').onchange=e=>{setPref('voix',e.target.value);if(E.on&&!E.paused)speak();};
+$('#ttsRate').addEventListener('change',()=>{if(PA)PA.playbackRate=+$('#ttsRate').value||1;});
 /* essayer la voix choisie + aide pour en installer d'autres (un site ne peut pas en ajouter : ce sont les voix de l'appareil) */
-$('#ttsTry').onclick=()=>{try{SY.cancel();const u=new SpeechSynthesisUtterance('Bonjour, voici un exemple de lecture avec cette voix.'),v=voice();if(v){u.voice=v;u.lang=v.lang}else u.lang='fr-FR';u.rate=+($('#ttsRate').value||1);SY.speak(u)}catch(e){}};
+$('#ttsTry').onclick=async()=>{if(usePiper()){try{pstop();const u=await psynth('Bonjour, voici un exemple de lecture avec cette voix.');const a=new Audio(u);PA=a;a.play();}catch(e){pfallback('La voix embarquée n’a pas pu démarrer.');}return;}try{SY.cancel();const u=new SpeechSynthesisUtterance('Bonjour, voici un exemple de lecture avec cette voix.'),v=voice();if(v){u.voice=v;u.lang=v.lang}else u.lang='fr-FR';u.rate=+($('#ttsRate').value||1);SY.speak(u)}catch(e){}};
 $('#ttsMore').onclick=()=>{const d=document.createElement('dialog');d.style.cssText='max-width:440px;border:0;border-radius:14px;padding:18px 20px;line-height:1.5;font:14px system-ui,sans-serif';
   d.innerHTML='<b style="font-size:16px">Avoir d’autres voix françaises</b><p>Les voix viennent de ton appareil : La Suite affiche toutes celles qui sont installées (' +voices().length+' en ce moment).</p><p><b>Sur ordinateur Windows</b> : ouvre La Suite dans <b>Microsoft Edge</b>. Il propose gratuitement plusieurs voix françaises « naturelles » (France, Belgique, Suisse, Canada), bien moins robotiques.</p><p><b>Sur Android</b> : Paramètres › Système › Langues et saisie › Synthèse vocale › moteur <b>Google</b> › Installer les données vocales › Français : plusieurs voix (I, II, III…) apparaissent ensuite ici.</p><p style="font-size:12px;color:#55534d"><b>Voix vues par ton navigateur</b> ('+SY.getVoices().length+' au total) : '+(SY.getVoices().map(v=>v.name.replace(/</g,'')+' · '+v.lang).join(' ; ')||'aucune')+'</p><p style="color:#77756f">Après l’installation, recharge l’appli : les nouvelles voix s’ajoutent à la liste.</p><div style="text-align:right"><button class="btn" id="vmOk">Fermer</button></div>';
   document.body.appendChild(d);d.querySelector('#vmOk').onclick=()=>d.close();d.addEventListener('close',()=>d.remove());d.showModal();};
