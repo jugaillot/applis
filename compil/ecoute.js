@@ -55,23 +55,36 @@ const PV='fr_FR-siwis-medium',PVN='piper';
 let PL=null,PS=null,PA=null,PC=new Map(),PBUSY=false;
 const usePiper=()=>load()._voix===PVN;
 function pstat(t){let e=$('#ttsPst');if(!e){e=document.createElement('span');e.id='ttsPst';e.style.cssText='font-size:12px;color:#77756f';$('#ttsVoice').parentNode.appendChild(e);}e.textContent=t||'';}
-let PSTAGE='';
+let PSTAGE='',PW=null,PN=0,PP=new Map(),PREADY=false;
+function pworker(){
+  if(PW)return PW;
+  PW=new Worker('../lib/piper/worker.js',{type:'module'});
+  PW.onmessage=e=>{const m=e.data;
+    if(m.prog!==undefined){pstat('Téléchargement de la voix… '+m.prog+' %');return;}
+    const q=PP.get(m.id);if(!q)return;PP.delete(m.id);m.err?q.rej(new Error(m.err)):q.res(m.buf||m.res);};
+  PW.onerror=e=>{const er=new Error('le moteur de voix ne démarre pas ('+(e.message||'erreur inconnue')+')');PP.forEach(q=>q.rej(er));PP.clear();PW=null;};
+  return PW;}
+function pcall(type,data,ms){
+  return new Promise((res,rej)=>{const id=++PN;PP.set(id,{res,rej});
+    const t=ms?setTimeout(()=>{if(PP.delete(id))rej(new Error('pas de réponse après '+Math.round(ms/1000)+' s'));},ms):0;
+    const w=pworker();w.postMessage(Object.assign({id,type},data||{}));
+    const q=PP.get(id);if(q){const r0=q.res,j0=q.rej;q.res=v=>{clearTimeout(t);r0(v);};q.rej=x=>{clearTimeout(t);j0(x);};}});}
 async function pready(){
-  if(PS)return PS;
-  PSTAGE='chargement du moteur';
-  if(!PL)PL=await import('../lib/piper/piper.js');
+  if(PREADY)return;
   PSTAGE='recherche de la voix sur l’appareil';
-  const done=(await PL.stored().catch(()=>[])).includes(PV),asked=load()._pvok===1;
+  const done=(await pcall('stored',{},20000).catch(()=>[])).includes(PV),asked=load()._pvok===1;
   if(!done&&!asked&&!confirm('Télécharger la voix embarquée (environ 60 Mo, une seule fois, puis gardée sur le téléphone) ?\n\nConnecte-toi en Wi-Fi si possible.'))throw new Error('annulé');
   setPref('pvok',1);
   PSTAGE='téléchargement / démarrage de la voix';
   pstat(done?'Démarrage de la voix…':'Téléchargement de la voix… 0 %');
-  PS=await PL.TtsSession.create({voiceId:PV,progress:p=>{if(p&&p.total&&!/inference/i.test(p.url||''))pstat('Téléchargement de la voix… '+Math.round(p.loaded*100/p.total)+' %');}});
-  PSTAGE='';pstat('');return PS;}
+  await pcall('init',{voice:PV},600000);
+  PREADY=true;PSTAGE='';pstat('');}
 async function psynth(t){
-  const s=await pready();const blob=await s.predict(t);return URL.createObjectURL(blob);}
+  await pready();PSTAGE='synthèse d’une phrase';
+  const buf=await pcall('predict',{text:t},90000);PSTAGE='';
+  return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));}
 function pstop(){try{if(PA){PA.onended=null;PA.onerror=null;PA.pause();PA=null;}}catch(e){}}
-function pfallback(msg){setPref('voix','');PS=null;pstat('');fillVoices();toast&&toast(msg);}
+function pfallback(msg){setPref('voix','');try{if(PW){PW.terminate();PW=null;}PREADY=false;PP.clear();}catch(e){}pstat('');fillVoices();toast&&toast(msg);}
 async function speakPiper(tok){
   const s=E.list[E.s];lastSpeak=Date.now();ui();remember();mark();PBUSY=true;
   try{
