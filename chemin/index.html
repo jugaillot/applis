@@ -78,9 +78,9 @@ textarea{min-height:72px;resize:vertical}
 .card h2+p.mut{font-size:16.5px;color:var(--ink);line-height:1.4}
 .card h2{font-size:20px}
 .sl{margin:6px 0 4px}
-.sl input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:16px;border-radius:99px;background:linear-gradient(90deg,#eeedfe,#fbeaf0 50%,#fac775);outline:none;margin:10px 0 4px;border:1.5px solid var(--line);touch-action:pan-y}
-.sl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:38px;height:38px;border-radius:50%;background:#d4537e;border:4px solid #fff;box-shadow:0 2px 8px rgba(114,36,62,.35);cursor:pointer}
-.sl input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:#d4537e;border:4px solid #fff;box-shadow:0 2px 8px rgba(114,36,62,.35);cursor:pointer}
+.sl input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:16px;border-radius:99px;background:linear-gradient(90deg,hsl(0,70%,80%),hsl(30,75%,78%),hsl(55,70%,74%),hsl(90,55%,72%),hsl(125,50%,70%));outline:none;margin:10px 0 4px;border:1.5px solid var(--line);touch-action:pan-y}
+.sl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:38px;height:38px;border-radius:50%;background:var(--tc,#d4537e);border:4px solid #fff;box-shadow:0 2px 8px rgba(114,36,62,.35);cursor:pointer}
+.sl input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:var(--tc,#d4537e);border:4px solid #fff;box-shadow:0 2px 8px rgba(114,36,62,.35);cursor:pointer}
 .sl input.unset::-webkit-slider-thumb{background:#c9c4cd}.sl input.unset::-moz-range-thumb{background:#c9c4cd}
 .slt{display:flex;justify-content:space-between;padding:0 13px;font-size:11px;color:var(--mut)}
 .sll{display:flex;justify-content:space-between;font-size:16px;font-weight:500;margin-top:2px}
@@ -197,8 +197,11 @@ function waterMsg(dm,before){var a=lvInfo(dm);T.pop=dm;setTimeout(function(){T.p
 function plantD(dm,sz){var e=dnvOf(dm),sym=e?DSYM[e.r]:'k-moon';
  return '<svg width="'+sz+'" height="'+sz+'" aria-hidden="true" style="flex:none"><use href="#'+sym+'"/></svg>'}
 function dnvV(e){return e?(e.v||e.r*2-1):0}
+function noteCol(v){return 'hsl('+Math.round((v-1)/9*125)+',60%,46%)'}
+function noteBg(v){return 'hsl('+Math.round((v-1)/9*125)+',65%,90%)'}
+function notePill(v){return '<span class="pill" style="background:'+noteBg(v)+';color:'+noteCol(v)+';margin:0;font-weight:500">'+v+'/10</span>'}
 function dnvChips(dm){var e=dnvOf(dm),v=dnvV(e);
- return '<p class="qd">'+esc(QD[dm]||'Comment tu vis ce domaine ?')+'</p><div class="sl"><input type="range" min="1" max="10" step="1" value="'+(v||5)+'" class="'+(e?'':'unset')+'" data-dnv="'+dm+'" aria-label="Comment tu vis ce domaine, de 1 à 10 ?"><div class="slt">'+[1,2,3,4,5,6,7,8,9,10].map(function(n){return '<span>'+n+'</span>'}).join('')+'</div><div class="sll"><span>Mal</span><span>Moyen</span><span>Très bien</span></div>'+(e?'':'<p class="slh">Touche le curseur : 1 = je le vis mal, 10 = très bien</p>')+'</div>'}
+ return '<p class="qd">'+esc(QD[dm]||'Comment tu vis ce domaine ?')+'</p><div class="sl"><input type="range" min="1" max="10" step="1" value="'+(v||5)+'"'+(e?' style="--tc:'+noteCol(v)+'"':'')+' class="'+(e?'':'unset')+'" data-dnv="'+dm+'" aria-label="Comment tu vis ce domaine, de 1 à 10 ?"><div class="slt">'+[1,2,3,4,5,6,7,8,9,10].map(function(n){return '<span>'+n+'</span>'}).join('')+'</div><div class="sll"><span>Mal</span><span>Moyen</span><span>Très bien</span></div>'+(e?'':'<p class="slh">Touche le curseur : 1 = je le vis mal, 10 = très bien</p>')+'</div>'}
 function dnvSet(dm,v){var pd=P(),od=pd.dnv[dm]||{h:[]};od.v=v;od.r=Math.ceil(v/2);od.d=dk();od.mod=Date.now();od.h=(od.h||[]).filter(function(x){return x[0]!==od.d}).concat([[od.d,od.v]]).slice(-24);pd.dnv[dm]=od;save();clearTimeout(dnvSet.t);dnvSet.t=setTimeout(render,60)}
 document.addEventListener('change',function(e){var t=e.target;if(t.getAttribute&&t.getAttribute('data-dnv'))dnvSet(t.getAttribute('data-dnv'),+t.value)});
 document.addEventListener('pointerup',function(e){var t=e.target;if(t.getAttribute&&t.getAttribute('data-dnv')&&t.classList.contains('unset'))dnvSet(t.getAttribute('data-dnv'),+t.value)});
@@ -343,7 +346,7 @@ function vJardin(){
  if(ps.length)h+='<div class="card"><h2>Mes postures</h2><p class="mut" style="margin:0 0 8px">Ce qui t\u2019a servi.</p><div class="pcs">'+ps.map(function(q){var r=(q.res||[]).filter(function(x){return x.txt}).slice(-1)[0],c=q.voix?V[q.voix][2]:['#FBEAF0','#D4537E','#72243E'];
   return '<div class="pc" style="background:'+c[0]+';border-color:'+c[1]+';color:'+c[2]+'"><div class="pch">'+(q.voix?vface(q.voix,40):mface(4,40))+'<div><b>'+esc(q.voix?V[q.voix][0]:'Ta façon')+'</b><br><span>'+(q.voix?'celle qui '+esc(V[q.voix][1]):'ton idée à toi')+'</span></div></div><p class="pct">'+esc(q.txt)+'</p>'+(r?'<p class="pcn">« '+esc(r.txt)+' »</p>':'')+'<div class="pcf"><span>'+esc(pasLabel(q))+'</span><span>tentée '+q.n+' fois</span></div><button class="chip" data-a="pasrefaire" data-v="'+esc(q.sid)+'">La refaire</button></div>'}).join('')+'</div></div>';
  h+=vTourCard();h+='<div class="card"><h2>Mes domaines de vie</h2><p class="mut" style="margin:0 0 4px">Chaque plante pousse quand tu la nourris. Classées par note (les moins bien vécus en haut).</p>'+C.cats.slice().sort(function(x,y){var a=dnvOf(x.id),b=dnvOf(y.id);return (a?dnvV(a):99)-(b?dnvV(b):99)}).map(function(c){var st=statsD(c.id);
-  return '<div class="parc" data-a="parc" data-v="'+c.id+'">'+plantN(c.id,50)+'<div style="flex:1;min-width:0"><b style="font-weight:500;font-size:15px">'+esc(c.nom)+'</b>'+lvBar(c.id)+'<span class="mut">Comment je le vis : '+(dnvOf(c.id)?dnvV(dnvOf(c.id))+'/10 · '+DNV[dnvOf(c.id).r][0]:'pas encore évalué')+'</span></div></div>'}).join('')+'<button class="btn w" style="margin-top:12px" data-a="tour">Refaire le tour de ma vie (changer mes notes)</button></div>';
+  return '<div class="parc" data-a="parc" data-v="'+c.id+'">'+plantN(c.id,50)+'<div style="flex:1;min-width:0"><b style="font-weight:500;font-size:15px">'+esc(c.nom)+'</b>'+lvBar(c.id)+'<span class="mut">Comment je le vis : '+(dnvOf(c.id)?notePill(dnvV(dnvOf(c.id)))+' '+DNV[dnvOf(c.id).r][0]:'pas encore évalué')+'</span></div></div>'}).join('')+'<button class="btn w" style="margin-top:12px" data-a="tour">Refaire le tour de ma vie (changer mes notes)</button></div>';
  return h}
 function meta(){
  var p=P(),b={};
