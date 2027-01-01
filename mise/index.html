@@ -410,6 +410,7 @@ const canvas=$('#canvas'),work=$('#work'),sizer=$('#sizer');
 const GAP=14;// mm entre les pages
 function pageTop(i){let y=10;for(let k=0;k<i;k++)y+=S.doc.page.h+GAP;return y;}
 function imgURL(key){const o=IMG.get(key);return o?o.url:'';}
+function dashAttr(it){const w=Math.max(it.sw||0.5,0.1);return it.dash==='d'?` stroke-dasharray="${w*4} ${w*2.5}"`:it.dash==='p'?` stroke-dasharray="0 ${w*2}"`:'';}
 function itemHTML(it){
   const st=`left:${it.x}mm;top:${it.y}mm;width:${it.w}mm;height:${it.h}mm;${it.rot||it.fx||it.fy?`transform:${it.rot?`rotate(${it.rot}deg)`:''}${it.fx||it.fy?` scale(${it.fx?-1:1},${it.fy?-1:1})`:''};`:''}${it.op!=null&&it.op<100?`opacity:${it.op/100};`:''}`;
   const box=(it.fill&&it.fill!=='none'?`background:${it.fill};`:'')+(it.sw&&it.stroke&&it.stroke!=='none'?`box-shadow:inset 0 0 0 ${it.sw}mm ${it.stroke};`:'')+(it.rad?`border-radius:${it.rad}mm;`:'');
@@ -419,7 +420,7 @@ function itemHTML(it){
   if(it.type==='rect')return `<div class="it" data-id="${it.id}" style="${st}${box}"></div>`;
   if(it.type==='ellipse')return `<div class="it" data-id="${it.id}" style="${st}${box}border-radius:50%"></div>`;
   if(it.type==='line'){const [x1,y1,x2,y2]=it.dir?[0,it.h,it.w,0]:[0,0,it.w,it.h];const sw=it.sw||.5,pd=sw+3;
-    return `<div class="it" data-id="${it.id}" style="${st}"><svg class="ln" viewBox="${-pd} ${-pd} ${it.w+2*pd} ${it.h+2*pd}" style="left:${-pd}mm;top:${-pd}mm;width:${it.w+2*pd}mm;height:${it.h+2*pd}mm"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${it.stroke||'#000'}" stroke-width="${sw}" stroke-linecap="round"/><line class="hit" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="${Math.max(sw,4)}"/></svg></div>`;}
+    return `<div class="it" data-id="${it.id}" style="${st}"><svg class="ln" viewBox="${-pd} ${-pd} ${it.w+2*pd} ${it.h+2*pd}" style="left:${-pd}mm;top:${-pd}mm;width:${it.w+2*pd}mm;height:${it.h+2*pd}mm"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${it.stroke||'#000'}" stroke-width="${sw}" stroke-linecap="${it.cap||'round'}"${dashAttr(it)}/><line class="hit" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="${Math.max(sw,4)}"/></svg></div>`;}
   if(it.type==='svg')return `<div class="it svg" data-id="${it.id}" style="${st}"><img src="${imgURL(it.key)}" alt=""></div>`;
   if(it.type==='image'){const o=IMG.get(it.key);if(!it.key||!o)return `<div class="it im noimg" data-id="${it.id}" style="${st}${box}"></div>`;
     const g=imgGeom(it,o);return `<div class="it im" data-id="${it.id}" style="${st}${box}"><img src="${o.url}" style="left:${g.x}mm;top:${g.y}mm;width:${g.w}mm;height:${g.h}mm" alt=""></div>`;}
@@ -835,14 +836,22 @@ function applyInline(prop,val){// pendant l'écriture : sur la sélection
   const s=getSelection();if(!s.rangeCount)return;const r=s.getRangeAt(0);
   if(r.collapsed){// pas de sélection : tout le paragraphe
     selBlocks().forEach(b=>{b.style[prop]=val;});return;}
-  const span=document.createElement('span');span.style[prop]=val;
-  try{span.appendChild(r.extractContents());r.insertNode(span);s.removeAllRanges();const r2=document.createRange();r2.selectNodeContents(span);s.addRange(r2);}catch(e){}
-  // on enlève la même propriété des éléments à l'intérieur
-  span.querySelectorAll('span').forEach(x=>{x.style[prop]='';if(!x.getAttribute('style'))x.replaceWith(...x.childNodes);});
+  const bl=selBlocks();let last=null;
+  for(const b of bl){
+    const sub=document.createRange();sub.selectNodeContents(b);
+    if(b.contains(r.startContainer)||r.startContainer===b)sub.setStart(r.startContainer,r.startOffset);
+    if(b.contains(r.endContainer)||r.endContainer===b)sub.setEnd(r.endContainer,r.endOffset);
+    if(sub.collapsed)continue;
+    const span=document.createElement('span');span.style[prop]=val;
+    try{span.appendChild(sub.extractContents());sub.insertNode(span);}catch(e){continue}
+    span.querySelectorAll('span').forEach(x=>{x.style[prop]='';if(!x.getAttribute('style'))x.replaceWith(...x.childNodes);});
+    if(!last)last=[span,span];else last[1]=span;
+  }
+  if(last){s.removeAllRanges();const r2=document.createRange();r2.setStartBefore(last[0]);r2.setEndAfter(last[1]);s.addRange(r2);}
 }
 const tbEl=$('#toolBar');
 tbEl.addEventListener('mousedown',e=>{if(S.edit&&e.target.closest('button'))e.preventDefault();});
-let savedRange=null;tbEl.addEventListener('focusin',()=>{const s=getSelection();if(S.edit&&s.rangeCount)savedRange=s.getRangeAt(0).cloneRange();});
+let savedRange=null;document.addEventListener('selectionchange',()=>{if(!S.edit)return;const s=getSelection();if(!s.rangeCount)return;const box=itemEl(S.edit.id)&&itemEl(S.edit.id).querySelector('.txin');if(box&&box.contains(s.anchorNode))savedRange=s.getRangeAt(0).cloneRange();});tbEl.addEventListener('focusin',()=>{const s=getSelection();if(S.edit&&s.rangeCount)savedRange=s.getRangeAt(0).cloneRange();});
 function restoreRange(){if(!S.edit||!savedRange)return;const box=itemEl(S.edit.id).querySelector('.txin');box.focus();const s=getSelection();s.removeAllRanges();s.addRange(savedRange);}
 tbEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const it=selItems()[0];
   if(b.dataset.fmt){if(S.edit){document.execCommand(b.dataset.fmt);}else if(it&&it.type==='text'){const map={bold:['fontWeight','700','400'],italic:['fontStyle','italic','normal'],underline:['textDecoration','underline','none']}[b.dataset.fmt];
@@ -890,7 +899,8 @@ function syncPanels(){
     ob.innerHTML=`<div class="g2"><label>X (mm)<input type="number" step="0.5" data-o="x" value="${r(it.x)}"></label><label>Y (mm)<input type="number" step="0.5" data-o="y" value="${r(it.y)}"></label>
       <label>Largeur (mm)<input type="number" step="0.5" data-o="w" value="${r(it.w)}"></label><label>Hauteur (mm)<input type="number" step="0.5" data-o="h" value="${r(it.h)}"></label>
       <label>Rotation (°)<input type="number" step="1" data-o="rot" value="${it.rot||0}"></label><label>Opacité (%)<input type="number" min="0" max="100" step="5" data-o="op" value="${it.op==null?100:it.op}"></label></div>
-      ${it.type==='text'?`<label class="chk"><input type="checkbox" data-o="bg"${it.fill&&it.fill!=='none'?' checked':''}> Fond du cadre</label><input type="color" data-o="fill" value="${it.fill&&it.fill!=='none'?it.fill:'#ffffff'}">`:''}
+      ${it.type==='text'?`<label class="chk"><input type="checkbox" data-o="bg"${it.fill&&it.fill!=='none'?' checked':''}> Fond du cadre</label><input type="color" data-o="fill" value="${it.fill&&it.fill!=='none'?it.fill:'#ffffff'}"><div class="g2"><label class="chk"><input type="checkbox" data-o="son"${it.sw&&it.stroke&&it.stroke!=='none'?' checked':''}> Contour</label><input type="color" data-o="stroke" value="${it.stroke&&it.stroke!=='none'?it.stroke:'#1d1d1f'}"><label>Épaisseur (mm)<input type="number" min="0" max="50" step="0.1" data-o="sw" value="${it.sw||0}"></label><label>Coins arrondis (mm)<input type="number" min="0" max="100" step="0.5" data-o="rad" value="${it.rad||0}"></label></div>`:''}
+      ${it.type==='path'||it.type==='line'?`<div class="g2"><label>Extrémités<select data-o="cap">${[['round','Rondes'],['butt','Nettes'],['square','Carrées']].map(([v,l])=>`<option value="${v}"${(it.cap||'round')===v?' selected':''}>${l}</option>`).join('')}</select></label><label>Trait<select data-o="dash">${[['','Continu'],['d','Tirets'],['p','Pointillés']].map(([v,l])=>`<option value="${v}"${(it.dash||'')===v?' selected':''}>${l}</option>`).join('')}</select></label>${it.type==='path'?`<label>Angles<select data-o="join">${[['round','Arrondis'],['miter','Pointus'],['bevel','Coupés']].map(([v,l])=>`<option value="${v}"${(it.join||'round')===v?' selected':''}>${l}</option>`).join('')}</select></label>`:''}</div>`:''}
       <div class="btns"><button class="btn sm" data-oa="front">Premier plan</button><button class="btn sm" data-oa="back">Arrière-plan</button><button class="btn sm" data-oa="dup">Dupliquer</button><button class="btn sm" data-oa="del">Supprimer</button></div>`;}
   else ob.innerHTML=items.length?`<div class="muted">${items.length} objets choisis.</div><div class="btns"><button class="btn sm" data-oa="front">Premier plan</button><button class="btn sm" data-oa="back">Arrière-plan</button><button class="btn sm" data-oa="dup">Dupliquer</button><button class="btn sm" data-oa="del">Supprimer</button></div>`:'<div class="muted">Choisis un objet sur la page pour régler sa position et sa taille.</div>';
   VT.objExtra(items);if(typeof TB!=='undefined')TB.obj(items);
@@ -920,7 +930,7 @@ $('#stylesBox').addEventListener('change',e=>{const t=e.target;const k=t.closest
   if(f==='name'&&!t.value.trim())return;
   s[f]=t.type==='checkbox'?t.checked:t.type==='number'?+t.value:t.value;renderStyles.open=k;commit();renderStyles();});
 $('#objBox').addEventListener('change',e=>{const t=e.target;const it=selItems()[0];
-  if(t.dataset.o&&it){const k=t.dataset.o;if(k==='bg'){it.fill=t.checked?($('#objBox [data-o=fill]').value):'none';}else if(k==='fill'){it.fill=t.value;}else{let v=+t.value;if(k==='w'||k==='h')v=Math.max(it.type==='line'?0:1,v);if(k==='op')v=Math.max(0,Math.min(100,v));it[k]=v;}commit();}});
+  if(t.dataset.o&&it){const k=t.dataset.o;if(k==='bg'){it.fill=t.checked?($('#objBox [data-o=fill]').value):'none';}else if(k==='fill'){it.fill=t.value;}else if(k==='son'){it.stroke=t.checked?$('#objBox [data-o=stroke]').value:'none';if(t.checked&&!it.sw)it.sw=0.5;}else if(k==='stroke'){it.stroke=t.value;if(!it.sw)it.sw=0.5;}else if(k==='cap'||k==='dash'||k==='join'){it[k]=t.value;}else{let v=+t.value;if(k==='w'||k==='h')v=Math.max(it.type==='line'?0:1,v);if(k==='op')v=Math.max(0,Math.min(100,v));it[k]=v;}commit();}});
 $('#objBox').addEventListener('click',e=>{const b=e.target.closest('[data-oa]');if(!b)return;const a=b.dataset.oa;if(a==='front')order(true);if(a==='back')order(false);if(a==='dup'){const c=duplicateItems(selItems(),5);S.sel=c.map(x=>x.id);commit();}if(a==='del')deleteSel();});
 $('#pgList').addEventListener('click',e=>{const row=e.target.closest('[data-pg]');if(!row)return;const i=+row.dataset.pg;const b=e.target.closest('[data-pa]');
   if(!b){S.page=i;syncPanels();const pg=canvas.querySelector(`.pg[data-p="${i}"]`);if(pg)work.scrollTo({top:(pageTop(i)-10)*PXMM*S.zoom,behavior:'smooth'});return;}
@@ -1468,7 +1478,7 @@ VT.html=function(it,st){
   const vw=it.vw||it.w||1,vh=it.vh||it.h||1,id='tp'+it.id;
   const stroke=it.hide?'none':(it.stroke&&it.stroke!=='none'&&it.sw?it.stroke:'none'),fill=it.hide?'none':(it.fill||'none');
   const tx=it.tx?`<text font-size="${it.tsz||6}" fill="${it.tcol||'#000000'}" style="font-family:inherit"><textPath href="#${id}" startOffset="${it.toff||0}%">${esc(it.tx)}</textPath></text>`:'';
-  return `<div class="it" data-id="${it.id}" style="${st}"><svg viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="none" style="position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none"><path id="${id}" d="${it.d}" fill="${fill}" fill-rule="evenodd" stroke="${stroke}" stroke-width="${it.sw||0}" stroke-linejoin="round" stroke-linecap="round"/>${tx}</svg></div>`;
+  return `<div class="it" data-id="${it.id}" style="${st}"><svg viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="none" style="position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none"><path id="${id}" d="${it.d}" fill="${fill}" fill-rule="evenodd" stroke="${stroke}" stroke-width="${it.sw||0}" stroke-linejoin="${it.join||'round'}" stroke-linecap="${it.cap||'round'}"${dashAttr(it)}/>${tx}</svg></div>`;
 };
 
 /* ----- création d'un objet tracé depuis un chemin Paper (coordonnées page, mm) ----- */
