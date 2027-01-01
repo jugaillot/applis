@@ -28,6 +28,7 @@ nav button.on{color:var(--acc);font-weight:500}
 .lvs.done{opacity:.85}.lvs.on{opacity:1;background:#fff;border-color:var(--acc);box-shadow:0 2px 10px rgba(212,83,126,.2)}
 @keyframes pop{0%{transform:scale(1)}30%{transform:scale(1.35) rotate(-6deg)}60%{transform:scale(.95)}100%{transform:scale(1)}}svg.pop{animation:pop .9s ease}
 .qd{font-size:17px;line-height:1.4;margin:6px 0 8px;font-weight:500}
+.mq{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}.mq .qd{margin:0 0 8px}
 .card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:10px}
 .card h2{font-size:16px;font-weight:500;margin:0 0 4px}
 .mut{color:var(--mut);font-size:13px}
@@ -228,7 +229,7 @@ function plant(id,sz){var st=stats(id),la=lastAct(id),sym='k-seed';
  return '<svg width="'+sz+'" height="'+sz+'" aria-hidden="true" style="flex:none"><use href="#'+sym+'"/></svg>'}
 
 /* ---------- visages ---------- */
-var MC={1:['#EEEDFE','#7F77DD','#3C3489'],2:['#E6F1FB','#378ADD','#0C447C'],3:['#EAF3DE','#639922','#27500A'],4:['#FAEEDA','#BA7517','#633806'],5:['#FBEAF0','#D4537E','#72243E']};
+var MC={1:['#FCE4E0','#D9534F','#7A1F1A'],2:['#FDEBD5','#E8893A','#7A4310'],3:['#FBF3C9','#D6B420','#6B5A07'],4:['#E9F3C8','#8DB82E','#3D5A0A'],5:['#D9F0D2','#3FA34D','#1B5E26']};
 var MOUTH={1:'M8.5 16.5q3.5-3.2 7 0',2:'M9 15.8q3-1.8 6 0',3:'M9.5 15h5',4:'M8.5 14q3.5 3.4 7 0',5:'M7.8 13.6q4.2 5.4 8.4 0'};
 var MLAB={1:'Lourd',2:'Tendu',3:'Entre-deux',4:'Bien',5:'Rayonnant'};
 function face(c,m,sz,at){return '<svg '+(at||'')+' width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="'+c[0]+'" stroke="'+c[1]+'" stroke-width="2"/><circle cx="8.6" cy="10" r="1.3" fill="'+c[2]+'"/><circle cx="15.4" cy="10" r="1.3" fill="'+c[2]+'"/><path d="'+m+'" stroke="'+c[2]+'" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>'}
@@ -248,7 +249,7 @@ function courbe(){
  for(var i=0;i<pts.length-1;i++){var a=pts[Math.max(0,i-1)],b=pts[i],c=pts[i+1],e=pts[Math.min(pts.length-1,i+2)];
   d+='C'+(b[0]+(c[0]-a[0])/6).toFixed(1)+' '+(b[1]+(c[1]-a[1])/6).toFixed(1)+' '+(c[0]-(e[0]-b[0])/6).toFixed(1)+' '+(c[1]-(e[1]-b[1])/6).toFixed(1)+' '+c[0].toFixed(1)+' '+c[1].toFixed(1)}
  var last=pts[pts.length-1],lv=Math.max(1,Math.min(5,Math.round(vals[vals.length-1])));
- var dots=pts.slice(0,-1).map(function(q){return '<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="3.5" fill="#fbeaf0" stroke="#d4537e" stroke-width="2.2"/>'}).join('');
+ var dots=pts.slice(0,-1).map(function(q,ii){var mc=MC[Math.max(1,Math.min(5,Math.round(vals[ii])))];return '<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="4" fill="'+mc[0]+'" stroke="'+mc[1]+'" stroke-width="2.4"/>'}).join('');
  return '<svg viewBox="0 0 340 124" width="100%" role="img" aria-label="Ta météo intérieure sur '+ks.length+' jours"><rect x="34" y="8" width="300" height="108" rx="16" fill="#fbeaf0" opacity=".5"/><path d="M40 74H330" stroke="#ed93b1" stroke-width="1.5" stroke-dasharray="3 6" stroke-linecap="round"/><path d="'+d+'" stroke="#d4537e" stroke-width="3.5" stroke-linecap="round" fill="none"/>'+dots+mface(lv,26,'x="'+(last[0]-13).toFixed(1)+'" y="'+(last[1]-13).toFixed(1)+'"')+'<text x="2" y="26" fill="#8a6f7a" font-size="11">léger</text><text x="2" y="112" fill="#8a6f7a" font-size="11">lourd</text></svg>'}
 
 /* ---------- besoins proposés d'après la tension ---------- */
@@ -272,17 +273,37 @@ function render(){
  else if(T.tab==='jardin')h=vJardin();
  else h=vJournal();
  $('#app').innerHTML=h;histSync()}
-var inH=false,skipPop=false;
-function lvl(){return (who&&(T.flow||T.tab!=='home'||T.dom||T.sh))?1:0}
-function histSync(){try{var l=lvl();if(l&&!inH){history.pushState({ch:1},'');inH=true}else if(!l&&inH){inH=false;skipPop=true;history.back()}}catch(e){}}
-window.addEventListener('popstate',function(){if(skipPop){skipPop=false;return}
- if(inH){inH=false;if(T.flow&&T.flow.n==='tens'&&T.flow.s>1&&!T.flow.from){T.flow.s--;history.pushState({ch:1},'');inH=true;render();return}
-  T.flow=null;T.dom=0;T.sh=null;T.tab='home';render()}});
-try{if(history.state&&history.state.ch)history.replaceState(null,'')}catch(e){}
+var KS=[],SN=[],ix=0,skipPop=false,navInit=false;
+function skey(){return [T.tab,T.flow?T.flow.n+':'+(T.flow.s||''):'',T.dom||0,T.sh?1:0].join('|')}
+function snapT(){return {tab:T.tab,dom:T.dom,sh:T.sh,flow:T.flow,s:T.flow?T.flow.s:0}}
+function histSync(){try{if(!who)return;var k=skey();
+ if(!navInit){navInit=true;KS=[k];SN=[snapT()];ix=0;history.replaceState({root:1},'');history.pushState({i:0},'');return}
+ if(k===KS[ix]){SN[ix]=snapT();return}
+ if(ix>0&&k===KS[ix-1]){ix--;SN[ix]=snapT();skipPop=true;history.back();return}
+ KS.length=ix+1;SN.length=ix+1;KS.push(k);SN.push(snapT());ix++;history.pushState({i:ix},'')}catch(e){}}
+window.addEventListener('popstate',function(e){if(skipPop){skipPop=false;return}
+ var st=e.state||{};
+ if(st.root){try{history.pushState({i:0},'')}catch(x){}ix=0;return}
+ var i=st.i;if(typeof i!=='number'||!SN[i])return;
+ ix=i;var sn=SN[i];T.tab=sn.tab;T.dom=sn.dom;T.sh=sn.sh;T.flow=sn.flow;if(T.flow)T.flow.s=sn.s;T.err='';render()});
 function vWho(){return '<div class="card"><svg width="64" height="64" aria-hidden="true"><use href="#k-plant"/></svg><p class="big">Qui est là ?</p><p class="mut">Chacun·e garde son propre chemin. Tu pourras changer en haut à droite.</p><div class="who"><button class="btn pri" data-a="qui" data-v="julien">Julien</button><button class="btn pri" data-a="qui" data-v="claire">Claire</button></div></div>'}
 function stepsBar(n,t){var h='<div class="steps">';for(var i=1;i<=t;i++)h+='<i class="'+(i<=n?'on':'')+'"></i>';return h+'</div>'}
 function nom(w){return w.charAt(0).toUpperCase()+w.slice(1)}
 
+
+function metChoose(){return '<div class="meteo">'+[1,2,3,4,5].map(function(v){return '<button data-a="meteo" data-v="'+v+'" aria-label="'+MLAB[v]+'">'+mface(v,38)+MLAB[v]+'</button>'}).join('')+'</div>'}
+function metTime(){var t=new Date();return ('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2)}
+function metList(d){var l=(d&&d.mets)||[];if(!l.length&&d&&d.meteo)l=[{v:d.meteo,t:'',q:1}];return l}
+function vMeteo(d){var l=metList(d);
+ if(!l.length||T.remet){return '<div class="card"><h2>'+(l.length?'Et maintenant ?':'Ta météo intérieure aujourd\u2019hui')+'</h2><p class="mut" style="margin:0">Où en es-tu maintenant ?</p>'+metChoose()+(l.length?'<button class="btn ghost" data-a="metno">Annuler</button>':'')+'</div>'}
+ var m=l[l.length-1],h='<div class="card"><div style="display:flex;gap:10px;align-items:center">'+mface(m.v,40)+'<div style="flex:1"><b style="font-weight:500;color:'+MC[m.v][1]+'">'+MLAB[m.v]+'</b><br><span class="mut">Ta météo'+(m.t?' de '+m.t:' du jour')+'</span></div><button class="btn" style="padding:7px 14px;font-size:14px" data-a="metre">Mettre à jour</button></div>';
+ if(l.length>1)h+='<div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap"><span class="mut">Aujourd\u2019hui :</span>'+l.map(function(x){return '<span style="display:inline-flex;align-items:center;gap:3px" class="mut">'+mface(x.v,22)+(x.t||'')+'</span>'}).join('')+'</div>';
+ if(m.q===0){
+  if(m.v<=2)h+='<div class="mq"><p class="qd">Qu\u2019est-ce qui a gratté ?</p><div class="row"><button class="btn pri" data-a="metgrat">Le dire</button><button class="btn ghost" data-a="metq">Plus tard</button></div></div>';
+  else if(m.v===3)h+='<div class="mq"><p class="qd">Qu\u2019est-ce qui te ferait du bien, là ?</p><div class="row">'+['Un moment au calme','Bouger','Parler à quelqu\u2019un','Manger ou boire','Autre chose'].map(function(x){return '<button class="chip" data-a="metbien" data-v="'+esc(x)+'">'+esc(x)+'</button>'}).join('')+'</div><button class="btn ghost" style="margin-top:6px" data-a="metq">Plus tard</button></div>';
+  else h+='<div class="mq"><p class="qd">Qu\u2019est-ce qui t\u2019a fait du bien ?</p><div class="row"><button class="btn pri" data-a="metnour">🌱 Le noter</button><button class="btn ghost" data-a="metq">Plus tard</button></div></div>'}
+ else if(m.txt)h+='<p class="mut" style="margin:8px 0 0">Ce qui te ferait du bien : '+esc(m.txt)+'</p>';
+ return h+'</div>'}
 function vHome(){
  var f=T.flow;
  if(f&&f.n==='tens')return vTens(f);
@@ -292,8 +313,7 @@ function vHome(){
  if(f&&f.n==='tour')return vTour();
  var d=dayR(),h='';
  h+='<div class="card" style="display:flex;gap:12px;align-items:center"><svg width="54" height="54" aria-hidden="true"><use href="#k-plant"/></svg><div><p class="big" style="margin:0">Bonjour '+esc(nom(who))+'</p><p class="mut" style="margin:0">'+esc(nomJ(dk(),true))+'</p></div></div>';
- if(!d||!d.meteo)h+='<div class="card"><h2>Ta météo intérieure aujourd\u2019hui</h2><p class="mut" style="margin:0">Où en es-tu maintenant ?</p><div class="meteo">'+[1,2,3,4,5].map(function(v){return '<button data-a="meteo" data-v="'+v+'" aria-label="'+MLAB[v]+'">'+mface(v,38)+MLAB[v]+'</button>'}).join('')+'</div></div>';
- else h+='<div class="card" style="display:flex;gap:10px;align-items:center">'+mface(d.meteo,34)+'<span class="mut">Météo du jour : '+MLAB[d.meteo]+'</span></div>';
+ h+=vMeteo(d);
  h+=vTourCard()||vBilan();
  var po=pasOuverts().slice(0,3);
  if(po.length)h+='<div class="card" style="border-color:#ed93b1"><h2>Mes petits pas</h2><p class="mut" style="margin:0 0 6px">Ce que tu as choisi d\u2019essayer.</p>'+po.map(function(q){return '<div class="ent"><div style="display:flex;gap:8px;align-items:center">'+(q.voix?vface(q.voix,26):'')+'<span class="mut">'+esc(q.voix?'Piste de '+V[q.voix][0]:'Ta façon')+' · '+esc(pasLabel(q))+' · '+esc(nomJ(q.d))+'</span></div><p style="margin:6px 0;font-size:15.5px">'+esc(q.txt)+'</p><div class="row"><button class="btn pri" data-a="pastente" data-v="'+esc(q.sid)+'">Je l\u2019ai tenté</button><button class="btn ghost" data-a="paslaisse" data-v="'+esc(q.sid)+'">Laisser tomber</button></div></div>'}).join('')+'</div>';
@@ -372,7 +392,7 @@ function shText(){
  if(bw.length)t+='BILANS DE LA SEMAINE (ce besoin a-t-il été nourri dans ma vie en général ?)\n'+bw.map(function(w){return '- semaine du '+nomJ(w)+' : '+Object.keys(p.bil[w]).map(function(id){return need(id).nom+' = '+BLAB[p.bil[w][id].r]}).join(', ')}).join('\n')+'\n\n';
  var pp=p.pas||{},pk=Object.keys(pp);
  t+='MES PETITS PAS ET POSTURES\n'+(pk.length?pk.map(function(k){var q=pp[k];return '- ['+pasLabel(q)+'] '+q.txt+' → '+({ouvert:'pas encore tenté',tente:'tenté '+q.n+' fois, m\u2019a servi : '+q.serve,laisse:'laissé tomber'}[q.st])+((q.res||[]).filter(function(x){return x.txt}).map(function(x){return ' ; « '+x.txt+' »'}).join(''))}).join('\n'):'aucun')+'\n\nJOURNAL\n';
- ks.forEach(function(k){var d=p.days[k];t+='\n'+nomJ(k,true)+(d.meteo?' — météo '+d.meteo+'/5 ('+MLAB[d.meteo]+')':'')+'\n';
+ ks.forEach(function(k){var d=p.days[k];t+='\n'+nomJ(k,true)+(d.meteo?' — météo '+(metList(d).length>1?metList(d).map(function(x){return x.v+'/5 ('+MLAB[x.v]+(x.t?' à '+x.t:'')+(x.txt?', ce qui ferait du bien : '+x.txt:'')+')'}).join(', '):d.meteo+'/5 ('+MLAB[d.meteo]+')'):'')+'\n';
   (d.tens||[]).forEach(function(x){t+='  Ce qui a gratté : '+x.txt+((x.dom||[]).length?' (domaine : '+x.dom.map(function(i){return cat(i).nom}).join(', ')+')':'')+'\n'+(x.sent&&x.sent.length?'    Je ressentais : '+x.sent.join(', ')+'\n':'')+'    Besoin(s) reconnu(s) : '+x.needs.map(function(id){return need(id).nom}).join(', ')+'\n'+(x.strat?'    Piste choisie : '+x.strat+'\n':'')});
   (d.nourri||[]).length&&(t+='  Besoins nourris : '+d.nourri.map(function(id){return need(id).nom}).join(', ')+'\n');
   (d.acts||[]).filter(function(x){return x.r}).forEach(function(x){t+='  Activité : '+x.txt+' → '+({nourri:'m\u2019a nourri'+((x.needs||[]).length?' ('+x.needs.map(function(id){return need(id).nom}).join(', ')+')':''),neutre:'neutre',lourd:'m\u2019a alourdi'}[x.r])+'\n'});
@@ -417,7 +437,13 @@ document.addEventListener('click',function(ev){
  switch(a){
  case 'qui':who=v;try{localStorage.setItem(LW,who)}catch(e){}P();save();break;
  case 'tab':T.tab=v;T.dom=0;T.sh=null;break;
- case 'meteo':dayW().meteo=+v;save();break;
+ case 'meteo':{var dm=dayW();dm.mets=metList(dm).filter(function(x){return x.t!==''||true});dm.mets.push({v:+v,t:metTime(),q:0});dm.meteo=+v;T.remet=false;save();break}
+ case 'metre':T.remet=true;break;
+ case 'metno':T.remet=false;break;
+ case 'metq':{var d1=dayW(),l1=metList(d1);if(l1.length){l1[l1.length-1].q=1;d1.mets=l1;save()}break}
+ case 'metbien':{var d2=dayW(),l2=metList(d2);if(l2.length){l2[l2.length-1].q=1;l2[l2.length-1].txt=v;d2.mets=l2;save();toast('Noté')}break}
+ case 'metgrat':{var d3=dayW(),l3=metList(d3);if(l3.length){l3[l3.length-1].q=1;d3.mets=l3;save()}T.flow={n:'tens',s:1,t:{txt:'',dom:[],sent:[],needs:[]},all:false,pick:null,own:'',from:false};break}
+ case 'metnour':{var d4=dayW(),l4=metList(d4);if(l4.length){l4[l4.length-1].q=1;d4.mets=l4;save()}T.flow={n:'jour',txt:'',m:'nourri'};break}
  case 'tens':T.flow={n:'tens',s:1,t:{txt:'',dom:[],sent:[],needs:[]},all:false,pick:null,own:'',from:false};break;
  case 'dom':tog(f.t.dom,+v,2);break;
  case 'sent':tog(f.t.sent,v);break;
