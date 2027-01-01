@@ -1,6 +1,24 @@
 {
- "maj": "2026-12-31",
+ "maj": "2027-01-01",
  "articles": [
+  {
+   "titre": "Les arbres absorbent 25 % de carbone de plus qu'il y a un siècle, selon une analyse sur 100 ans",
+   "url": "https://www.goodnewsnetwork.org/trees-are-absorbing-25-more-carbon-now-than-a-century-ago-100-year-analysis-shows/",
+   "source": "Good News Network",
+   "theme": "Bonnes nouvelles",
+   "date": "2026-12-31",
+   "resume": "Des chercheurs ont étudié plus d'un siècle de cernes d'arbres : 144 espèces dans 500 forêts du monde. Ils constatent que les forêts captent aujourd'hui environ un quart de CO2 en plus qu'en 1901, car la photosynthèse est devenue plus efficace. Les forêts boréales réagissent le plus fortement en proportion, les tropicales gagnent le plus en valeur absolue. Les auteurs rappellent toutefois qu'un modèle climatique courant prévoit plutôt un léger déclin, et que plus de photosynthèse ne veut pas dire automatiquement plus de carbone stocké.",
+   "image": "https://www.goodnewsnetwork.org/wp-content/uploads/2026/12/Tree-rings-photo-by-Andrew-Merschel-OSU.jpg"
+  },
+  {
+   "titre": "Comment 404 Media a imprimé son zine en risographie",
+   "url": "https://www.404media.co/how-we-made-a-riso-printed-zine/",
+   "source": "404 Media",
+   "theme": "Techniques d’édition",
+   "date": "2026-12-28",
+   "resume": "Le média 404 Media raconte en vidéo la fabrication de son premier objet imprimé, un zine tiré à environ 3 700 exemplaires chez Punch Kiss Press, à Los Angeles, un atelier réputé pour sa large palette d'encres riso. On y voit le principe de la risographie : une encre à base de soja déposée couleur par couleur, comme en sérigraphie. Les superpositions imprévues et les petites différences entre exemplaires font le charme du procédé, qui attire aussi un public attaché au travail d'artistes humains.",
+   "image": "https://storage.ghost.io/c/0f/76/0f76b548-bc58-4f25-abc3-3f5ebca07da4/content/images/size/w1200/2026/12/CleanShot-2026-12-27-at-7.58.20-AM.png"
+  },
   {
    "titre": "En 2026, les énergies renouvelables et la faune signent des victoires majeures",
    "url": "https://fr.euronews.com/2026/12/28/en-2026-les-energies-renouvelables-et-la-faune-signent-des-victoires-majeures",
