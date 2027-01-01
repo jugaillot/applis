@@ -517,11 +517,12 @@ $('#bWho').addEventListener('click',function(){who='';try{localStorage.removeIte
   }catch(e){}
   go()}
  g.addEventListener('click',function(e){e.stopPropagation();if(m){close();return}
-  m=document.createElement('div');m.id='gMenu';m.innerHTML='<button id="gRl">↻ Relancer l\u2019appli</button><p>Enregistre ton travail, puis recharge avec la dernière version.</p><div class="nbr"><b>Onglets du bas : hauteur</b><button id="nbM" aria-label="Moins haut">−</button><button id="nbP" aria-label="Plus haut">+</button></div><p>Si les onglets sont cachés par la barre du téléphone, appuie sur +.</p>';document.body.appendChild(m);
+  m=document.createElement('div');m.id='gMenu';m.innerHTML='<button id="gRl">↻ Relancer l\u2019appli</button><p>Enregistre ton travail, puis recharge avec la dernière version.</p><div class="nbr"><b>Onglets du bas : hauteur <span id="nbV" class="mut"></span></b><button id="nbM" aria-label="Moins haut">−</button><button id="nbP" aria-label="Plus haut">+</button></div><p>Si les onglets sont cachés par la barre du téléphone, appuie sur +.</p>';document.body.appendChild(m);
   function nbCur(){return parseInt(getComputedStyle(document.documentElement).getPropertyValue('--nb'))||0}
-  function nbSet(n){n=Math.max(0,Math.min(120,n));document.documentElement.style.setProperty('--nb',n+'px');try{localStorage.setItem('atelier.chemin.nb',String(n))}catch(e){}}
-  $('#nbP').addEventListener('click',function(e){e.stopPropagation();nbSet(nbCur()+12)});
-  $('#nbM').addEventListener('click',function(e){e.stopPropagation();nbSet(nbCur()-12)});g.setAttribute('aria-expanded','true');
+  function nbShow(){var v=document.getElementById('nbV');if(v)v.textContent='('+nbCur()+' px)'}
+  function nbSet(n){n=Math.max(0,Math.min(120,n));document.documentElement.style.setProperty('--nb',n+'px');try{localStorage.setItem('atelier.chemin.nb',String(n))}catch(e){}nbShow()}nbShow();
+  $('#nbP').addEventListener('click',function(e){e.stopPropagation();nbSet(nbCur()+3)});
+  $('#nbM').addEventListener('click',function(e){e.stopPropagation();nbSet(nbCur()-3)});g.setAttribute('aria-expanded','true');
   $('#gRl').addEventListener('click',relance)});
  document.addEventListener('click',function(e){if(m&&!m.contains(e.target))close()});
  document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
