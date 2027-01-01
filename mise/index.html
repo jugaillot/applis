@@ -861,7 +861,7 @@ function applyInline(prop,val){// pendant l'écriture : sur la sélection
 }
 const tbEl=$('#toolBar');
 tbEl.addEventListener('mousedown',e=>{if(S.edit&&e.target.closest('button'))e.preventDefault();});
-let savedRange=null;document.addEventListener('selectionchange',()=>{if(!S.edit)return;const s=getSelection();if(!s.rangeCount)return;const box=itemEl(S.edit.id)&&itemEl(S.edit.id).querySelector('.txin');if(box&&box.contains(s.anchorNode))savedRange=s.getRangeAt(0).cloneRange();});tbEl.addEventListener('focusin',()=>{const s=getSelection();if(S.edit&&s.rangeCount)savedRange=s.getRangeAt(0).cloneRange();});
+let savedRange=null;document.addEventListener('selectionchange',()=>{if(!S.edit)return;const s=getSelection();if(!s.rangeCount)return;const box=itemEl(S.edit.id)&&itemEl(S.edit.id).querySelector('.txin');if(box&&box.contains(s.anchorNode))savedRange=s.getRangeAt(0).cloneRange();});tbEl.addEventListener('focusin',()=>{const s=getSelection();if(!S.edit||!s.rangeCount)return;const box=itemEl(S.edit.id)&&itemEl(S.edit.id).querySelector('.txin'),r=s.getRangeAt(0);if(box&&box.contains(r.commonAncestorContainer))savedRange=r.cloneRange();});
 function restoreRange(){if(!S.edit||!savedRange)return;const box=itemEl(S.edit.id).querySelector('.txin');box.focus();const s=getSelection();s.removeAllRanges();s.addRange(savedRange);}
 tbEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const it=selItems()[0];
   if(b.dataset.fmt){if(S.edit){document.execCommand(b.dataset.fmt);}else if(it&&it.type==='text'){const map={bold:['fontWeight','700','400'],italic:['fontStyle','italic','normal'],underline:['textDecoration','underline','none']}[b.dataset.fmt];
@@ -910,7 +910,7 @@ function syncPanels(){
     ob.innerHTML=`<div class="g2"><label>X (mm)<input type="number" step="0.5" data-o="x" value="${r(it.x)}"></label><label>Y (mm)<input type="number" step="0.5" data-o="y" value="${r(it.y)}"></label>
       <label>Largeur (mm)<input type="number" step="0.5" data-o="w" value="${r(it.w)}"></label><label>Hauteur (mm)<input type="number" step="0.5" data-o="h" value="${r(it.h)}"></label>
       <label>Rotation (°)<input type="number" step="1" data-o="rot" value="${it.rot||0}"></label><label>Opacité (%)<input type="number" min="0" max="100" step="5" data-o="op" value="${it.op==null?100:it.op}"></label></div>
-      ${it.type==='text'?`<label class="chk"><input type="checkbox" data-o="bg"${it.fill&&it.fill!=='none'?' checked':''}> Fond du cadre</label><input type="color" data-o="fill" value="${it.fill&&it.fill!=='none'?it.fill:'#ffffff'}"><div class="g2"><label class="chk"><input type="checkbox" data-o="son"${it.sw&&it.stroke&&it.stroke!=='none'?' checked':''}> Contour</label><input type="color" data-o="stroke" value="${it.stroke&&it.stroke!=='none'?it.stroke:'#1d1d1f'}"><label>Épaisseur (mm)<input type="number" min="0" max="50" step="0.1" data-o="sw" value="${it.sw||0}"></label><label>Coins arrondis (mm)<input type="number" min="0" max="100" step="0.5" data-o="rad" value="${it.rad||0}"></label></div>`:''}
+      ${/^(text|rect|ellipse)$/.test(it.type)?`<label class="chk"><input type="checkbox" data-o="bg"${it.fill&&it.fill!=='none'?' checked':''}> Fond du cadre</label><input type="color" data-o="fill" value="${it.fill&&it.fill!=='none'?it.fill:'#ffffff'}"><div class="g2"><label class="chk"><input type="checkbox" data-o="son"${it.sw&&it.stroke&&it.stroke!=='none'?' checked':''}> Contour</label><input type="color" data-o="stroke" value="${it.stroke&&it.stroke!=='none'?it.stroke:'#1d1d1f'}"><label>Épaisseur (mm)<input type="number" min="0" max="50" step="0.1" data-o="sw" value="${it.sw||0}"></label><label>Coins arrondis (mm)<input type="number" min="0" max="100" step="0.5" data-o="rad" value="${it.rad||0}"></label></div>`:''}
       ${it.type==='path'||it.type==='line'?`<div class="g2"><label>Extrémités<select data-o="cap">${[['round','Rondes'],['butt','Nettes'],['square','Carrées']].map(([v,l])=>`<option value="${v}"${(it.cap||'round')===v?' selected':''}>${l}</option>`).join('')}</select></label><label>Trait<select data-o="dash">${[['','Continu'],['d','Tirets'],['p','Pointillés']].map(([v,l])=>`<option value="${v}"${(it.dash||'')===v?' selected':''}>${l}</option>`).join('')}</select></label>${it.type==='path'?`<label>Angles<select data-o="join">${[['round','Arrondis'],['miter','Pointus'],['bevel','Coupés']].map(([v,l])=>`<option value="${v}"${(it.join||'round')===v?' selected':''}>${l}</option>`).join('')}</select></label>`:''}</div>`:''}
       ${/^(rect|ellipse|line)$/.test(it.type)?'<div class="btns"><button class="btn sm" data-oa="topath" title="Pour en déplacer les points avec la sélection directe, ou le courber">Convertir en tracé</button></div>':''}<div class="btns"><button class="btn sm" data-oa="front">Premier plan</button><button class="btn sm" data-oa="back">Arrière-plan</button><button class="btn sm" data-oa="dup">Dupliquer</button><button class="btn sm" data-oa="del">Supprimer</button></div>`;}
   else ob.innerHTML=items.length?`<div class="muted">${items.length} objets choisis.</div><div class="btns"><button class="btn sm" data-oa="front">Premier plan</button><button class="btn sm" data-oa="back">Arrière-plan</button><button class="btn sm" data-oa="dup">Dupliquer</button><button class="btn sm" data-oa="del">Supprimer</button></div>`:'<div class="muted">Choisis un objet sur la page pour régler sa position et sa taille.</div>';
@@ -1674,6 +1674,59 @@ function bucket(e,pi,mx,my){
 function curveSel(e,pi,mx,my){const it=selItems()[0];if(!it||S.sel.length!==1)return false;
   if(CONV.test(it.type))return false;if(it.type!=='path')return false;return curveDrag(e,it,pi,mx,my);}
 
+
+/* --- retoucher : simplifier, lisser, contour → forme, décaler, diviser, fusion --- */
+function strokeShape(p,hw){let acc=null;
+  leaves(p).forEach(c=>{const L=c.length;if(!L)return;const n=Math.max(12,Math.ceil(L/Math.max(0.2,hw*0.4))),a=[],b=[];
+    for(let i=0;i<=n;i++){const o=Math.min(c.closed?(i%n)*L/n:i*L/n,L-1e-6),pt=c.getPointAt(o),nm=c.getNormalAt(o);if(!pt||!nm)continue;a.push(pt.add(nm.multiply(hw)));b.push(pt.subtract(nm.multiply(hw)));}
+    let sh;
+    if(c.closed){const A=new P.Path({segments:a,closed:true,insert:false}),B=new P.Path({segments:b,closed:true,insert:false});sh=Math.abs(A.area)>Math.abs(B.area)?A.subtract(B,{insert:false}):B.subtract(A,{insert:false});}
+    else{sh=new P.Path({segments:a.concat(b.reverse()),closed:true,insert:false});
+      const e1=new P.Path.Circle({center:c.firstSegment.point,radius:hw,insert:false}),e2=new P.Path.Circle({center:c.lastSegment.point,radius:hw,insert:false});try{sh=sh.unite(e1,{insert:false}).unite(e2,{insert:false});}catch(er){}}
+    try{sh=sh.unite(new P.Path({insert:false}),{insert:false});}catch(er){}
+    acc=acc?acc.unite(sh,{insert:false}):sh;});
+  return acc;}
+const VEC=it=>/^(rect|ellipse|path|line)$/.test(it.type);
+VT.retouch=function(op,val){
+  const list=selItems().filter(VEC);if(!list.length){alert('Choisis une forme ou un tracé.');return;}
+  const arr0=S.doc.pages[pageOf(list[0].id)].items;let done=false;
+  for(const it of list){const p=itemPaper(it);if(!p)continue;
+    try{
+      if(op==='simplify'){leaves(p).forEach(c=>c.simplify(0.25));toItem(it,p);done=true;}
+      else if(op==='smooth'){leaves(p).forEach(c=>c.smooth());toItem(it,p);done=true;}
+      else if(op==='offset'){const d=+val||0;if(!d)continue;const closed=leaves(p).every(c=>c.closed);if(!closed)continue;
+        const ss=strokeShape(p,Math.abs(d));const r=d>0?p.unite(ss,{insert:false}):p.subtract(ss,{insert:false});if(!r||!leaves(r).length)continue;toItem(it,r);done=true;}
+      else if(op==='outline'){if(!it.stroke||it.stroke==='none'||!it.sw)continue;const ss=strokeShape(p,it.sw/2);if(!ss)continue;
+        const arr=S.doc.pages[pageOf(it.id)].items,idx=arr.indexOf(it);
+        const n={id:uid(),type:'path',fill:it.stroke,stroke:'none',sw:0};toItem(n,ss);arr.splice(idx+1,0,n);it.stroke='none';it.sw=0;
+        if(!it.fill||it.fill==='none')arr.splice(idx,1);done=true;}
+    }catch(er){console.warn(er);}}
+  if(done){S.sel=S.sel.filter(id=>findItem(id));commit();}else hint(op==='offset'?'Le décalage marche sur les formes fermées.':'Rien à modifier.');
+};
+function swapItems(pi,order,res){const arr=S.doc.pages[pi].items,idx=arr.indexOf(order[0]),ids=new Set(order.map(i=>i.id));
+  const rest=arr.filter(i=>!ids.has(i.id));const at=Math.min(idx,rest.length);const made=[];
+  res.forEach(r=>{const n={id:uid(),type:'path',fill:r.fill,stroke:r.stroke||'none',sw:r.sw||0};toItem(n,r.p);made.push(n);});
+  rest.splice(at,0,...made);S.doc.pages[pi].items=rest;S.sel=made.map(m=>m.id);commit();}
+function vecSel(){const sel=selItems().filter(i=>/^(rect|ellipse|path)$/.test(i.type));if(sel.length<2){alert('Choisis au moins deux formes.');return null;}
+  const pi=pageOf(sel[0].id);if(sel.some(i=>pageOf(i.id)!==pi)){alert('Les formes doivent être sur la même page.');return null;}
+  const arr=S.doc.pages[pi].items;return {pi,order:sel.slice().sort((a,b)=>arr.indexOf(a)-arr.indexOf(b))};}
+VT.divide=function(){const v=vecSel();if(!v)return;const ps=v.order.map(itemPaper);let pieces=[{p:ps[0],fill:v.order[0].fill,stroke:v.order[0].stroke,sw:v.order[0].sw}];
+  try{for(let i=1;i<ps.length;i++){const B=ps[i],it=v.order[i],next=[];let rest=B;
+    pieces.forEach(x=>{const a=x.p.intersect(B,{insert:false}),b=x.p.subtract(B,{insert:false});
+      if(a&&Math.abs(a.area)>1e-3)next.push({p:a,fill:it.fill,stroke:it.stroke,sw:it.sw});if(b&&Math.abs(b.area)>1e-3)next.push(Object.assign({},x,{p:b}));
+      rest=rest.subtract(x.p,{insert:false});});
+    if(rest&&Math.abs(rest.area)>1e-3)next.push({p:rest,fill:it.fill,stroke:it.stroke,sw:it.sw});pieces=next;}}catch(er){alert('Division impossible : '+er.message);return;}
+  swapItems(v.pi,v.order,pieces);};
+VT.merge=function(){const v=vecSel();if(!v)return;const ps=v.order.map(itemPaper);const out=[];
+  try{for(let i=0;i<ps.length;i++){let r=ps[i];for(let j=i+1;j<ps.length;j++)r=r.subtract(ps[j],{insert:false});if(r&&Math.abs(r.area)>1e-3)out.push({p:r,fill:v.order[i].fill});}
+    const groups=new Map();out.forEach(o=>{const k=o.fill||'none';if(groups.has(k))groups.get(k).p=groups.get(k).p.unite(o.p,{insert:false});else groups.set(k,{p:o.p,fill:o.fill});});
+    swapItems(v.pi,v.order,[...groups.values()]);}catch(er){alert('Fusion impossible : '+er.message);}};
+VT.retouchHTML=function(items){if(!items.length||!items.every(VEC))return '';
+  let h=`<div class="muted" style="margin-top:6px">Retoucher</div><div class="btns"><button class="btn sm" data-vt2="simplify" title="Réduit le nombre de points">Simplifier</button><button class="btn sm" data-vt2="smooth" title="Arrondit les angles">Lisser</button><button class="btn sm" data-vt2="outline" title="Transforme le contour en forme pleine">Contour → forme</button></div>
+   <div class="g2"><label title="Positif : vers l’extérieur, négatif : vers l’intérieur">Décaler (mm)<input type="number" id="vtOfs" step="0.5" value="1"></label><button class="btn sm" data-vt2="offset">Décaler</button></div>`;
+  return h;};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#objBox [data-vt2]');if(!b)return;VT.retouch(b.dataset.vt2,($('#vtOfs')||{}).value);});
+
 const old=VT.down;
 VT.down=function(e,pi,mx,my){const t=S.tool;
   if(/^(direct|curve)$/.test(t)){const nd=e.target.closest&&e.target.closest('.nd,.hh');
@@ -1709,6 +1762,7 @@ function toPaper(it){
 }
 const COMB=it=>/^(rect|ellipse|path)$/.test(it.type);
 VT.combine=function(op){
+  if(op==='divide')return VT.divide();if(op==='merge')return VT.merge();
   const sel=selItems().filter(COMB);if(sel.length<2){alert('Choisis au moins deux formes (rectangle, ellipse ou tracé).');return;}
   const pi=pageOf(sel[0].id);if(sel.some(i=>pageOf(i.id)!==pi)){alert('Les formes doivent être sur la même page.');return;}
   const arr=S.doc.pages[pi].items,order=sel.slice().sort((a,b)=>arr.indexOf(a)-arr.indexOf(b));
@@ -1747,7 +1801,7 @@ VT.vectorize=async function(it,thr,keep){
 VT.objExtra=function(items){
   const ob=$('#objBox');if(!ob)return;let h='';
   const comb=items.length>=2&&items.every(COMB);
-  if(comb)h+=`<div class="muted" style="margin-top:6px">Combiner les formes</div><div class="btns"><button class="btn sm" data-vt="unite" title="Réunir en une seule forme">Unir</button><button class="btn sm" data-vt="subtract" title="Retirer les formes du dessus de la forme du dessous">Soustraire</button><button class="btn sm" data-vt="intersect" title="Garder ce qui est commun">Intersection</button><button class="btn sm" data-vt="exclude" title="Garder ce qui n’est pas commun">Exclusion</button></div>`;
+  if(comb)h+=`<div class="muted" style="margin-top:6px">Combiner les formes</div><div class="btns"><button class="btn sm" data-vt="unite" title="Réunir en une seule forme">Unir</button><button class="btn sm" data-vt="subtract" title="Retirer les formes du dessus de la forme du dessous">Soustraire</button><button class="btn sm" data-vt="intersect" title="Garder ce qui est commun">Intersection</button><button class="btn sm" data-vt="exclude" title="Garder ce qui n’est pas commun">Exclusion</button><button class="btn sm" data-vt="divide" title="Découper en morceaux à chaque croisement">Diviser</button><button class="btn sm" data-vt="merge" title="Les formes du dessus découpent celles du dessous, celles de même couleur se réunissent">Fusion</button></div>`;
   if(items.length===1){const it=items[0];
     if(it.type==='path'){const hasF=it.fill&&it.fill!=='none',hasS=it.stroke&&it.stroke!=='none';
       h+=`<div class="muted" style="margin-top:6px">Tracé</div><div class="g2"><label class="chk"><input type="checkbox" data-vp="fillon"${hasF?' checked':''}> Fond</label><input type="color" data-vp="fill" value="${hasF?it.fill:'#e0533d'}">
@@ -1757,6 +1811,7 @@ VT.objExtra=function(items){
         <div class="g2"><label>Taille (mm)<input type="number" min="1" max="200" step="0.5" data-vp="tsz" value="${it.tsz||6}"></label><label>Début (%)<input type="number" min="0" max="100" step="1" data-vp="toff" value="${it.toff||0}"></label></div>
         <div class="g2"><label>Couleur<input type="color" data-vp="tcol" value="${it.tcol||'#000000'}"></label><label class="chk"><input type="checkbox" data-vp="hide"${it.hide?' checked':''}> Cacher le tracé</label></div>`;}
     if(it.type==='image'&&it.key)h+=`<div class="muted" style="margin-top:6px">Vectoriser</div><label>Seuil du noir<input type="range" min="40" max="220" value="128" id="vtThr"></label><label class="chk"><input type="checkbox" id="vtKeep"> Garder l’image</label><div class="btns"><button class="btn sm" data-vt="vectorize" title="Transforme le dessin noir de l’image en tracé net">Vectoriser</button></div>`;}
+  h+=VT.retouchHTML?VT.retouchHTML(items):'';
   if(h)ob.insertAdjacentHTML('beforeend',h);
 };
 document.addEventListener('click',e=>{
