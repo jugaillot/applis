@@ -218,7 +218,7 @@ function vTourCard(){var t=tourDue();if(!t)return '';
 function vTour(){var p=P();
  return '<div class="card"><h2>Le tour de ta vie</h2><p class="mut">Pour chaque domaine, une question. Note de 1 (je le vis mal) à 10 (je le vis très bien).</p>'+
   C.cats.map(function(c){return '<div class="ent"><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px">'+plantN(c.id,40)+'<b style="font-weight:500">'+esc(c.nom)+'</b></div>'+dnvChips(c.id)+'</div>'}).join('')+
-  '<button class="btn pri w" style="margin-top:12px" data-a="tourok">Terminé</button></div>'}
+  '<button class="btn pri w" style="margin-top:12px" data-a="tourok">🌱 Voilà où j’en suis</button></div>'}
 function lastAct(id){var p=P(),b='';
  for(var k in p.days){var d=p.days[k];if((d.tens||[]).some(function(x){return x.needs.indexOf(id)>=0})||(d.nourri||[]).indexOf(id)>=0){if(k>b)b=k}}
  for(var q in p.pas){var s=p.pas[q];if(s.need===id&&s.d>b)b=s.d}
@@ -328,22 +328,22 @@ function vTens(f){
  if(f.s===1){
   h+='<div class="card"><h2>Qu\u2019est-ce qui a gratté ?</h2><p class="mut">Quelques mots, comme tu le raconterais.</p><textarea data-k="tt" placeholder="Ce qui s\u2019est passé…">'+esc(t.txt)+'</textarea><p class="mut" style="margin:12px 0 6px">Dans quel domaine de ta vie ?</p><div class="row">'+C.cats.map(function(c){return '<button class="chip '+(t.dom.indexOf(c.id)>=0?'on':'')+'" data-a="dom" data-v="'+c.id+'">'+esc(c.court)+'</button>'}).join('')+'</div><div class="err" id="err" aria-live="polite">'+esc(T.err)+'</div><button class="btn pri w" data-a="next">Suite</button></div><div class="row"><button class="btn ghost" data-a="quit">Annuler</button></div>'}
  else if(f.s===2){
-  h+='<div class="card"><h2>Qu\u2019est-ce que tu ressens ?</h2><p class="mut">Un ou plusieurs mots.</p><div class="row">'+RESS().map(function(x){return '<button class="chip '+(t.sent.indexOf(x)>=0?'on':'')+'" data-a="sent" data-v="'+esc(x)+'">'+esc(x)+'</button>'}).join('')+'</div><button class="btn pri w" style="margin-top:14px" data-a="next">Chercher le besoin derrière</button></div><div class="row"><button class="btn ghost" data-a="back">Retour</button></div>'}
+  h+='<div class="card"><h2>Qu\u2019est-ce que tu ressens ?</h2><p class="mut">Un ou plusieurs mots.</p><div class="row">'+RESS().map(function(x){return '<button class="chip '+(t.sent.indexOf(x)>=0?'on':'')+'" data-a="sent" data-v="'+esc(x)+'">'+esc(x)+'</button>'}).join('')+'</div><button class="btn pri w" style="margin-top:14px" data-a="next">Chercher le besoin derrière</button></div><div class="row"><button class="btn ghost" data-a="back">‹ Étape d’avant</button></div>'}
  else if(f.s===3){
   var pr=proposer(t);
   h+='<div class="card"><h2>Qu\u2019est-ce qui t\u2019a manqué ?</h2><p class="mut">Choisis-en un ou deux.</p>'+
    pr.map(function(x,i){return needOpt(x.n,t,x.why,i===0)}).join('')+
    (f.all?C.needs.filter(function(n){return !pr.some(function(x){return x.n.id===n.id})}).map(function(n){return needOpt(n,t,'',false)}).join(''):'<button class="btn ghost w" data-a="allneeds">Voir tous les ingrédients</button>')+
-   '<div class="err" id="err" aria-live="polite">'+esc(T.err)+'</div><button class="btn pri w" style="margin-top:8px" data-a="next">Comment le nourrir ?</button></div><div class="row"><button class="btn ghost" data-a="back">Retour</button></div>'}
+   '<div class="err" id="err" aria-live="polite">'+esc(T.err)+'</div><button class="btn pri w" style="margin-top:8px" data-a="next">Comment le nourrir ?</button></div><div class="row"><button class="btn ghost" data-a="back">‹ Étape d’avant</button></div>'}
  else{
   h+='<div class="card"><h2>Comment le nourrir ?</h2><p class="mut">Choisis ce qui te paraît faisable.</p>'+
    t.needs.map(function(id){var n=need(id);return '<p style="margin:12px 0 6px"><b style="font-weight:500">'+esc(n.nom)+'</b> <span class="mut">'+esc(t.dom.length?lab(t.dom[0],id):n.def)+'</span></p>'+n.nourrir.map(function(s,i){var key=id+'|'+i;return '<button class="opt '+(f.pick===key?'on':'')+'" data-a="strat" data-v="'+key+'"><span class="voix">'+vface(s[0],38)+'<span class="t"><b>'+esc(V[s[0]][0])+' · '+TYPES[s[1]]+'</b>'+esc(s[2])+'</span></span></button>'}).join('')}).join('')+
-   '<p class="mut" style="margin:12px 0 6px">Ou ta propre idée</p><textarea data-k="own" placeholder="Ma façon de faire…">'+esc(f.own||'')+'</textarea><div class="err" id="err" aria-live="polite">'+esc(T.err)+'</div><button class="btn pri w" data-a="stfin">Je tente ça</button>'+(f.from?'':'<button class="btn ghost w" style="margin-top:8px" data-a="stnone">Garder ça, sans petit pas</button>')+'</div><div class="row"><button class="btn ghost" data-a="back">Retour</button></div>'}
+   '<p class="mut" style="margin:12px 0 6px">Ou ta propre idée</p><textarea data-k="own" placeholder="Ma façon de faire…">'+esc(f.own||'')+'</textarea><div class="err" id="err" aria-live="polite">'+esc(T.err)+'</div><button class="btn pri w" data-a="stfin">Je tente ça</button>'+(f.from?'':'<button class="btn ghost w" style="margin-top:8px" data-a="stnone">Garder ça, sans petit pas</button>')+'</div><div class="row"><button class="btn ghost" data-a="back">‹ Étape d’avant</button></div>'}
  return h}
 function needOpt(n,t,why,first){var l=(t.dom.length&&(C.domI[t.dom[0]]||[]).some(function(x){return x.i===n.id}))?lab(t.dom[0],n.id):n.def;return '<button class="opt '+(t.needs.indexOf(n.id)>=0?'on':'')+'" data-a="need" data-v="'+n.id+'"><b style="font-weight:500">'+esc(n.nom)+'</b>'+(first?' <span class="pill" style="background:#fbeaf0;color:#72243e;margin:0 0 0 4px">proposé</span>':'')+'<br><span class="mut">'+esc(l)+(why?' · parce que '+esc(why):'')+'</span></button>'}
 
 function vPas(f){var q=P().pas[f.id];
- return '<div class="card"><h2>Ce petit pas</h2><p class="big" style="background:#fbeaf0;border-radius:16px;padding:12px 14px">'+esc(q.txt)+'</p><p class="mut" style="margin:10px 0 6px">Ça t\u2019a servi ?</p><div class="row">'+[['oui','Oui'],['un peu','Un peu'],['non','Pas vraiment']].map(function(o){return '<button class="chip '+(f.serve===o[0]?'on':'')+'" data-a="passerve" data-v="'+o[0]+'">'+o[1]+'</button>'}).join('')+'</div><p class="mut" style="margin:12px 0 6px">Qu\u2019est-ce que ça a donné ? (facultatif)</p><textarea data-k="pasTxt">'+esc(f.txt||'')+'</textarea><div class="err" id="err" aria-live="polite">'+esc(T.err)+'</div><button class="btn pri w" data-a="pasok">Enregistrer</button></div><div class="row"><button class="btn ghost" data-a="quit">Retour</button></div>'}
+ return '<div class="card"><h2>Ce petit pas</h2><p class="big" style="background:#fbeaf0;border-radius:16px;padding:12px 14px">'+esc(q.txt)+'</p><p class="mut" style="margin:10px 0 6px">Ça t\u2019a servi ?</p><div class="row">'+[['oui','Oui'],['un peu','Un peu'],['non','Pas vraiment']].map(function(o){return '<button class="chip '+(f.serve===o[0]?'on':'')+'" data-a="passerve" data-v="'+o[0]+'">'+o[1]+'</button>'}).join('')+'</div><p class="mut" style="margin:12px 0 6px">Qu\u2019est-ce que ça a donné ? (facultatif)</p><textarea data-k="pasTxt">'+esc(f.txt||'')+'</textarea><div class="err" id="err" aria-live="polite">'+esc(T.err)+'</div><button class="btn pri w" data-a="pasok">🧱 Poser cette brique</button></div><div class="row"><button class="btn ghost" data-a="quit">Plus tard</button></div>'}
 
 var ARL={nourri:['🌱','M\u2019a nourri'],neutre:['😐','Neutre'],lourd:['🪨','M\u2019a alourdi']};
 function vJour(f){
@@ -351,18 +351,18 @@ function vJour(f){
  var h='<div class="card"><h2>Ce qui m\u2019a nourri</h2><p class="mut">Un moment qui t\u2019a fait du bien ?</p><div style="display:flex;gap:8px"><input type="text" data-k="actTxt" value="'+esc(f.txt||'')+'" placeholder="Une marche, un échange, un moment au calme…" style="flex:1"><button class="btn pri" data-a="actadd">Ajouter</button></div></div>';
  as.forEach(function(x){
   h+='<div class="card"><p style="margin:0 0 8px;font-size:17px">🌱 '+esc(x.txt)+'</p><p class="mut" style="margin:6px 0">Quel besoin ça a nourri ? (facultatif)</p><div class="row">'+C.needs.map(function(n){return '<button class="chip '+((x.needs||[]).indexOf(n.id)>=0?'on':'')+'" data-a="actneed" data-v="'+x.id+'|'+n.id+'">'+esc(n.nom)+'</button>'}).join('')+'</div><p class="mut" style="margin:10px 0 6px">💧 Quelle plante arroser ? (domaine)</p><div class="row">'+C.cats.map(function(c){return '<button class="chip '+((x.dom||[]).indexOf(c.id)>=0?'on':'')+'" data-a="actdom" data-v="'+x.id+'|'+c.id+'">'+esc(c.court)+'</button>'}).join('')+'</div><button class="btn ghost" style="margin-top:8px" data-a="actdel" data-v="'+x.id+'">Retirer</button></div>'});
- return h+'<div class="row"><button class="btn ghost" data-a="quit">Retour</button></div>'}
+ return h+'<div class="row">'+(as.length?'<button class="btn pri w" data-a="quit">🧱 Ma petite brique posée aujourd\u2019hui</button>':'<button class="btn ghost" data-a="quit">Plus tard</button>')+'</div>'}
 function vSoir(f){
  var d=dayR()||{},more=f.more;
  var h='<div class="card"><h2>Le soir</h2><p class="mut">Qu\u2019est-ce qui t\u2019a nourri aujourd\u2019hui ?</p><textarea data-k="nourriTxt" placeholder="Un moment, une personne, un geste…">'+esc(f.ntxt!=null?f.ntxt:d.nourriTxt||'')+'</textarea>';
  if(more)h+='<p class="mut" style="margin:14px 0 6px">Quels besoins ça a nourris ?</p><div class="row">'+C.needs.map(function(n){return '<button class="chip '+(f.nourri.indexOf(n.id)>=0?'on':'')+'" data-a="nourri" data-v="'+n.id+'">'+esc(n.nom)+'</button>'}).join('')+'</div><p class="mut" style="margin:10px 0 6px">Dans quel domaine de ta vie ?</p><div class="row">'+C.cats.map(function(c){return '<button class="chip '+(f.nd.indexOf(c.id)>=0?'on':'')+'" data-a="nourriDom" data-v="'+c.id+'">'+esc(c.court)+'</button>'}).join('')+'</div><p class="mut" style="margin:14px 0 6px">Qu\u2019as-tu appris aujourd\u2019hui ?</p><textarea data-k="soirTxt" placeholder="Une phrase suffit.">'+esc(f.txt!=null?f.txt:(d.soir&&d.soir.txt)||'')+'</textarea>';
  else h+='<button class="btn ghost w" style="margin-top:10px" data-a="soirmore">Préciser (facultatif)</button>';
- return h+'<button class="btn pri w" style="margin-top:14px" data-a="soirok">Enregistrer</button></div><div class="row"><button class="btn ghost" data-a="quit">Retour</button></div>'}
+ return h+'<button class="btn pri w" style="margin-top:14px" data-a="soirok">🌙 Poser mon bilan du jour</button></div><div class="row"><button class="btn ghost" data-a="quit">Pas ce soir</button></div>'}
 
 function vJardin(){
  var h='';
  if(T.dom){var c=cat(T.dom),st=statsD(c.id),o=pairs(c.id),ids=(C.domI[c.id]||[]).map(function(x){return x.i});for(var k in o)if(ids.indexOf(k)<0)ids.push(k);
-  h+='<button class="btn ghost" data-a="retour">← Mon chemin</button><div class="card" style="margin-top:10px"><div style="display:flex;gap:12px;align-items:center">'+plantN(c.id,64)+'<div style="flex:1"><h2 style="margin:0">'+esc(c.nom)+'</h2><span class="mut">'+(dnvOf(c.id)?DNV[dnvOf(c.id).r][1]:'Pas encore évalué')+'</span></div></div>'+lvBar(c.id)+lvLadder(c.id)+'<p class="mut" style="margin:4px 0 0">Ta plante part du niveau de ta note : un domaine qui va très bien démarre haut. Ensuite chaque moment nourrissant noté ici = 1 goutte (3 par jour au plus), un petit pas tenté = 2 gouttes.</p><hr style="border:0;border-top:1px solid var(--line);margin:12px 0">'+dnvChips(c.id)+'<p class="mut" style="margin:10px 0 0">30 derniers jours : '+st.t+' fois gratté · '+st.n+' fois nourri</p>'+
+  h+='<button class="btn ghost" data-a="retour">← Mon jardin</button><div class="card" style="margin-top:10px"><div style="display:flex;gap:12px;align-items:center">'+plantN(c.id,64)+'<div style="flex:1"><h2 style="margin:0">'+esc(c.nom)+'</h2><span class="mut">'+(dnvOf(c.id)?DNV[dnvOf(c.id).r][1]:'Pas encore évalué')+'</span></div></div>'+lvBar(c.id)+lvLadder(c.id)+'<p class="mut" style="margin:4px 0 0">Ta plante part du niveau de ta note : un domaine qui va très bien démarre haut. Ensuite chaque moment nourrissant noté ici = 1 goutte (3 par jour au plus), un petit pas tenté = 2 gouttes.</p><hr style="border:0;border-top:1px solid var(--line);margin:12px 0">'+dnvChips(c.id)+'<p class="mut" style="margin:10px 0 0">30 derniers jours : '+st.t+' fois gratté · '+st.n+' fois nourri</p>'+
    '<p class="mut" style="margin:12px 0 4px">Ses besoins sont-ils nourris ?</p>'+
    ids.map(function(id){var n=need(id),x=o[id]||{t:0,n:0},stt=x.t>x.n?['à nourrir','#fbeaf0','#72243e']:(x.n>0?['nourri','#eaf3de','#27500a']:['pas encore exploré','#f1efe8','#5f5e5a']);
     return '<div class="ent"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-weight:500">'+esc(n.nom)+'</b><span class="pill" style="background:'+stt[1]+';color:'+stt[2]+';margin:0">'+stt[0]+'</span></div><span class="mut">'+esc(lab(c.id,id))+'</span><br><span class="mut">'+x.t+' fois gratté · nourri '+x.n+' fois</span>'+ailleurs(c.id,id)+'<div><button class="chip" style="margin-top:6px" data-a="nfind" data-v="'+id+'|'+c.id+'">Chercher comment le nourrir</button></div></div>'}).join('')+'</div>';
@@ -462,13 +462,13 @@ document.addEventListener('click',function(ev){
   if(!own&&!pk){T.err='Choisis une piste ou écris la tienne.';break}
   var id='t'+Date.now(),nid=own?f.t.needs[0]:pk[0],stg=pk?need(pk[0]).nourrir[+pk[1]]:null,txt=newPas(id,nid,stg,own||null,f.t.dom[0]||0);
   if(!f.from){var d=dayW();d.tens.push({id:id,txt:f.t.txt.trim(),dom:f.t.dom,sent:f.t.sent,needs:f.t.needs,strat:txt,mod:Date.now()})}
-  save();T.flow=null;T.tab='home';toast('Petit pas ajouté');break}
- case 'stnone':{var d2=dayW();d2.tens.push({id:'t'+Date.now(),txt:f.t.txt.trim(),dom:f.t.dom,sent:f.t.sent,needs:f.t.needs,strat:'',mod:Date.now()});save();T.flow=null;toast('Gardé dans ton journal');break}
+  save();T.flow=null;T.tab='home';toast('🧱 Petit pas posé');break}
+ case 'stnone':{var d2=dayW();d2.tens.push({id:'t'+Date.now(),txt:f.t.txt.trim(),dom:f.t.dom,sent:f.t.sent,needs:f.t.needs,strat:'',mod:Date.now()});save();T.flow=null;toast('🧱 Posé dans ton journal');break}
  case 'quit':T.flow=null;break;
  case 'nfind':T.flow={n:'tens',s:4,t:{txt:'',dom:[+v.split('|')[1]],sent:[],needs:[v.split('|')[0]]},all:false,pick:null,own:'',from:true};T.tab='home';break;
  case 'soir':{var dd=dayR()||{};T.flow={n:'soir',nourri:(dd.nourri||[]).slice(),nd:(dd.nourriDom||[]).slice(),more:!!((dd.nourri||[]).length||(dd.nourriDom||[]).length||(dd.soir&&dd.soir.txt))};break}
  case 'jour':T.flow={n:'jour',txt:'',m:'nourri'};break;
- case 'actadd':{var tx=(f.txt||'').trim();if(!tx)break;var da=dayW();(da.acts=da.acts||[]).push({id:'a'+Date.now(),txt:tx,r:'nourri',needs:[],mod:Date.now()});f.txt='';save();break}
+ case 'actadd':{var tx=(f.txt||'').trim();if(!tx)break;var da=dayW();(da.acts=da.acts||[]).push({id:'a'+Date.now(),txt:tx,r:'nourri',needs:[],mod:Date.now()});f.txt='';save();toast('🧱 Une brique de plus aujourd\u2019hui');break}
  case 'actr':{var ap=v.split('|'),da2=dayW(),ac=(da2.acts||[]).filter(function(x){return x.id===ap[0]})[0];if(ac){ac.r=ac.r===ap[1]?'':ap[1];if(ac.r!=='nourri')ac.needs=[];ac.mod=Date.now();save()}break}
  case 'actneed':{var an=v.split('|'),da3=dayW(),ac3=(da3.acts||[]).filter(function(x){return x.id===an[0]})[0];if(ac3){ac3.needs=ac3.needs||[];tog(ac3.needs,an[1]);ac3.mod=Date.now();da3.nourri=da3.nourri||[];if(ac3.needs.indexOf(an[1])>=0&&da3.nourri.indexOf(an[1])<0)da3.nourri.push(an[1]);save()}break}
  case 'actdom':{var ad=v.split('|'),dd1=dayW(),ac4=(dd1.acts||[]).filter(function(x){return x.id===ad[0]})[0];if(ac4){var dmid=+ad[1],bf=lvInfo(dmid).i;ac4.dom=ac4.dom||[];var had=ac4.dom.indexOf(dmid)>=0;tog(ac4.dom,dmid);ac4.mod=Date.now();save();if(!had)waterMsg(dmid,bf)}break}
@@ -477,7 +477,7 @@ document.addEventListener('click',function(ev){
  case 'soirmore':f.more=true;break;
  case 'nourri':tog(f.nourri,v);break;
  case 'nourriDom':tog(f.nd,+v);break;
- case 'soirok':{var d3=dayW(),o3=d3.soir||{};d3.soir={txt:(f.txt!=null?f.txt:o3.txt)||''};d3.nourri=f.nourri;d3.nourriDom=f.nd;if(f.ntxt!=null)d3.nourriTxt=f.ntxt;save();T.flow=null;toast('Enregistré');break}
+ case 'soirok':{var d3=dayW(),o3=d3.soir||{};d3.soir={txt:(f.txt!=null?f.txt:o3.txt)||''};d3.nourri=f.nourri;d3.nourriDom=f.nd;if(f.ntxt!=null)d3.nourriTxt=f.ntxt;save();T.flow=null;toast('🌙 Bilan posé, une brique de plus');break}
  case 'pastente':T.flow={n:'pas',id:v,serve:'',txt:''};T.tab='home';break;
  case 'paslaisse':{var q1=P().pas[v];q1.st='laisse';q1.mod=Date.now();save();toast('C\u2019est noté, on laisse tomber');break}
  case 'passerve':f.serve=v;break;
