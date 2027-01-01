@@ -2177,13 +2177,18 @@ function slDraw(){const box=$r('#rdSlR'),hs=$r('#rdSl').querySelectorAll('.sh');
   document.addEventListener('selectionchange',()=>{if(!RD.on)return;const s=getSelection();RD.wl.forEach(w=>{const e=w._tl&&w._tl.lastChild;if(!e||e.className!=='endOfContent')return;e.classList.toggle('active',!!(s&&s.rangeCount&&!s.isCollapsed&&s.getRangeAt(0).intersectsNode(w._tl)));});});
 })();
 
+/* ----- écran toujours allumé pendant la lecture (le téléphone ne se met pas en veille) ----- */
+let WL=null;
+async function wlOn(){try{if(!RD.on||WL||!navigator.wakeLock||document.hidden)return;WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}catch(e){WL=null}}
+function wlOff(){try{if(WL)WL.release()}catch(e){}WL=null}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&RD.on)wlOn()});
 /* ----- ouverture / fermeture ----- */
 function open(){
   if(!S.pages.length){alert('Ouvre d’abord un PDF.');return;}
   const first=S.pages.findIndex(p=>S.sel.has(p.uid));RD.on=true;window.RDON=true;$r('#rdr').hidden=false;lastW=$r('#rdScroll').clientWidth;
-  build();go(first>=0?first:0);$r('#rdScroll').focus();cnt();RD.cur=curPage();$r('#rdPg').value=RD.cur+1;
+  build();go(first>=0?first:0);$r('#rdScroll').focus();cnt();RD.cur=curPage();$r('#rdPg').value=RD.cur+1;wlOn();
 }
-function close(){window.__ecoute&&window.__ecoute.stop();clearSel();RD.on=false;window.RDON=false;closePop();$r('#rdSel').hidden=true;$r('#rdr').hidden=true;if(RD.obs)RD.obs.disconnect();$r('#rdList').innerHTML='';RD.wl=[];clearTimeout(hlT);try{renderPages();}catch(e){}}
+function close(){wlOff();window.__ecoute&&window.__ecoute.stop();clearSel();RD.on=false;window.RDON=false;closePop();$r('#rdSel').hidden=true;$r('#rdr').hidden=true;if(RD.obs)RD.obs.disconnect();$r('#rdList').innerHTML='';RD.wl=[];clearTimeout(hlT);try{renderPages();}catch(e){}}
 $r('#bRead').onclick=open;$r('#rdClose').onclick=close;
 window.addEventListener('keydown',e=>{
   if(!RD.on)return;
