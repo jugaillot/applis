@@ -965,7 +965,7 @@
  "Le Retour à la Terre": {
   "total": 6,
   "source": "https://www.bedetheque.com/serie-4491-BD-Retour-a-la-terre.html",
-  "maj": "2026-11-08",
+  "maj": "2027-01-01",
   "titres": {
    "5": "Les révolutions",
    "6": "Les métamorphoses"
@@ -973,7 +973,8 @@
   "eans": {
    "5": "9782205062359",
    "6": "9782205067668"
-  }
+  },
+  "finis": true
  },
  "Les Compagnons du Crépuscule": {
   "total": 3,
@@ -984,7 +985,7 @@
  "Pacush Blues": {
   "total": 13,
   "source": "https://www.bedetheque.com/albums-118-BD-Pacush-Blues.html",
-  "maj": "2026-11-08",
+  "maj": "2027-01-01",
   "titres": {
    "1": "Premières mesures",
    "3": "Troisième zone : l'importance majeure des accords mineurs",
@@ -998,7 +999,8 @@
   "eans": {
    "1": "9782869670013",
    "8": "9782869672468"
-  }
+  },
+  "finis": true
  },
  "Le Monde d'Arkadi": {
   "total": 9,
@@ -1096,12 +1098,14 @@
  "Kaput et Zosky": {
   "total": 2,
   "source": "https://www.bedetheque.com/serie-5030-BD-.html",
-  "maj": "2026-11-07"
+  "maj": "2027-01-01",
+  "finis": true
  },
  "Roger et ses Humains": {
   "total": 3,
   "source": "https://www.bedetheque.com/serie-49496-BD-.html",
-  "maj": "2026-11-07"
+  "maj": "2027-01-01",
+  "finis": true
  },
  "La Crypte du Souffle Bleu": {
   "total": 3,
@@ -1549,9 +1553,9 @@
  },
  "Supermurgeman": {
   "total": 4,
-  "finis": false,
+  "finis": true,
   "source": "https://www.bedetheque.com/serie-9928-BD-Supermurgeman.html",
-  "maj": "2026-11-08",
+  "maj": "2027-01-01",
   "titres": {
    "2": "La menace communiste",
    "4": "Opération Sheila"
@@ -3045,9 +3049,9 @@
   }
  },
  "Mission - Yozakura Family": {
-  "total": 27,
+  "total": 29,
   "source": "https://www.bedetheque.com/serie-73926-BD-Mission-Yozakura-Family.html",
-  "maj": "2026-11-08",
+  "maj": "2027-01-01",
   "titres": {},
   "eans": {
    "2": "9782505089971",
