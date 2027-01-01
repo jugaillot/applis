@@ -41,6 +41,10 @@ function prune_versions($vd, $vi) {
 }
 $a = isset($_GET['a']) ? $_GET['a'] : '';
 $id = isset($_GET['id']) ? $_GET['id'] : '';
+if ($a === 'me') {   // nom de la personne connectée (pour l'ordre des applis de l'accueil)
+  $sess = function_exists('atelier_session') ? atelier_session() : null;
+  out(200, array('ok' => true, 'user' => $sess ? (string) $sess[0] : ''));
+}
 
 /* Veille : le serveur va chercher un flux RSS / Atom (le navigateur ne peut pas, les sites l'interdisent).
    Garde-fous : http(s) seulement, adresses privées / locales refusées (même après une redirection), 2 Mo maximum. */
