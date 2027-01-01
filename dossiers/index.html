@@ -52,6 +52,11 @@ main{flex:1;display:grid;grid-template-columns:250px 1fr;min-height:0}
 .row:first-child{border-top:0}
 .row:hover{background:var(--soft)}
 .row .t{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .pli{display:inline-block;width:18px;margin-right:4px;border:0;background:none;padding:0;font:inherit;color:var(--mute);cursor:pointer;text-align:center}
+.row .pli.vide{cursor:default;opacity:.5}
+.row.sous .t{font-weight:500}
+.row .nb{display:inline-block;margin-left:6px;font-size:11px;font-weight:400;border-radius:20px;padding:0 7px;background:var(--soft);border:1px solid var(--line)}
+#repo .row.drop,#repo h2.drop{outline:2px dashed #2aa198;outline-offset:-2px;background:var(--soft)}
 .row .t small{font-weight:400;color:var(--mute);margin-left:6px}
 .row .c{color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .badge{display:inline-block;font-size:11px;border-radius:20px;padding:1px 8px;background:var(--soft);border:1px solid var(--line);color:var(--ink);white-space:nowrap}
@@ -263,6 +268,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
           <label>Type<select id="fTypeD"><option value="dossier">Dossier</option><option value="fiche">Fiche action</option></select></label>
           <label title="Nom de la structure affiché sur la page de titre, en en-tête et en pied de page (vide = celui de la charte graphique)">Structure<input id="fStruct" class="w" placeholder="ex. La Raffinerie"></label>
           <label>Classeur<input id="fClasseur" class="w" list="dlClasseurs" placeholder="ex. Raffinerie/Ateliers"></label>
+          <label title="Range ce document sous un autre dans le répertoire">Sous-document de<select id="fParent"></select></label>
           <label>Statut<select id="fStatut"></select></label>
           <label>Étiquettes<input id="fTags" class="w" placeholder="séparées par des virgules"></label>
           <label title="Couleur des titres, des cadres de commentaire, des tableaux… pour ce document seulement">Couleur du document<span style="display:flex;gap:6px;align-items:center"><input type="color" id="fCoul" style="width:44px;height:30px;padding:0;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer"><button type="button" class="btn sm" id="fCoulX" title="Reprendre la couleur de la charte graphique">Charte</button></span></label>
@@ -384,7 +390,7 @@ const idb=(()=>{let db;const open=()=>db?Promise.resolve(db):new Promise((res,re
   return {get:k=>tx('readonly',s=>s.get(k)),set:(k,v)=>tx('readwrite',s=>s.put(v,k)),del:k=>tx('readwrite',s=>s.delete(k)),keys:()=>tx('readonly',s=>s.getAllKeys())};})();
 
 /* ===================== format des fichiers : Markdown + en-tête ===================== */
-const META_ORDER=['titre','sous_titre','type','classeur','statut','etiquettes','cree','modifie','lie','couleur','public'];
+const META_ORDER=['titre','sous_titre','type','classeur','parent','statut','etiquettes','cree','modifie','lie','couleur','public'];
 function parseDoc(raw){
   const meta={},m=raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);let body=raw;
   if(m){body=raw.slice(m[0].length);for(const line of m[1].split(/\r?\n/)){const mm=line.match(/^([A-Za-z_]+):\s*(.*)$/);if(!mm)continue;meta[mm[1]]=parseVal(mm[2].trim());}}
@@ -556,6 +562,23 @@ function matches(d){const f=S.filter;if(f.type&&d.meta.type!==f.type)return fals
   if(f.cl==='__none'){if(dc)return false;}else if(f.cl&&!(dc===f.cl||dc.startsWith(f.cl+'/')))return false;
   if(f.q){const q=f.q.toLowerCase();const hay=(d.meta.titre+' '+(d.meta.sous_titre||'')+' '+(d.meta.classeur||'')+' '+d.meta.etiquettes.join(' ')+' '+d.body).toLowerCase();if(!q.split(/\s+/).every(w=>hay.includes(w)))return false;}
   return true;}
+/* sous-documents : l'en-tête « parent » donne le slug du document principal */
+const replies=(()=>{try{return new Set(JSON.parse(localStorage.getItem('atelierDossiers.replies')||'[]'));}catch(e){return new Set();}})();
+function estSous(slug,anc,map){const vus=new Set();let p=map.get(slug)?.meta.parent;while(p&&!vus.has(p)){if(p===anc)return true;vus.add(p);p=map.get(p)?.meta.parent;}return false;}
+function fillParent(slug,val){const docs=allDocs(),map=new Map(docs.map(d=>[d.slug,d]));
+  const opts=docs.filter(d=>d.slug!==slug&&!estSous(d.slug,slug,map)&&(d.meta.statut!=='archivé'||d.slug===val)).sort((a,b)=>a.meta.titre.localeCompare(b.meta.titre,'fr'));
+  $('#fParent').innerHTML='<option value="">— aucun —</option>'+opts.map(d=>`<option value="${esc(d.slug)}">${esc(d.meta.titre)}</option>`).join('')+(val&&!opts.some(d=>d.slug===val)?`<option value="${esc(val)}">(document introuvable)</option>`:'');
+  $('#fParent').value=val||'';}
+/* ordre d'affichage : chaque document suivi de ses sous-documents ; le plus récemment modifié (lui ou ses sous-documents) en tête */
+function arbre(docs){
+  const map=new Map(allDocs().map(d=>[d.slug,d])),vis=new Set(docs.map(d=>d.slug)),enf=new Map(),racines=[];
+  for(const d of docs){let p=d.meta.parent;const vus=new Set([d.slug]);while(p&&!vis.has(p)&&!vus.has(p)){vus.add(p);p=map.get(p)?.meta.parent;}
+    if(p&&vis.has(p)&&p!==d.slug&&!estSous(p,d.slug,map)){if(!enf.has(p))enf.set(p,[]);enf.get(p).push(d);}else racines.push(d);}
+  const memo=new Map(),recent=d=>{if(!memo.has(d.slug)){let m=String(d.meta.modifie||'');for(const c of enf.get(d.slug)||[]){const x=recent(c);if(x>m)m=x;}memo.set(d.slug,m);}return memo.get(d.slug);};
+  const tri=l=>l.sort((a,b)=>recent(b).localeCompare(recent(a))),out=[];
+  const pose=(d,n)=>{const e=enf.get(d.slug)||[],plie=!S.filter.q&&replies.has(d.slug);out.push({d,n,nb:e.length,plie});if(!plie)tri(e).forEach(c=>pose(c,n+1));};
+  tri(racines).forEach(d=>pose(d,0));return out;
+}
 function renderSide(){
   const docs=allDocs().filter(d=>S.filter.stat==='archivé'?d.meta.statut==='archivé':d.meta.statut!=='archivé');const counts=new Map();
   for(const d of docs){const c=String(d.meta.classeur||'').trim();if(!c){counts.set('',(counts.get('')||0)+1);continue;}const parts=c.split('/').map(s=>s.trim()).filter(Boolean);for(let i=1;i<=parts.length;i++){const k=parts.slice(0,i).join('/');counts.set(k,(counts.get(k)||0)+1);}}
@@ -568,9 +591,8 @@ function renderRepo(){
   const el=$('#repo');
   if(!S.cfg&&!S.docs.size){el.innerHTML=`<div id="empty"><b>Bienvenue dans Dossiers.</b><br>Pour commencer, relie l’outil à ton dépôt GitHub privé : roue crantée en haut à droite, puis <b>Accès GitHub</b>.<br><span class="muted">Tu peux déjà écrire : les documents sont gardés ici et envoyés dès que l’accès est configuré.</span></div>`;return;}
   const docs=allDocs().filter(matches);
-  docs.sort((a,b)=>String(b.meta.modifie||'').localeCompare(String(a.meta.modifie||'')));
   const title=S.filter.cl&&S.filter.cl!=='__none'?S.filter.cl.replace(/\//g,' › '):S.filter.cl==='__none'?'Sans classeur':'Tous les documents';
-  el.innerHTML=`<h2>${esc(title)} <span class="muted">· ${docs.length} document${docs.length>1?'s':''}</span>${S.filter.cl&&S.filter.cl!=='__none'?' <button class="btn sm" id="bClCopy" title="Copier l’adresse de ce classeur : elle ouvre directement cette liste">Copier le lien</button>':''}</h2>`+(docs.length?`<div class="list">${docs.map(d=>`<a class="row" href="#${esc(d.slug)}" draggable="true" data-slug="${esc(d.slug)}"><span class="t">${esc(d.meta.titre)}${d.dirty?'<span class="dot" title="Pas encore envoyé sur GitHub"></span>':''}${d.meta.sous_titre?`<small>${esc(d.meta.sous_titre)}</small>`:''}</span><span class="c"><span class="badge ${d.meta.type}">${d.meta.type==='fiche'?'Fiche action':'Dossier'}</span> <select class="rowSt ${stClass(d.meta.statut)}" data-slug="${esc(d.slug)}" title="Changer le statut">${STATUTS.map(([v,l])=>`<option value="${esc(v)}"${v===d.meta.statut?' selected':''}>${l}</option>`).join('')}</select></span><span class="c"><input class="rowCl" list="dlClasseurs" data-slug="${esc(d.slug)}" value="${esc(d.meta.classeur||'')}" placeholder="Sans classeur" title="Changer le classeur de ce document (choisis dans la liste ou tape un nouveau nom, ex. Raffinerie/Ateliers)"></span><span class="c">${fmtDate(d.meta.modifie)}</span></a>`).join('')}</div>`:`<div id="empty">Aucun document ici.<br><span class="muted">« + Nouveau dossier » pour en créer un.</span></div>`);
+  el.innerHTML=`<h2>${esc(title)} <span class="muted">· ${docs.length} document${docs.length>1?'s':''}</span>${S.filter.cl&&S.filter.cl!=='__none'?' <button class="btn sm" id="bClCopy" title="Copier l’adresse de ce classeur : elle ouvre directement cette liste">Copier le lien</button>':''}</h2>`+(docs.length?`<div class="list">${arbre(docs).map(({d,n,nb,plie})=>`<a class="row${n?' sous':''}" href="#${esc(d.slug)}" draggable="true" data-slug="${esc(d.slug)}"><span class="t" style="padding-left:${n*22}px">${nb?`<button type="button" class="pli" data-pli="${esc(d.slug)}" title="${plie?'Déplier':'Replier'} les sous-documents">${plie?'▸':'▾'}</button>`:`<span class="pli vide">${n?'└':''}</span>`}${esc(d.meta.titre)}${plie?`<span class="nb" title="${nb} sous-document${nb>1?'s':''} replié${nb>1?'s':''}">${nb}</span>`:''}${d.dirty?'<span class="dot" title="Pas encore envoyé sur GitHub"></span>':''}${d.meta.sous_titre?`<small>${esc(d.meta.sous_titre)}</small>`:''}</span><span class="c"><span class="badge ${d.meta.type}">${d.meta.type==='fiche'?'Fiche action':'Dossier'}</span> <select class="rowSt ${stClass(d.meta.statut)}" data-slug="${esc(d.slug)}" title="Changer le statut">${STATUTS.map(([v,l])=>`<option value="${esc(v)}"${v===d.meta.statut?' selected':''}>${l}</option>`).join('')}</select></span><span class="c"><input class="rowCl" list="dlClasseurs" data-slug="${esc(d.slug)}" value="${esc(d.meta.classeur||'')}" placeholder="Sans classeur" title="Changer le classeur de ce document (choisis dans la liste ou tape un nouveau nom, ex. Raffinerie/Ateliers)"></span><span class="c">${fmtDate(d.meta.modifie)}</span></a>`).join('')}</div><div class="muted" style="font-size:12px;margin-top:8px">Glisse un document sur un autre pour en faire son sous-document ; glisse-le sur le titre de la liste pour le détacher.</div>`:`<div id="empty">Aucun document ici.<br><span class="muted">« + Nouveau dossier » pour en créer un.</span></div>`);
 }
 $('#q').addEventListener('input',e=>{S.filter.q=e.target.value.trim();if(S.cur)location.hash='';else renderRepo();});
 $('#fType').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;S.filter.type=c.dataset.v;document.querySelectorAll('#fType .chip').forEach(x=>x.classList.toggle('on',x===c));if(S.cur)location.hash='';else renderRepo();});
@@ -581,6 +603,7 @@ $('#tree').addEventListener('click',e=>{const c=e.target.closest('.cl');if(!c)re
 $('#repo').addEventListener('mousedown',e=>{const i=e.target.closest('.rowCl');if(!i)return;const r=i.closest('.row');r.draggable=false;i.addEventListener('blur',()=>{r.draggable=true;},{once:true});});
 $('#repo').addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('.rowCl')&&e.key==='Enter'){e.preventDefault();e.target.blur();}});
 $('#repo').addEventListener('click',e=>{if(e.target.closest('.rowSt,.rowCl'))e.preventDefault();
+  const pl=e.target.closest('button.pli');if(pl){e.preventDefault();const k=pl.dataset.pli;replies.has(k)?replies.delete(k):replies.add(k);try{localStorage.setItem('atelierDossiers.replies',JSON.stringify([...replies]));}catch(err){}renderRepo();return;}
   if(e.target.closest('#bClCopy')){const u=location.origin+'/dossiers/#classeur='+encodeURIComponent(S.filter.cl);navigator.clipboard.writeText(u).then(()=>toast('Lien du classeur copié : '+u));}});
 $('#repo').addEventListener('change',async e=>{
   const ci=e.target.closest('.rowCl');
@@ -596,6 +619,19 @@ $('#tree').addEventListener('dragover',e=>{const c=e.target.closest('.cl');if(!c
 $('#tree').addEventListener('dragleave',e=>{const c=e.target.closest('.cl');if(c)c.classList.remove('drop');});
 $('#tree').addEventListener('drop',async e=>{const c=e.target.closest('.cl');if(!c)return;e.preventDefault();c.classList.remove('drop');const slug=e.dataTransfer.getData('text/x-dossier');const r=docRec(slug);if(!r)return;
   const p=parseDoc(r.raw);p.meta.classeur=c.dataset.cl==='__none'?'':c.dataset.cl;p.meta.modifie=nowIso();await storeRec(Object.assign({},r,{raw:buildDoc(p.meta,p.body),dirty:true}));renderSide();renderRepo();schedulePush(1500);toast('Rangé dans « '+(p.meta.classeur||'sans classeur')+' »');});
+
+/* glisser un document sur un autre (sous-document) ou sur le titre de la liste (détacher) */
+const cibleDoc=e=>e.dataTransfer.types.includes('text/x-dossier')?e.target.closest('.row,h2'):null;
+const sansCible=()=>document.querySelectorAll('#repo .drop').forEach(x=>x.classList.remove('drop'));
+$('#repo').addEventListener('dragover',e=>{const c=cibleDoc(e);if(!c)return;e.preventDefault();if(!c.classList.contains('drop')){sansCible();c.classList.add('drop');}});
+$('#repo').addEventListener('dragleave',e=>{const c=e.target.closest&&e.target.closest('.row,h2');if(c&&!c.contains(e.relatedTarget))c.classList.remove('drop');});
+$('#repo').addEventListener('dragend',sansCible);
+$('#repo').addEventListener('drop',async e=>{const c=cibleDoc(e);if(!c)return;e.preventDefault();e.stopPropagation();sansCible();
+  const slug=e.dataTransfer.getData('text/x-dossier'),parent=c.dataset.slug||'';const r=docRec(slug);if(!r||slug===parent)return;
+  const map=new Map(allDocs().map(d=>[d.slug,d]));if(parent&&estSous(parent,slug,map))return toast('Impossible : ce document est déjà au-dessus de l’autre');
+  const p=parseDoc(r.raw);if((p.meta.parent||'')===parent)return;p.meta.parent=parent;p.meta.modifie=nowIso();
+  await storeRec(Object.assign({},r,{raw:buildDoc(p.meta,p.body),dirty:true}));if(parent)replies.delete(parent);schedulePush(1500);renderRepo();
+  toast(parent?'« '+p.meta.titre+' » est un sous-document de « '+map.get(parent).meta.titre+' »':'« '+p.meta.titre+' » est détaché');});
 
 /* ===================== édition ===================== */
 let editor=null,suppress=false;
@@ -1182,7 +1218,7 @@ async function openDoc(slug,keepScroll){
   {const ps=$('#secPlg');if(ps)ps.remove();const pg=$('#secGal');if(pg)pg.remove();galClosed=-1;}
   if(comApi)comApi.resetFold(slug);base=null;S.cur=slug;$('#repo').hidden=true;$('#ed').hidden=false;document.body.classList.add('editing');try{if(localStorage.getItem('atelierDossiers.props')==='1')document.body.classList.add('propsOpen');}catch(e){}if(!editor){makeEditor();if(comApi)comApi.resetFold(slug);}setTimeout(()=>window.renderPlan&&renderPlan(),50);
   const {meta,body}=parseDoc(r.raw);
-  $('#fTitre').value=meta.titre||'';$('#fSous').value=meta.sous_titre||'';$('#fTypeD').value=meta.type;$('#fClasseur').value=meta.classeur||'';$('#fStatut').value=meta.statut;$('#fTags').value=(meta.etiquettes||[]).join(', ');setCoul(meta.couleur);$('#fStruct').value=meta.structure||'';
+  $('#fTitre').value=meta.titre||'';$('#fSous').value=meta.sous_titre||'';$('#fTypeD').value=meta.type;$('#fClasseur').value=meta.classeur||'';$('#fStatut').value=meta.statut;fillParent(slug,meta.parent);$('#fTags').value=(meta.etiquettes||[]).join(', ');setCoul(meta.couleur);$('#fStruct').value=meta.structure||'';
   suppress=true;editor.setMarkdown(await toEditorMd(body),false);suppress=false;
   if(!keepScroll)editor.moveCursorToStart&&editor.moveCursorToStart();
   subSync();  base=snap();
@@ -1198,13 +1234,13 @@ function renderPub(meta){const on=!!meta.public;$('#pubBox').hidden=!on;if(on){c
 const pubUrl=id=>location.origin+'/p/'+id+'/';
 function curParts(){
   const r=docRec(S.cur);const old=parseDoc(r.raw).meta;
-  const meta=Object.assign({},old,{titre:$('#fTitre').value.trim()||'Sans titre',sous_titre:$('#fSous').value.trim(),type:$('#fTypeD').value,classeur:$('#fClasseur').value.trim().replace(/\s*\/\s*/g,'/').replace(/^\/|\/$/g,''),statut:$('#fStatut').value,etiquettes:$('#fTags').value.split(',').map(s=>s.trim()).filter(Boolean),couleur:docCoul(),structure:$('#fStruct').value.trim()});
+  const meta=Object.assign({},old,{titre:$('#fTitre').value.trim()||'Sans titre',sous_titre:$('#fSous').value.trim(),type:$('#fTypeD').value,classeur:$('#fClasseur').value.trim().replace(/\s*\/\s*/g,'/').replace(/^\/|\/$/g,''),parent:$('#fParent').value,statut:$('#fStatut').value,etiquettes:$('#fTags').value.split(',').map(s=>s.trim()).filter(Boolean),couleur:docCoul(),structure:$('#fStruct').value.trim()});
   const body=fromEditorMd(editor.getMarkdown());return {meta,body};
 }
 let editT=0;
 /* état du document à l'ouverture / au dernier enregistrement : tant que rien n'a bougé à l'écran, on ne réécrit rien */
 let base=null;
-const snap=()=>JSON.stringify([S.cur,...['#fTitre','#fSous','#fTypeD','#fClasseur','#fStatut','#fTags','#fStruct'].map(id=>$(id).value),docCoul(),editor.getMarkdown().replace(/\s+$/,'')]);
+const snap=()=>JSON.stringify([S.cur,...['#fTitre','#fSous','#fTypeD','#fClasseur','#fParent','#fStatut','#fTags','#fStruct'].map(id=>$(id).value),docCoul(),editor.getMarkdown().replace(/\s+$/,'')]);
 function onEdit(){$('#saveInfo').textContent='Modifié…';clearTimeout(editT);editT=setTimeout(saveCur,700);}
 async function saveCur(){
   if(!S.cur||base===null)return;const r=docRec(S.cur);if(!r)return;
@@ -1223,13 +1259,13 @@ const docCoul=()=>$('#fCoul').dataset.on?$('#fCoul').value:'';
 function setCoul(v){const i=$('#fCoul');if(/^#[0-9a-f]{6}$/i.test(v||'')){i.value=v.toLowerCase();i.dataset.on='1';}else{i.value=S.charte.couleur_principale;delete i.dataset.on;}$('#fCoulX').hidden=!i.dataset.on;if(window.applyCharteStyle)applyCharteStyle();}
 $('#fCoul').addEventListener('input',()=>{$('#fCoul').dataset.on='1';$('#fCoulX').hidden=false;applyCharteStyle();onEdit();});
 $('#fCoulX').onclick=()=>{setCoul('');onEdit();};
-['#fTypeD','#fStatut'].forEach(id=>$(id).addEventListener('change',()=>{onEdit();if(id==='#fTypeD')renderLie(curParts().meta);}));
+['#fTypeD','#fStatut','#fParent'].forEach(id=>$(id).addEventListener('change',()=>{onEdit();if(id==='#fTypeD')renderLie(curParts().meta);}));
 $('#fTitre').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#fSous').focus();}});
 $('#fSous').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();editor.focus();}});
 
 async function createDoc(type,o){
   o=o||{};const titre=o.titre||(type==='fiche'?'Nouvelle fiche action':'Nouveau dossier');const slug=uniqueSlug(o.slugBase||titre+'-'+new Date().toISOString().slice(0,10));
-  const meta={titre,sous_titre:o.sous_titre||'',type,classeur:o.classeur!=null?o.classeur:(S.filter.cl&&S.filter.cl!=='__none'?S.filter.cl:''),statut:'brouillon',etiquettes:o.etiquettes||[],cree:nowIso().slice(0,10),modifie:nowIso(),lie:o.lie||''};
+  const meta={titre,sous_titre:o.sous_titre||'',type,classeur:o.classeur!=null?o.classeur:(S.filter.cl&&S.filter.cl!=='__none'?S.filter.cl:''),statut:'brouillon',etiquettes:o.etiquettes||[],cree:nowIso().slice(0,10),modifie:nowIso(),lie:o.lie||'',parent:o.parent||''};
   await storeRec({slug,path:`docs/${slug}.md`,sha:null,raw:buildDoc(meta,o.body||''),dirty:true});
   renderSide();location.hash='#'+slug;schedulePush(2500);
   setTimeout(()=>{if(!o.body){$('#fTitre').focus();$('#fTitre').select();}},150);return slug;
@@ -1250,7 +1286,7 @@ $('#bFiche').onclick=async()=>{
   toast('Fiche action créée à partir du dossier — à resserrer pour tenir sur une page');
 };
 function cut(s,n){s=s.replace(/\s+/g,' ').trim();if(s.length<=n)return s;const c=s.slice(0,n);return c.slice(0,c.lastIndexOf(' '))+'…';}
-$('#bDup').onclick=async()=>{await saveCur();const {meta,body}=curParts();await createDoc(meta.type,{titre:meta.titre+' (copie)',sous_titre:meta.sous_titre,classeur:meta.classeur,etiquettes:meta.etiquettes,body});};
+$('#bDup').onclick=async()=>{await saveCur();const {meta,body}=curParts();await createDoc(meta.type,{titre:meta.titre+' (copie)',sous_titre:meta.sous_titre,classeur:meta.classeur,parent:meta.parent,etiquettes:meta.etiquettes,body});};
 $('#bDel').onclick=async()=>{const r=docRec(S.cur);if(!r)return;const t=parseDoc(r.raw).meta;if(!confirm(`Supprimer « ${t.titre} » ?\n\nIl restera récupérable dans l’historique GitHub.`))return;
   if(t.public){try{await unpublish(S.cur,t.public);}catch(e){}}
   if(r.sha){await storeRec(Object.assign({},r,{deleted:true,dirty:true}));}else{S.docs.delete(r.slug);await idb.del('doc:'+r.slug);}
@@ -1268,7 +1304,7 @@ try{setOpts(localStorage.getItem('atelierDossiers.options')==='1');}catch(e){set
   // propriétés : on range les champs et boutons existants dans les rubriques de droite
   const lab=(t,el)=>{const l=document.createElement('label');l.append(t,el);return l;};
   const D=$('#sec-doc');D.append(lab('Sous-titre',$('#fSous')));
-  ['#fStruct','#fClasseur','#fStatut','#fTags','#fCoul'].forEach(id=>D.appendChild($(id).closest('label')));
+  ['#fStruct','#fClasseur','#fParent','#fStatut','#fTags','#fCoul'].forEach(id=>D.appendChild($(id).closest('label')));
   const E=$('#sec-export'),eb=document.createElement('div');eb.className='btns';['#bPdf','#bWord','#bPdfS','#bImgS','.selRat','#bPublish','#bAddr'].forEach(id=>eb.appendChild($(id)));E.append(eb,$('#pubBox'));{const sa=$('#sec-apercu');sa.className='';sa.style.cssText='border-top:1px solid #e2e0da;margin-top:8px;padding-top:6px';E.append(sa);const o=document.querySelector('[data-sec=apercu]');if(o)o.remove();}
   const G=$('#sec-gestion'),gb=document.createElement('div');gb.className='btns';['#bDup','#bHist','#bDel'].forEach(id=>gb.appendChild($(id)));G.appendChild(gb);
   const P=$('#sec-plan');P.innerHTML='<div id="plan"></div>';
