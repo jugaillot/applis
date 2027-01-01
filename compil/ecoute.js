@@ -55,14 +55,19 @@ const PV='fr_FR-siwis-medium',PVN='piper';
 let PL=null,PS=null,PA=null,PC=new Map(),PBUSY=false;
 const usePiper=()=>load()._voix===PVN;
 function pstat(t){let e=$('#ttsPst');if(!e){e=document.createElement('span');e.id='ttsPst';e.style.cssText='font-size:12px;color:#77756f';$('#ttsVoice').parentNode.appendChild(e);}e.textContent=t||'';}
+let PSTAGE='';
 async function pready(){
   if(PS)return PS;
+  PSTAGE='chargement du moteur';
   if(!PL)PL=await import('../lib/piper/piper.js');
-  const done=(await PL.stored().catch(()=>[])).includes(PV);
-  if(!done&&!confirm('Télécharger la voix embarquée (environ 60 Mo, une seule fois, puis gardée sur le téléphone) ?\n\nConnecte-toi en Wi-Fi si possible.'))throw new Error('annulé');
-  pstat('Téléchargement de la voix… 0 %');
+  PSTAGE='recherche de la voix sur l’appareil';
+  const done=(await PL.stored().catch(()=>[])).includes(PV),asked=load()._pvok===1;
+  if(!done&&!asked&&!confirm('Télécharger la voix embarquée (environ 60 Mo, une seule fois, puis gardée sur le téléphone) ?\n\nConnecte-toi en Wi-Fi si possible.'))throw new Error('annulé');
+  setPref('pvok',1);
+  PSTAGE='téléchargement / démarrage de la voix';
+  pstat(done?'Démarrage de la voix…':'Téléchargement de la voix… 0 %');
   PS=await PL.TtsSession.create({voiceId:PV,progress:p=>{if(p&&p.total&&!/inference/i.test(p.url||''))pstat('Téléchargement de la voix… '+Math.round(p.loaded*100/p.total)+' %');}});
-  pstat('');return PS;}
+  PSTAGE='';pstat('');return PS;}
 async function psynth(t){
   const s=await pready();const blob=await s.predict(t);return URL.createObjectURL(blob);}
 function pstop(){try{if(PA){PA.onended=null;PA.onerror=null;PA.pause();PA=null;}}catch(e){}}
@@ -82,7 +87,7 @@ async function speakPiper(tok){
   }catch(e){
     PBUSY=false;if(tok!==E.tok)return;
     if(String(e&&e.message)==='annulé'){pfallback('Voix embarquée non téléchargée : voix du téléphone remise.');}
-    else{console.error(e);pfallback('La voix embarquée n’a pas pu démarrer (connexion ?). Voix du téléphone remise.');}
+    else{console.error(e);const m=String(e&&(e.message||e)).slice(0,300);pfallback('La voix embarquée n’a pas pu démarrer. Voix du téléphone remise.');alert('Voix embarquée — échec à l’étape : '+PSTAGE+'\n\n'+m+'\n\n(Envoie-moi une capture de ce message.)');}
     E.tok++;speak();}
 }
 function fillVoices(){const sel=$('#ttsVoice'),v=sortV(voices()),cur=voice();sel.innerHTML='';
@@ -155,7 +160,7 @@ $('#ttsRate').onchange=e=>{setPref('vitesse',+e.target.value);if(E.on&&!E.paused
 $('#ttsVoice').onchange=e=>{setPref('voix',e.target.value);if(E.on&&!E.paused)speak();};
 $('#ttsRate').addEventListener('change',()=>{if(PA)PA.playbackRate=+$('#ttsRate').value||1;});
 /* essayer la voix choisie + aide pour en installer d'autres (un site ne peut pas en ajouter : ce sont les voix de l'appareil) */
-$('#ttsTry').onclick=async()=>{if(usePiper()){try{pstop();const u=await psynth('Bonjour, voici un exemple de lecture avec cette voix.');const a=new Audio(u);PA=a;a.play();}catch(e){pfallback('La voix embarquée n’a pas pu démarrer.');}return;}try{SY.cancel();const u=new SpeechSynthesisUtterance('Bonjour, voici un exemple de lecture avec cette voix.'),v=voice();if(v){u.voice=v;u.lang=v.lang}else u.lang='fr-FR';u.rate=+($('#ttsRate').value||1);SY.speak(u)}catch(e){}};
+$('#ttsTry').onclick=async()=>{if(usePiper()){try{pstop();const u=await psynth('Bonjour, voici un exemple de lecture avec cette voix.');const a=new Audio(u);PA=a;a.play();}catch(e){const m=String(e&&(e.message||e)).slice(0,300);pfallback('La voix embarquée n’a pas pu démarrer.');alert('Voix embarquée — échec à l’étape : '+PSTAGE+'\n\n'+m);}return;}try{SY.cancel();const u=new SpeechSynthesisUtterance('Bonjour, voici un exemple de lecture avec cette voix.'),v=voice();if(v){u.voice=v;u.lang=v.lang}else u.lang='fr-FR';u.rate=+($('#ttsRate').value||1);SY.speak(u)}catch(e){}};
 $('#ttsMore').onclick=()=>{const d=document.createElement('dialog');d.style.cssText='max-width:440px;border:0;border-radius:14px;padding:18px 20px;line-height:1.5;font:14px system-ui,sans-serif';
   d.innerHTML='<b style="font-size:16px">Avoir d’autres voix françaises</b><p>Les voix viennent de ton appareil : La Suite affiche toutes celles qui sont installées (' +voices().length+' en ce moment).</p><p><b>Sur ordinateur Windows</b> : ouvre La Suite dans <b>Microsoft Edge</b>. Il propose gratuitement plusieurs voix françaises « naturelles » (France, Belgique, Suisse, Canada), bien moins robotiques.</p><p><b>Sur Android</b> : Paramètres › Système › Langues et saisie › Synthèse vocale › moteur <b>Google</b> › Installer les données vocales › Français : plusieurs voix (I, II, III…) apparaissent ensuite ici.</p><p style="font-size:12px;color:#55534d"><b>Voix vues par ton navigateur</b> ('+SY.getVoices().length+' au total) : '+(SY.getVoices().map(v=>v.name.replace(/</g,'')+' · '+v.lang).join(' ; ')||'aucune')+'</p><p style="color:#77756f">Après l’installation, recharge l’appli : les nouvelles voix s’ajoutent à la liste.</p><div style="text-align:right"><button class="btn" id="vmOk">Fermer</button></div>';
   document.body.appendChild(d);d.querySelector('#vmOk').onclick=()=>d.close();d.addEventListener('close',()=>d.remove());d.showModal();};
