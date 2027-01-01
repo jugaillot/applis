@@ -196,7 +196,7 @@ function lvInfo(dm){var g=grow(dm),i=0;g.pts+=baseLv(dm);for(var j=0;j<LV.length
 function plantN(dm,sz){var L=lvInfo(dm);
  return '<svg width="'+sz+'" height="'+sz+'" aria-hidden="true" style="flex:none;'+(L.soif?'opacity:.55;filter:saturate(.5)':'')+'" class="'+(T.pop===dm?'pop':'')+'"><use href="#'+LVS[L.i]+'"/></svg>'}
 function lvBar(dm){var L=lvInfo(dm),pc=L.to?Math.round((L.pts-L.from)/(L.to-L.from)*100):100;
- return '<div class="lvb"><div class="lvt"><b style="color:'+LVC[L.i]+'">Niveau '+L.n+' · '+L.nom+'</b><span>'+(L.to?(L.pts-L.from)+'/'+(L.to-L.from)+' vers '+L.next:'au sommet')+'</span></div><div class="lvbar"><i style="width:'+pc+'%;background:'+LVC[L.i]+'"></i></div>'+(L.soif?'<div class="mut" style="margin-top:3px">💧 Elle a soif : rien depuis 2 semaines</div>':'')+'</div>'}
+ return '<div class="lvb"><div class="lvt"><b style="color:'+LVC[L.i]+'">Niveau '+L.n+' · '+L.nom+'</b><span>'+(L.to?'💧 '+(L.pts-L.from)+'/'+(L.to-L.from)+' gouttes vers '+L.next:'🌸 niveau maximum')+'</span></div><div class="lvbar"><i style="width:'+pc+'%;background:'+LVC[L.i]+'"></i></div>'+(L.soif?'<div class="mut" style="margin-top:3px">💧 Elle a soif : rien depuis 2 semaines</div>':'')+'</div>'}
 function lvLadder(dm){var L=lvInfo(dm);
  return '<div class="lvl">'+LV.map(function(x,i){return '<div class="lvs'+(i===L.i?' on':'')+(i<L.i?' done':'')+'" style="'+(i===L.i?'border-color:'+LVC[i]:'')+'"><svg width="34" height="34" aria-hidden="true"><use href="#'+LVS[i]+'"/></svg><b>'+(i+1)+'</b><span>'+x[1]+'</span><em>'+(x[0]?x[0]+' gouttes':'départ')+'</em></div>'}).join('')+'</div>'}
 function waterMsg(dm,before){var a=lvInfo(dm);T.pop=dm;setTimeout(function(){T.pop=null},1500);
