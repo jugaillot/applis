@@ -184,7 +184,8 @@ function grow(dm){var p=P(),pts=0,last='';
   if(n){pts+=Math.min(n,3);if(k>last)last=k}}
  for(var q in p.pas){var s=p.pas[q];if(s.dom!==dm)continue;(s.res||[]).forEach(function(r){pts+=2;if(r.d>last)last=r.d})}
  return {pts:pts,last:last}}
-function lvInfo(dm){var g=grow(dm),i=0;for(var j=0;j<LV.length;j++)if(g.pts>=LV[j][0])i=j;
+function baseLv(dm){var e=dnvOf(dm);return e?LV[Math.max(0,Math.min(4,Math.ceil(dnvV(e)/2)-1))][0]:0}
+function lvInfo(dm){var g=grow(dm),i=0;g.pts+=baseLv(dm);for(var j=0;j<LV.length;j++)if(g.pts>=LV[j][0])i=j;
  var nx=LV[i+1];return {i:i,n:i+1,nom:LV[i][1],pts:g.pts,from:LV[i][0],to:nx?nx[0]:null,next:nx?nx[1]:null,last:g.last,soif:g.pts>0&&g.last&&ago(g.last)>=14}}
 function plantN(dm,sz){var L=lvInfo(dm);
  return '<svg width="'+sz+'" height="'+sz+'" aria-hidden="true" style="flex:none;'+(L.soif?'opacity:.55;filter:saturate(.5)':'')+'" class="'+(T.pop===dm?'pop':'')+'"><use href="#'+LVS[L.i]+'"/></svg>'}
@@ -336,7 +337,7 @@ function vSoir(f){
 function vJardin(){
  var h='';
  if(T.dom){var c=cat(T.dom),st=statsD(c.id),o=pairs(c.id),ids=(C.domI[c.id]||[]).map(function(x){return x.i});for(var k in o)if(ids.indexOf(k)<0)ids.push(k);
-  h+='<button class="btn ghost" data-a="retour">← Mon chemin</button><div class="card" style="margin-top:10px"><div style="display:flex;gap:12px;align-items:center">'+plantN(c.id,64)+'<div style="flex:1"><h2 style="margin:0">'+esc(c.nom)+'</h2><span class="mut">'+(dnvOf(c.id)?DNV[dnvOf(c.id).r][1]:'Pas encore évalué')+'</span></div></div>'+lvBar(c.id)+lvLadder(c.id)+'<p class="mut" style="margin:4px 0 0">Une goutte = un moment nourrissant noté dans ce domaine (3 par jour au plus). Un petit pas tenté = 2 gouttes.</p><hr style="border:0;border-top:1px solid var(--line);margin:12px 0">'+dnvChips(c.id)+'<p class="mut" style="margin:10px 0 0">30 derniers jours : '+st.t+' fois gratté · '+st.n+' fois nourri</p>'+
+  h+='<button class="btn ghost" data-a="retour">← Mon chemin</button><div class="card" style="margin-top:10px"><div style="display:flex;gap:12px;align-items:center">'+plantN(c.id,64)+'<div style="flex:1"><h2 style="margin:0">'+esc(c.nom)+'</h2><span class="mut">'+(dnvOf(c.id)?DNV[dnvOf(c.id).r][1]:'Pas encore évalué')+'</span></div></div>'+lvBar(c.id)+lvLadder(c.id)+'<p class="mut" style="margin:4px 0 0">Ta plante part du niveau de ta note : un domaine qui va très bien démarre haut. Ensuite chaque moment nourrissant noté ici = 1 goutte (3 par jour au plus), un petit pas tenté = 2 gouttes.</p><hr style="border:0;border-top:1px solid var(--line);margin:12px 0">'+dnvChips(c.id)+'<p class="mut" style="margin:10px 0 0">30 derniers jours : '+st.t+' fois gratté · '+st.n+' fois nourri</p>'+
    '<p class="mut" style="margin:12px 0 4px">Ses besoins sont-ils nourris ?</p>'+
    ids.map(function(id){var n=need(id),x=o[id]||{t:0,n:0},stt=x.t>x.n?['à nourrir','#fbeaf0','#72243e']:(x.n>0?['nourri','#eaf3de','#27500a']:['pas encore exploré','#f1efe8','#5f5e5a']);
     return '<div class="ent"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-weight:500">'+esc(n.nom)+'</b><span class="pill" style="background:'+stt[1]+';color:'+stt[2]+';margin:0">'+stt[0]+'</span></div><span class="mut">'+esc(lab(c.id,id))+'</span><br><span class="mut">'+x.t+' fois gratté · nourri '+x.n+' fois</span>'+ailleurs(c.id,id)+'<div><button class="chip" style="margin-top:6px" data-a="nfind" data-v="'+id+'|'+c.id+'">Chercher comment le nourrir</button></div></div>'}).join('')+'</div>';
