@@ -114,6 +114,11 @@ $('#ttsPrev').onclick=()=>step(-1);$('#ttsNext').onclick=()=>step(1);
 $('#ttsStop').onclick=stop;
 $('#ttsRate').onchange=e=>{setPref('vitesse',+e.target.value);if(E.on&&!E.paused)speak();};
 $('#ttsVoice').onchange=e=>{setPref('voix',e.target.value);if(E.on&&!E.paused)speak();};
+/* essayer la voix choisie + aide pour en installer d'autres (un site ne peut pas en ajouter : ce sont les voix de l'appareil) */
+$('#ttsTry').onclick=()=>{try{SY.cancel();const u=new SpeechSynthesisUtterance('Bonjour, voici un exemple de lecture avec cette voix.'),v=voice();if(v){u.voice=v;u.lang=v.lang}else u.lang='fr-FR';u.rate=+($('#ttsRate').value||1);SY.speak(u)}catch(e){}};
+$('#ttsMore').onclick=()=>{const d=document.createElement('dialog');d.style.cssText='max-width:440px;border:0;border-radius:14px;padding:18px 20px;line-height:1.5;font:14px system-ui,sans-serif';
+  d.innerHTML='<b style="font-size:16px">Avoir d’autres voix françaises</b><p>Les voix viennent de ton appareil : La Suite affiche toutes celles qui sont installées (' +voices().length+' en ce moment).</p><p><b>Sur ordinateur Windows</b> : ouvre La Suite dans <b>Microsoft Edge</b>. Il propose gratuitement plusieurs voix françaises « naturelles » (France, Belgique, Suisse, Canada), bien moins robotiques.</p><p><b>Sur Android</b> : Paramètres › Système › Langues et saisie › Synthèse vocale › moteur <b>Google</b> › Installer les données vocales › Français : plusieurs voix (I, II, III…) apparaissent ensuite ici.</p><p style="color:#77756f">Après l’installation, recharge l’appli : les nouvelles voix s’ajoutent à la liste.</p><div style="text-align:right"><button class="btn" id="vmOk">Fermer</button></div>';
+  document.body.appendChild(d);d.querySelector('#vmOk').onclick=()=>d.close();d.addEventListener('close',()=>d.remove());d.showModal();};
 mediaKeys();
 window.addEventListener('pagehide',remember);
 window.__ecoute={stop,E,sentences};
