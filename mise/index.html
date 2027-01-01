@@ -418,10 +418,12 @@ const GAP=14;// mm entre les pages
 function pageTop(i){let y=10;for(let k=0;k<i;k++)y+=S.doc.page.h+GAP;return y;}
 function imgURL(key){const o=IMG.get(key);return o?o.url:'';}
 function dashAttr(it){const w=Math.max(it.sw||0.5,0.1);return it.dash==='d'?` stroke-dasharray="${w*4} ${w*2.5}"`:it.dash==='p'?` stroke-dasharray="0 ${w*2}"`:'';}
+function txinStyle(it){const pad=it.pad||0,sx=it.csx||1,sy=it.csy||1;const va=it.va==='ctr'?'display:flex;flex-direction:column;justify-content:safe center;':it.va==='b'?'display:flex;flex-direction:column;justify-content:safe flex-end;':'';
+  return `left:${pad}mm;top:${pad}mm;width:calc((100% - ${pad*2}mm)/${sx});height:calc((100% - ${pad*2}mm)/${sy});${sx!==1||sy!==1?`transform:scale(${sx},${sy});transform-origin:0 0;`:''}${va}${it.tsw&&it.tstroke&&it.tstroke!=='none'?`-webkit-text-stroke:${it.tsw}mm ${it.tstroke};paint-order:stroke fill;`:''}`;}
 function itemHTML(it){
   const st=`left:${it.x}mm;top:${it.y}mm;width:${it.w}mm;height:${it.h}mm;${it.rot||it.fx||it.fy?`transform:${it.rot?`rotate(${it.rot}deg)`:''}${it.fx||it.fy?` scale(${it.fx?-1:1},${it.fy?-1:1})`:''};`:''}${it.op!=null&&it.op<100?`opacity:${it.op/100};`:''}`;
   const box=(it.fill&&it.fill!=='none'?`background:${it.fill};`:'')+(it.sw&&it.stroke&&it.stroke!=='none'?`box-shadow:inset 0 0 0 ${it.sw}mm ${it.stroke};`:'')+(it.rad?`border-radius:${it.rad}mm;`:'');
-  if(it.type==='text'){const pad=it.pad||0;const va=it.va==='ctr'?'display:flex;flex-direction:column;justify-content:safe center;':it.va==='b'?'display:flex;flex-direction:column;justify-content:safe flex-end;':'';return `<div class="it tx" data-id="${it.id}" style="${st}${box}--pad2:${pad*2}mm"><div class="txin" style="left:${pad}mm;top:${pad}mm;width:calc(100% - ${pad*2}mm);height:calc(100% - ${pad*2}mm);${va}${it.tsw&&it.tstroke&&it.tstroke!=='none'?`-webkit-text-stroke:${it.tsw}mm ${it.tstroke};paint-order:stroke fill;`:''}"></div></div>`;}
+  if(it.type==='text'){const pad=it.pad||0;return `<div class="it tx" data-id="${it.id}" style="${st}${box}--pad2:${pad*2}mm"><div class="txin" style="${txinStyle(it)}"></div></div>`;}
   if(it.type==='path')return VT.html(it,st);
   if(it.type==='table')return TB.html(it,st);
   if(it.type==='rect')return `<div class="it" data-id="${it.id}" style="${st}${box}"></div>`;
@@ -434,7 +436,7 @@ function itemHTML(it){
   return '';
 }
 /* image dans son cadre : s = échelle par rapport au remplissage, ox/oy = décalage du centre (mm) */
-function imgGeom(it,o){const cover=Math.max(it.w/o.w,it.h/o.h);const k=cover*(it.s||1);const w=o.w*k,h=o.h*k;return {w,h,x:(it.w-w)/2+(it.ox||0),y:(it.h-h)/2+(it.oy||0),k};}
+function imgGeom(it,o){const ax=it.ax||1,ay=it.ay||1;const cover=Math.max(it.w/(o.w*ax),it.h/(o.h*ay));const k=cover*(it.s||1);const w=o.w*k*ax,h=o.h*k*ay;return {w,h,x:(it.w-w)/2+(it.ox||0),y:(it.h-h)/2+(it.oy||0),k};}
 function guidesHTML(){const P=S.doc.page;const [mt,mr,mb,ml]=P.m;let h=`<i style="left:${ml}mm;top:${mt}mm;width:${P.w-ml-mr}mm;height:${P.h-mt-mb}mm;border-width:.25mm"></i>`;
   const n=Math.max(1,P.cols|0),cw=(P.w-ml-mr-(n-1)*P.gut)/n;
   for(let i=1;i<n;i++){const x=ml+i*cw+(i-1)*P.gut;h+=`<i style="left:${x}mm;top:${mt}mm;height:${P.h-mt-mb}mm;width:${P.gut}mm;border-left-width:.25mm;border-right-width:.25mm"></i>`;}
@@ -582,7 +584,7 @@ function drawSelLite(){// pendant un déplacement : on ne redessine que les cadr
 function bbox(arr){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;arr.forEach(a=>{x0=Math.min(x0,a.x);y0=Math.min(y0,a.y);x1=Math.max(x1,a.x+a.w);y1=Math.max(y1,a.y+a.h);});return {x:x0,y:y0,w:x1-x0,h:y1-y0};}
 function startResize(e,h){
   e.preventDefault();e.stopPropagation();const it=selItems()[0];if(!it)return;const pi=pageOf(it.id);
-  const o={x:it.x,y:it.y,w:it.w,h:it.h,s:it.s};const a=(it.rot||0)*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);
+  const o={x:it.x,y:it.y,w:it.w,h:it.h,s:it.s,csx:it.csx||1,csy:it.csy||1,ax:it.ax||1,ay:it.ay||1,ox:it.ox||0,oy:it.oy||0,sw:it.sw};const a=(it.rot||0)*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);
   const [mx,my]=toMM(e.clientX,e.clientY,pi);const L=snapLines(pi,new Set([it.id]));const thr=6/(S.zoom*PXMM);
   const keep=it.type==='svg'||(it.type==='image'&&false);
   const mv=ev=>{const [x,y]=toMM(ev.clientX,ev.clientY,pi);let gx=x-mx,gy=y-my;
@@ -597,7 +599,12 @@ function startResize(e,h){
     let nw=r-l,nh=b-t;if(it.type==='line'){if(nw<0){nw=-nw;[l,r]=[r,l];it.dir=it.dir?0:1;}if(nh<0){nh=-nh;[t,b]=[b,t];it.dir=it.dir?0:1;}}
     const lcx=(l+r)/2,lcy=(t+b)/2;const cx=o.x+o.w/2+lcx*ca-lcy*sa,cy=o.y+o.h/2+lcx*sa+lcy*ca;
     it.w=nw;it.h=nh;it.x=cx-nw/2;it.y=cy-nh/2;
-    const e2=itemEl(it.id);if(it.type==='image'||it.type==='line'){if(e2)e2.outerHTML=itemHTML(it);}else moveEl(it);
+    const fx=nw/o.w,fy=nh/o.h,prop=ev.shiftKey&&h.length===2;// Ctrl = le contenu suit en se déformant ; Maj (coin) = le contenu suit en gardant ses proportions
+    if(ev.ctrlKey||prop){
+      if(it.type==='text'){it.csx=o.csx*fx;it.csy=o.csy*fy;}
+      else if(it.type==='image'){it.ax=o.ax*fx;it.ay=o.ay*fy;it.ox=o.ox*fx;it.oy=o.oy*fy;}
+      else if(prop&&o.sw&&it.type!=='table')it.sw=Math.round(o.sw*fx*100)/100;}
+    const e2=itemEl(it.id);if(it.type==='image'||it.type==='line'){if(e2)e2.outerHTML=itemHTML(it);}else{moveEl(it);if(it.type==='text'&&e2){const ti=e2.querySelector('.txin');if(ti)ti.style.cssText=txinStyle(it);}}
     if(it.type==='text')flowAll();drawSelLite();};
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);commit();};
   addEventListener('pointermove',mv);addEventListener('pointerup',up);
@@ -759,7 +766,7 @@ function startImgPan(e){e.preventDefault();const it=findItem(S.imgEdit);const pi
 function clampImg(it){const o=IMG.get(it.key);if(!o)return;const g=imgGeom(it,{w:o.w,h:o.h});const mx=Math.max(0,(g.w-it.w)/2),my=Math.max(0,(g.h-it.h)/2);
   if((it.s||1)>=1){it.ox=Math.max(-mx,Math.min(mx,it.ox||0));it.oy=Math.max(-my,Math.min(my,it.oy||0));}}
 function fitImage(it,mode){const o=IMG.get(it.key);if(!o)return;const cover=Math.max(it.w/o.w,it.h/o.h),contain=Math.min(it.w/o.w,it.h/o.h);
-  if(mode==='fill'){it.s=1;it.ox=0;it.oy=0;}if(mode==='fit'){it.s=contain/cover;it.ox=0;it.oy=0;}if(mode==='frame'){it.h=it.w*o.h/o.w;it.s=1;it.ox=0;it.oy=0;}commit();}
+  it.ax=1;it.ay=1;if(mode==='fill'){it.s=1;it.ox=0;it.oy=0;}if(mode==='fit'){it.s=contain/cover;it.ox=0;it.oy=0;}if(mode==='frame'){it.h=it.w*o.h/o.w;it.s=1;it.ox=0;it.oy=0;}commit();}
 
 /* =====================================================================
    Texte qui suit d'un cadre à l'autre
