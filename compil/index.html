@@ -339,6 +339,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
     <span class="sp"></span>
     <button class="btn sm" id="rdZo" title="Réduire la page">−</button><span id="rdZl" style="min-width:42px;text-align:center">100 %</span><button class="btn sm" id="rdZi" title="Agrandir la page">+</button>
     <button class="btn" id="rdTts" title="Lire le texte à voix haute, à partir de la page affichée">🔊 Écouter</button>
+    <button class="btn" id="rdFs" title="Plein écran">⛶ Plein écran</button>
     <button class="btn" id="rdTog" title="Tous les passages surlignés et les notes">📑 Passages <b id="rdCnt">0</b></button>
   </div>
   <div id="rdTtsBar" hidden>
@@ -1705,7 +1706,7 @@ AtelierDrop.init({app:'compil',addInput:'#fIn',own:true,accept:f=>ext(f)==='pdf'
 <script src="../lib/help.js"></script>
 <script src="../lib/fs.js"></script>
 <script>AtelierHelp.init(Object.assign({app:"compil"},{"title": "La Suite PDF", "sections": [{"title": "Pages", "keys": [["Z", "Loupe : tracer un cadre pour zoomer dessus, clic : zoom avant, Alt + clic : zoom arrière ; ses options (−, +, Ajuster à la fenêtre, 100 %) s’affichent au-dessus"], ["Molette / Alt / Ctrl", "Molette : défilement vertical · Alt + molette : zoom · Ctrl + molette : horizontal · Ctrl + 0 : ajuster"], ["Double-clic sur un texte du PDF", "Le modifier : l’ancien texte est recouvert de la couleur du papier, le nouveau s’écrit à sa place"], ["F", "Voir le document en plein écran (flèches : pages, Z : largeur / page entière, Alt + molette ou deux doigts : zoom, 0 : zoom normal, Échap : sortir)"], ["Clic", "Sélectionner une page"], ["Maj + clic", "Sélectionner une plage"], ["Ctrl + clic", "Ajouter / retirer une page"], ["Glisser", "Réordonner les pages"], ["Ctrl + A", "Tout sélectionner"], ["Suppr", "Supprimer les pages sélectionnées"], ["Déposer des fichiers", "Ajouter des PDF ou images"], ["Double-clic sur une page", "Rogner la page et régler ses niveaux"]]}, {"title": "Réglages", "params": [["Pages par feuille", "1 à 8 cases par feuille ; l’orientation automatique choisit celle qui donne les plus grandes pages."], ["Pages à la suite / Répéter", "À la suite : les pages se suivent. Répéter : chaque feuille est remplie de copies d’une même page."], ["Ordre de lecture", "En lignes (gauche → droite puis dessous) ou en colonnes."], ["Marge / espacement", "Bord de la feuille et espace entre les cases, en mm."], ["Ajuster / Taille réelle", "Ajuster remplit la case. Taille réelle garde le 100 % si la page tient (images comptées à 300 dpi)."], ["Rogner", "Double-clic sur une page : tire le cadre ou saisis les marges à enlever (en mm). Le PDF reste vectoriel."], ["Niveaux", "Noir, gris moyens (gamma) et blanc, comme dans Photoshop ; « Niveaux auto » étire le contraste ; option noir et blanc. Une page PDF retouchée est convertie en image 300 dpi."]]}, {"title": "Sortie", "text": "Exporter PDF conserve les pages des PDF d’origine en vectoriel. « Une page par fichier » enregistre chaque feuille dans un PDF séparé. Imprimer… génère le même PDF et ouvre l’impression du navigateur."}]}));</script>
-<div id="fsView" hidden><div id="fsPages"></div><div id="fsBar"><button id="fsPrev" title="Page précédente (←)">‹</button><span id="fsNum"></span><button id="fsNext" title="Page suivante (→)">›</button><button id="fsFit" title="Ajuster : page entière / largeur (Z)">Largeur</button><button id="fsClose" title="Quitter (Échap)">✕</button></div></div>
+<div id="fsView" hidden><div id="fsPages"></div><div id="fsBar"><button id="fsPrev" title="Page précédente (←)">‹</button><span id="fsNum"></span><button id="fsNext" title="Page suivante (→)">›</button><button id="fsFit" title="Ajuster : page entière / largeur (Z)">Largeur</button><button id="fsAnn" title="Surligner des passages et ajouter des notes (mode Lecture, à cette page)">🖍 Annoter</button><button id="fsClose" title="Quitter (Échap)">✕</button></div></div>
 <style>
 #fsView{position:fixed;inset:0;z-index:200;background:#000}
 #fsView:not(.show):not(.wide){cursor:none}
@@ -1750,7 +1751,7 @@ AtelierDrop.init({app:'compil',addInput:'#fIn',own:true,accept:f=>ext(f)==='pdf'
   function cur(){const ds=[...P.querySelectorAll('.fp')];const mid=P.scrollTop+P.clientHeight/2;let i=0;ds.forEach((d,k)=>{if(d.offsetTop<=mid)i=k;});return i;}
   function num(){if(!pdf)return;$('#fsNum').textContent=(cur()+1)+' / '+pdf.numPages;}
   function go(k){const ds=P.querySelectorAll('.fp');const i=Math.max(0,Math.min(ds.length-1,cur()+k));ds[i].scrollIntoView({behavior:'smooth',block:'start'});}
-  async function close(){if(V.hidden)return;V.hidden=true;Zf=1;P.style.setProperty('--z',1);P.classList.remove('zoomed');if(obs)obs.disconnect();P.innerHTML='';try{if(pdf)pdf.destroy();}catch(e){}pdf=null;try{if(document.fullscreenElement)await document.exitFullscreen();}catch(e){}}
+  async function close(keepFs){if(V.hidden)return;V.hidden=true;Zf=1;P.style.setProperty('--z',1);P.classList.remove('zoomed');if(obs)obs.disconnect();P.innerHTML='';try{if(pdf)pdf.destroy();}catch(e){}pdf=null;if(keepFs!==true){try{if(document.fullscreenElement)await document.exitFullscreen();}catch(e){}}}
   /* zoom : Alt + molette (ordinateur), deux doigts (mobile), + / − / 0 au clavier */
   let Zf=1,zT=0;
   function redraw(){clearTimeout(zT);zT=setTimeout(()=>P.querySelectorAll('.fp').forEach(d=>{d._w=0;const r=d.getBoundingClientRect();if(r.bottom>-innerHeight&&r.top<2*innerHeight)draw(d);}),150);}
@@ -1764,7 +1765,11 @@ AtelierDrop.init({app:'compil',addInput:'#fIn',own:true,accept:f=>ext(f)==='pdf'
   P.addEventListener('touchmove',e=>{if(e.touches.length!==2||!pd)return;e.preventDefault();const d=dist(e.touches);zoomAt(d/pd,(e.touches[0].clientX+e.touches[1].clientX)/2,(e.touches[0].clientY+e.touches[1].clientY)/2);pd=d;},{passive:false});
   P.addEventListener('touchend',e=>{if(e.touches.length<2)pd=0;},{passive:true});
   function flash(){V.classList.add('show');clearTimeout(hideT);hideT=setTimeout(()=>V.classList.remove('show'),1800);}
-  $('#bFull').onclick=open;$('#fsClose').onclick=close;$('#fsPrev').onclick=()=>go(-1);$('#fsNext').onclick=()=>go(1);
+  $('#bFull').onclick=open;$('#fsClose').onclick=()=>close();
+  /* Annoter : on passe au mode Lecture (surligner, notes) sur la page affichée, toujours en plein écran */
+  $('#fsAnn').onclick=()=>{const p=S.pages[cur()];close(true);const old=S.sel;if(p)S.sel=new Set([p.uid]);$('#bRead').click();S.sel=old;
+    const r=document.getElementById('rdr');const go=()=>{try{if(r&&r.requestFullscreen)r.requestFullscreen().catch(()=>{});}catch(e){}};
+    if(document.fullscreenElement){document.exitFullscreen().then(go).catch(go);}else go();};$('#fsPrev').onclick=()=>go(-1);$('#fsNext').onclick=()=>go(1);
   $('#fsFit').onclick=()=>{zoomReset();V.classList.toggle('wide');$('#fsFit').textContent=V.classList.contains('wide')?'Page entière':'Largeur';P.querySelectorAll('.fp').forEach(d=>{d._w=0;});setTimeout(()=>P.querySelectorAll('.fp').forEach(d=>{const r=d.getBoundingClientRect();if(r.bottom>-innerHeight&&r.top<2*innerHeight)draw(d);}),50);};
   P.addEventListener('scroll',()=>{num();flash();});V.addEventListener('mousemove',flash);
   /* présentation : clic = page suivante (tiers gauche = page précédente) */
@@ -2189,8 +2194,11 @@ function open(){
   const first=S.pages.findIndex(p=>S.sel.has(p.uid));RD.on=true;window.RDON=true;$r('#rdr').hidden=false;lastW=$r('#rdScroll').clientWidth;
   build();go(first>=0?first:0);$r('#rdScroll').focus();cnt();RD.cur=curPage();$r('#rdPg').value=RD.cur+1;wlOn();
 }
-function close(){wlOff();window.__ecoute&&window.__ecoute.stop();clearSel();RD.on=false;window.RDON=false;closePop();$r('#rdSel').hidden=true;$r('#rdr').hidden=true;if(RD.obs)RD.obs.disconnect();$r('#rdList').innerHTML='';RD.wl=[];clearTimeout(hlT);try{renderPages();}catch(e){}}
+function close(){const wasFs=!!document.fullscreenElement;wlOff();window.__ecoute&&window.__ecoute.stop();clearSel();RD.on=false;window.RDON=false;closePop();$r('#rdSel').hidden=true;$r('#rdr').hidden=true;if(RD.obs)RD.obs.disconnect();$r('#rdList').innerHTML='';RD.wl=[];clearTimeout(hlT);try{renderPages();}catch(e){}
+  if(wasFs)exitAllFs();}
+function exitAllFs(n){n=n||0;try{if(document.fullscreenElement&&n<4&&document.exitFullscreen)document.exitFullscreen().then(()=>exitAllFs(n+1)).catch(()=>{});}catch(e){}}
 $r('#bRead').onclick=open;$r('#rdClose').onclick=close;
+$r('#rdFs').onclick=()=>{const r=$r('#rdr');try{if(document.fullscreenElement)exitAllFs();else if(r.requestFullscreen)r.requestFullscreen().catch(()=>{});}catch(e){}};
 window.addEventListener('keydown',e=>{
   if(!RD.on)return;
   const inField=/INPUT|TEXTAREA|SELECT/.test((e.target.tagName||''));
