@@ -1288,7 +1288,15 @@ async function copyCurrent(){
   const it=cur();if(!it)return;
   if(!navigator.clipboard||!window.ClipboardItem){alert('Ce navigateur ne permet pas de copier une image.');return;}
   await busy('Copie de l’image…');
-  try{const c=await renderFull(it);const png=new Promise(r=>c.toBlob(r,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);await busy();$('#info').textContent=`Image copiée (${c.width} × ${c.height} px) — colle-la où tu veux avec Ctrl+V`;}
+  try{let c=await renderFull(it);const z=curZone(it);let part=false;
+    if(z&&(z.parts||[]).length){/* une sélection est active : on ne copie que la zone (le reste est transparent, l'image est rognée à la zone) */
+      const raw=applyPaint(await decode(it.file,0),it.st.paint,it.st);const m=zoneMaskOut(z,raw,it.st,c.width,c.height);
+      const n=document.createElement('canvas');n.width=c.width;n.height=c.height;const nx=n.getContext('2d',{willReadFrequently:true});nx.drawImage(c,0,0);nx.globalCompositeOperation='destination-in';nx.drawImage(m,0,0);nx.globalCompositeOperation='source-over';
+      const d=nx.getImageData(0,0,n.width,n.height).data;let x0=n.width,y0=n.height,x1=-1,y1=-1;
+      for(let y=0;y<n.height;y++)for(let x=0;x<n.width;x++)if(d[(y*n.width+x)*4+3]>0){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+      if(x1>=x0&&y1>=y0){const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(n,-x0,-y0);c=o;part=true;}
+    }
+    const png=new Promise(r=>c.toBlob(r,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);await busy();$('#info').textContent=`${part?'Sélection copiée':'Image copiée'} (${c.width} × ${c.height} px) — colle-la où tu veux avec Ctrl+V`;}
   catch(e){await busy();alert('Copie impossible : '+(e.message||e));}
 }
 document.addEventListener('copy',e=>{
