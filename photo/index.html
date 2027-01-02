@@ -286,7 +286,6 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
       <div id="xQBox" class="sl"><span>Qualité JPG</span><b id="vQ">90</b><input type="range" id="xQ" min="40" max="100" step="1" value="90"></div>
       <label>Ajouter au nom du fichier<input type="text" id="xSuffix" value="-atelier"></label>
       <div class="muted" id="xInfo"></div>
-      <div class="row"><button class="btn sm" id="xEstimate">Estimer le poids</button></div>
     </div></div>
     <div id="mini">
       <button type="button" class="mb" data-open="filtres" title="Filtres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/></svg></button>
@@ -775,7 +774,7 @@ function syncPanel(){
   document.querySelectorAll('.pr').forEach(p=>p.classList.toggle('on',st.preset===p.dataset.name));
   drawLevels();
 }
-function updateExportInfo(){const it=cur();if(!it)return;const [w,h]=outDims(it);$('#xInfo').textContent=`Image exportée : ${w} × ${h} px`+(it.st.out.mode==='kb'?` · au plus ${it.st.out.kb} Ko`:'');if(it.st.out.mode==='px'){if(document.activeElement!==$('#xW'))$('#xW').value=w;if(document.activeElement!==$('#xH'))$('#xH').value=h;}}
+function updateExportInfo(){const it=cur();if(!it)return;const [w,h]=outDims(it);$('#xInfo').textContent=`Image exportée : ${w} × ${h} px`+(it.st.out.mode==='kb'?` · au plus ${it.st.out.kb} Ko`:'');autoEstimate();if(it.st.out.mode==='px'){if(document.activeElement!==$('#xW'))$('#xW').value=w;if(document.activeElement!==$('#xH'))$('#xH').value=h;}}
 /* historique par image */
 function pushHist(it){it.hist.push(JSON.stringify(it.st));if(it.hist.length>80)it.hist.shift();it.fut=[];}
 let histT=0,histPending=false;
@@ -1149,7 +1148,12 @@ async function saveItem(it){if(!it)return;
     if(confirm('Enregistrement impossible sur le fichier d’origine ('+(e.name||'erreur')+' : '+(e.message||'')+').\nTélécharger une copie à la place ?'))await download(b,fname(it));}
 }
 $('#bSaveOne').onclick=()=>saveItem(cur());
-$('#xEstimate').onclick=async()=>{const it=cur();if(!it)return;await busy('Estimation…');try{const c=await renderFull(it);const b=await encode(it,c);$('#xInfo').textContent=`Image exportée : ${c.width} × ${c.height} px · environ ${Math.round(b.size/1024)} Ko`;}catch(e){alert(e.message||e);}await busy();};
+/* poids estimé : calculé tout seul quand un réglage d'export change (fenêtre « Exporter… » ouverte) */
+let estT=0,estN=0;
+function autoEstimate(){clearTimeout(estT);const it=cur();if(!it||!document.getElementById('sbExp'))return;
+  estT=setTimeout(async()=>{const n=++estN,base=$('#xInfo').textContent.split(' · poids')[0];$('#xInfo').textContent=base+' · poids estimé : calcul…';
+    try{const c=await renderFull(it);const b=await encode(it,c);if(n!==estN)return;$('#xInfo').textContent=`${base} · poids estimé : environ ${b.size>=1048576?(b.size/1048576).toFixed(1).replace('.',',')+' Mo':Math.max(1,Math.round(b.size/1024))+' Ko'}`;}
+    catch(e){if(n===estN)$('#xInfo').textContent=base;}},500);}
 /* ZIP minimal (sans compression : les JPG le sont déjà) */
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
 function crc32(u8){let c=0xffffffff;for(let i=0;i<u8.length;i++)c=CRC[(c^u8[i])&255]^(c>>>8);return (c^0xffffffff)>>>0;}
