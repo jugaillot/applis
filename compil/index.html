@@ -217,7 +217,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
   <label class="btn" id="bPhoto" title="Prendre une page en photo avec l’appareil du portable" hidden>📷 Photo<input type="file" id="fCam" accept="image/*" capture="environment" hidden></label>
   <span class="sp"></span>
   
-  <button class="btn" id="bMy" title="Rouvrir un document gardé sur le serveur">Mes PDF</button><span id="syncBadge"></span>
+  <button class="btn" id="bMy" style="display:none" title="Rouvrir un document gardé sur le serveur">Mes PDF</button><span id="syncBadge"></span>
   <button class="btn" id="bPrint">Imprimer…</button>
   <button class="btn" id="bXfer" title="Envoyer ce document vers une autre appli de La Suite (s’ouvre dans un nouvel onglet)">Transférer vers…</button>
   <button class="btn" id="bSave" title="Enregistre sur le serveur si le document y est déjà ; sinon propose PDF, JPG ou de remplacer le fichier ouvert">Enregistrer</button>

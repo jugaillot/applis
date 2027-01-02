@@ -861,6 +861,7 @@ $('#fileIn').onchange=async e=>{const files=[...e.target.files];e.target.value='
 $('#projIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)await openProject(f);};
 $('#saveProj').onclick=()=>saveProject(false);
 $('#openProj').onclick=()=>window.AtelierSync?openDocs():$('#projIn').click();
+if(window.AtelierSync)$('#openProj').style.display='none';   // le Répertoire (en-tête) remplace « Mes tirages »
 if(window.AtelierSync)$('#syncBadge').appendChild(AtelierSync.badge());
 window.addEventListener('atelier-inks',()=>{S.inks=loadInks();renderSide();scheduleRender();});
 window.addEventListener('atelier-conflict',e=>{if(e.detail.id!==S.doc.id)return;S.doc={id:e.detail.copyId,name:e.detail.name};showDoc();alert('Ce document a aussi été modifié sur un autre appareil.\nLes deux versions sont gardées : la tienne s’appelle maintenant « '+e.detail.name+' ».');});

@@ -119,7 +119,7 @@ body.big #app{grid-template-columns:minmax(0,1fr)}body.big #mbar{display:none}
   <span class="sp"></span>
   <span id="syncBadge"></span>
   <button class="btn" id="bNew">Nouveau</button>
-  <button class="btn" id="bMy">Mes montages</button>
+  <button class="btn" id="bMy" style="display:none">Mes montages</button>
   <button class="btn" id="bKeep">Enregistrer</button>
   <button class="btn primary" id="bExp">Exporter…</button>
 </header>
@@ -1153,7 +1153,7 @@ async function persist(quiet){
 }
 $('bKeep').onclick=()=>persist(false);
 window.__videoBusy=()=>!!BUSY;window.__videoKeep=async()=>{if(S.clips.length)await persist(true);};
-$('bNew').onclick=()=>{if(!confirm('Commencer un nouveau montage ? (celui-ci reste dans « Mes montages »)'))return;newDoc();};
+$('bNew').onclick=()=>{if(!confirm('Commencer un nouveau montage ? (celui-ci reste dans le Répertoire)'))return;newDoc();};
 function newDoc(){stop();persistNow();ID=null;S={v:1,name:'Montage sans titre',fmt:S.fmt,q:S.q,media:{},clips:[],texts:[],imgs:[],sounds:[]};for(const k in els)delete els[k];SEL=null;T=0;UNDO.length=REDO.length=0;last=snap();setCanvas();layout();fillUI();req();}
 function persistNow(){clearTimeout(saveT);if(S.clips.length)persist(true);}
 $('bMy').onclick=()=>AtelierSync.openDialog({app:'video',title:'Mes montages (Vidéo)',current:ID,onOpen:(id,data,inf)=>loadDoc(id,data,inf),onRename:(id,n)=>{if(id===ID){S.name=n;$('name').value=n;persist(true);}}});
