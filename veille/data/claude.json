@@ -1,6 +1,33 @@
 {
- "maj": "2027-01-01",
+ "maj": "2027-01-02",
  "articles": [
+  {
+   "titre": "Au Cap, des propriétaires privés offrent leurs terres pour protéger le « royaume floral »",
+   "url": "https://www.goodnewsnetwork.org/private-landowners-in-south-africas-flower-kingdom-volunteer-their-properties-to-conservation/",
+   "source": "Good News Network",
+   "theme": "Bonnes nouvelles",
+   "date": "2026-12-31",
+   "resume": "En Afrique du Sud, des propriétaires privés ont volontairement placé leurs terres sous protection dans la région florale du Cap occidental. Accompagnés par l'organisme CapeNature, ils ont permis la création de nouvelles réserves, dont Oranjevlei, Kruisrivier, Sewejaarskop et Driekuil, plusieurs milliers d'hectares au total. La région, classée à l'UNESCO en 2004, abrite environ 9 500 espèces de plantes dont 70 % n'existent nulle part ailleurs. C'est un bel exemple de conservation portée par les habitants plutôt que imposée.",
+   "image": "https://www.goodnewsnetwork.org/wp-content/uploads/2026/12/Countryside-in-Sewejaarskop-Nature-Reserve-part-of-the-Western-Cape-Floral-Region-credit-CapeNature-released.jpg"
+  },
+  {
+   "titre": "En Pologne, un collier néolithique de 5 000 ans fait de dents de loup",
+   "url": "https://www.heritagedaily.com/2027/01/5000-year-old-necklace-from-neolithic-burial-likely-made-from-wolf-teeth/160546",
+   "source": "HeritageDaily",
+   "theme": "Archéologie",
+   "date": "2027-01-01",
+   "resume": "Près de Żórawina, en Basse-Silésie, un tumulus néolithique intact fouillé à l'été 2026 a livré un collier composé de 50 dents de carnivores, sans doute des loups ou de grands chiens. Le site est rattaché, à titre provisoire, à la culture de la céramique cordée, vers le IIIe millénaire avant notre ère, une datation au radiocarbone restant à faire. Les chercheurs jugent la trouvaille sans précédent dans la région. Elle éclaire la structure sociale et les rituels funéraires de ces communautés.",
+   "image": "https://www.heritagedaily.com/wp-content/uploads/2027/01/CGA1.jpg"
+  },
+  {
+   "titre": "Des centaines d'objets médiévaux exhumés d'une forteresse de montagne en Pologne",
+   "url": "https://www.heritagedaily.com/2027/01/hundreds-of-medieval-artefacts-unearthed-at-mountain-stronghold-in-poland/160542",
+   "source": "HeritageDaily",
+   "theme": "Archéologie",
+   "date": "2027-01-01",
+   "resume": "Les fouilles du Zamczysko, dans les monts Słonne près de Sanok, ont révélé plusieurs centaines d'objets : une cruche vernissée ornée d'aigles, des monnaies d'argent, des fragments d'armure et près de 300 pointes de flèches et de carreaux d'arbalète. Le site aurait été occupé de la fin du XIIIe siècle au début du XIVe, puis détruit vers 1340 pendant la campagne de Casimir le Grand. Ces objets racontent la vie militaire et quotidienne d'une place forte frontalière. Une monographie est annoncée.",
+   "image": "https://www.heritagedaily.com/wp-content/uploads/2027/01/PA1.jpg"
+  },
   {
    "titre": "Les arbres absorbent 25 % de carbone de plus qu'il y a un siècle, selon une analyse sur 100 ans",
    "url": "https://www.goodnewsnetwork.org/trees-are-absorbing-25-more-carbon-now-than-a-century-ago-100-year-analysis-shows/",
