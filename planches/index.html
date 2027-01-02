@@ -817,11 +817,12 @@ function renderToolBar(t){
   if(t==='eraser')h=`<b>Gomme</b><label title="Largeur de la gomme">Diamètre <input type="range" min="0.5" max="50" step="0.5" data-opt="eraser" value="${S.opt.eraser}"><input type="number" data-opt="eraser" min="0.5" step="0.5" value="${S.opt.eraser}" style="width:62px"> mm</label><span class="muted">${sel.length?'efface dans la sélection':'efface tout ce qui est dessous'}</span>`;
   if(t==='brush')h=`<b>Pinceau</b><label title="Largeur du trait de pinceau">Épaisseur <input type="range" min="0.3" max="40" step="0.1" data-opt="brush" value="${S.opt.brush}"><input type="number" data-opt="brush" min="0.1" step="0.1" value="${S.opt.brush}" style="width:62px"> mm</label><label title="0 : le trait suit exactement la main ; plus c’est grand, plus il est lissé">Lissage <input type="range" min="0" max="10" step="0.5" data-opt="smooth" value="${S.opt.smooth}"><span data-optv="smooth">${S.opt.smooth}</span></label>`;
   if(t==='pencil'||t==='blob')h=`<b>${t==='blob'?'Forme libre':'Crayon'}</b><label title="0 : le trait suit exactement la main ; plus c’est grand, plus il est lissé (moins de points)">Lissage <input type="range" min="0" max="10" step="0.5" data-opt="smooth" value="${S.opt.smooth}"><span data-optv="smooth">${S.opt.smooth}</span></label>`;
+  if(t==='lasso')h=`<b>Lasso</b><label title="Ce que le lasso prend quand on entoure">Prend <select data-opt="lassoMode"><option value="shapes"${S.opt.lassoMode!=='points'?' selected':''}>des formes</option><option value="points"${S.opt.lassoMode==='points'?' selected':''}>des points (comme la flèche blanche)</option></select></label>`;
   if(t==='text')h=AtelierTextFrame.barHTML('text');
   tb.innerHTML=h;tb.hidden=!h;
   if(t==='bucket'&&typeof bkCursorUpd==='function')bkCursorUpd();
 }
-$('#toolBar').addEventListener('input',e=>{const k=e.target.dataset.opt;if(!k)return;S.opt[k]=k==='shape'?e.target.value:+e.target.value;if(k==='shape'){saveOpt();renderToolBar(S.tool);return;}if(k==='eraser')$('#toolBar').querySelectorAll('[data-opt=eraser]').forEach(x=>{if(x!==e.target)x.value=S.opt.eraser;});const v=$('#toolBar [data-optv="'+k+'"]');if(v)v.textContent=k==='gap'?gapLabel(S.opt.gap):S.opt[k];saveOpt();if(k==='gap')bkSchedule();});
+$('#toolBar').addEventListener('input',e=>{const k=e.target.dataset.opt;if(!k)return;S.opt[k]=(k==='shape'||k==='lassoMode')?e.target.value:+e.target.value;if(k==='shape'||k==='lassoMode'){saveOpt();renderToolBar(S.tool);return;}if(k==='eraser')$('#toolBar').querySelectorAll('[data-opt=eraser]').forEach(x=>{if(x!==e.target)x.value=S.opt.eraser;});const v=$('#toolBar [data-optv="'+k+'"]');if(v)v.textContent=k==='gap'?gapLabel(S.opt.gap):S.opt[k];saveOpt();if(k==='gap')bkSchedule();});
 $('#toolBar').addEventListener('click',e=>{const b=e.target.closest('[data-bk]');if(!b)return;const a=b.dataset.bk;if(a==='ok')bkValidate();else if(a==='cancel')bkCancel();else if(a==='all')bkStart('all',null);else if(a==='limit'){BK.drawLimit=!BK.drawLimit;renderToolBar(S.tool);$('#hint').textContent=BK.drawLimit?'Entoure à main levée la zone où le remplissage doit rester':'';}else if(a==='unlimit')bkSetLimit(null);});
 function bkHistory(){try{if(!(history.state&&history.state.bk))history.pushState({bk:1},'');}catch(e){}}
 addEventListener('popstate',()=>{if(S.tool==='bucket'&&((window.BK&&BK.pending)||S.undo.length)){undo();bkHistory();}});
@@ -864,6 +865,7 @@ tool.onMouseDown=function(e){
   if(S.tool==='text')return AtelierTextFrame.down(e);
   if(S.tool==='select')return selDown(e,dbl);
   if(S.tool==='lasso'&&sel.length&&handleAt(e.point))return selDown(e,dbl);
+  if(lassoPts()){if(lassoPtsDown(e))return;return lassoDown(e);}
   if(S.tool==='lasso'){const lf=hitLeaf(e.point);if(lf&&inSel(lf)&&!sel.some(s=>s.parent instanceof P.Layer)&&!e.modifiers.shift){if(e.modifiers.alt){const copies=sel.map(s=>{const c=s.clone();c.insertAbove(s);return c;});setSel(copies);}drag={mode:'move',start:e.point,last:e.point,moved:false};return;}return lassoDown(e);}
   if(S.tool==='direct')return dirDown(e,dbl);
   if(S.tool==='curve')return curveDown(e);
@@ -1753,9 +1755,27 @@ function leafShapes(){
   userLayers().forEach(l=>{if(!l.visible||l.locked)return;l.getItems({match:it=>((it instanceof P.CompoundPath)||(it instanceof P.Path&&!(it.parent instanceof P.CompoundPath)))&&selectable(it)}).forEach(it=>out.push(it));});
   return out;
 }
+function lassoPts(){return S.tool==='lasso'&&S.opt.lassoMode==='points';}
+/* lasso « points » : on entoure des points (comme la flèche blanche) ; glisser un point déjà pris = les déplacer */
+function lassoPtsDown(e){
+  const r=selFirstHit(e.point,px(6));
+  if(r&&r.segment&&(r.type==='handle-in'||r.type==='handle-out'||(r.type==='segment'&&r.segment.selected))&&r.item.selected){dirDown(e,false);return true;}
+  return false;
+}
+function lassoPtsUp(e){
+  if(!lassoPath)return;const L=lassoPath;lassoPath=null;drag=null;const add=e.modifiers.shift;
+  if(L.segments.length<3||L.bounds.width<px(3)){L.remove();if(!add){clearDirect();setSel([]);}drawUI();return;}
+  L.closed=true;L.remove();
+  if(!add){setSel([]);clearDirect();}
+  let n=0;
+  P.project.getItems({class:P.Path,match:p=>selectable(p)}).forEach(p=>{let any=false;p.segments.forEach(s=>{if(L.contains(s.point)){s.selected=true;any=true;n++;}});if(any)p.selected=true;});
+  $('#hint').textContent=n?n+' point'+(n>1?'s':'')+' sélectionné'+(n>1?'s':'')+' — glisser un point pour les déplacer · flèches · Suppr':HINTS.lasso;
+  drawUI();
+}
 function lassoDown(e){uiLayer.activate();lassoPath=new P.Path({segments:[e.point],strokeColor:'#1e88ff',strokeWidth:px(1),dashArray:[px(4),px(3)],fillColor:new P.Color(0.12,0.53,1,0.07)});ensureLayer();drag={mode:'lasso',add:e.modifiers.shift};}
 function lassoDrag(e){if(lassoPath){lassoPath.add(e.point);}}
 function lassoUp(e){
+  if(lassoPts())return lassoPtsUp(e);
   if(!lassoPath)return;const L=lassoPath;lassoPath=null;drag=null;
   if(L.segments.length<3||L.bounds.width<px(3)){L.remove();if(!e.modifiers.shift)setSel([]);$('#hint').textContent=HINTS.lasso;return;}
   L.closed=true;const lb=L.bounds;
@@ -1888,11 +1908,11 @@ document.addEventListener('keydown',e=>{
   if(k==='Escape'&&PV){setPreview(false);return;}
   if(k==='Escape'){if(S.tool==='pen'&&penPath){finishPen();return;}setSel([]);clearDirect();return;}
   if(k==='Enter'&&S.tool==='pen'){finishPen();return;}
-  if(k==='Delete'||k==='Backspace'){e.preventDefault();if(S.tool==='direct'){if(deleteSegs())return;if(deleteDirectPaths())return;}cmd('del');return;}
+  if(k==='Delete'||k==='Backspace'){e.preventDefault();if(S.tool==='direct'||lassoPts()){if(deleteSegs())return;if(deleteDirectPaths())return;}cmd('del');return;}
   if(S.tool==='bucket'&&(k==='ArrowLeft'||k==='ArrowRight')&&!(e.ctrlKey||e.metaKey)){e.preventDefault();bkCycleLayer(k==='ArrowRight'?1:-1);return;}
   if(k.startsWith('Arrow')&&(sel.length||S.tool==='direct')){
     e.preventDefault();const s=e.shiftKey?10:1;const d={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[k];const v=new P.Point(d);
-    if(S.tool==='direct'){const segs=selectedSegs();if(segs.length){segs.forEach(x=>x.point=x.point.add(v));commit();return;}
+    if(S.tool==='direct'||lassoPts()){const segs=selectedSegs();if(segs.length){segs.forEach(x=>x.point=x.point.add(v));commit();return;}
       const mv=movableSelection();if(mv.length){mv.forEach(x=>moveIt(x,v));commit();return;}}
     sel.forEach(x=>moveIt(x,v));commit();return;
   }
