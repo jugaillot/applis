@@ -658,7 +658,7 @@ const HINTS={
 
 tool.onMouseDown=function(e){
   if(PV&&S.tool!=='hand'&&!spaceDown&&e.event.button!==1)return;
-  if(S.rotMode&&e.event.button!==1&&!spaceDown){const ps=S.tool==='direct'?dirPartialSegs():null;const T=ps||cmdTargets().filter(t=>t&&t.parent);if(T.length){let b=null;T.forEach(t=>{const r=t instanceof P.Segment?new P.Rectangle(t.point,t.point):t.bounds;b=b?b.unite(r):r.clone();});drag={mode:'rot',items:T,center:b.center,start:e.point,pa:0,rotTool:true};}return;}
+  if(S.rotMode&&e.event.button!==1&&!spaceDown){rotDown(e);return;}
   const now=Date.now(),dbl=now-lastDown.t<350&&lastDown.p&&lastDown.p.getDistance(e.point)<px(6);lastDown={t:now,p:e.point};
   if(S.tool==='hand'||e.event.button===1||spaceDown){{const [cx,cy]=evXY(e.event);drag={mode:'pan',start:cx,sy:cy,c:view.center};}cv.style.cursor='grabbing';return;}
   if(S.tool==='text')return AtelierTextFrame.down(e);
