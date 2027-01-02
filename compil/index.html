@@ -277,6 +277,7 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
     <section data-sec="nup">
       <h2 class="fold"><span class="tw">▼</span>Pages par feuille</h2>
       <div class="seg" id="oN"><button data-v="1" class="on">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="6">6</button><button data-v="8">8</button></div>
+      <div class="g2" style="margin-top:8px"><label>Lignes<input type="number" id="oRows" min="1" max="10" step="1"></label><label>Colonnes<input type="number" id="oCols" min="1" max="10" step="1"></label></div>
       <div class="muted" style="margin-top:8px">Contenu des feuilles</div>
       <div class="seg" id="oMode"><button data-v="suite" class="on">Pages à la suite</button><button data-v="repeat">Répéter chaque page</button></div>
       <div class="muted" id="modeHelp" style="margin-top:4px"></div>
@@ -285,6 +286,8 @@ window.addEventListener('error',e=>{if(window.__bootOk)return;const m=(e&&e.mess
     </section>
     <section data-sec="place">
       <h2 class="fold"><span class="tw">▼</span>Placement</h2>
+      <div class="muted">Marges</div>
+      <div class="seg" id="oMp" style="margin-bottom:6px"><button data-v="0">Aucune</button><button data-v="5">Étroite</button><button data-v="10">Normale</button></div>
       <div class="g2">
         <label>Marge (mm)<input type="number" id="oM" min="0" step="1" value="0"></label>
         <label>Espacement (mm)<input type="number" id="oG" min="0" step="1" value="5"></label>
@@ -792,6 +795,7 @@ function _renderSheets(){
   const sl=slots(L);const ORT=sheets.some(sh=>sh.L)?'portrait et paysage selon les pages':L.or;
   const fmtName=S.opt.fmt==='custom'?`${L.W} × ${L.H} mm`:(S.opt.fmt==='30x40'?'30 × 40':S.opt.fmt);
   $('#shTitle').textContent=L.book?`Livret — ${sheets.length/2} feuille${sheets.length>2?'s':''} ${fmtName} recto verso (${sheets.length} faces)`:`Aperçu des feuilles (${sheets.length}) — ${fmtName} ${ORT}, ${L.cols} × ${L.rows}`;
+  gridSync(L);
   const sumN=S.pages.length;
   $('#summary').innerHTML=sumN?`${sumN} page${sumN>1?'s':''} → <b>${sheets.length} feuille${sheets.length>1?'s':''}</b> ${fmtName} (${ORT})<br>${L.cols*L.rows} case${L.cols*L.rows>1?'s':''} par feuille, ${L.cols} × ${L.rows}`:'Aucune page.';
   if(L.book&&sumN)$('#summary').innerHTML=`${sumN} page${sumN>1?'s':''} → <b>livret de ${sheets.length*2} pages</b> (${sheets.length*2-sumN} blanche${sheets.length*2-sumN>1?'s':''} ajoutée${sheets.length*2-sumN>1?'s':''})<br>${sheets.length/2} feuille${sheets.length>2?'s':''} ${fmtName} recto verso`;
@@ -821,6 +825,11 @@ async function rasterEmb(p){
   return{kind:'img',obj:img,rot:p.srcRot||0};
 }
 let CUR_OUT=null,NOATT=false;
+/* sens de prise de vue d'une photo JPEG (balise EXIF 0x0112 : 1 = normal, 3 / 6 / 8 = tournée) */
+function exifOrient(b){try{const v=new DataView(b.buffer||b,b.byteOffset||0,b.byteLength);if(v.getUint16(0)!==0xFFD8)return 1;let o=2;
+  while(o+4<v.byteLength){const m=v.getUint16(o);if(m===0xFFE1){const l=v.getUint16(o+2);if(v.getUint32(o+4)===0x45786966){const t=o+10,le=v.getUint16(t)===0x4949;
+        const d=t+v.getUint32(t+4,le);const cnt=v.getUint16(d,le);for(let i=0;i<cnt;i++){const e=d+2+i*12;if(v.getUint16(e,le)===0x0112)return v.getUint16(e+8,le)||1;}}return 1;}
+    if((m&0xFF00)!==0xFF00||m===0xFFDA)return 1;o+=2+v.getUint16(o+2);}}catch(e){}return 1;}
 async function buildPDF(){
   const {PDFDocument,degrees}=PDFLib;
   const {L,sheets}=buildSheets();const sl=slots(L);
@@ -868,7 +877,7 @@ async function buildPDF(){
       e={kind:'page',obj:emb,w:emb.width,h:emb.height,rot:((page.getRotation().angle%360)+360)%360};
     }else{
       let img;
-      if(f.mime==='jpg')img=await out.embedJpg(f.bytes);
+      if(f.mime==='jpg'&&exifOrient(f.bytes)<=1)img=await out.embedJpg(f.bytes);   // photo « couchée » par l'appareil (orientation EXIF) : redessinée à l'endroit, sinon elle est étirée
       else if(f.mime==='png')img=await out.embedPng(f.bytes);
       else{const c=document.createElement('canvas');c.width=f.img.naturalWidth;c.height=f.img.naturalHeight;c.getContext('2d').drawImage(f.img,0,0);const b=await new Promise(r=>c.toBlob(r,'image/png'));img=await out.embedPng(await b.arrayBuffer());}
       e={kind:'img',obj:img,w:p.w,h:p.h,rot:0};
@@ -1324,59 +1333,7 @@ addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey
   lab.addEventListener('click',async e=>{e.preventDefault();
     const r=await pickFiles();if(!r)return;if(!S.pages.length)SRC=r.hs&&r.hs.length===1&&/\.pdf$/i.test(r.hs[0].name)?r.hs[0]:null;addFiles(r.fs);});})();
 
-/* ---------- boîte « Imprimer » : disposition des feuilles quand le document a plusieurs pages ---------- */
-function printAsk(){
-  if(!S.pages.length||PRT.run)return;
-  if(S.pages.length<2){printPDF();return;}
-  if(document.getElementById('prDlg'))return;
-  const snap=JSON.stringify(S.opt);
-  const d=document.createElement('dialog');d.id='prDlg';d.style.cssText='width:min(540px,94vw);padding:0;border:0;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.3);font:inherit;color:var(--ink)';
-  const seg=(id,items)=>'<div class="seg" id="'+id+'">'+items.map(([v,t])=>'<button type="button" data-v="'+v+'">'+t+'</button>').join('')+'</div>';
-  const row=(t,h)=>'<div style="margin-top:12px"><div class="muted" style="margin-bottom:2px">'+t+'</div>'+h+'</div>';
-  d.innerHTML='<div style="padding:14px 18px;border-bottom:1px solid var(--line);font-weight:700;font-size:16px">Imprimer</div>'
-   +'<div style="padding:4px 18px 14px;max-height:72vh;overflow:auto">'
-   +row('Format du papier','<select id="prF">'+$('#oFmt').innerHTML+'</select>')
-   +row('Orientation',seg('prOr',[['auto','Ajuster automatiquement'],['portrait','Portrait'],['paysage','Paysage']]))
-   +'<div id="prGrid">'+row('Pages par feuille',seg('prN',[['1','1'],['2','2'],['4','4'],['6','6'],['8','8']]))
-   +'<div class="g2" style="margin-top:8px"><label>Lignes<input type="number" id="prR" min="1" max="10" step="1"></label><label>Colonnes<input type="number" id="prC" min="1" max="10" step="1"></label></div>'
-   +row('Ordre des pages',seg('prOrd',[['z','En lignes →'],['n','En colonnes ↓']]))
-   +row('Contenu des feuilles',seg('prMode',[['suite','Pages à la suite'],['repeat','Répéter chaque page']]))+'</div>'
-   +row('Marges',seg('prM',[['0','Aucune'],['5','Étroite'],['10','Normale']]))
-   +'<div class="g2" style="margin-top:8px"><label>Marge (mm)<input type="number" id="prMm" min="0" step="1"></label><label>Espacement entre les pages (mm)<input type="number" id="prG" min="0" step="1"></label></div>'
-   +row('Taille des pages',seg('prFit',[['fit','Ajuster à la case'],['real','Taille réelle si possible']]))
-   +'<label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink);margin-top:12px;font-size:13px"><input type="checkbox" id="prBook"> Format livret (recto verso, plié au centre)</label>'
-   +'<div id="prSum" style="margin-top:12px;padding:9px 11px;border-radius:8px;background:#f1efea;font-size:13px"></div></div>'
-   +'<div style="padding:10px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px"><button class="btn" type="button" id="prNo">Annuler</button><button class="btn primary" type="button" id="prGo">Imprimer</button></div>';
-  document.body.appendChild(d);const q=x=>d.querySelector(x);
-  const onSeg=(id,key,num,cb)=>q('#'+id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.opt[key]=num?+b.dataset.v:b.dataset.v;if(cb)cb();refresh();});
-  onSeg('prOr','or');onSeg('prOrd','order');onSeg('prMode','mode');onSeg('prFit','fit');
-  onSeg('prN','n',true,()=>{S.opt.cols=0;S.opt.rows=0;});
-  onSeg('prM','m',true);
-  q('#prF').onchange=e=>{S.opt.fmt=e.target.value;refresh();};
-  q('#prMm').oninput=e=>{const v=parseFloat(e.target.value);if(!isNaN(v)){S.opt.m=Math.max(0,v);refresh(true);}};
-  q('#prG').oninput=e=>{const v=parseFloat(e.target.value);if(!isNaN(v)){S.opt.g=Math.max(0,v);refresh(true);}};
-  const grid=()=>{const r=Math.max(1,Math.min(10,Math.round(+q('#prR').value)||1)),c=Math.max(1,Math.min(10,Math.round(+q('#prC').value)||1));S.opt.rows=r;S.opt.cols=c;S.opt.n=r*c;refresh(true);};
-  q('#prR').oninput=q('#prC').oninput=grid;
-  q('#prBook').onchange=e=>{S.opt.book=e.target.checked;refresh();};
-  function refresh(keepInputs){
-    const o=S.opt,on=(id,k)=>q('#'+id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(o[k])===b.dataset.v));
-    on('prOr','or');on('prOrd','order');on('prMode','mode');on('prFit','fit');on('prM','m');
-    q('#prF').value=o.fmt;q('#prBook').checked=!!o.book;q('#prGrid').style.display=o.book?'none':'';
-    const {L,sheets}=buildSheets();
-    q('#prN').querySelectorAll('button').forEach(b=>b.classList.toggle('on',!(+o.cols>0&&+o.rows>0)&&String(o.n)===b.dataset.v||(+o.cols>0&&+o.rows>0&&+b.dataset.v===+o.cols*+o.rows)));
-    if(!keepInputs){q('#prR').value=L.rows;q('#prC').value=L.cols;q('#prMm').value=o.m;q('#prG').value=o.g;}
-    const fmtName=o.fmt==='custom'?L.W+' × '+L.H+' mm':(o.fmt==='30x40'?'30 × 40':o.fmt);
-    const mixed=sheets.some(sh=>sh.L);
-    q('#prSum').innerHTML=L.book?`${S.pages.length} pages → <b>livret de ${sheets.length*2} pages</b>, ${sheets.length/2} feuille${sheets.length>2?'s':''} ${fmtName} recto verso`
-      :`${S.pages.length} pages → <b>${sheets.length} feuille${sheets.length>1?'s':''}</b> ${fmtName}, ${mixed?'portrait et paysage selon les pages':L.or}<br>${L.cols} colonne${L.cols>1?'s':''} × ${L.rows} ligne${L.rows>1?'s':''} (${L.cols*L.rows} page${L.cols*L.rows>1?'s':''} par feuille)`;
-  }
-  const finish=()=>{d.close();d.remove();};
-  q('#prNo').onclick=()=>{try{Object.assign(S.opt,JSON.parse(snap));}catch(e){}finish();};
-  d.addEventListener('cancel',()=>{try{Object.assign(S.opt,JSON.parse(snap));}catch(e){}setTimeout(()=>d.remove(),0);});
-  q('#prGo').onclick=()=>{saveOpt();syncOptUI();finish();renderSheets();printPDF();};
-  refresh();d.showModal();
-}
-$('#bPrint').onclick=printAsk;
+$('#bPrint').onclick=printPDF;
 
 /* ---------- réglages ---------- */
 function segBind(id,key,num){
@@ -1384,10 +1341,15 @@ function segBind(id,key,num){
   el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(S.opt[key])===b.dataset.v));
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.opt[key]=num?+b.dataset.v:b.dataset.v;if(key==='n'){S.opt.cols=0;S.opt.rows=0;}el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));saveOpt();renderSheets();});
 }
+function gridSync(L){const ae=document.activeElement;if(L){if(ae!==$('#oRows'))$('#oRows').value=L.rows;if(ae!==$('#oCols'))$('#oCols').value=L.cols;}
+  $('#oMp').querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(S.opt.m)===b.dataset.v));}
+function gridSet(){const r=Math.max(1,Math.min(10,Math.round(+$('#oRows').value)||1)),c=Math.max(1,Math.min(10,Math.round(+$('#oCols').value)||1));S.opt.rows=r;S.opt.cols=c;S.opt.n=r*c;saveOpt();renderSheets();}
+$('#oRows').addEventListener('input',gridSet);$('#oCols').addEventListener('input',gridSet);
+$('#oMp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.opt.m=+b.dataset.v;$('#oM').value=S.opt.m;saveOpt();renderSheets();});
 $('#oBook').checked=!!S.opt.book;$('#oBookBox').hidden=!S.opt.book;
 $('#oBook').onchange=e=>{S.opt.book=e.target.checked;$('#oBookBox').hidden=!S.opt.book;saveOpt();renderSheets();};
 function syncOptUI(){[['oOr','or'],['oN','n'],['oMode','mode'],['oOrder','order'],['oFit','fit']].forEach(([id,k])=>$('#'+id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(S.opt[k])===b.dataset.v)));
-  $('#oFmt').value=S.opt.fmt;$('#customBox').hidden=S.opt.fmt!=='custom';$('#oW').value=S.opt.w;$('#oH').value=S.opt.h;$('#oM').value=S.opt.m;$('#oG').value=S.opt.g;}
+  $('#oFmt').value=S.opt.fmt;$('#customBox').hidden=S.opt.fmt!=='custom';$('#oW').value=S.opt.w;$('#oH').value=S.opt.h;$('#oM').value=S.opt.m;$('#oG').value=S.opt.g;gridSync();}
 segBind('oOr','or');segBind('oN','n',true);segBind('oMode','mode');segBind('oOrder','order');segBind('oFit','fit');
 $('#oFmt').value=S.opt.fmt;$('#customBox').hidden=S.opt.fmt!=='custom';$('#oW').value=S.opt.w;$('#oH').value=S.opt.h;$('#oM').value=S.opt.m;$('#oG').value=S.opt.g;
 $('#oFmt').onchange=e=>{S.opt.fmt=e.target.value;$('#customBox').hidden=S.opt.fmt!=='custom';saveOpt();renderSheets();};
