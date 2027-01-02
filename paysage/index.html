@@ -801,7 +801,7 @@ const HINTS={
 
 
 tool.onMouseDown=function(e){
-  if(spaceDown&&Date.now()-spaceAt>1500){spaceDown=false;cv.style.cursor=S.tool==='hand'?'grab':'default';}// la touche Espace n'est plus tenue (touche relâchée hors de la page)
+  if(spaceDown&&Date.now()-spaceAt>1500){spaceDown=false;cv.style.cursor=toolCursor();}// la touche Espace n'est plus tenue (touche relâchée hors de la page)
   if(PV&&S.tool!=='hand'&&!spaceDown&&e.event.button!==1)return;
   if(S.rotMode&&e.event.button!==1&&!spaceDown){const ps=S.tool==='direct'?dirPartialSegs():null;const T=ps||cmdTargets().filter(t=>t&&t.parent);if(T.length){let b=null;T.forEach(t=>{const r=t instanceof P.Segment?new P.Rectangle(t.point,t.point):t.bounds;b=b?b.unite(r):r.clone();});drag={mode:'rot',items:T,center:b.center,start:e.point,pa:0,rotTool:true};}return;}
   const now=Date.now(),dbl=now-lastDown.t<350&&lastDown.p&&lastDown.p.getDistance(e.point)<px(6);lastDown={t:now,p:e.point};
@@ -1810,9 +1810,9 @@ document.addEventListener('keydown',e=>{
   if(map[k.toLowerCase()])setTool(map[k.toLowerCase()]);
 });
 /* au retour sur la page : plus aucune touche ni geste « coincé » */
-function unstick(){spaceDown=false;ctrlHeld=false;if(drag&&drag.mode==='pan')drag=null;cv.style.cursor=S.tool==='hand'?'grab':'default';}
+function unstick(){spaceDown=false;ctrlHeld=false;if(drag&&drag.mode==='pan')drag=null;cv.style.cursor=toolCursor();}
 addEventListener('blur',unstick);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')unstick();});
-document.addEventListener('keyup',e=>{if(e.key===' '){spaceDown=false;cv.style.cursor=S.tool==='hand'?'grab':'default';}});
+document.addEventListener('keyup',e=>{if(e.key===' '){spaceDown=false;cv.style.cursor=toolCursor();}});
 /* molette : seule ou avec Alt = zoom, Ctrl = horizontal, Maj = vertical ; clic molette + glisser = main */
 let ctrlHeld=false;
 addEventListener('keydown',e=>{if(e.key==='Control'||e.key==='Meta')ctrlHeld=true;});

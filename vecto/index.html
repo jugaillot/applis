@@ -1699,7 +1699,7 @@ document.addEventListener('keydown',e=>{
   const map={q:'lasso',v:'select',a:'direct',c:'curve',p:'pen',n:'pencil',m:'shape',l:'shape',h:'hand',k:'bucket',e:'eraser',f:'blob',b:'brush'};
   if(map[k.toLowerCase()])setTool(map[k.toLowerCase()]);
 });
-document.addEventListener('keyup',e=>{if(e.key===' '){spaceDown=false;cv.style.cursor=S.tool==='hand'?'grab':'default';}});
+document.addEventListener('keyup',e=>{if(e.key===' '){spaceDown=false;cv.style.cursor=toolCursor();}});
 /* molette : seule ou avec Alt = zoom, Ctrl = horizontal, Maj = vertical ; clic molette + glisser = main */
 let ctrlHeld=false;
 addEventListener('keydown',e=>{if(e.key==='Control'||e.key==='Meta')ctrlHeld=true;});
